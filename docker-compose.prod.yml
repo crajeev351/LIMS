@@ -1,0 +1,112 @@
+name: lims-platform-prod
+
+# ==============================================================================
+# IMPERIUM LIMS — Production Compose Infrastructure Baseline
+#
+# SECURITY INVARIANTS:
+# 1. PostgreSQL and Redis MUST NEVER expose published host ports.
+# 2. Database access is restricted to the internal network (`lims_backend_net`).
+# 3. All images use pinned digest/version tags (never 'latest').
+# 4. Production secrets are passed via protected environment files or Docker secrets.
+# 5. Local developer tools (Mailpit) are strictly excluded.
+# ==============================================================================
+
+networks:
+  lims_backend_net:
+    name: lims_backend_net
+    internal: true # No external routing; strictly isolated for DB & Redis
+  lims_frontend_net:
+    name: lims_frontend_net
+    driver: bridge
+
+volumes:
+  postgres_prod_data:
+    name: lims_postgres_prod_data
+  redis_prod_data:
+    name: lims_redis_prod_data
+
+services:
+  # ============================================================================
+  # Primary Relational Database (PostgreSQL 16) — Isolated Internal Service
+  # ============================================================================
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: lims_postgres_prod
+    restart: always
+    env_file:
+      - path: .env.production
+        required: false
+    # NOTE: NO "ports" section. Completely unreachable from outside the Docker network.
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+    networks:
+      - lims_backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+
+  # ============================================================================
+  # In-Memory Cache and Task Broker (Redis 7) — Isolated Internal Service
+  # ============================================================================
+  redis:
+    image: redis:7.4.2-alpine
+    container_name: lims_redis_prod
+    restart: always
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --save 300 10
+      --maxmemory 1024mb
+      --maxmemory-policy allkeys-lru
+      --loglevel notice
+    # NOTE: NO "ports" section. Completely unreachable from outside the Docker network.
+    volumes:
+      - redis_prod_data:/data
+    networks:
+      - lims_backend_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "$${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+  # ============================================================================
+  # TODO [Level L0.10 / Deployment Pipeline]:
+  # The following application services will be connected in Level L0.10:
+  #
+  # 1. api:
+  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/api.Dockerfile }
+  #    networks: [lims_backend_net, lims_frontend_net]
+  #
+  # 2. web:
+  #    build: { context: ./apps/web, dockerfile: ../../infrastructure/docker/web.Dockerfile }
+  #    networks: [lims_frontend_net]
+  #
+  # 3. celery_worker:
+  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/worker.Dockerfile }
+  #    networks: [lims_backend_net]
+  #
+  # 4. celery_beat:
+  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/beat.Dockerfile }
+  #    networks: [lims_backend_net]
+  #
+  # 5. nginx:
+  #    image: nginx:1.27-alpine
+  #    ports: ["80:80", "443:443"]
+  #    networks: [lims_frontend_net]
+  # ============================================================================

@@ -1,0 +1,158 @@
+name: lims-platform-dev
+
+networks:
+  lims_internal:
+    name: lims_internal
+    internal: false # allows container-to-container inside docker network
+  lims_public:
+    name: lims_public
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: lims_postgres_data
+  redis_data:
+    name: lims_redis_data
+  minio_data:
+    name: lims_minio_data
+
+services:
+  # ============================================================================
+  # Primary Relational Database (PostgreSQL 16)
+  # ============================================================================
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: lims_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lims_db}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local_dev_admin_password_placeholder}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+    networks:
+      - lims_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-lims_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+  # ============================================================================
+  # In-Memory Cache and Task Broker (Redis 7)
+  # ============================================================================
+  redis:
+    image: redis:7.4.2-alpine
+    container_name: lims_redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - lims_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 3s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  # ============================================================================
+  # S3-Compatible Object Storage (MinIO)
+  # ============================================================================
+  minio:
+    image: minio/minio:RELEASE.2025-02-18T16-25-55Z
+    container_name: lims_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+    ports:
+      - "127.0.0.1:${S3_PORT:-9000}:9000"
+      - "127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - lims_internal
+      - lims_public
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  # ============================================================================
+  # MinIO Bucket Bootstrapper
+  # ============================================================================
+  minio-init:
+    image: minio/mc:RELEASE.2025-02-15T08-45-42Z
+    container_name: lims_minio_init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command: /scripts/create-buckets.sh
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-lims-documents}
+    volumes:
+      - ./infrastructure/docker/minio/create-buckets.sh:/scripts/create-buckets.sh:ro
+    networks:
+      - lims_internal
+
+  # ============================================================================
+  # Local Email Testing Sandbox (Mailpit)
+  # ============================================================================
+  mailpit:
+    image: axllent/mailpit:v1.23.1
+    container_name: lims_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_HTTP_PORT:-8025}:8025"
+    networks:
+      - lims_public
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8025/api/v1/info || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 3s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+
+  # ============================================================================
+  # Future Application Stubs (Defined in subsequent roadmap levels)
+  # ----------------------------------------------------------------------------
+  # api:           FastAPI Backend Service (Level L0.7)
+  # web:           Next.js Web Portal (Level L0.9)
+  # celery_worker: Celery Asynchronous Task Worker (Level L0.6)
+  # celery_beat:   Celery Periodic Task Scheduler (Level L0.6)
+  # ============================================================================

@@ -7,9 +7,11 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.logging import REQUEST_ID_CTX
+from app.infrastructure.db.engine import get_session_factory
 
 
 def get_app_settings() -> Settings:
@@ -22,14 +24,18 @@ def get_current_request_id() -> str:
     return REQUEST_ID_CTX.get()
 
 
-async def get_db_session(
-    _settings: Settings = Depends(get_app_settings),
-) -> AsyncGenerator[Any, None]:
-    """Stub database session dependency provider.
-
-    Full implementation with SQLAlchemy async session and RLS context delivered in Level L0.4.
-    """
-    yield None
+async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
+    """Request-scoped database session dependency provider with automatic commit/rollback."""
+    factory = get_session_factory()
+    async with factory() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
 
 
 async def get_redis_client(

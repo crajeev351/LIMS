@@ -37,8 +37,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
 # Copy compiled virtual environment from builder stage
 COPY --from=builder --chown=lims:lims /app/.venv /app/.venv
 
-# Copy application source code
+# Copy application source code and migrations
 COPY --chown=lims:lims apps/api/app /app/app
+COPY --chown=lims:lims apps/api/migrations /app/migrations
+COPY --chown=lims:lims apps/api/alembic.ini /app/alembic.ini
 COPY --chown=lims:lims apps/api/pyproject.toml /app/pyproject.toml
 
 # Switch to unprivileged non-root user

@@ -39,10 +39,20 @@ class Settings(BaseSettings):
     postgres_host: str = Field(default="localhost", alias="POSTGRES_HOST")
     postgres_port: int = Field(default=5433, alias="POSTGRES_PORT")
     postgres_db: str = Field(default="lims_db", alias="POSTGRES_DB")
+    postgres_app_user: str = Field(default="lims_app", alias="POSTGRES_APP_USER")
+    postgres_app_password: SecretStr = Field(
+        default=SecretStr("local_dev_postgres_password_placeholder"),
+        alias="POSTGRES_APP_PASSWORD",
+    )
     postgres_user: str = Field(default="lims_app", alias="POSTGRES_USER")
     postgres_password: SecretStr = Field(
         default=SecretStr("local_dev_postgres_password_placeholder"),
         alias="POSTGRES_PASSWORD",
+    )
+    postgres_migrator_user: str = Field(default="lims_migrator", alias="POSTGRES_MIGRATOR_USER")
+    postgres_migrator_password: SecretStr = Field(
+        default=SecretStr("local_dev_migrator_password_placeholder"),
+        alias="POSTGRES_MIGRATOR_PASSWORD",
     )
     postgres_admin_user: str = Field(default="postgres", alias="POSTGRES_ADMIN_USER")
     postgres_admin_password: SecretStr = Field(
@@ -57,10 +67,29 @@ class Settings(BaseSettings):
     )
     database_sync_url: SecretStr = Field(
         default=SecretStr(
-            "postgresql://lims_app:local_dev_postgres_password_placeholder@localhost:5433/lims_db"
+            "postgresql+psycopg2://lims_app:local_dev_postgres_password_placeholder@localhost:5433/lims_db"
         ),
         alias="DATABASE_SYNC_URL",
     )
+    migration_database_url: SecretStr = Field(
+        default=SecretStr(
+            "postgresql+asyncpg://lims_migrator:local_dev_migrator_password_placeholder@localhost:5433/lims_db"
+        ),
+        alias="MIGRATION_DATABASE_URL",
+    )
+    migration_database_sync_url: SecretStr = Field(
+        default=SecretStr(
+            "postgresql+psycopg2://lims_migrator:local_dev_migrator_password_placeholder@localhost:5433/lims_db"
+        ),
+        alias="MIGRATION_DATABASE_SYNC_URL",
+    )
+
+    # --- Connection Pool Configuration ---
+    db_pool_size: int = Field(default=10, alias="DB_POOL_SIZE")
+    db_max_overflow: int = Field(default=20, alias="DB_MAX_OVERFLOW")
+    db_pool_timeout: int = Field(default=30, alias="DB_POOL_TIMEOUT")
+    db_pool_recycle: int = Field(default=1800, alias="DB_POOL_RECYCLE")
+    db_pool_pre_ping: bool = Field(default=True, alias="DB_POOL_PRE_PING")
 
     # --- Redis Configuration ---
     redis_host: str = Field(default="localhost", alias="REDIS_HOST")

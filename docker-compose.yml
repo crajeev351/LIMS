@@ -28,11 +28,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-lims_db}
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local_dev_admin_password_placeholder}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-lims_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-local_dev_postgres_password_placeholder}
+      POSTGRES_MIGRATOR_USER: ${POSTGRES_MIGRATOR_USER:-lims_migrator}
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:-local_dev_migrator_password_placeholder}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infrastructure/docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+      - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
       - lims_internal
     healthcheck:
@@ -164,6 +168,10 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql+asyncpg://lims_app:${POSTGRES_APP_PASSWORD:-local_dev_postgres_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
+      DATABASE_SYNC_URL: postgresql+psycopg2://lims_app:${POSTGRES_APP_PASSWORD:-local_dev_postgres_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://lims_migrator:${POSTGRES_MIGRATOR_PASSWORD:-local_dev_migrator_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
+      MIGRATION_DATABASE_SYNC_URL: postgresql+psycopg2://lims_migrator:${POSTGRES_MIGRATOR_PASSWORD:-local_dev_migrator_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       S3_ENDPOINT_URL: http://minio:9000

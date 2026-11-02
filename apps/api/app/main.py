@@ -15,6 +15,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestCorrelationMiddleware
+from app.infrastructure.db.engine import close_engine
 
 
 @asynccontextmanager
@@ -32,7 +33,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 )
 
     yield
-    # Shutdown logic (e.g. closing pools) will be integrated in L0.4/L0.5
+    # Clean up database connection pool
+    await close_engine()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

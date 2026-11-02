@@ -39,7 +39,7 @@ services:
     # NOTE: NO "ports" section. Completely unreachable from outside the Docker network.
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
-      - ./infrastructure/docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+      - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
       - lims_backend_net
     healthcheck:

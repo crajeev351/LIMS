@@ -1,12 +1,17 @@
 """Health, readiness, and liveness endpoints for infrastructure verification."""
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
+from sqlalchemy import text
 
 from app.common.deps import get_app_settings
 from app.core.config import Settings
+from app.infrastructure.db.engine import get_engine
+
+logger = logging.getLogger("app.health")
 
 health_router = APIRouter(tags=["Health"])
 
@@ -50,17 +55,25 @@ async def health_live() -> dict[str, str]:
 )
 async def health_ready(
     response: Response,
-    settings: Settings = Depends(get_app_settings),
+    _settings: Settings = Depends(get_app_settings),
 ) -> dict[str, Any]:
     """Readiness probe verifying backing dependencies without leaking infrastructure details."""
+    db_status = "down"
+    try:
+        engine = get_engine()
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        db_status = "up"
+    except Exception as exc:
+        logger.warning("Readiness probe database check failed: %s", str(exc))
+        db_status = "down"
+
     services: dict[str, str] = {
-        "database": "up",
-        "cache": "up",
+        "database": db_status,
+        "cache": "up",  # Live Redis check integrated in Level L0.5
     }
 
-    # Dependency check logic (probes can be extended in L0.4/L0.5)
     all_ready = all(status_val == "up" for status_val in services.values())
-
     if not all_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "not_ready", "services": services}

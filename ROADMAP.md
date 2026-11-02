@@ -1,0 +1,865 @@
+# Imperium LIMS — Master Architecture & Engineering Roadmap
+
+**Version:** 1.0
+**Status:** Approved Baseline
+**Target Platform:** Multi-Tenant SaaS Testing Laboratory Information Management System (LIMS)
+**Author:** Senior Staff Engineer
+**Reference Document:** `docs/modules/Module_0_and_1.pdf` (Version 1.0)
+
+---
+
+## 1. Architecture Summary
+
+### 1.1 High-Level Component Topology
+
+Imperium LIMS is designed as a **modular monolith** with independently deployable client applications, a centralized Python backend, shared data backbones, and event/task queues:
+
+```
++-----------------------------------------------------------------------------------------+
+|                                    Client Tier                                          |
+|  +-------------------------------------+       +-------------------------------------+  |
+|  |     Next.js 14/15 Web Portal        |       |    React Native + Expo Mobile       |  |
+|  |  - Super Admin Portal (/super-admin)|       |    - Technician Scanning & Testing  |  |
+|  |  - Lab Portal (/lab)                |       |    - Offline storage + SecureStore  |  |
+|  +------------------+------------------+       +------------------+------------------+  |
++---------------------|---------------------------------------------|---------------------+
+                      | HTTPS / TLS 1.2+                            |
+                      v                                             v
++-----------------------------------------------------------------------------------------+
+|                                  Reverse Proxy & Edge                                   |
+|  Nginx: TLS Termination, Security Headers (HSTS, CSP), Rate Limiting, Static Asset Proxy|
++---------------------------------------------+-------------------------------------------+
+                                              | Forward: /api/v1/*
+                                              v
++-----------------------------------------------------------------------------------------+
+|                                Backend Application Tier                                 |
+|  FastAPI (Python 3.12) Modular Monolith:                                                |
+|  - Middleware: Correlation ID, Structured JSON Access Log, Rate Limiter                 |
+|  - Gatekeepers: Dual-State Tenant Gatekeeper (Lab ACTIVE + Subscription ACTIVE)         |
+|  - Domain Modules: SuperAdmin, LabActivation, TenantMgmt, Subscriptions, Payments, Audit |
+|  - ORM / Persistence: SQLAlchemy 2.0 (AsyncIO), Pydantic v2 schemas                     |
++--------------------+---------------------+----------------------+-----------------------+
+                     |                     |                      |
+                     v                     v                      v
++--------------------+---+   +-------------+--------+   +---------+-----------------------+
+|  PostgreSQL 16 Engine  |   |    Redis 7 Engine    |   |     Object & Email Services     |
+|  - Application DB      |   |  - Cache (Tenant)    |   |  - S3 / MinIO (Private Buckets) |
+|  - Row-Level Security  |   |  - Celery Broker     |   |  - Mailpit (Dev) / SMTP (Prod)  |
+|  - Separate App/Admin  |   |  - Celery Backend    |   +---------------------------------+
+|    Roles               |   |  - Rate Limits       |                      ^
+|  - UUID PKs, UTC Time  |   |  - Lockouts          |                      |
++------------------------+   +----------+-----------+                      |
+                                        |                                  |
+                                        v                                  |
+                             +----------+----------------------------------+--------------+
+                             | Celery Background Task Workers & Celery Beat Scheduler     |
+                             | - Notifications (Emails, Reminders)                        |
+                             | - Subscription Expiry Sweeper (Cron every hour)            |
+                             | - Audit Logging & Webhook Dispatch                         |
+                             +------------------------------------------------------------+
+```
+
+---
+
+### 1.2 Multi-Tenant Isolation Strategy
+
+Imperium LIMS adopts the **Shared Database, Shared Process, Isolated Rows** architecture with defense-in-depth:
+
+1. **Database-Level Isolation (PostgreSQL Row-Level Security - RLS):**
+
+   - Every tenant-scoped table (`users`, `lab_contacts`, etc.) includes a non-nullable `tenant_id: UUID` column referencing `tenants(id)`.
+   - RLS is enabled and forced on all tenant tables:
+     ```sql
+     ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+     ALTER TABLE users FORCE ROW LEVEL SECURITY;
+     CREATE POLICY tenant_isolation_policy ON users
+         AS RESTRICTIVE
+         USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+     ```
+   - Application connections execute as an unprivileged database user (`lims_app`) that has `NOBYPASSRLS`. Administrative migrations run under a dedicated schema owner role (`lims_migrator`).
+   - If `app.current_tenant_id` is unset or blank, queries safely return zero rows.
+
+2. **Connection Lifecycle & Pool Re-use Safety:**
+
+   - Within each incoming HTTP request, the tenant context is initialized inside an async transaction using `SET LOCAL app.current_tenant_id = :tenant_id`.
+   - `SET LOCAL` is strictly scoped to the transaction block; upon `COMMIT` or `ROLLBACK`, the setting reverts automatically.
+   - To guard against connection pooling leaks (e.g. raw check-outs or abnormal terminations), SQLAlchemy's pool checkout/checkin hooks execute `DISCARD ALL` or `RESET ALL` whenever a physical connection is checked back into the pool.
+
+3. **Storage & Cache Isolation:**
+   - **Object Storage (S3/MinIO):** Buckets are private. Objects are segmented with key prefixes: `tenants/{tenant_id}/{module}/{file_uuid}.pdf`. Access is mediated solely via server-generated, time-limited presigned URLs (TTL 15 minutes) issued after tenant verification.
+   - **Redis Cache:** Cache keys are strictly namespaced: `tenant:{tenant_id}:{subsystem}:{key}`. Bulk cache purges on tenant suspension use Redis prefix scans.
+
+---
+
+### 1.3 Dual Authentication & Authorization Architecture
+
+Imperium enforces a hard separation between Platform Super Admins and Laboratory Tenant Users:
+
+| Dimension             | Super Admin Experience                                                                                                                                      | Laboratory User Experience                                                         |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Identity Table**    | `platform_admins`                                                                                                                                           | `users` (bound to `tenant_id`)                                                     |
+| **Login Path**        | `/super-admin/login`                                                                                                                                        | `/lab/login`                                                                       |
+| **Credential Type**   | Email + Password (Argon2id) + TOTP MFA                                                                                                                      | Email + Password (Argon2id)                                                        |
+| **Activation Step**   | Pre-seeded / Invited by existing Super Admin                                                                                                                | 16-digit single-use key + Email OTP                                                |
+| **JWT Token Payload** | `sub: admin_id`, `role: "super_admin"`, `type: "access"`                                                                                                    | `sub: user_id`, `tenant_id: uuid`, `role: "lab_admin" \| "user"`, `type: "access"` |
+| **API Boundary**      | `/api/v1/super-admin/*`                                                                                                                                     | `/api/v1/lab/*`                                                                    |
+| **Access Gate**       | SuperAdmin RBAC middleware                                                                                                                                  | Dual-State Gatekeeper (Lab status AND Subscription status)                         |
+| **Cross-Access Rule** | Lab users are rejected on `/api/v1/super-admin/*` (HTTP 403 Forbidden). Super Admins cannot access `/api/v1/lab/*` without explicit audited system session. |
+
+---
+
+## 2. Level-Wise Build Plan
+
+### Module 0: Development Environment & Infrastructure Setup (L0.1 – L0.10)
+
+```
+[L0.1 Monorepo & Tooling]
+         │
+         ▼
+[L0.2 Docker & Infra Services]
+         │
+         ├─────────────────────────────────────────┐
+         ▼                                         ▼
+[L0.3 DB Engine & Migrations]              [L0.5 Redis & Locks]
+         │                                         │
+         ▼                                         ▼
+[L0.4 Multi-Tenant RLS Core]               [L0.6 Celery & Beat]
+         │                                         │
+         ├─────────────────────────────────────────┘
+         ▼
+[L0.7 FastAPI Backend Core]
+         │
+         ├─────────────────────────────────────────┐
+         ▼                                         ▼
+[L0.8 S3 Storage Subsystem]                [L0.9 Next.js Frontend Core]
+         │                                         │
+         └───────────────────┬─────────────────────┘
+                             ▼
+                 [L0.10 Mobile & CI/CD Pipeline]
+```
+
+---
+
+#### Level L0.1: Monorepo Foundation & Tooling Configuration
+
+- **Goal:** Establish clean monorepo architecture, directory layout, workspace managers (`pnpm` + `uv`), linting, formatting, and root configs.
+- **Files/Folders to Create/Change:**
+  - `pnpm-workspace.yaml`, `package.json`, `.gitignore`, `.env.example`, `README.md`
+  - `apps/web/`, `apps/api/`, `apps/mobile/`
+  - `packages/shared-types/`, `packages/api-client/`, `packages/config/`
+  - `infrastructure/docker/`, `infrastructure/nginx/`, `infrastructure/monitoring/`, `infrastructure/scripts/`, `infrastructure/backups/`
+  - `docs/architecture/`, `docs/database/`, `docs/security/`, `docs/deployment/`, `docs/api/`, `docs/modules/`
+  - `.github/workflows/`
+  - `.editorconfig`, `biome.json` / `.eslintrc.cjs`, `.prettierrc`, `ruff.toml`
+- **Dependencies:** None.
+- **Tests That Prove It Works:**
+  - `pnpm install` succeeds across all workspaces.
+  - `pnpm -r lint` and `pnpm -r format:check` exit code 0.
+  - Python workspace initialization via `uv venv` succeeds.
+- **Definition of Done:**
+  - [ ] Monorepo directory tree matches spec section 0.4 exactly.
+  - [ ] `pnpm-workspace.yaml` links web, mobile, and internal packages.
+  - [ ] `uv` lockfile or pyproject.toml initialized in `apps/api/`.
+  - [ ] Root scripts for linting and formatting pass cleanly.
+
+---
+
+#### Level L0.2: Docker Compose & Infrastructure Services
+
+- **Goal:** Spin up reliable local containerized infrastructure for PostgreSQL 16, Redis 7, MinIO S3, and Mailpit with health checks and persistent volumes.
+- **Files/Folders to Create/Change:**
+  - `docker-compose.yml`, `docker-compose.prod.yml`
+  - `infrastructure/docker/postgres/init-extensions.sql`
+  - `infrastructure/docker/minio/create-buckets.sh`
+  - `.env.example` (infrastructure variables: ports, passwords, bucket names)
+- **Dependencies:** L0.1.
+- **Tests That Prove It Works:**
+  - `docker compose up -d` boots all services.
+  - Healthcheck probes succeed for PostgreSQL (`pg_isready`), Redis (`redis-cli ping`), MinIO (`/minio/health/live`), Mailpit (port 8025).
+- **Definition of Done:**
+  - [ ] Isolated Docker bridge network configured (`lims_net`).
+  - [ ] Named volumes for postgres data and minio data configured.
+  - [ ] No database or Redis ports exposed unnecessarily in prod compose.
+  - [ ] Healthcheck commands present for all four services.
+
+---
+
+#### Level L0.3: Database Engine, Async Connection Pool & Alembic Foundation
+
+- **Goal:** Configure SQLAlchemy 2.0 async engine, connection pool settings, transactional lifecycle manager, base ORM entity models with UUID PKs and UTC timestamps, and initial Alembic setup.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/infrastructure/database/session.py`
+  - `apps/api/app/infrastructure/database/base.py` (DeclarativeBase, `UUIDPrimaryKeyMixin`, `TimestampMixin`)
+  - `apps/api/migrations/env.py`, `apps/api/migrations/script.py.mako`, `apps/api/alembic.ini`
+  - `apps/api/tests/infrastructure/test_database.py`
+- **Dependencies:** L0.2.
+- **Tests That Prove It Works:**
+  - Test verifying async database connection checkout and ping (`SELECT 1`).
+  - Test verifying `alembic upgrade head` and `alembic downgrade base`.
+  - Unit test verifying UUID PK generation and UTC timestamp behavior on base model.
+- **Definition of Done:**
+  - [ ] Async SQLAlchemy engine configured with pool recycling, pool sizing, and pre-ping.
+  - [ ] Base declarative models provide consistent typing for UUID and `DateTime(timezone=True)`.
+  - [ ] Alembic configured for async migration execution.
+  - [ ] Pytest suite executes migrations in a test database container.
+
+---
+
+#### Level L0.4: Multi-Tenant PostgreSQL RLS & Connection Pool Isolation
+
+- **Goal:** Implement the PostgreSQL Row-Level Security infrastructure, tenant session context manager, connection pool listener (`DISCARD ALL`), and unprivileged app user permissions.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/infrastructure/database/rls.py` (Session context manager `tenant_context(tenant_id)`)
+  - `apps/api/app/infrastructure/database/pool_events.py` (SQLAlchemy checkout/checkin event listeners)
+  - `apps/api/migrations/versions/0001_rls_infrastructure.py` (Helper functions for RLS)
+  - `apps/api/tests/security/test_rls_isolation.py`
+- **Dependencies:** L0.3.
+- **Tests That Prove It Works:**
+  - Test proving that queries without tenant context return 0 rows for RLS-protected tables.
+  - Test proving that connection pool reuse between Tenant A and Tenant B does not leak `app.current_tenant_id`.
+  - Test proving that unprivileged `lims_app` user cannot bypass RLS.
+- **Definition of Done:**
+  - [ ] `tenant_context` context manager properly executes `SET LOCAL app.current_tenant_id = :id`.
+  - [ ] Pool checkin event listener clears session state (`DISCARD ALL`).
+  - [ ] Automated security tests pass verifying zero-leakage across pooled connections.
+
+---
+
+#### Level L0.5: Redis Client, Caching Abstraction & Distributed Lock Utility
+
+- **Goal:** Build Redis connection manager, tenant-scoped caching helpers, rate-limiting primitives, and distributed lock abstractions.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/infrastructure/redis/client.py`
+  - `apps/api/app/infrastructure/redis/cache.py` (get, set, delete, invalidate_tenant_pattern)
+  - `apps/api/app/infrastructure/redis/lock.py` (Redlock / Redis async context manager for locks)
+  - `apps/api/tests/infrastructure/test_redis.py`
+- **Dependencies:** L0.2.
+- **Tests That Prove It Works:**
+  - Redis ping and cache read/write/expiration test.
+  - Distributed lock acquisition, concurrency prevention, and release test.
+  - Invalidate tenant pattern test.
+- **Definition of Done:**
+  - [ ] Async Redis client pool configured with timeouts and error handling.
+  - [ ] Cache keys enforce structured prefixes (`tenant:{id}:*` or `platform:*`).
+  - [ ] Distributed lock safely releases upon exceptions or context exit.
+
+---
+
+#### Level L0.6: Celery Distributed Task Queue & Scheduled Beat Workers
+
+- **Goal:** Setup Celery 5 with Redis broker, standard queue definitions (`default`, `reports`, `notifications`, `billing`, `scheduled`), retry/backoff wrappers, and Celery Beat scheduler.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/infrastructure/celery/app.py`
+  - `apps/api/app/infrastructure/celery/config.py`
+  - `apps/api/app/infrastructure/celery/tasks.py` (BaseTask with exponential backoff and structured logging)
+  - `infrastructure/docker/celery-worker.Dockerfile`, `infrastructure/docker/celery-beat.Dockerfile`
+  - `apps/api/tests/infrastructure/test_celery.py`
+- **Dependencies:** L0.5.
+- **Tests That Prove It Works:**
+  - Test executing a mock background task in eager and async modes.
+  - Test verifying exponential backoff retry on transient failure.
+- **Definition of Done:**
+  - [ ] Celery queues declared according to spec section 0.7.
+  - [ ] Celery Beat scheduled task registry initialized.
+  - [ ] Tasks log correlation IDs and structured JSON parameters without leaking secrets.
+
+---
+
+#### Level L0.7: FastAPI Core Backend Foundation
+
+- **Goal:** Initialize FastAPI application with Pydantic settings, correlation ID middleware, structured JSON logging with secret redaction, centralized exception handling, and health endpoints.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/main.py`
+  - `apps/api/app/core/config.py` (Pydantic Settings with env parsing)
+  - `apps/api/app/core/logging.py` (JSON formatter, redaction filters for passwords/tokens)
+  - `apps/api/app/core/middleware.py` (CorrelationIdMiddleware, LoggingMiddleware, CORS)
+  - `apps/api/app/core/exceptions.py` (APIError, validation error mapping)
+  - `apps/api/app/api/v1/health.py` (`/health/live`, `/health/ready`, `/api/v1/health`)
+  - `apps/api/tests/api/test_health.py`
+- **Dependencies:** L0.3, L0.5.
+- **Tests That Prove It Works:**
+  - `GET /health/live` returns HTTP 200 `{"status": "alive"}`.
+  - `GET /health/ready` returns HTTP 200 when Postgres and Redis respond; 503 if down.
+  - `GET /api/v1/health` returns version and status.
+  - Request with header `X-Correlation-ID` preserves ID in response headers and log context.
+- **Definition of Done:**
+  - [ ] All three health endpoints respond without exposing credentials or internal connection strings.
+  - [ ] Sensitive headers (Authorization, X-License-Key) redacted in logs.
+  - [ ] Strict CORS middleware configured from whitelist in settings.
+
+---
+
+#### Level L0.8: S3/MinIO Private Storage Subsystem
+
+- **Goal:** Implement private S3-compatible file storage driver, bucket bootstrapping, tenant-isolated path generation, MIME magic byte validation, and presigned URL generator.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/infrastructure/storage/s3.py`
+  - `apps/api/app/infrastructure/storage/validator.py` (MIME magic check, max file size enforcement)
+  - `apps/api/tests/infrastructure/test_storage.py`
+- **Dependencies:** L0.7.
+- **Tests That Prove It Works:**
+  - Test uploading a file to MinIO with tenant path prefix (`tenants/{tenant_id}/...`).
+  - Test generating presigned download URL with short TTL.
+  - Test rejecting a file where the extension says `.pdf` but header magic bytes are executable/invalid.
+- **Definition of Done:**
+  - [ ] Storage client connects to MinIO (dev) or AWS S3 (prod) seamlessly.
+  - [ ] No public read access permitted on storage buckets.
+  - [ ] Magic byte inspection validates file types independently of client headers.
+
+---
+
+#### Level L0.9: Next.js Frontend Foundation
+
+- **Goal:** Initialize `apps/web` with Next.js App Router, strict TypeScript, Tailwind CSS, TanStack Query provider, centralized API client, error boundaries, and shared layouts.
+- **Files/Folders to Create/Change:**
+  - `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/tailwind.config.ts`, `apps/web/next.config.js`
+  - `apps/web/app/layout.tsx`, `apps/web/app/providers.tsx`
+  - `apps/web/lib/api-client.ts` (Axios / Fetch wrapper with baseURL, interceptors, correlation ID)
+  - `apps/web/components/ui/` (Button, Input, Card, Modal, ErrorBoundary)
+  - `apps/web/tests/foundation.test.tsx`
+- **Dependencies:** L0.1, L0.7.
+- **Tests That Prove It Works:**
+  - `pnpm --filter web build` compiles cleanly with zero TypeScript or lint errors.
+  - Unit test verifying API client appends correlation IDs and baseURL from environment.
+- **Definition of Done:**
+  - [ ] Strict TypeScript mode enabled (`strict: true`, `noImplicitAny: true`).
+  - [ ] TanStack Query and React Hook Form libraries installed and configured.
+  - [ ] Layout root renders without console warnings or hydration errors.
+
+---
+
+#### Level L0.10: Mobile Foundation & CI/CD Pipeline
+
+- **Goal:** Initialize React Native Expo app foundation with Expo Router and SecureStore abstraction, alongside GitHub Actions CI workflows for linting, typing, and testing across the monorepo.
+- **Files/Folders to Create/Change:**
+  - `apps/mobile/package.json`, `apps/mobile/app.json`, `apps/mobile/tsconfig.json`
+  - `apps/mobile/src/storage/secure-store.ts` (Platform keychain/keystore abstraction; never AsyncStorage)
+  - `apps/mobile/src/api/client.ts`
+  - `.github/workflows/ci.yml` (Lint, Typecheck, Pytest, Playwright stub)
+  - `.github/workflows/security.yml` (Secret scanning, dependency vulnerability audit)
+- **Dependencies:** L0.1, L0.9.
+- **Tests That Prove It Works:**
+  - `pnpm --filter mobile lint` and TypeScript check pass.
+  - GitHub Actions workflow runs locally or via synthetic runner and completes with green status.
+- **Definition of Done:**
+  - [ ] Mobile foundation prevents token storage in AsyncStorage; uses `expo-secure-store`.
+  - [ ] CI pipeline validates backend (Ruff + Pytest) and frontend (ESLint + `tsc`).
+  - [ ] Module 0 is completely verified and ready for Module 1 domain models.
+
+---
+
+### Module 1: Super Admin, Laboratory Onboarding & License Management (L1.1 – L1.14)
+
+```
+[L1.1 Core Domain Schema & Migrations]
+         │
+         ├─────────────────────────────────────────┐
+         ▼                                         ▼
+[L1.2 Cryptographic License Engine]        [L1.3 Super Admin Auth & MFA]
+         │                                         │
+         └───────────────────┬─────────────────────┘
+                             ▼
+                 [L1.4 Lab & Tenant Onboarding API]
+                             │
+                             ├─────────────────────────────────────────┐
+                             ▼                                         ▼
+                 [L1.5 Celery Email Subsystem]             [L1.6 License Resend & Lifecycle]
+                             │                                         │
+                             └───────────────────┬─────────────────────┘
+                                                 ▼
+                                     [L1.7 Activation Validation API]
+                                                 │
+                                                 ▼
+                                     [L1.8 Atomic Redemption & Onboarding]
+                                                 │
+                                                 ▼
+                                     [L1.9 Lab Auth & Dual-State Gatekeeper]
+                                                 │
+                                                 ├─────────────────────────────────────┐
+                                                 ▼                                     ▼
+                                     [L1.10 Subscription Lifecycle & Exp]  [L1.11 Renewal & Payments Ledger]
+                                                 │                                     │
+                                                 └───────────────────┬─────────────────┘
+                                                                     ▼
+                                                         [L1.12 Super Admin Web Portal]
+                                                                     │
+                                                                     ▼
+                                                         [L1.13 Laboratory Web Portal]
+                                                                     │
+                                                                     ▼
+                                                         [L1.14 E2E Testing & Audit Matrix]
+```
+
+---
+
+#### Level L1.1: Core Domain Schema & Alembic Migrations
+
+- **Goal:** Implement the complete relational schema for all 13 core entities specified in spec section 8 with strict constraints, indexes, and foreign keys.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/super_admin/models.py` (`platform_admins`)
+  - `apps/api/app/modules/tenants/models.py` (`laboratories`, `tenants`, `lab_contacts`)
+  - `apps/api/app/modules/users/models.py` (`users`)
+  - `apps/api/app/modules/licenses/models.py` (`license_keys`, `activation_attempts`)
+  - `apps/api/app/modules/subscriptions/models.py` (`subscriptions`, `subscription_plans`, `subscription_transactions`, `subscription_events`)
+  - `apps/api/app/modules/audit/models.py` (`audit_logs`, `email_logs`)
+  - `apps/api/migrations/versions/0002_module_1_schema.py`
+  - `apps/api/tests/modules/test_schema_integrity.py`
+- **Dependencies:** L0.3, L0.4.
+- **Tests That Prove It Works:**
+  - Migration cleanly creates all tables, foreign keys, and indexes.
+  - Rollback `alembic downgrade -1` runs cleanly without orphan locks.
+  - Constraint tests verifying uniqueness of `license_keys.key_hash`, `users.email`, and `laboratories.tenant_id`.
+- **Definition of Done:**
+  - [ ] All 13 tables from spec section 8 mapped with SQLAlchemy 2.0 mapped_column types.
+  - [ ] Unique constraint on normalized activation email and license key hash.
+  - [ ] Foreign keys enforce `RESTRICT` or `CASCADE` appropriately (no cascading deletions for financial or audit logs).
+
+---
+
+#### Level L1.2: Cryptographic License Engine & HMAC Verification
+
+- **Goal:** Build the secure 16-digit license generator, HMAC-SHA256 peppered verifier, constant-time comparator, and attempt tracker.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/licenses/crypto.py` (CSPRNG 16-digit generator, HMAC hasher, constant-time compare)
+  - `apps/api/app/modules/licenses/service.py` (License key generation and storage logic)
+  - `apps/api/tests/unit/test_license_crypto.py`
+- **Dependencies:** L1.1.
+- **Tests That Prove It Works:**
+  - Generated keys are exactly 16 numeric digits (`^\d{16}$`).
+  - Generated keys have non-sequential distribution and zero collision over $10^5$ iterations.
+  - HMAC hash is deterministic given key + pepper, but irreversible.
+  - Constant time comparison succeeds with exact key and fails with 1-character difference.
+- **Definition of Done:**
+  - [ ] Cryptographic RNG uses `secrets` module (never `random`).
+  - [ ] Key format matches spec (`XXXX XXXX XXXX XXXX` for display, 16 digits stored).
+  - [ ] Raw key is never stored in DB or logged.
+
+---
+
+#### Level L1.3: Super Admin Authentication & Mandatory MFA Engine
+
+- **Goal:** Implement Super Admin credentials login, TOTP MFA challenge, session tracking, token issuance (`role: super_admin`), and CLI seed utility.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/super_admin/auth.py` (Password validation via Argon2id, TOTP verification via `pyotp`)
+  - `apps/api/app/modules/super_admin/router.py` (`POST /api/v1/super-admin/auth/login`, `POST /api/v1/super-admin/auth/mfa/verify`)
+  - `apps/api/app/modules/super_admin/cli.py` (`python -m app.cli seed-super-admin`)
+  - `apps/api/tests/api/test_super_admin_auth.py`
+- **Dependencies:** L1.1, L0.7.
+- **Tests That Prove It Works:**
+  - Login with correct password requires valid TOTP token before granting JWT.
+  - Login fails with invalid password or wrong TOTP.
+  - Issued JWT contains `role: "super_admin"` and cannot be used against tenant endpoints.
+- **Definition of Done:**
+  - [ ] Super Admin password hashed with Argon2id.
+  - [ ] MFA is mandatory (cannot obtain access token without TOTP confirmation).
+  - [ ] Login rate limiting active via Redis.
+  - [ ] Platform audit entry logged upon login attempt.
+
+---
+
+#### Level L1.4: Super Admin Laboratory & Tenant Onboarding API
+
+- **Goal:** Implement the primary lab onboarding workflow: create lab profile, tenant identity, initial pending subscription, and generate bonded 16-digit license key.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/super_admin/schemas.py` (`LaboratoryCreateRequest`, `LaboratoryResponse`)
+  - `apps/api/app/modules/super_admin/service.py` (`create_laboratory_with_tenant`)
+  - `apps/api/app/modules/super_admin/router.py` (`POST /api/v1/super-admin/laboratories`, `GET /api/v1/super-admin/laboratories`)
+  - `apps/api/tests/api/test_laboratories.py`
+- **Dependencies:** L1.2, L1.3.
+- **Tests That Prove It Works:**
+  - `POST /api/v1/super-admin/laboratories` creates `laboratories`, `tenants`, `subscriptions`, and `license_keys` in an atomic transaction.
+  - Laboratory listing returns registered labs with status `PENDING_ACTIVATION`.
+  - Duplicate email or lab registration returns HTTP 409/422.
+- **Definition of Done:**
+  - [ ] All required fields from spec section 3.1, 3.2, and 3.3 validated.
+  - [ ] Raw key returned in response payload for one-time display to Super Admin.
+  - [ ] Audit log record created documenting lab registration.
+
+---
+
+#### Level L1.5: Celery Notification & Email Worker Subsystem
+
+- **Goal:** Build the background email dispatch pipeline using Jinja2 templates, Mailpit integration, delivery logging, and retry policies.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/notifications/email_service.py` (SMTP client with Mailpit fallback)
+  - `apps/api/app/modules/notifications/tasks.py` (`send_activation_email`, `send_welcome_email`)
+  - `apps/api/app/modules/notifications/templates/` (`activation_email.html`, `activation_email.txt`, `welcome.html`)
+  - `apps/api/tests/integration/test_notification_worker.py`
+- **Dependencies:** L0.6, L1.4.
+- **Tests That Prove It Works:**
+  - Celery task dispatches activation email with formatted 16-digit key and lab name.
+  - Message appears in Mailpit inbox during test.
+  - Delivery record persisted in `email_logs` table with `status="SENT"`.
+- **Definition of Done:**
+  - [ ] Email template conforms to text spec section 5.1.
+  - [ ] Sensitive full keys are never written to Celery task argument logs.
+  - [ ] Failed emails trigger exponential retry up to 3 times before setting `status="FAILED"`.
+
+---
+
+#### Level L1.6: License Resend & Lifecycle Management API
+
+- **Goal:** Implement the license resend endpoint (`POST /api/v1/super-admin/laboratories/{id}/resend-activation`), revoke unredeemed keys, generate fresh keys, and support manual revocation.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/licenses/router.py`
+  - `apps/api/app/modules/licenses/lifecycle.py` (`resend_activation_key`, `revoke_license`)
+  - `apps/api/tests/api/test_license_lifecycle.py`
+- **Dependencies:** L1.4, L1.5.
+- **Tests That Prove It Works:**
+  - Triggering `resend-activation` marks old unredeemed key as `REVOKED`, creates a new active key, and queues a new activation email.
+  - Attempting `resend-activation` on an already `REDEEMED` license fails with HTTP 400.
+  - Manual revocation makes the key immediately unusable.
+- **Definition of Done:**
+  - [ ] Resend strictly follows the zero-knowledge re-generation pattern.
+  - [ ] Every key state transition (`GENERATED` -> `SENT` -> `REVOKED` / `REDEEMED`) recorded in audit log.
+  - [ ] Endpoints protected by Super Admin authorization.
+
+---
+
+#### Level L1.7: Laboratory License Activation & Verification API
+
+- **Goal:** Implement step 1 and 2 of activation: validate 16-digit key + registered email, rate-limiting & brute force lockouts, and dispatch 6-digit email OTP.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/activation/router.py` (`POST /api/v1/lab/activation/validate`, `POST /api/v1/lab/activation/send-otp`, `POST /api/v1/lab/activation/verify-otp`)
+  - `apps/api/app/modules/activation/service.py` (Validation rules, OTP generation and verification in Redis)
+  - `apps/api/tests/api/test_lab_activation.py`
+- **Dependencies:** L1.2, L1.5.
+- **Tests That Prove It Works:**
+  - Submitting matching email and 16-digit key succeeds and issues an activation ticket.
+  - Submitting incorrect email or key fails with generic error (no enumeration).
+  - 5 rapid failed attempts from an IP or email trigger HTTP 429 lockout.
+  - OTP verification validates 6-digit code sent to registered email.
+- **Definition of Done:**
+  - [ ] Constant-time comparison used for key verification.
+  - [ ] Activation deadline verified against current UTC time.
+  - [ ] OTP stored in Redis with 10-minute TTL and max 3 attempts.
+
+---
+
+#### Level L1.8: Atomic License Redemption & Lab Admin Onboarding API
+
+- **Goal:** Implement the final activation step (`POST /api/v1/lab/activation/complete`): create Lab Admin account with Argon2id password, mark license `REDEEMED`, start subscription clock, and activate tenant in a concurrency-safe atomic transaction.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/activation/router.py` (`complete_activation`)
+  - `apps/api/app/modules/activation/redemption.py` (Transactional redemption engine)
+  - `apps/api/tests/api/test_license_redemption.py`
+  - `apps/api/tests/api/test_license_concurrency.py`
+- **Dependencies:** L1.7.
+- **Tests That Prove It Works:**
+  - Successful redemption marks license `REDEEMED`, creates user in `users`, and sets subscription `start_date` and `end_date`.
+  - Reusing an already redeemed key fails with HTTP 400.
+  - Concurrent requests trying to redeem the same license key simultaneously result in exactly 1 success and 1 failure (HTTP 409/400).
+- **Definition of Done:**
+  - [ ] Transaction uses row-level locking (`SELECT ... FOR UPDATE`) or Redis distributed lock.
+  - [ ] Subscription clock starts exactly at redemption timestamp (`now()`).
+  - [ ] Welcome email dispatched asynchronously upon successful completion.
+
+---
+
+#### Level L1.9: Laboratory User Authentication & Dual-State Gatekeeper
+
+- **Goal:** Implement laboratory user login, refresh token rotation, JWT issuance with `tenant_id`, and the FastAPI Dual-State Gatekeeper dependency.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/auth/router.py` (`POST /api/v1/lab/auth/login`, `POST /api/v1/lab/auth/refresh`, `POST /api/v1/lab/auth/logout`)
+  - `apps/api/app/modules/auth/jwt.py` (Token issuance and verification)
+  - `apps/api/app/core/gatekeeper.py` (FastAPI dependency enforcing `lab.status == ACTIVE` and `sub.status == ACTIVE`)
+  - `apps/api/tests/api/test_lab_auth.py`
+  - `apps/api/tests/api/test_gatekeeper.py`
+- **Dependencies:** L1.8, L0.5.
+- **Tests That Prove It Works:**
+  - Activated Lab Admin logs in with email + password; no license key requested.
+  - Protected tenant endpoint allows access when lab and subscription are `ACTIVE`.
+  - Protected endpoint returns HTTP 403 `{"code": "SUBSCRIPTION_EXPIRED"}` when subscription is expired.
+  - Protected endpoint returns HTTP 403 `{"code": "LABORATORY_SUSPENDED"}` when lab is suspended, even with valid JWT.
+- **Definition of Done:**
+  - [ ] Tenant state cached in Redis (`tenant:state:{id}`) for sub-millisecond evaluation.
+  - [ ] Refresh token stored as hash in database with single-use rotation.
+  - [ ] Token never contains sensitive credentials or secrets.
+
+---
+
+#### Level L1.10: Subscription Lifecycle, Expiry & Super Admin Suspension API
+
+- **Goal:** Implement Super Admin suspension/reactivation endpoints, and the Celery Beat hourly worker that detects expired subscriptions and triggers renewal reminders.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/super_admin/suspension_router.py` (`POST .../suspend`, `POST .../reactivate`)
+  - `apps/api/app/modules/subscriptions/lifecycle_tasks.py` (`check_subscription_expiries`, `send_renewal_reminders`)
+  - `apps/api/tests/api/test_suspension.py`
+  - `apps/api/tests/unit/test_subscription_tasks.py`
+- **Dependencies:** L1.9, L0.6.
+- **Tests That Prove It Works:**
+  - Super Admin suspends lab -> lab status becomes `SUSPENDED` -> Redis cache invalidated -> lab user requests immediately receive HTTP 403.
+  - Super Admin reactivates lab -> lab status restored -> lab user requests succeed.
+  - Celery task identifies subscriptions expiring in 30 days and 7 days and dispatches reminder emails.
+  - Celery task identifies passed expiry dates, updates status to `EXPIRED`, and logs event.
+- **Definition of Done:**
+  - [ ] Suspension is independent of subscription expiry state.
+  - [ ] Redis cache invalidated immediately upon suspension or reactivation.
+  - [ ] Audit logs record suspension reason and performing Super Admin ID.
+
+---
+
+#### Level L1.11: Subscription Renewal & Transaction Ledger API
+
+- **Goal:** Implement subscription renewal workflow with accurate date calculation (active vs expired), transaction payment recording, and payment history queries.
+- **Files/Folders to Create/Change:**
+  - `apps/api/app/modules/super_admin/renewal_router.py` (`POST .../subscriptions/{id}/renew`, `POST .../subscriptions/{id}/payments`, `GET .../payments`)
+  - `apps/api/app/modules/subscriptions/renewal_service.py` (Renewal date arithmetic)
+  - `apps/api/tests/api/test_subscription_renewal.py`
+  - `apps/api/tests/api/test_payments.py`
+- **Dependencies:** L1.10.
+- **Tests That Prove It Works:**
+  - Renewing an active subscription extends `end_date = existing_end_date + duration`.
+  - Renewing an already expired subscription sets `end_date = renewal_effective_date + duration`.
+  - Recording payment creates entry in `subscription_transactions` and updates payment balance.
+  - Renewing reactivates the same tenant with all historical data intact.
+- **Definition of Done:**
+  - [ ] Date calculations account for leap years and month boundaries accurately.
+  - [ ] No payment records can be deleted (append-only ledger).
+  - [ ] Renewal confirmation email triggered to registered administrator.
+
+---
+
+#### Level L1.12: Super Admin Web Portal
+
+- **Goal:** Develop the complete Super Admin web interface in Next.js matching all pages and features in spec section 2 and 11.
+- **Files/Folders to Create/Change:**
+  - `apps/web/app/(super-admin)/super-admin/login/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/dashboard/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/laboratories/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/laboratories/new/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/laboratories/[id]/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/licenses/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/subscriptions/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/payments/page.tsx`
+  - `apps/web/app/(super-admin)/super-admin/audit-logs/page.tsx`
+  - `apps/web/modules/super-admin/components/` (Forms, confirmation dialogs, status badges)
+  - `apps/web/tests/super-admin-portal.test.tsx`
+- **Dependencies:** L1.4, L1.6, L1.10, L1.11, L0.9.
+- **Tests That Prove It Works:**
+  - Add Laboratory form validates all required fields, calculates GST and total amounts.
+  - Action confirmation dialog triggers for suspension, reactivation, and renewal.
+  - Dashboard displays metric cards (Total Labs, Active Licenses, Expiring Soon, Payments Pending).
+- **Definition of Done:**
+  - [ ] All 12 Super Admin pages from spec section 11 delivered.
+  - [ ] Responsive layout with enterprise UI styling (Tailwind CSS).
+  - [ ] Form submission connected via React Hook Form + Zod.
+
+---
+
+#### Level L1.13: Laboratory Web Portal
+
+- **Goal:** Develop the laboratory activation, authentication, and status notification pages in Next.js matching spec section 7 and 11.
+- **Files/Folders to Create/Change:**
+  - `apps/web/app/(lab)/lab/activate/page.tsx` (Enter email & 16-digit key)
+  - `apps/web/app/(lab)/lab/activate/verify/page.tsx` (Enter 6-digit OTP)
+  - `apps/web/app/(lab)/lab/activate/password/page.tsx` (Set strong password)
+  - `apps/web/app/(lab)/lab/login/page.tsx` (Lab login)
+  - `apps/web/app/(lab)/lab/forgot-password/page.tsx`
+  - `apps/web/app/(lab)/lab/subscription-expired/page.tsx` (Status screen from spec section 6.2)
+  - `apps/web/app/(lab)/lab/dashboard/page.tsx` (Baseline placeholder)
+  - `apps/web/tests/lab-portal.test.tsx`
+- **Dependencies:** L1.8, L1.9, L0.9.
+- **Tests That Prove It Works:**
+  - Activation wizard steps through: validate -> verify OTP -> set password -> redirect to login.
+  - Subscription Expired page displays laboratory details, expiry date, and renewal contact message.
+  - Normal login redirects to `/lab/dashboard`.
+- **Definition of Done:**
+  - [ ] All 6 Laboratory portal pages from spec section 11 delivered.
+  - [ ] Password form validates strength (min 12 chars, upper, lower, digit, symbol).
+  - [ ] Expired state screen matches spec verbatim.
+
+---
+
+#### Level L1.14: End-to-End Testing & Security Audit
+
+- **Goal:** Execute Playwright E2E test suites for all 20 acceptance scenarios, perform automated multi-tenant penetration tests, and verify complete security hardening.
+- **Files/Folders to Create/Change:**
+  - `tests/e2e/super_admin.spec.ts`
+  - `tests/e2e/lab_onboarding.spec.ts`
+  - `tests/e2e/subscription_lifecycle.spec.ts`
+  - `tests/security/rls_penetration.py` (Script proving Lab A cannot access Lab B)
+  - `tests/security/role_penetration.py` (Proving Lab Admin cannot access Super Admin)
+- **Dependencies:** L1.12, L1.13.
+- **Tests That Prove It Works:**
+  - All 20 acceptance criteria scenarios pass cleanly in CI.
+  - Direct SQL and API injection attempts to bypass RLS or tenant IDs return 403 or empty sets.
+- **Definition of Done:**
+  - [ ] Full Playwright test report generated.
+  - [ ] Multi-tenant isolation verified under automated attack vectors.
+  - [ ] All 20 scenarios in Section 5 verified green.
+
+---
+
+## 3. Spec Ambiguities and Decisions
+
+### 3.1 License Key Storage vs "Resend Activation"
+
+- **The Issue:** The spec requires that the 16-digit license key is stored only as a keyed HMAC verifier ("must not be retrievable later from the database"), yet also requires an activation email containing the raw key and a `POST /api/v1/super-admin/laboratories/{id}/resend-activation` endpoint. If the key is one-way hashed and never stored, a true "resend" of the original raw key is mathematically impossible without storing the raw key or a reversible ciphertext.
+- **Analyzed Options:**
+  1. _Option A (Reversible encryption like AES-GCM):_ Store encrypted key in DB.
+     _Why rejected:_ Direct violation of spec section 4.1 ("Store a keyed HMAC or equivalent secure verifier, not plaintext", "must not be retrievable later from the database"). If the database is compromised, all unredeemed keys are exposed.
+  2. _Option B (Ephemeral Redis cache):_ Cache raw key in Redis for 24 hours.
+     _Why rejected:_ Fails if resend is requested after 24 hours; introduces cache leakage vulnerability.
+  3. _Option C (Revoke & Re-issue Pattern - Recommended Staff Decision):_ When Super Admin requests `resend-activation`, the system checks that the current license is still in `GENERATED` or `SENT` status (not `REDEEMED`). The previous key is atomically transitioned to `REVOKED` (superseded), and an entirely **new** 16-digit cryptographic key is generated, HMAC-hashed, bound to the laboratory, saved, and dispatched in a fresh activation email.
+- **Recommended Decision:** **Adopt Option C**. This preserves strict zero-knowledge verifier storage in the database while giving Super Admin and the customer the exact business capability needed (sending a valid activation key). If a license is already `REDEEMED`, the endpoint returns HTTP 400 Bad Request.
+
+---
+
+### 3.2 HMAC Secret ("Pepper") Location and Rotation
+
+- **The Issue:** The spec specifies a "keyed HMAC", but does not define where the secret key ("pepper") resides, how it is provisioned, or how rotation works without invalidating unredeemed keys.
+- **Recommended Decision:**
+  - **Storage:** The pepper is stored strictly in the application runtime environment as `LICENSE_KEY_PEPPER` (minimum 32-byte cryptographically random hex string), provisioned via environment secrets (or AWS Secrets Manager / HashiCorp Vault in production). It is never committed to Git or stored in the database.
+  - **Rotation Architecture:** The system implements a versioned pepper configuration (`PEPPER_PRIMARY_VERSION=v2`, `PEPPER_KEYS={"v1": "...", "v2": "..."}`). When a key is issued, its verifier record stores the pepper version (`pepper_version: "v2"`). When rotating secrets:
+    1. A new primary pepper (`v3`) is added to the application environment alongside previous active peppers.
+    2. Newly issued keys use `v3`.
+    3. Incoming activation requests check against the specific `pepper_version` indicated on the unredeemed license record.
+    4. Once old licenses are redeemed or expired (typically 14–30 days), old pepper versions can be purged from the environment.
+
+---
+
+### 3.3 PostgreSQL RLS Tenant Context & Connection Pool Reset Procedures
+
+- **The Issue:** In an async connection pool (e.g., SQLAlchemy with `asyncpg` / PgBouncer), setting a session variable (`SET app.current_tenant_id`) persists on that physical database connection unless explicitly cleared, risking cross-tenant data leakage if another request checks out the same connection.
+- **Recommended Decision:**
+  - **Transaction-Scoped `SET LOCAL`:** Tenant context must never be set using session-wide `SET`. It must always use:
+    ```sql
+    SET LOCAL app.current_tenant_id = :tenant_id;
+    ```
+    `SET LOCAL` automatically expires and clears itself when the surrounding transaction (`COMMIT` or `ROLLBACK`) concludes.
+  - **Pool Event Listener:** Configure SQLAlchemy pool listeners as a secondary barrier:
+    ```python
+    @event.listens_for(engine.sync_engine, "checkin")
+    def receive_checkin(dbapi_connection, connection_record):
+        # Clears all session configurations and variables
+        cursor = dbapi_connection.cursor()
+        cursor.execute("DISCARD ALL;")
+        cursor.close()
+    ```
+  - **Database Role Enforcement:** The application connects as `lims_app` which has `NOBYPASSRLS`. The RLS policy explicitly evaluates `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid`. If the setting is unset or empty string, the policy defaults to deny-all.
+
+---
+
+### 3.4 Subscription Clock Starting Rule (Activation vs Creation)
+
+- **The Issue:** Spec section 3.3 states: _"The subscription period should start on the successful license activation date, rather than when Super Admin creates the laboratory. This avoids consuming the customer's subscription period while they are completing onboarding."_
+- **Recommended Decision:**
+  - When Super Admin creates the laboratory, the subscription record is created with:
+    - `status`: `PENDING_ACTIVATION`
+    - `purchased_duration_days`: e.g. 30, 90, 180, 365, 730
+    - `start_date`: `NULL`
+    - `end_date`: `NULL`
+  - An `activation_deadline` is set on the `license_keys` record (default: 14 days from creation, configurable).
+  - At the exact moment of successful license redemption (`POST /api/v1/lab/activation/complete`):
+    - `subscriptions.start_date` = `clock.utcnow()`
+    - `subscriptions.end_date` = `clock.utcnow() + interval(purchased_duration_days)`
+    - `subscriptions.status` = `ACTIVE`
+    - `laboratories.status` = `ACTIVE`
+  - If the `activation_deadline` passes before redemption occurs, the license status transitions to `EXPIRED` and cannot be activated without Super Admin extension.
+
+---
+
+### 3.5 Dual-State Gatekeeper (Subscription & Laboratory States)
+
+- **The Issue:** A laboratory can be `SUSPENDED` by Super Admin even while its subscription is `ACTIVE`. Conversely, a laboratory profile may be `ACTIVE` while its subscription is `EXPIRED`. Both states must be checked on **every single request**, even when the user possesses a valid, unexpired JWT access token.
+- **Recommended Decision:**
+  - **State Matrix:**
+    | Laboratory Status | Subscription Status | API Authorization Result |
+    | :---------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------- |
+    | `ACTIVE` | `ACTIVE` | **ALLOW** (HTTP 200) |
+    | `SUSPENDED` | `ACTIVE` | **DENY** -> HTTP 403 `{"code": "LABORATORY_SUSPENDED", "message": "Laboratory access suspended by platform admin."}` |
+    | `ACTIVE` | `EXPIRED` | **DENY** -> HTTP 403 `{"code": "SUBSCRIPTION_EXPIRED", "message": "Laboratory subscription has expired."}` |
+    | `SUSPENDED` | `EXPIRED` | **DENY** -> HTTP 403 `{"code": "LABORATORY_SUSPENDED"}` |
+  - **Performance Optimization (Redis Tenant State Cache):** To avoid hitting PostgreSQL on every microsecond API request, tenant states are cached in Redis under `tenant:state:{tenant_id}` with a short TTL (60 seconds) containing `{"lab_status": "ACTIVE", "sub_status": "ACTIVE", "expires_at": "..."}`.
+  - **Immediate Invalidation:** Any administrative action (Super Admin suspension, reactivation, renewal) or automated expiry event immediately purges/overwrites the Redis key, ensuring immediate revocation within 0 milliseconds across all active user sessions.
+
+---
+
+### 3.6 Email Uniqueness Rules for Initial Activation Identity
+
+- **The Issue:** Spec section 3.2 states: _"The registered administrator email must be unique for the initial activation identity. The same email cannot be used to redeem another laboratory's activation key."_
+- **Recommended Decision:**
+  - Normalize emails on write: `email.strip().lower()`.
+  - Database constraint: `users.email` has a global unique constraint. An email can only ever belong to one user in the entire platform.
+  - `license_keys.registered_email` has a partial unique index for unredeemed keys (`WHERE status IN ('GENERATED', 'SENT')`).
+  - This ensures that a single email cannot be simultaneously registered as the primary administrator of two laboratories, preventing tenant ambiguity and privilege confusion during login.
+
+---
+
+### 3.7 Brute-Force Rate Limiting for 16-Digit Numeric Key
+
+- **The Issue:** A 16-digit numeric key provides $10^{16} \approx 2^{53.15}$ bits of entropy. Without aggressive rate limiting, a distributed botnet could attempt dictionary searches against the activation endpoint.
+- **Recommended Decision:**
+  1. **Strict Multi-Tier Rate Limiting via Redis:**
+     - _Per-IP Limit:_ Max 5 attempts per 15 minutes. Exceeding triggers HTTP 429 with `Retry-After`.
+     - _Per-Email Limit:_ Max 3 failed attempts per registered email per 15 minutes.
+     - _License Lockout:_ After 10 cumulative failed validation attempts against a specific license key ID, the license status is automatically updated to `REVOKED` (Security Lockout), requiring Super Admin intervention to re-issue.
+  2. **Mandatory Dual-Tuple Lookup:** The endpoint `/api/v1/lab/activation/validate` requires _both_ `registered_email` and `license_key`. The query filters by `registered_email` first; the key is never searched in isolation.
+  3. **Timing-Safe Constant Time Checks:** Use `hmac.compare_digest`. If the email does not exist, execute a dummy HMAC hash and comparison to maintain identical response latency and eliminate timing oracle attacks.
+  4. **Generic Error Responses:** Response on failure is always: `"Invalid activation credentials or license expired"`, preventing account enumeration.
+
+---
+
+### 3.8 Super Admin Initial Bootstrapping
+
+- **The Issue:** Super Admin requires mandatory MFA, but how is the very first Super Admin account created without getting locked out?
+- **Recommended Decision:**
+  - Provide a secure CLI command: `uv run python -m app.cli seed-super-admin --email admin@imperiumofficial.in`.
+  - The CLI generates a high-entropy initial temporary password and prints an ASCII TOTP QR code directly in the terminal for Google Authenticator / 1Password enrollment.
+  - The initial admin logs in using that password and TOTP code, then is forced to set a new password on first login.
+
+---
+
+## 4. Risk Register (Top 10 Risks & Mitigations)
+
+| #       | Risk Description                                                                                                                                                    | Severity | Probability |    Impact    | Mitigation Strategy                                                                                                                                                                        |
+| :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------: | :---------: | :----------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **R1**  | **Cross-Tenant Data Leakage via DB Connection Pool**<br>Connection checked back into pool retains `app.current_tenant_id` and is reused by another tenant request.  | Critical |     Med     | Catastrophic | Use `SET LOCAL` strictly within transactions; attach SQLAlchemy `checkin` listener executing `DISCARD ALL;`; enforce `NOBYPASSRLS` on application role.                                    |
+| **R2**  | **Activation Key Brute-Force & Enumeration**<br>Attackers script guesses against the 16-digit activation key space.                                                 |   High   |     Med     |     High     | Bound activation to email; Redis multi-tier rate limiting (5 per IP / 3 per email); constant-time comparison; auto-revoke key after 10 failed attempts.                                    |
+| **R3**  | **Stale JWT Access After Suspension or Expiry**<br>User with 15-minute access token continues performing operations after Super Admin suspends the lab.             |   High   |    High     |     High     | Dual-State Gatekeeper checks Redis tenant cache on every request; administrative suspension immediately evicts cache key, blocking requests instantly.                                     |
+| **R4**  | **Race Condition on Concurrent Key Redemption**<br>Two simultaneous requests submit the same activation key, creating duplicate admin accounts or corrupted states. |   High   |     Low     |     High     | Enforce database-level row locking (`SELECT ... FOR UPDATE`) or Redis distributed lock on `license:{key_hash}` during redemption; unique constraint on `license_keys.redeemed_by_user_id`. |
+| **R5**  | **Sensitive Credentials & Keys Leaked into Application Logs**<br>License keys, OTPs, passwords, or JWTs logged via standard log statements.                         |   High   |     Med     |     High     | Centralized JSON logging middleware with strict recursive regex redaction filter for keys matching `password`, `key`, `otp`, `token`, `secret`, `authorization`.                           |
+| **R6**  | **Malicious File Upload & MIME Spoofing**<br>Attacker uploads executable or script disguised as `.pdf` report or lab attachment.                                    |   High   |     Med     |     High     | Validate magic bytes using `python-magic` on backend before storage; store in private S3 buckets only; serve exclusively via presigned URLs with `Content-Disposition: attachment`.        |
+| **R7**  | **Celery Task Duplication & Notification Flooding**<br>Network retry causes duplicate activation emails or renewal notices sent to customers.                       |   Med    |     Med     |     Med      | Idempotency keys stored in Redis for all email dispatch tasks; check task deduplication key before dispatching SMTP call.                                                                  |
+| **R8**  | **Privilege Escalation Between Lab Admin and Super Admin**<br>A Lab Admin tampers with JWT role claim or calls `/api/v1/super-admin/*` endpoints.                   | Critical |     Low     | Catastrophic | Separate JWT signing keys or explicit issuer/audience validation; Super Admin endpoints strictly enforce `role == "super_admin"` verified against `platform_admins` DB table.              |
+| **R9**  | **Timezone Drift in Subscription Expiry Calculations**<br>Server time differences result in premature or delayed subscription termination.                          |   Med    |     Low     |     Med      | Enforce explicit UTC timezone (`datetime.now(timezone.utc)`) across all backend models, database columns (`TIMESTAMPTZ`), and Celery tasks; never rely on naive datetimes.                 |
+| **R10** | **Database Connection Pool Exhaustion under Heavy Load**<br>Long-running queries or leaky sessions exhaust available connections, bringing down the API.            |   High   |     Med     |     High     | Configure connection timeouts (`connect_timeout=5`, `pool_recycle=1800`, `pool_pre_ping=True`); strict query timeouts (max 5s per query); offload heavy reports to Celery.                 |
+
+---
+
+## 5. Test Matrix: Module 1 Acceptance Scenarios (Spec Section 12)
+
+The following matrix maps all 20 acceptance scenarios from spec section 12 to the implementation level and automated test suite:
+
+|   #    | Spec Acceptance Scenario            | Expected Outcome                                                                         |             Level ID             | Automated Test Suite & Test Name                                                                                                                                   |
+| :----: | :---------------------------------- | :--------------------------------------------------------------------------------------- | :------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1**  | **Super Admin logs in**             | Dashboard opens; valid session established with mandatory MFA verification.              |       **L1.3** / **L1.12**       | `apps/api/tests/api/test_super_admin_auth.py::test_super_admin_login_with_mfa`<br>`tests/e2e/super_admin.spec.ts::test_super_admin_dashboard_navigation`           |
+| **2**  | **Create new laboratory**           | Laboratory, tenant, pending subscription, and license records created atomically.        |             **L1.4**             | `apps/api/tests/api/test_laboratories.py::test_create_laboratory_success`                                                                                          |
+| **3**  | **Generate license**                | Unique 16-digit numeric key generated, hashed via HMAC, bound to lab & email.            |       **L1.2** / **L1.4**        | `apps/api/tests/unit/test_license_crypto.py::test_license_key_generation_entropy`<br>`apps/api/tests/api/test_license_management.py::test_license_key_hash_stored` |
+| **4**  | **Activation email**                | Email dispatched via background Celery task to registered admin email.                   |             **L1.5**             | `apps/api/tests/integration/test_notification_worker.py::test_activation_email_dispatched_to_mailpit`                                                              |
+| **5**  | **Correct email and key**           | Validation succeeds; issues temporary activation session ticket.                         |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_correct_email_and_key`                                                                                   |
+| **6**  | **Incorrect email**                 | Activation rejected with generic error message; attempt logged.                          |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_incorrect_email_rejected`                                                                                |
+| **7**  | **Incorrect license**               | Activation rejected with generic error message; attempt logged.                          |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_incorrect_key_rejected`                                                                                  |
+| **8**  | **Reuse redeemed license**          | Permanently rejected with HTTP 400; cannot reactivate.                                   |             **L1.8**             | `apps/api/tests/api/test_license_redemption.py::test_redeem_already_redeemed_license_fails`                                                                        |
+| **9**  | **Two simultaneous redemptions**    | Concurrency control ensures exactly one succeeds and one fails.                          |             **L1.8**             | `apps/api/tests/api/test_license_concurrency.py::test_concurrent_redemption_race_condition`                                                                        |
+| **10** | **Activation key expired**          | Activation rejected if `now() > activation_deadline`.                                    |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_activation_rejected_after_deadline`                                                                               |
+| **11** | **Activation completed**            | Lab Admin user account created, password hashed with Argon2id, tenant activated.         |             **L1.8**             | `apps/api/tests/api/test_license_redemption.py::test_activation_completion_creates_admin`                                                                          |
+| **12** | **Normal login**                    | Lab Admin logs in with email + password; no license key requested.                       |             **L1.9**             | `apps/api/tests/api/test_lab_auth.py::test_lab_admin_normal_login_success`                                                                                         |
+| **13** | **Subscription expires**            | Laboratory access blocked immediately; returns HTTP 403 `SUBSCRIPTION_EXPIRED`.          |       **L1.9** / **L1.10**       | `apps/api/tests/api/test_gatekeeper.py::test_expired_subscription_blocks_operational_api`                                                                          |
+| **14** | **Payment recorded**                | Payment transaction stored in `subscription_transactions` ledger; balance updated.       |            **L1.11**             | `apps/api/tests/api/test_payments.py::test_record_payment_transaction`                                                                                             |
+| **15** | **Subscription renewed**            | Same tenant reactivated; expiry extended from previous date; data preserved.             |      **L1.10** / **L1.11**       | `apps/api/tests/api/test_subscription_renewal.py::test_renew_subscription_extends_dates`                                                                           |
+| **16** | **Manual suspension**               | Access blocked immediately across all sessions; returns HTTP 403 `LABORATORY_SUSPENDED`. |            **L1.10**             | `apps/api/tests/api/test_suspension.py::test_manual_suspension_blocks_api_immediately`                                                                             |
+| **17** | **Manual reactivation**             | Access restored if subscription is valid; cache updated.                                 |            **L1.10**             | `apps/api/tests/api/test_suspension.py::test_manual_reactivation_restores_api_access`                                                                              |
+| **18** | **Lab attempts Super Admin access** | Access denied with HTTP 403 Forbidden; audit event logged.                               |       **L1.3** / **L1.9**        | `apps/api/tests/security/test_role_rbac.py::test_lab_token_denied_on_super_admin_routes`                                                                           |
+| **19** | **Lab A attempts Lab B data**       | PostgreSQL RLS denies cross-tenant access; returns 0 rows / 404 Not Found.               |       **L0.4** / **L1.14**       | `apps/api/tests/security/test_tenant_isolation_rls.py::test_cross_tenant_data_leakage_blocked`                                                                     |
+| **20** | **Audit history**                   | All administrative, activation, and status change actions traceable in `audit_logs`.     | **L1.4** / **L1.10** / **L1.11** | `apps/api/tests/api/test_audit_trail.py::test_critical_actions_generate_audit_log`                                                                                 |
+
+---
+
+## 6. Execution Discipline & Project Rules
+
+1. **One Level per Sprint:** Every level (L0.1 – L1.14) is implemented on its own dedicated Git branch: `feature/L<level>-<short-name>`.
+2. **Automated Verification:** No level is marked complete until all specified tests run and pass cleanly.
+3. **Strict Boundaries:** No business logic outside Modules 0 and 1 (such as sample tracking, testing workflows, instruments, or test reports) will be written.
+4. **Security by Default:** Zero hardcoded credentials, strict input validation via Pydantic/Zod, parameterized SQL queries via SQLAlchemy, and continuous redaction of sensitive credentials.

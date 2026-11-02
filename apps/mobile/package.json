@@ -1,0 +1,18 @@
+{
+  "name": "@lims/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React Native Expo Mobile Application for Laboratory Technicians",
+  "scripts": {
+    "start": "expo start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lims/api-client": "workspace:*",
+    "@lims/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@lims/config": "workspace:*"
+  }
+}

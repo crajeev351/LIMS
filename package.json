@@ -1,0 +1,22 @@
+{
+  "name": "lims-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Production-grade Multi-Tenant LIMS SaaS for Imperium Official",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "lint": "pnpm -r --stream lint",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "typecheck": "pnpm -r --stream typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "prettier": "^3.5.0",
+    "typescript": "^7.0.2"
+  }
+}

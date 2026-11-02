@@ -16,6 +16,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestCorrelationMiddleware
 from app.infrastructure.db.engine import close_engine
+from app.infrastructure.redis.client import close_redis_clients
 
 
 @asynccontextmanager
@@ -33,8 +34,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 )
 
     yield
-    # Clean up database connection pool
+    # Clean up database and cache connection pools
     await close_engine()
+    await close_redis_clients()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

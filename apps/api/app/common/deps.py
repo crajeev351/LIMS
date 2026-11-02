@@ -4,14 +4,14 @@ Centralizes configuration, database sessions, cache connections, and request con
 """
 
 from collections.abc import AsyncGenerator
-from typing import Any
 
-from fastapi import Depends
+import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.logging import REQUEST_ID_CTX
 from app.infrastructure.db.engine import get_session_factory
+from app.infrastructure.redis.client import get_redis_client as get_redis_instance
 
 
 def get_app_settings() -> Settings:
@@ -38,11 +38,7 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
-async def get_redis_client(
-    _settings: Settings = Depends(get_app_settings),
-) -> AsyncGenerator[Any, None]:
-    """Stub Redis client dependency provider.
-
-    Full implementation with Redis async connection pool delivered in Level L0.5.
-    """
-    yield None
+async def get_redis_client() -> AsyncGenerator[aioredis.Redis, None]:
+    """Request-scoped Redis client dependency provider (DB 0: Application Cache)."""
+    client = get_redis_instance(db=0)
+    yield client

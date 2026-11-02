@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 import pytest
 
 from app.infrastructure.db.engine import close_engine
+from app.infrastructure.redis.client import close_redis_clients
 
 
 @pytest.fixture(autouse=True)
@@ -16,3 +17,4 @@ async def reset_database_engine() -> AsyncGenerator[None, None]:
     """
     yield
     await close_engine()
+    await close_redis_clients()

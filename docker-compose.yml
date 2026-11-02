@@ -58,7 +58,13 @@ services:
     image: redis:7-alpine
     container_name: lims_redis
     restart: unless-stopped
-    command: redis-server --save 60 1 --loglevel warning
+    command: >
+      redis-server
+      --requirepass "${REDIS_PASSWORD:-local_dev_redis_password_placeholder}"
+      --save 60 1
+      --loglevel warning
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_dev_redis_password_placeholder}
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     volumes:
@@ -66,7 +72,11 @@ services:
     networks:
       - lims_internal
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+        [
+          "CMD-SHELL",
+          'redis-cli -a "$${REDIS_PASSWORD:-local_dev_redis_password_placeholder}" ping || exit 1',
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -174,6 +184,11 @@ services:
       MIGRATION_DATABASE_SYNC_URL: postgresql+psycopg2://lims_migrator:${POSTGRES_MIGRATOR_PASSWORD:-local_dev_migrator_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_dev_redis_password_placeholder}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/2
+      REDIS_RATE_LIMIT_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/3
       S3_ENDPOINT_URL: http://minio:9000
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
@@ -204,9 +219,117 @@ services:
           memory: 512M
 
   # ============================================================================
+  # Asynchronous Task Worker (Celery Worker)
+  # ============================================================================
+  celery_worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: lims-platform-dev-api
+    container_name: lims_celery_worker
+    restart: unless-stopped
+    command:
+      [
+        "celery",
+        "-A",
+        "app.infrastructure.celery.app:celery_app",
+        "worker",
+        "--loglevel=info",
+        "-Q",
+        "default,reports,notifications,billing,ai,scheduled",
+        "--concurrency=2",
+      ]
+    user: "10001:10001"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql+asyncpg://lims_app:${POSTGRES_APP_PASSWORD:-local_dev_postgres_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
+      DATABASE_SYNC_URL: postgresql+psycopg2://lims_app:${POSTGRES_APP_PASSWORD:-local_dev_postgres_password_placeholder}@postgres:5432/${POSTGRES_DB:-lims_db}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_dev_redis_password_placeholder}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - lims_internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery -A app.infrastructure.celery.app:celery_app inspect ping -d celery@$$HOSTNAME || exit 1",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  # ============================================================================
+  # Periodic Task Scheduler (Celery Beat)
+  # ============================================================================
+  celery_beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: lims-platform-dev-api
+    container_name: lims_celery_beat
+    restart: unless-stopped
+    command:
+      [
+        "celery",
+        "-A",
+        "app.infrastructure.celery.app:celery_app",
+        "beat",
+        "--loglevel=info",
+        "--schedule=/tmp/celerybeat-schedule",
+      ]
+    user: "10001:10001"
+    env_file:
+      - .env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local_dev_redis_password_placeholder}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-local_dev_redis_password_placeholder}@redis:6379/2
+    depends_on:
+      redis:
+        condition: service_healthy
+      celery_worker:
+        condition: service_healthy
+    networks:
+      - lims_internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import os, time; stat = os.stat(''/tmp/celerybeat-schedule''); exit(0 if (time.time() - stat.st_mtime) < 600 else 1)"',
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  # ============================================================================
   # Future Application Stubs (Defined in subsequent roadmap levels)
   # ----------------------------------------------------------------------------
-  # web:           Next.js Web Portal (Level L0.9)
-  # celery_worker: Celery Asynchronous Task Worker (Level L0.6)
-  # celery_beat:   Celery Periodic Task Scheduler (Level L0.6)
+  # web: Next.js Web Portal (Level L0.9)
   # ============================================================================

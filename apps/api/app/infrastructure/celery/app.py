@@ -1,0 +1,87 @@
+"""Celery Application Instance and Queue Configuration.
+
+Dedicated Application Queues:
+- default: General operational background tasks.
+- reports: Heavy analytical PDF/Excel report generation.
+- notifications: Transactional emails, SMS alerts, and webhooks.
+- billing: Subscription renewals, payment processing, invoice generation.
+- ai: Machine learning inference and AI assisted validation.
+- scheduled: Periodic recurring tasks driven by Celery Beat.
+"""
+
+from celery import Celery
+from kombu import Queue
+
+from app.core.config import get_settings
+from app.infrastructure.celery import signals  # noqa: F401 - Register signal hooks
+from app.infrastructure.celery.tasks import register_tasks
+
+
+def create_celery_app() -> Celery:
+    """Creates and configures the Celery application instance."""
+    settings = get_settings()
+
+    broker = settings.celery_broker_url.get_secret_value()
+    backend = settings.celery_result_backend.get_secret_value()
+
+    app = Celery("lims_tasks", broker=broker, backend=backend)
+
+    # 1. Queue Definitions
+    queues = (
+        Queue("default", routing_key="default"),
+        Queue("reports", routing_key="reports"),
+        Queue("notifications", routing_key="notifications"),
+        Queue("billing", routing_key="billing"),
+        Queue("ai", routing_key="ai"),
+        Queue("scheduled", routing_key="scheduled"),
+    )
+
+    # 2. Strict Queue Routing
+    task_routes = {
+        "app.infrastructure.celery.tasks.heartbeat_default": {"queue": "default"},
+        "app.infrastructure.celery.tasks.heartbeat_reports": {"queue": "reports"},
+        "app.infrastructure.celery.tasks.heartbeat_notifications": {"queue": "notifications"},
+        "app.infrastructure.celery.tasks.heartbeat_billing": {"queue": "billing"},
+        "app.infrastructure.celery.tasks.heartbeat_ai": {"queue": "ai"},
+        "app.infrastructure.celery.tasks.heartbeat_scheduled": {"queue": "scheduled"},
+    }
+
+    # 3. Beat Schedule (Heartbeat verification across queues)
+    beat_schedule = {
+        "heartbeat-default-every-5m": {
+            "task": "app.infrastructure.celery.tasks.heartbeat_default",
+            "schedule": 300.0,
+        },
+        "heartbeat-scheduled-every-5m": {
+            "task": "app.infrastructure.celery.tasks.heartbeat_scheduled",
+            "schedule": 300.0,
+        },
+    }
+
+    # 4. Celery Invariants & Execution Hardening
+    app.conf.update(
+        timezone="UTC",
+        enable_utc=True,
+        task_default_queue="default",
+        task_queues=queues,
+        task_routes=task_routes,
+        beat_schedule=beat_schedule,
+        # Resilience & Fault-Tolerance Invariants
+        task_acks_late=True,  # Acknowledge only after successful completion
+        task_reject_on_worker_lost=True,  # Re-queue task if worker process crashes
+        worker_prefetch_multiplier=1,  # 1 task per worker concurrency slot
+        task_time_limit=300,  # 5 minutes hard kill limit
+        task_soft_time_limit=240,  # 4 minutes soft timeout raising SoftTimeLimitExceeded
+        result_expires=86400,  # 24-hour result expiration
+        task_serializer="json",
+        result_serializer="json",
+        accept_content=["json"],
+    )
+
+    # Register standard tasks
+    register_tasks(app)
+
+    return app
+
+
+celery_app = create_celery_app()

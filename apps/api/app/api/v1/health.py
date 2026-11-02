@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.common.deps import get_app_settings
 from app.core.config import Settings
 from app.infrastructure.db.engine import get_engine
+from app.infrastructure.redis.client import ping_redis
 
 logger = logging.getLogger("app.health")
 
@@ -68,9 +69,12 @@ async def health_ready(
         logger.warning("Readiness probe database check failed: %s", str(exc))
         db_status = "down"
 
+    redis_ok = await ping_redis(db=0)
+    cache_status = "up" if redis_ok else "down"
+
     services: dict[str, str] = {
         "database": db_status,
-        "cache": "up",  # Live Redis check integrated in Level L0.5
+        "cache": cache_status,
     }
 
     all_ready = all(status_val == "up" for status_val in services.values())

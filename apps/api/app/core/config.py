@@ -94,19 +94,27 @@ class Settings(BaseSettings):
     # --- Redis Configuration ---
     redis_host: str = Field(default="localhost", alias="REDIS_HOST")
     redis_port: int = Field(default=6380, alias="REDIS_PORT")
-    redis_password: SecretStr = Field(default=SecretStr(""), alias="REDIS_PASSWORD")
+    redis_password: SecretStr = Field(
+        default=SecretStr("local_dev_redis_password_placeholder"),
+        alias="REDIS_PASSWORD",
+    )
     redis_db: int = Field(default=0, alias="REDIS_DB")
     redis_url: SecretStr = Field(
-        default=SecretStr("redis://localhost:6380/0"),
+        default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/0"),
         alias="REDIS_URL",
     )
     celery_broker_url: SecretStr = Field(
-        default=SecretStr("redis://localhost:6380/1"),
+        default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/1"),
         alias="CELERY_BROKER_URL",
     )
     celery_result_backend: SecretStr = Field(
-        default=SecretStr("redis://localhost:6380/2"),
+        default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/2"),
         alias="CELERY_RESULT_BACKEND",
+    )
+    redis_rate_limit_db: int = Field(default=3, alias="REDIS_RATE_LIMIT_DB")
+    redis_rate_limit_url: SecretStr = Field(
+        default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/3"),
+        alias="REDIS_RATE_LIMIT_URL",
     )
 
     # --- Cryptography & Authentication ---

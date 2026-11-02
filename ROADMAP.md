@@ -239,9 +239,11 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Distributed lock acquisition, concurrency prevention, and release test.
   - Invalidate tenant pattern test.
 - **Definition of Done:**
-  - [ ] Async Redis client pool configured with timeouts and error handling.
-  - [ ] Cache keys enforce structured prefixes (`tenant:{id}:*` or `platform:*`).
-  - [ ] Distributed lock safely releases upon exceptions or context exit.
+  - [x] Async Redis client pool configured with timeouts, clean connection disposal, and logical DB separation.
+  - [x] Cache keys enforce structured prefixes (`tenant:{id}:*` or `platform:*`).
+  - [x] Celery worker and Celery Beat running healthy in Docker with 6 prioritized queues and heartbeat tasks.
+  - [x] Sliding-window atomic Lua rate limiter prevents bursts and recovers cleanly.
+  - [x] Automated tests pass for Redis caching, rate limiting, and Celery retries/backoffs/routing.
 
 ---
 

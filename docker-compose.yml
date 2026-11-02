@@ -21,7 +21,7 @@ services:
   # Primary Relational Database (PostgreSQL 16)
   # ============================================================================
   postgres:
-    image: postgres:16.8-alpine
+    image: postgres:16-alpine
     container_name: lims_postgres
     restart: unless-stopped
     environment:
@@ -29,7 +29,7 @@ services:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local_dev_admin_password_placeholder}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infrastructure/docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
@@ -51,12 +51,12 @@ services:
   # In-Memory Cache and Task Broker (Redis 7)
   # ============================================================================
   redis:
-    image: redis:7.4.2-alpine
+    image: redis:7-alpine
     container_name: lims_redis
     restart: unless-stopped
     command: redis-server --save 60 1 --loglevel warning
     ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -74,10 +74,10 @@ services:
           memory: 512M
 
   # ============================================================================
-  # S3-Compatible Object Storage (MinIO)
+  # S3-Compatible Object Storage (MinIO via Chainguard)
   # ============================================================================
   minio:
-    image: minio/minio:RELEASE.2025-02-18T16-25-55Z
+    image: cgr.dev/chainguard/minio@sha256:0a01100085e30fb08d2f39e39c9f5c9d83a95707f220b007d813b690cd41622d
     container_name: lims_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -93,7 +93,7 @@ services:
       - lims_internal
       - lims_public
     healthcheck:
-      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -108,7 +108,7 @@ services:
   # MinIO Bucket Bootstrapper
   # ============================================================================
   minio-init:
-    image: minio/mc:RELEASE.2025-02-15T08-45-42Z
+    image: cgr.dev/chainguard/minio@sha256:0a01100085e30fb08d2f39e39c9f5c9d83a95707f220b007d813b690cd41622d
     container_name: lims_minio_init
     depends_on:
       minio:

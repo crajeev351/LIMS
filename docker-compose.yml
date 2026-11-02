@@ -149,9 +149,55 @@ services:
           memory: 256M
 
   # ============================================================================
+  # Backend API Application Service (FastAPI)
+  # ============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    container_name: lims_api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8000"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      S3_ENDPOINT_URL: http://minio:9000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - lims_internal
+      - lims_public
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:8000/health/live'')"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  # ============================================================================
   # Future Application Stubs (Defined in subsequent roadmap levels)
   # ----------------------------------------------------------------------------
-  # api:           FastAPI Backend Service (Level L0.7)
   # web:           Next.js Web Portal (Level L0.9)
   # celery_worker: Celery Asynchronous Task Worker (Level L0.6)
   # celery_beat:   Celery Periodic Task Scheduler (Level L0.6)

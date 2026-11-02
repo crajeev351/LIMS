@@ -1,8 +1,95 @@
-"""Imperium LIMS API Entry Point.
+"""FastAPI Modular Monolith Application Factory.
 
-Core infrastructure and routers initialized in Level L0.7.
+Initializes configuration, logging, exception handlers, security middleware,
+OpenAPI documentation policies, and API version routers.
 """
 
-from typing import Any
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
-app: Any = None
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.health import health_live, health_ready, health_router
+from app.core.config import Settings, get_settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import setup_logging
+from app.core.middleware import RequestCorrelationMiddleware
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Application lifespan manager for startup and shutdown routines."""
+    settings: Settings = app.state.settings
+    setup_logging(level="DEBUG" if settings.debug else "INFO")
+
+    # Defense-in-depth: Verify production CORS invariants at startup
+    if settings.is_production:
+        for origin in settings.cors_origins:
+            if origin.strip() == "*":
+                raise RuntimeError(
+                    "Startup aborted: Wildcard '*' CORS origin is forbidden in production."
+                )
+
+    yield
+    # Shutdown logic (e.g. closing pools) will be integrated in L0.4/L0.5
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Application factory for FastAPI instance creation."""
+    current_settings = settings or get_settings()
+
+    # Configure documentation availability based on environment
+    docs_url = "/docs" if current_settings.docs_enabled else None
+    redoc_url = "/redoc" if current_settings.docs_enabled else None
+    openapi_url = "/openapi.json" if current_settings.docs_enabled else None
+
+    application = FastAPI(
+        title=current_settings.app_name,
+        version="0.1.0",
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+        openapi_url=openapi_url,
+        lifespan=lifespan,
+    )
+
+    # Attach settings to application state
+    application.state.settings = current_settings
+
+    # 1. Register Centralized Exception Handlers
+    register_exception_handlers(application, current_settings)
+
+    # 2. Register Request Correlation & Access Logging Middleware
+    application.add_middleware(RequestCorrelationMiddleware)
+
+    # 3. Register Explicit CORS Middleware
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=current_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    # 4. Mount Root Infrastructure Health Probes
+    application.add_api_route(
+        "/health/live",
+        health_live,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    application.add_api_route(
+        "/health/ready",
+        health_ready,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+
+    # 5. Mount API Version 1 Routers
+    application.include_router(health_router, prefix=current_settings.api_v1_prefix)
+
+    return application
+
+
+# Default entry point application instance
+app = create_app()

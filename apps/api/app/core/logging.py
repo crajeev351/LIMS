@@ -32,6 +32,7 @@ SENSITIVE_KEY_PATTERNS = [
 LICENSE_KEY_REGEX = re.compile(r"\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b")
 BEARER_TOKEN_REGEX = re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE)
 OTP_REGEX = re.compile(r"\b(otp[:= ]+)(\d{6})\b", re.IGNORECASE)
+PASSWORD_REGEX = re.compile(r"(password[:= ]+)[^\s,;&]+", re.IGNORECASE)
 
 
 def redact_sensitive_data(val: Any) -> Any:
@@ -53,6 +54,8 @@ def redact_sensitive_data(val: Any) -> Any:
         masked = BEARER_TOKEN_REGEX.sub(r"\1[REDACTED_TOKEN]", masked)
         # Mask OTPs
         masked = OTP_REGEX.sub(r"\1[REDACTED_OTP]", masked)
+        # Mask inline password assignments
+        masked = PASSWORD_REGEX.sub(r"\1[REDACTED_PASSWORD]", masked)
         return masked
     return val
 

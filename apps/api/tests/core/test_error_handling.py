@@ -4,7 +4,6 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.core.config import Settings
 from app.core.exceptions import APIException, NotFoundError
 from app.main import create_app
 
@@ -90,6 +89,8 @@ def test_validation_error_envelope() -> None:
 
 def test_unhandled_exception_does_not_leak_in_production() -> None:
     """Verifies that unhandled exceptions in production return generic error without stack traces."""
+    from tests.conftest import get_valid_production_settings
+
     test_router = APIRouter()
 
     @test_router.get("/test/crash")
@@ -97,7 +98,7 @@ def test_unhandled_exception_does_not_leak_in_production() -> None:
         raise RuntimeError("Secret DB password failed at /internal/lib/db.py line 42")
 
     # App in production mode
-    prod_settings = Settings(environment="production", debug=False)
+    prod_settings = get_valid_production_settings()
     app = create_app(prod_settings)
     app.include_router(test_router)
     client = TestClient(app, raise_server_exceptions=False)

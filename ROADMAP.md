@@ -247,23 +247,28 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L0.6: Celery Distributed Task Queue & Scheduled Beat Workers
+#### Level L0.6: Three Environments and Secret Handling
 
-- **Goal:** Setup Celery 5 with Redis broker, standard queue definitions (`default`, `reports`, `notifications`, `billing`, `scheduled`), retry/backoff wrappers, and Celery Beat scheduler.
+- **Goal:** Development, Staging and Production configurations are independent and safe with zero-downtime secret rotation and invariant enforcement.
 - **Files/Folders to Create/Change:**
-  - `apps/api/app/infrastructure/celery/app.py`
-  - `apps/api/app/infrastructure/celery/config.py`
-  - `apps/api/app/infrastructure/celery/tasks.py` (BaseTask with exponential backoff and structured logging)
-  - `infrastructure/docker/celery-worker.Dockerfile`, `infrastructure/docker/celery-beat.Dockerfile`
-  - `apps/api/tests/infrastructure/test_celery.py`
-- **Dependencies:** L0.5.
+  - `.env.example`, `.env.development.example`, `.env.staging.example`, `.env.production.example`
+  - `apps/api/app/core/config.py` (Pydantic Settings with production invariants and isolation validator)
+  - `apps/api/app/core/security.py` (SecurityManager with JWT `kid` rotation and versioned HMAC pepper)
+  - `docs/security/secret-rotation.md` (Zero-downtime rotation SOPs)
+  - `docs/deployment/secrets.md` (Production secret management architecture)
+  - `apps/api/tests/core/test_environments_and_secrets.py`
+- **Dependencies:** L0.1 - L0.5.
 - **Tests That Prove It Works:**
-  - Test executing a mock background task in eager and async modes.
-  - Test verifying exponential backoff retry on transient failure.
+  - Startup rejection in production with debug=true, wildcard CORS, localhost hosts, or placeholder/weak secrets.
+  - Staging and production credentials isolation test.
+  - JWT key rotation: old `kid` verifies while new `kid` signs.
+  - License HMAC pepper rotation: historical `v1` verifies while new licenses use `v2`.
+  - Zero-leak redaction tests on logs, health endpoints, and OpenAPI schema.
 - **Definition of Done:**
-  - [ ] Celery queues declared according to spec section 0.7.
-  - [ ] Celery Beat scheduled task registry initialized.
-  - [ ] Tasks log correlation IDs and structured JSON parameters without leaking secrets.
+  - [x] App refuses to start in production with insecure config or weak placeholders.
+  - [x] Three isolated environment templates provided with safe placeholders.
+  - [x] Tests cover redaction and rotation (old key verifies, new key signs).
+  - [x] Production secret management and rotation procedures fully documented.
 
 ---
 

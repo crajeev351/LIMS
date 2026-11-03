@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.main import create_app
+from tests.conftest import get_valid_production_settings
 
 
 def test_cors_wildcard_rejected_in_production() -> None:
@@ -58,7 +59,7 @@ def test_secret_str_masking() -> None:
 
 def test_openapi_docs_disabled_in_production() -> None:
     """Verifies that /docs, /redoc, and /openapi.json are disabled in production."""
-    prod_settings = Settings(environment="production", debug=False)
+    prod_settings = get_valid_production_settings()
     app = create_app(prod_settings)
     client = TestClient(app)
 

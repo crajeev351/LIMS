@@ -329,7 +329,38 @@ services:
           memory: 256M
 
   # ============================================================================
-  # Future Application Stubs (Defined in subsequent roadmap levels)
-  # ----------------------------------------------------------------------------
-  # web: Next.js Web Portal (Level L0.9)
+  # Web Frontend Service (Next.js 14)
   # ============================================================================
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    container_name: lims_web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:${API_PORT:-8001}
+      NEXT_PUBLIC_APP_ENV: ${ENVIRONMENT:-development}
+      NEXT_PUBLIC_APP_NAME: ${APP_NAME:-Imperium LIMS}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - lims_public
+      - lims_internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M

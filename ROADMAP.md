@@ -272,27 +272,30 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L0.7: FastAPI Core Backend Foundation
+#### Level L0.7: Next.js Web Frontend Foundation
 
-- **Goal:** Initialize FastAPI application with Pydantic settings, correlation ID middleware, structured JSON logging with secret redaction, centralized exception handling, and health endpoints.
+- **Goal:** Initialize `apps/web` with approved Next.js App Router baseline, strict TypeScript, Tailwind CSS, TanStack Query, typed API client, and Playwright smoke testing. NO dashboards or business screens.
 - **Files/Folders to Create/Change:**
-  - `apps/api/app/main.py`
-  - `apps/api/app/core/config.py` (Pydantic Settings with env parsing)
-  - `apps/api/app/core/logging.py` (JSON formatter, redaction filters for passwords/tokens)
-  - `apps/api/app/core/middleware.py` (CorrelationIdMiddleware, LoggingMiddleware, CORS)
-  - `apps/api/app/core/exceptions.py` (APIError, validation error mapping)
-  - `apps/api/app/api/v1/health.py` (`/health/live`, `/health/ready`, `/api/v1/health`)
-  - `apps/api/tests/api/test_health.py`
-- **Dependencies:** L0.3, L0.5.
+  - `apps/web/app/` (`layout.tsx`, `page.tsx`, `loading.tsx`, `error.tsx`, `not-found.tsx`, `globals.css`, `providers.tsx`, `dev-demo/page.tsx`)
+  - `apps/web/components/` (`layout/Shell.tsx`, `feedback/LoadingSpinner.tsx`)
+  - `apps/web/lib/` (`env.ts`, `utils.ts`)
+  - `apps/web/services/api.ts`
+  - `packages/api-client/src/index.ts` (Typed API client, standard error envelope, in-memory tokens only)
+  - `packages/shared-types/src/index.ts` (API error envelopes, health response types)
+  - `infrastructure/docker/web.Dockerfile` (Multi-stage non-root container)
+  - `docker-compose.yml` (Added `web` service on port 3000)
+  - `apps/web/playwright.config.ts`, `apps/web/e2e/smoke.spec.ts`
+- **Dependencies:** L0.1 - L0.6.
 - **Tests That Prove It Works:**
-  - `GET /health/live` returns HTTP 200 `{"status": "alive"}`.
-  - `GET /health/ready` returns HTTP 200 when Postgres and Redis respond; 503 if down.
-  - `GET /api/v1/health` returns version and status.
-  - Request with header `X-Correlation-ID` preserves ID in response headers and log context.
+  - `pnpm --filter @lims/web build` succeeds with zero errors.
+  - `pnpm --filter @lims/web typecheck` exits code 0 with strict typing.
+  - `pnpm --filter @lims/web lint` exits code 0 with zero warnings.
+  - Playwright smoke tests verify home page title/branding and dev-demo client form validation.
 - **Definition of Done:**
-  - [ ] All three health endpoints respond without exposing credentials or internal connection strings.
-  - [ ] Sensitive headers (Authorization, X-License-Key) redacted in logs.
-  - [ ] Strict CORS middleware configured from whitelist in settings.
+  - [x] `pnpm --filter web build`, lint and typecheck pass cleanly.
+  - [x] Centralized API client enforces in-memory token transport (no tokens in localStorage).
+  - [x] Playwright E2E smoke tests execute and pass.
+  - [x] Zero business screens or mock dashboards exist.
 
 ---
 

@@ -15,8 +15,8 @@
     "typecheck": "pnpm -r --stream typecheck"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^22.13.1",
     "prettier": "^3.5.0",
-    "typescript": "^7.0.2"
+    "typescript": "^5.7.3"
   }
 }

@@ -45,6 +45,7 @@ share/python-wheels/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+*.tsbuildinfo
 .coverage
 .coverage.*
 htmlcov/
@@ -56,6 +57,8 @@ coverage.xml
 .next/
 out/
 .turbo/
+test-results/
+playwright-report/
 
 # Mobile / Expo
 .expo/

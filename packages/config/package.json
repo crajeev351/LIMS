@@ -8,5 +8,10 @@
     "eslint",
     "prettier",
     "typescript"
-  ]
+  ],
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.24.0",
+    "@typescript-eslint/parser": "^8.24.0",
+    "eslint-config-prettier": "^10.0.1"
+  }
 }

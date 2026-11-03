@@ -17,6 +17,7 @@ from app.core.logging import setup_logging
 from app.core.middleware import RequestCorrelationMiddleware
 from app.infrastructure.db.engine import close_engine
 from app.infrastructure.redis.client import close_redis_clients
+from app.modules.super_admin.router import auth_router
 
 
 @asynccontextmanager
@@ -103,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # 5. Mount API Version 1 Routers
     application.include_router(health_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(auth_router, prefix=current_settings.api_v1_prefix)
 
     return application
 

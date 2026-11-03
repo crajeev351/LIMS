@@ -1,6 +1,6 @@
 """Pytest shared test fixtures and lifecycle hooks."""
 
-from collections.abc import AsyncGenerator
+import asyncio
 
 import pytest
 from pydantic import SecretStr
@@ -32,10 +32,10 @@ def get_valid_production_settings(**overrides: object) -> Settings:
             "postgresql+psycopg2://lims_prod_app:Str0ng!Prod_App_P@ssword_2026_Secure#@prod-postgres.internal:5432/lims_prod_db"
         ),
         "migration_database_url": SecretStr(
-            "postgresql+asyncpg://lims_prod_migrator:Str0ng!Prod_Migrator_P@ssword_2026_Secure#@prod-postgres.internal:5432/lims_prod_db"
+            "postgresql+asyncpg://lims_migrator:Str0ng!Prod_Migrator_P@ssword_2026_Secure#@prod-postgres.internal:5432/lims_prod_db"
         ),
         "migration_database_sync_url": SecretStr(
-            "postgresql+psycopg2://lims_prod_migrator:Str0ng!Prod_Migrator_P@ssword_2026_Secure#@prod-postgres.internal:5432/lims_prod_db"
+            "postgresql+psycopg2://lims_migrator:Str0ng!Prod_Migrator_P@ssword_2026_Secure#@prod-postgres.internal:5432/lims_prod_db"
         ),
         "redis_host": "prod-redis.internal",
         "redis_port": 6379,
@@ -77,8 +77,19 @@ def get_valid_production_settings(**overrides: object) -> Settings:
 
 
 @pytest.fixture(autouse=True)
-async def reset_database_engine() -> AsyncGenerator[None, None]:
+def reset_database_engine():
     """Ensures database engine and connection pools are properly disposed per test."""
     yield
-    await close_engine()
-    await close_redis_clients()
+    from app.infrastructure.db import engine as db_engine_mod
+    from app.infrastructure.redis import client as redis_client_mod
+
+    if db_engine_mod._engine is not None or redis_client_mod._clients or redis_client_mod._pools:
+
+        async def _cleanup() -> None:
+            await close_engine()
+            await close_redis_clients()
+
+        try:
+            asyncio.run(_cleanup())
+        except Exception:  # noqa: S110
+            pass

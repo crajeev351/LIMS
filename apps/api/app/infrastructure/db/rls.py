@@ -49,3 +49,21 @@ async def get_current_tenant_setting(session: AsyncSession) -> str | None:
 async def reset_tenant_context(session: AsyncSession) -> None:
     """Explicitly resets/clears the tenant context for the current transaction."""
     await session.execute(text("SELECT set_config('app.current_tenant_id', '', true)"))
+
+
+async def set_super_admin_context(session: AsyncSession, is_super_admin: bool = True) -> None:
+    """Sets transaction-scoped super admin context via set_config with is_local=true.
+
+    When 'app.is_super_admin' is set to 'true', PostgreSQL RLS grants access to platform
+    administration tables (platform_admins, platform_roles) and allows platform-level oversight.
+    """
+    val = "true" if is_super_admin else "false"
+    await session.execute(
+        text("SELECT set_config('app.is_super_admin', :val, true)"),
+        {"val": val},
+    )
+
+
+async def reset_super_admin_context(session: AsyncSession) -> None:
+    """Explicitly resets/clears the super admin context for the current transaction."""
+    await session.execute(text("SELECT set_config('app.is_super_admin', '', true)"))

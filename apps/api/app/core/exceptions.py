@@ -115,6 +115,23 @@ class RateLimitExceededError(APIException):
         )
 
 
+class AccountLockedError(APIException):
+    """Account temporarily locked due to repeated failed login attempts."""
+
+    def __init__(
+        self,
+        message: str = "Account is temporarily locked due to multiple failed login attempts. Please try again later.",
+        retry_after_seconds: float = 900.0,
+        details: Any = None,
+    ) -> None:
+        super().__init__(
+            code="ACCOUNT_LOCKED",
+            message=message,
+            status_code=status.HTTP_423_LOCKED,
+            details=details or {"retry_after_seconds": retry_after_seconds},
+        )
+
+
 def build_error_envelope(code: str, message: str, details: Any = None) -> dict[str, Any]:
     """Generates the standard API error response envelope."""
     envelope: dict[str, Any] = {

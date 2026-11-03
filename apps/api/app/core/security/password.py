@@ -139,12 +139,40 @@ class PasswordService:
         except (VerifyMismatchError, VerificationError, InvalidHashError):
             return False
 
-    def needs_rehash(self, hashed_password: str) -> bool:
+    def check_needs_rehash(self, hashed_password: str) -> bool:
         """Checks if a hash was generated with older or different Argon2id parameters."""
         try:
             return self._hasher.check_needs_rehash(hashed_password)
         except (InvalidHashError, VerificationError):
             return True
+
+    needs_rehash = check_needs_rehash
+
+    @classmethod
+    def hash_password(cls, plain_password: str) -> str:
+        """Convenience class method hashing a password with the singleton PasswordService."""
+        return get_password_service().hash(plain_password)
+
+    @classmethod
+    def verify_password(cls, plain_password: str, hashed_password: str) -> bool:
+        """Convenience class method verifying a password in constant time."""
+        return get_password_service().verify(plain_password, hashed_password)
+
+    @classmethod
+    def rehash_needed(cls, hashed_password: str) -> bool:
+        """Convenience class method checking if rehash is needed."""
+        return get_password_service().check_needs_rehash(hashed_password)
+
+    @classmethod
+    def dummy_verify(cls) -> None:
+        """Constant-time dummy verification against invalid credentials to prevent timing side channels."""
+        dummy_hash = (
+            "$argon2id$v=19$m=65536,t=3,p=4$dHVtbXlzYWx0MTIzNA$11111111111111111111111111111111"
+        )
+        try:
+            get_password_service().verify("dummy_password_input_1234", dummy_hash)
+        except Exception:  # noqa: S110
+            pass
 
 
 _password_service: PasswordService | None = None

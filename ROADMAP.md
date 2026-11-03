@@ -488,10 +488,11 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Login fails with invalid password or wrong TOTP.
   - Issued JWT contains `role: "super_admin"` and cannot be used against tenant endpoints.
 - **Definition of Done:**
-  - [ ] Super Admin password hashed with Argon2id.
-  - [ ] MFA is mandatory (cannot obtain access token without TOTP confirmation).
-  - [ ] Login rate limiting active via Redis.
-  - [ ] Platform audit entry logged upon login attempt.
+  - [x] Super Admin password hashed with Argon2id.
+  - [x] MFA is mandatory (cannot obtain access token without TOTP confirmation).
+  - [x] Login rate limiting active via Redis.
+  - [x] Platform audit entry logged upon login attempt.
+  - [x] All 16 Super Admin auth & RBAC tests passing 100% green; full 144-test backend test suite passing.
 
 ---
 

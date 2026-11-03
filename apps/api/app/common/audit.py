@@ -31,6 +31,7 @@ async def record_audit_log(
     laboratory_id: uuid.UUID | str | None = None,
     before_state: dict[str, Any] | None = None,
     after_state: dict[str, Any] | None = None,
+    details: dict[str, Any] | None = None,
     request_id: str | None = None,
     ip_address: str | None = None,
     user_agent: str | None = None,
@@ -69,7 +70,9 @@ async def record_audit_log(
     sanitized_after = redact_sensitive_data(after_state) if after_state is not None else None
 
     details_payload: dict[str, Any] | None = None
-    if sanitized_before is not None or sanitized_after is not None:
+    if details is not None:
+        details_payload = redact_sensitive_data(details)
+    elif sanitized_before is not None or sanitized_after is not None:
         details_payload = {
             "before": sanitized_before,
             "after": sanitized_after,

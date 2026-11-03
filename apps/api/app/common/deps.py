@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import REQUEST_ID_CTX
 from app.infrastructure.db.engine import get_session_factory
 from app.infrastructure.redis.client import get_redis_client as get_redis_instance
+from app.infrastructure.storage.service import S3StorageService, get_storage_service
 
 
 def get_app_settings() -> Settings:
@@ -42,3 +43,8 @@ async def get_redis_client() -> AsyncGenerator[aioredis.Redis, None]:
     """Request-scoped Redis client dependency provider (DB 0: Application Cache)."""
     client = get_redis_instance(db=0)
     yield client
+
+
+def get_storage() -> S3StorageService:
+    """Dependency provider for S3-compatible object storage service."""
+    return get_storage_service()

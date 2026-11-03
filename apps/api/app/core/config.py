@@ -138,7 +138,7 @@ class Settings(BaseSettings):
     )
 
     # =========================================================================
-    # 5. S3 / MinIO Object Storage
+    # 5. S3 / MinIO Object Storage & Security
     # =========================================================================
     s3_endpoint_url: str = Field(default="http://localhost:9000", alias="S3_ENDPOINT_URL")
     s3_access_key_id: str = Field(default="minioadmin", alias="S3_ACCESS_KEY_ID")
@@ -148,6 +148,13 @@ class Settings(BaseSettings):
     s3_bucket_name: str = Field(default="lims-documents", alias="S3_BUCKET_NAME")
     s3_region_name: str = Field(default="us-east-1", alias="S3_REGION_NAME")
     s3_use_ssl: bool = Field(default=False, alias="S3_USE_SSL")
+    s3_presigned_url_expire_seconds: int = Field(
+        default=900, alias="S3_PRESIGNED_URL_EXPIRE_SECONDS"
+    )
+    s3_max_file_size_bytes: int = Field(default=25 * 1024 * 1024, alias="S3_MAX_FILE_SIZE_BYTES")
+    clamav_host: str = Field(default="clamav", alias="CLAMAV_HOST")
+    clamav_port: int = Field(default=3310, alias="CLAMAV_PORT")
+    clamav_enabled: bool = Field(default=False, alias="CLAMAV_ENABLED")
 
     # =========================================================================
     # 6. Cryptography, JWT & Secret Key Rotation

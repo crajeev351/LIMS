@@ -1,0 +1,30 @@
+Dear Laboratory Administrator,
+
+Welcome to our Laboratory Management Platform.
+Your laboratory has been successfully registered by Imperium Official.
+
+Laboratory Details:
+Laboratory Name: {{ laboratory_name }}
+Registered Email: {{ registered_email }}
+{% if activation_deadline %}Activation Deadline: {{ activation_deadline }}
+{% endif %}
+
+Your One-Time Activation Key:
+{{ formatted_key }}
+
+Please visit the laboratory activation portal and enter your registered email address along with the activation key to activate your account.
+{% if activation_url %}Portal URL: {{ activation_url }}
+{% endif %}
+
+Important:
+• This activation key is valid for one-time use only.
+• It is permanently invalidated after successful activation.
+• It is exclusively associated with your registered email address.
+• Please do not share this key with anyone.
+• Your subscription access is subject to the validity period and payment terms.
+
+After activation, you can create your password and access your laboratory dashboard.
+
+Regards,
+Imperium Official
+Laboratory Management Platform Team

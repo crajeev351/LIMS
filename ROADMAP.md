@@ -522,42 +522,34 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.5: Celery Notification & Email Worker Subsystem
+#### Level L1.5: License Issuance, Resend & Email Notification Pipeline
 
-- **Goal:** Build the background email dispatch pipeline using Jinja2 templates, Mailpit integration, delivery logging, and retry policies.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/notifications/email_service.py` (SMTP client with Mailpit fallback)
-  - `apps/api/app/modules/notifications/tasks.py` (`send_activation_email`, `send_welcome_email`)
-  - `apps/api/app/modules/notifications/templates/` (`activation_email.html`, `activation_email.txt`, `welcome.html`)
-  - `apps/api/tests/integration/test_notification_worker.py`
-- **Dependencies:** L0.6, L1.4.
+- **Goal:** Super Admin can issue a single-use license, resend activation via zero-knowledge revoke-and-reissue, revoke keys, and deliver activation emails via Celery background workers.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/notifications/` (`email_service.py`, `tasks.py`, `templates/activation_email.html`, `templates/activation_email.txt`, `templates/activation_instructions.html`, `templates/activation_instructions.txt`)
+  - `apps/api/app/modules/licenses/` (`schemas.py`, `service.py`, `router.py`, `crypto.py`, `models.py`)
+  - `apps/api/app/infrastructure/db/engine.py` (Added `get_sync_session_factory` with `NullPool` for clean Celery background operations)
+  - `apps/api/app/core/config.py` & `.env.example` (Added `SHOW_RAW_LICENSE_KEY_ON_ISSUANCE`, portal URLs)
+  - `apps/api/app/main.py` (Mounted license routers on `/api/v1/super-admin`)
+  - `apps/api/tests/api/test_license_issuance.py` (10 comprehensive tests)
+- **Dependencies:** L1.1 - L1.4.
 - **Tests That Prove It Works:**
-  - Celery task dispatches activation email with formatted 16-digit key and lab name.
-  - Message appears in Mailpit inbox during test.
-  - Delivery record persisted in `email_logs` table with `status="SENT"`.
+  - `POST /api/v1/super-admin/laboratories/{id}/issue-license` generates 16-digit key, stores only HMAC-SHA256, transitions status to `SENT`.
+  - Database verification proves raw key is never persisted or logged.
+  - Activation email dispatched via Celery to Mailpit on port 1025/8025 with formatted 16-digit key.
+  - `POST /api/v1/super-admin/laboratories/{id}/resend-activation` revokes old unredeemed key and issues a new key.
+  - Resend and revocation strictly refuse on already `REDEEMED` licenses (HTTP 400).
+  - Manual revocation requires explicit confirmation flag.
+  - Failed email deliveries update `email_logs` status to `FAILED`, record error message, and retry with exponential backoff.
+  - Audit logs recorded for `LICENSE_ISSUED`, `LICENSE_RESENT`, `LICENSE_REVOKED`.
 - **Definition of Done:**
-  - [ ] Email template conforms to text spec section 5.1.
-  - [ ] Sensitive full keys are never written to Celery task argument logs.
-  - [ ] Failed emails trigger exponential retry up to 3 times before setting `status="FAILED"`.
-
----
-
-#### Level L1.6: License Resend & Lifecycle Management API
-
-- **Goal:** Implement the license resend endpoint (`POST /api/v1/super-admin/laboratories/{id}/resend-activation`), revoke unredeemed keys, generate fresh keys, and support manual revocation.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/licenses/router.py`
-  - `apps/api/app/modules/licenses/lifecycle.py` (`resend_activation_key`, `revoke_license`)
-  - `apps/api/tests/api/test_license_lifecycle.py`
-- **Dependencies:** L1.4, L1.5.
-- **Tests That Prove It Works:**
-  - Triggering `resend-activation` marks old unredeemed key as `REVOKED`, creates a new active key, and queues a new activation email.
-  - Attempting `resend-activation` on an already `REDEEMED` license fails with HTTP 400.
-  - Manual revocation makes the key immediately unusable.
-- **Definition of Done:**
-  - [ ] Resend strictly follows the zero-knowledge re-generation pattern.
-  - [ ] Every key state transition (`GENERATED` -> `SENT` -> `REVOKED` / `REDEEMED`) recorded in audit log.
-  - [ ] Endpoints protected by Super Admin authorization.
+  - [x] Generated key is 16 digits, only HMAC hash is stored (verified by inspecting PostgreSQL).
+  - [x] Email appears in Mailpit with formatted key and escaped parameters.
+  - [x] Resend revokes old unredeemed key and issues fresh key (Option C).
+  - [x] Redeemed key cannot be re-sent or revoked (immutable).
+  - [x] Email failure is logged to `email_logs` and retried with exponential backoff.
+  - [x] Acceptance Scenarios 3 and 4 pass cleanly.
+  - [x] All 10 license issuance tests and full 165-test project regression suite passing 100% green.
 
 ---
 

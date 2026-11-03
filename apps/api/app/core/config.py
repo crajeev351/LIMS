@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     domain: str = Field(default="imperiumofficial.in", alias="DOMAIN")
     api_domain: str = Field(default="api.imperiumofficial.in", alias="API_DOMAIN")
     app_domain: str = Field(default="app.imperiumofficial.in", alias="APP_DOMAIN")
+    super_admin_portal_url: str = Field(
+        default="http://localhost:3000/super-admin", alias="SUPER_ADMIN_PORTAL_URL"
+    )
+    lab_portal_url: str = Field(default="http://localhost:3000", alias="LAB_PORTAL_URL")
+    activation_portal_url: str = Field(
+        default="http://localhost:3000/activate", alias="ACTIVATION_PORTAL_URL"
+    )
 
     # =========================================================================
     # 2. CORS Security
@@ -195,6 +202,9 @@ class Settings(BaseSettings):
         alias="LICENSE_KEY_PEPPER",
     )
     pepper_keyring: dict[str, SecretStr] = Field(default_factory=dict, alias="PEPPER_KEYRING")
+    show_raw_license_key_on_issuance: bool = Field(
+        default=False, alias="SHOW_RAW_LICENSE_KEY_ON_ISSUANCE"
+    )
 
     # =========================================================================
     # 8. Email & Notifications (SMTP)

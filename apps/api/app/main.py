@@ -18,6 +18,7 @@ from app.core.middleware import RequestCorrelationMiddleware
 from app.infrastructure.db.engine import close_engine
 from app.infrastructure.redis.client import close_redis_clients
 from app.modules.laboratories.router import laboratories_router, lookups_router
+from app.modules.licenses.router import lab_licenses_router, licenses_router
 from app.modules.super_admin.router import auth_router
 
 
@@ -107,6 +108,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(health_router, prefix=current_settings.api_v1_prefix)
     application.include_router(auth_router, prefix=current_settings.api_v1_prefix)
     application.include_router(laboratories_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(lab_licenses_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(licenses_router, prefix=current_settings.api_v1_prefix)
     application.include_router(lookups_router, prefix=current_settings.api_v1_prefix)
 
     return application

@@ -11,13 +11,15 @@ import logging
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from sqlalchemy import event
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings, get_settings
 
@@ -25,6 +27,8 @@ logger = logging.getLogger("app.database")
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
+_sync_engine: Engine | None = None
+_sync_session_factory: sessionmaker[Session] | None = None
 
 
 def create_engine_instance(settings: Settings | None = None) -> AsyncEngine:
@@ -78,14 +82,37 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     return _session_factory
 
 
+def get_sync_session_factory() -> sessionmaker[Session]:
+    """Returns the singleton synchronous session factory for Celery workers and background tasks."""
+    global _sync_engine, _sync_session_factory
+    if _sync_session_factory is None:
+        settings = get_settings()
+        _sync_engine = create_engine(
+            settings.database_sync_url.get_secret_value(),
+            poolclass=NullPool,
+        )
+        _sync_session_factory = sessionmaker(
+            bind=_sync_engine,
+            class_=Session,
+            autoflush=False,
+            expire_on_commit=False,
+        )
+    return _sync_session_factory
+
+
 async def close_engine() -> None:
     """Disposes and cleans up database engine resources on application shutdown."""
-    global _engine, _session_factory
+    global _engine, _session_factory, _sync_engine, _sync_session_factory
     if _engine is not None:
         await _engine.dispose()
         _engine = None
         _session_factory = None
         logger.info("Database connection engine disposed.")
+    if _sync_engine is not None:
+        _sync_engine.dispose()
+        _sync_engine = None
+        _sync_session_factory = None
+        logger.info("Sync database engine disposed.")
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:

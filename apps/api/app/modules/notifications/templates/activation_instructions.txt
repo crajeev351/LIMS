@@ -1,0 +1,20 @@
+Imperium Official - Laboratory Activation Instructions
+
+Dear Administrator of {{ laboratory_name }},
+
+Follow these step-by-step instructions to securely activate your testing laboratory management portal:
+
+Step 1: Open the Activation Portal
+Navigate to: {{ activation_url }}
+
+Step 2: Enter Identity & Activation Key
+Input your registered administrator email ({{ registered_email }}) and your 16-digit activation key.
+
+Step 3: Email Verification (OTP)
+A single-use 6-digit OTP will be dispatched to your registered email to prove ownership.
+
+Step 4: Create Lab Admin Password
+Set a strong password to establish your permanent Lab Administrator credentials.
+
+Regards,
+Imperium Official Support Team

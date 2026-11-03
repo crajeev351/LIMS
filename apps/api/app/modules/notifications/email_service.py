@@ -1,0 +1,235 @@
+"""Email Dispatch and Template Rendering Service.
+
+Implements:
+- Jinja2 template rendering with strict HTML auto-escaping.
+- SMTP delivery supporting standard STARTTLS, SSL, and local Mailpit relay.
+- Database auditing in `email_logs` with zero-leak error summaries.
+- Safe operational logging without exposing full secrets or keys.
+"""
+
+import logging
+import smtplib
+import uuid
+from datetime import UTC, datetime
+from email.header import Header
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.utils import formataddr, make_msgid
+from pathlib import Path
+
+import jinja2
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings, get_settings
+from app.modules.common.enums import EmailLogStatus
+from app.modules.licenses.models import EmailLog
+
+logger = logging.getLogger("app.notifications")
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+
+class EmailService:
+    """Service handling template rendering, delivery logging, and SMTP dispatch."""
+
+    def __init__(self, settings: Settings | None = None) -> None:
+        self.settings = settings or get_settings()
+        self.jinja_env = jinja2.Environment(
+            loader=jinja2.FileSystemLoader(TEMPLATES_DIR),
+            autoescape=jinja2.select_autoescape(["html", "xml"]),
+            trim_blocks=True,
+            lstrip_blocks=True,
+        )
+
+    def render_activation_email(
+        self,
+        laboratory_name: str,
+        registered_email: str,
+        formatted_key: str,
+        activation_deadline: str | None = None,
+        activation_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the standard Laboratory Activation Email (Spec Section 5.1).
+
+        Returns:
+            Tuple of (subject, html_content, text_content).
+        """
+        subject = f"Action Required: Laboratory Activation Key for {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "registered_email": registered_email,
+            "formatted_key": formatted_key,
+            "activation_deadline": activation_deadline,
+            "activation_url": activation_url or self.settings.activation_portal_url,
+        }
+
+        html_template = self.jinja_env.get_template("activation_email.html")
+        text_template = self.jinja_env.get_template("activation_email.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_instructions_email(
+        self,
+        laboratory_name: str,
+        registered_email: str,
+        activation_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the companion activation instructions email."""
+        subject = f"Activation Instructions for {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "registered_email": registered_email,
+            "activation_url": activation_url or self.settings.activation_portal_url,
+        }
+
+        html_template = self.jinja_env.get_template("activation_instructions.html")
+        text_template = self.jinja_env.get_template("activation_instructions.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def send_smtp_email(
+        self,
+        recipient_email: str,
+        subject: str,
+        html_content: str,
+        text_content: str,
+    ) -> str:
+        """Synchronously transmits an email via configured SMTP relay.
+
+        Supports:
+        - Mailpit dev container (port 1025).
+        - Explicit STARTTLS or direct SSL.
+        - Returns upstream message ID.
+
+        Raises:
+            Exception: If connection, authentication, or transmission fails.
+        """
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = Header(subject, "utf-8")
+        from_display = formataddr((self.settings.smtp_from_name, self.settings.smtp_from_email))
+        msg["From"] = from_display
+        msg["To"] = recipient_email
+        message_id = make_msgid(domain="imperiumofficial.in")
+        msg["Message-ID"] = message_id
+
+        part_text = MIMEText(text_content, "plain", "utf-8")
+        part_html = MIMEText(html_content, "html", "utf-8")
+        msg.attach(part_text)
+        msg.attach(part_html)
+
+        host = self.settings.smtp_host
+        port = self.settings.smtp_port
+        user = self.settings.smtp_user
+        password = self.settings.smtp_password.get_secret_value()
+
+        if self.settings.smtp_use_ssl:
+            server: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=15)
+        else:
+            server = smtplib.SMTP(host, port, timeout=15)
+
+        try:
+            if not self.settings.smtp_use_ssl and self.settings.smtp_use_tls:
+                # Attempt STARTTLS only if announced by server
+                try:
+                    server.starttls()
+                except smtplib.SMTPNotSupportedError:
+                    logger.debug(
+                        "SMTP server does not support STARTTLS (e.g. Mailpit), proceeding unencrypted."
+                    )
+
+            if user and password:
+                server.login(user, password)
+
+            server.sendmail(self.settings.smtp_from_email, [recipient_email], msg.as_string())
+            logger.info(
+                "Email delivered via SMTP to %s [Message-ID: %s]", recipient_email, message_id
+            )
+            return message_id
+        finally:
+            try:
+                server.quit()
+            except Exception:  # noqa: S110
+                pass
+
+    async def create_email_log(
+        self,
+        session: AsyncSession,
+        recipient_email: str,
+        template_name: str,
+        subject: str,
+        laboratory_id: uuid.UUID | None = None,
+        tenant_id: uuid.UUID | None = None,
+    ) -> EmailLog:
+        """Inserts an initial queued record into `email_logs`."""
+        email_log = EmailLog(
+            recipient_email=recipient_email,
+            template_name=template_name,
+            subject=subject,
+            laboratory_id=laboratory_id,
+            tenant_id=tenant_id,
+            status=EmailLogStatus.QUEUED.value,
+            retry_count=0,
+        )
+        session.add(email_log)
+        await session.flush()
+        return email_log
+
+    async def mark_email_sent(
+        self,
+        session: AsyncSession,
+        email_log_id: uuid.UUID,
+        provider_message_id: str,
+    ) -> None:
+        """Updates email log status to SENT."""
+        log = await session.get(EmailLog, email_log_id)
+        if log:
+            log.status = EmailLogStatus.SENT.value
+            log.sent_at = datetime.now(UTC)
+            log.provider_message_id = provider_message_id
+            await session.commit()
+
+    async def mark_email_failed(
+        self,
+        session: AsyncSession,
+        email_log_id: uuid.UUID,
+        error_message: str,
+    ) -> None:
+        """Updates email log status to FAILED with sanitized error summary."""
+        log = await session.get(EmailLog, email_log_id)
+        if log:
+            log.status = EmailLogStatus.FAILED.value
+            log.error_message = error_message[:950]
+            log.retry_count += 1
+            await session.commit()
+
+    async def get_email_logs_for_laboratory(
+        self,
+        session: AsyncSession,
+        laboratory_id: uuid.UUID,
+    ) -> list[EmailLog]:
+        """Queries email communication history for a specific laboratory."""
+        stmt = (
+            select(EmailLog)
+            .where(EmailLog.laboratory_id == laboratory_id)
+            .order_by(EmailLog.created_at.desc())
+        )
+        res = await session.execute(stmt)
+        return list(res.scalars().all())
+
+
+_email_service: EmailService | None = None
+
+
+def get_email_service() -> EmailService:
+    """Returns singleton instance of EmailService."""
+    global _email_service
+    if _email_service is None:
+        _email_service = EmailService()
+    return _email_service

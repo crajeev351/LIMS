@@ -67,6 +67,11 @@ psql -v ON_ERROR_STOP=1 --username "${ADMIN_USER}" --dbname "${APP_DB}" <<-EOSQL
     REVOKE CREATE ON SCHEMA public FROM "${APP_USER}";
     REVOKE CREATE ON DATABASE "${APP_DB}" FROM "${APP_USER}";
 
+    -- Ensure migrator owns existing objects in public schema
+    GRANT ALL ON ALL TABLES IN SCHEMA public TO "${MIGRATOR_USER}";
+    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO "${MIGRATOR_USER}";
+    ALTER TABLE IF EXISTS alembic_version OWNER TO "${MIGRATOR_USER}";
+
     -- Configure default privileges: Any table/sequence created by MIGRATOR automatically grants DML to APP
     ALTER DEFAULT PRIVILEGES FOR ROLE "${MIGRATOR_USER}" IN SCHEMA public
         GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "${APP_USER}";

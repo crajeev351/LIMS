@@ -75,7 +75,7 @@ def get_valid_production_settings(**overrides: object) -> Settings:
     return Settings(**base_kwargs)
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 async def reset_database_engine() -> AsyncGenerator[None, None]:
     """Ensures database engine and connection pools are properly disposed per test."""
     yield

@@ -404,25 +404,32 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 #### Level L1.1: Core Domain Schema & Alembic Migrations
 
-- **Goal:** Implement the complete relational schema for all 13 core entities specified in spec section 8 with strict constraints, indexes, and foreign keys.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/super_admin/models.py` (`platform_admins`)
-  - `apps/api/app/modules/tenants/models.py` (`laboratories`, `tenants`, `lab_contacts`)
-  - `apps/api/app/modules/users/models.py` (`users`)
-  - `apps/api/app/modules/licenses/models.py` (`license_keys`, `activation_attempts`)
-  - `apps/api/app/modules/subscriptions/models.py` (`subscriptions`, `subscription_plans`, `subscription_transactions`, `subscription_events`)
-  - `apps/api/app/modules/audit/models.py` (`audit_logs`, `email_logs`)
-  - `apps/api/migrations/versions/0002_module_1_schema.py`
-  - `apps/api/tests/modules/test_schema_integrity.py`
+- **Goal:** Implement the complete relational schema for all 18 Module 1 entities (13 core entities from spec section 8 + supporting categories, durations, roles, challenges, and sessions) with strict database constraints, partial indexes, immutability triggers, and RLS policies.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/common/enums.py` (Domain enums for status, payment, event, and actor categories)
+  - `apps/api/app/modules/platform/models.py` (`platform_roles`, `platform_admins`, `audit_logs`)
+  - `apps/api/app/modules/laboratories/models.py` (`laboratory_types`, `laboratories`, `tenants`, `lab_contacts`, `lab_users`)
+  - `apps/api/app/modules/subscriptions/models.py` (`subscription_plans`, `subscription_duration_options`, `subscriptions`, `subscription_transactions`, `subscription_events`)
+  - `apps/api/app/modules/licenses/models.py` (`license_keys`, `activation_attempts`, `otp_challenges`, `refresh_sessions`, `email_logs`)
+  - `apps/api/app/modules/__init__.py` (All 18 models registered in Base metadata)
+  - `apps/api/migrations/versions/0002_module_1_schema.py` (Full migration with triggers and RLS)
+  - `apps/api/scripts/seed.py`, `infrastructure/scripts/seed.sh`, `infrastructure/scripts/seed.ps1` (Deterministic seeding)
+  - `docs/database/module1-erd.md` (Mermaid ERD with schema catalog and constraint mapping)
+  - `apps/api/tests/modules/test_module1_constraints.py` (9 comprehensive integration constraint tests)
 - **Dependencies:** L0.3, L0.4.
 - **Tests That Prove It Works:**
-  - Migration cleanly creates all tables, foreign keys, and indexes.
-  - Rollback `alembic downgrade -1` runs cleanly without orphan locks.
-  - Constraint tests verifying uniqueness of `license_keys.key_hash`, `users.email`, and `laboratories.tenant_id`.
+  - Migration cleanly creates all tables, foreign keys, triggers, and indexes (`alembic upgrade head`).
+  - Rollback `alembic downgrade 0001_baseline` and re-upgrade `head` run cleanly without residual locks.
+  - Constraint tests verifying uniqueness of `license_keys.key_hash`, normalized `lab_users.email`, 1-to-1 tenant/laboratory constraint, single initial admin per lab, license redemption immutability trigger, cascade delete blocks, and append-only triggers.
 - **Definition of Done:**
-  - [ ] All 13 tables from spec section 8 mapped with SQLAlchemy 2.0 mapped_column types.
-  - [ ] Unique constraint on normalized activation email and license key hash.
-  - [ ] Foreign keys enforce `RESTRICT` or `CASCADE` appropriately (no cascading deletions for financial or audit logs).
+  - [x] All 18 tables (13 from spec section 8 + 5 supporting tables) mapped with SQLAlchemy 2.0 mapped_column types.
+  - [x] Unique constraint on normalized activation email and license key hash.
+  - [x] Foreign keys enforce `RESTRICT` on all dependencies (no cascading deletions for subscriptions, transactions, events, or audit logs).
+  - [x] Immutability trigger prevents updates/deletions on redeemed license keys.
+  - [x] Append-only triggers prevent UPDATE/DELETE on `audit_logs` and `subscription_events`.
+  - [x] RLS policies applied to tenant tables (`lab_users`, `lab_contacts`) and super admin platform tables.
+  - [x] Clean migration upgrade and downgrade verified.
+  - [x] All 9 constraint integration tests passing.
 
 ---
 

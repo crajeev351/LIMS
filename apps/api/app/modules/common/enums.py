@@ -1,0 +1,119 @@
+"""Domain enumerations for Module 1 (Super Admin, Onboarding & Licensing)."""
+
+import enum
+
+
+class LaboratoryStatus(enum.StrEnum):
+    """Lifecycle statuses for a testing laboratory entity."""
+
+    PENDING_ACTIVATION = "PENDING_ACTIVATION"
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    DEACTIVATED = "DEACTIVATED"
+
+
+class SubscriptionStatus(enum.StrEnum):
+    """Lifecycle statuses for a tenant subscription."""
+
+    PENDING = "PENDING"
+    ACTIVE = "ACTIVE"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
+    SUSPENDED = "SUSPENDED"
+
+
+class LicenseStatus(enum.StrEnum):
+    """Single-use activation license lifecycle statuses."""
+
+    GENERATED = "GENERATED"
+    SENT = "SENT"
+    REDEEMED = "REDEEMED"
+    EXPIRED = "EXPIRED"
+    REVOKED = "REVOKED"
+
+
+class TransactionType(enum.StrEnum):
+    """Subscription financial transaction categories."""
+
+    INITIAL_PAYMENT = "INITIAL_PAYMENT"
+    RENEWAL = "RENEWAL"
+    PARTIAL_PAYMENT = "PARTIAL_PAYMENT"
+    REFUND = "REFUND"
+    ADJUSTMENT = "ADJUSTMENT"
+
+
+class PaymentStatus(enum.StrEnum):
+    """Settlement status of a payment transaction."""
+
+    PENDING = "PENDING"
+    PAID = "PAID"
+    PARTIALLY_PAID = "PARTIALLY_PAID"
+    FAILED = "FAILED"
+    REFUNDED = "REFUNDED"
+
+
+class PaymentMethod(enum.StrEnum):
+    """Supported payment channels for SaaS subscriptions."""
+
+    BANK_TRANSFER = "BANK_TRANSFER"
+    UPI = "UPI"
+    CREDIT_CARD = "CREDIT_CARD"
+    CHEQUE = "CHEQUE"
+    CASH = "CASH"
+    GATEWAY = "GATEWAY"
+
+
+class SubscriptionEventType(enum.StrEnum):
+    """Lifecycle event types tracked in append-only subscription history."""
+
+    CREATED = "CREATED"
+    ACTIVATED = "ACTIVATED"
+    RENEWED = "RENEWED"
+    EXPIRED = "EXPIRED"
+    SUSPENDED = "SUSPENDED"
+    REACTIVATED = "REACTIVATED"
+    CANCELLED = "CANCELLED"
+
+
+class ActivationOutcome(enum.StrEnum):
+    """Audit outcomes for laboratory license activation attempts."""
+
+    SUCCESS = "SUCCESS"
+    INVALID_KEY = "INVALID_KEY"
+    INVALID_EMAIL = "INVALID_EMAIL"
+    EXPIRED = "EXPIRED"
+    ALREADY_REDEEMED = "ALREADY_REDEEMED"
+    REVOKED = "REVOKED"
+    RATE_LIMITED = "RATE_LIMITED"
+
+
+class EmailLogStatus(enum.StrEnum):
+    """Delivery status for automated platform emails."""
+
+    QUEUED = "QUEUED"
+    SENT = "SENT"
+    FAILED = "FAILED"
+    BOUNCED = "BOUNCED"
+
+
+class ActorType(enum.StrEnum):
+    """Actor identity category for audit trails and events."""
+
+    PLATFORM_ADMIN = "PLATFORM_ADMIN"
+    LAB_USER = "LAB_USER"
+    SYSTEM = "SYSTEM"
+
+
+class OtpPurpose(enum.StrEnum):
+    """Purposes for one-time verification challenge codes."""
+
+    LAB_ACTIVATION = "LAB_ACTIVATION"
+    PASSWORD_RESET = "PASSWORD_RESET"  # noqa: S105
+    MFA_LOGIN = "MFA_LOGIN"
+
+
+class UserType(enum.StrEnum):
+    """Category of authenticating user."""
+
+    PLATFORM_ADMIN = "PLATFORM_ADMIN"
+    LAB_USER = "LAB_USER"

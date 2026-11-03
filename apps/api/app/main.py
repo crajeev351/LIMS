@@ -21,6 +21,7 @@ from app.modules.laboratories.auth_router import lab_auth_router, lab_portal_rou
 from app.modules.laboratories.router import laboratories_router, lookups_router
 from app.modules.licenses.activation_router import activation_router
 from app.modules.licenses.router import lab_licenses_router, licenses_router
+from app.modules.subscriptions.router import payments_router, subscriptions_router
 from app.modules.super_admin.router import auth_router
 
 
@@ -113,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(lab_licenses_router, prefix=current_settings.api_v1_prefix)
     application.include_router(licenses_router, prefix=current_settings.api_v1_prefix)
     application.include_router(lookups_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(subscriptions_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(payments_router, prefix=current_settings.api_v1_prefix)
     application.include_router(activation_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(lab_auth_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(lab_portal_router, prefix=f"{current_settings.api_v1_prefix}/lab")

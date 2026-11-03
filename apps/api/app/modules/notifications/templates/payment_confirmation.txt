@@ -1,0 +1,23 @@
+PAYMENT CONFIRMATION & RECEIPT
+==============================
+
+Dear Administrator,
+
+We have successfully recorded and verified a payment for {{ laboratory_name }}.
+
+Amount Received: {{ currency }} {{ total_amount }}
+Transaction ID:  {{ transaction_id }}
+Payment Type:    {{ transaction_type }}
+Payment Method:  {{ payment_method | default('N/A') }}
+Payment Ref:     {{ payment_reference | default('N/A') }}
+Payment Date:    {{ payment_date }}
+Status:          VERIFIED & PAID
+{% if balance_due is defined %}
+Balance Due:     {{ currency }} {{ balance_due }}
+{% endif %}
+
+Thank you for choosing Imperium Official.
+Official Tax Invoices and detailed receipts are available on your administrative portal.
+
+---
+Imperium Official Laboratory Management Platform

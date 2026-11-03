@@ -1,0 +1,23 @@
+SUBSCRIPTION RENEWAL CONFIRMATION
+==================================
+
+Dear Administrator,
+
+We are pleased to confirm that the subscription for {{ laboratory_name }} has been successfully renewed.
+
+Laboratory:     {{ laboratory_name }}
+Plan:           {{ plan_name }}
+Duration:       {{ duration_label }}
+New Expiration: {{ new_end_date }}
+Status:         ACTIVE
+
+{% if reactivated %}
+Your laboratory operational access has been fully restored. All existing users and laboratory data remain intact.
+{% endif %}
+
+You can log in to your portal at: {{ login_url }}
+
+Thank you for partnering with Imperium Official.
+
+---
+Imperium Official Laboratory Management Platform

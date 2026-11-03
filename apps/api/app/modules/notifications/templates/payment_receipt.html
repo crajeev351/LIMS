@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Receipt - {{ receipt_number }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #ffffff; color: #1e293b; padding: 40px; margin: 0; }
+    .receipt-container { max-width: 750px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 8px; padding: 40px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+    .header-bar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 20px; margin-bottom: 24px; }
+    .company-title { font-size: 24px; font-weight: 800; color: #0f172a; }
+    .receipt-title { font-size: 20px; font-weight: 700; color: #0284c7; text-align: right; }
+    .receipt-meta { font-size: 13px; color: #64748b; text-align: right; margin-top: 4px; }
+    .party-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
+    .party-box h4 { font-size: 12px; text-transform: uppercase; color: #64748b; margin: 0 0 8px 0; letter-spacing: 0.05em; }
+    .party-box p { margin: 2px 0; font-size: 14px; color: #334155; }
+    .party-box strong { color: #0f172a; }
+    .ledger-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+    .ledger-table th { background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 13px; text-transform: uppercase; padding: 12px; text-align: left; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+    .ledger-table td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
+    .ledger-table td.amount { text-align: right; }
+    .ledger-table th.amount { text-align: right; }
+    .totals-box { margin-left: auto; width: 320px; border-top: 1px solid #cbd5e1; padding-top: 8px; margin-bottom: 30px; }
+    .total-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: #475569; }
+    .total-row.grand { font-size: 18px; font-weight: 800; color: #0f172a; border-top: 2px solid #0f172a; padding-top: 10px; margin-top: 6px; }
+    .payment-tag { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; background-color: #dcfce7; color: #15803d; text-transform: uppercase; }
+    .footer-note { font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="receipt-container">
+    <div class="header-bar">
+      <div>
+        <div class="company-title">IMPERIUM LIMS</div>
+        <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Laboratory Management Platform</div>
+      </div>
+      <div>
+        <div class="receipt-title">RECEIPT</div>
+        <div class="receipt-meta">Receipt #: <strong>{{ receipt_number }}</strong></div>
+        <div class="receipt-meta">Date: <strong>{{ payment_date }}</strong></div>
+        <div class="receipt-meta" style="margin-top: 6px;"><span class="payment-tag">{{ payment_status }}</span></div>
+      </div>
+    </div>
+
+    <div class="party-grid">
+      <div class="party-box">
+        <h4>Issued To</h4>
+        <p><strong>{{ laboratory_name }}</strong></p>
+        {% if legal_name and legal_name != laboratory_name %}
+        <p>{{ legal_name }}</p>
+        {% endif %}
+        {% if gst_number %}<p>GSTIN: {{ gst_number }}</p>{% endif %}
+        {% if pan_number %}<p>PAN: {{ pan_number }}</p>{% endif %}
+        {% if official_email %}<p>Email: {{ official_email }}</p>{% endif %}
+        {% if contact_number %}<p>Contact: {{ contact_number }}</p>{% endif %}
+      </div>
+      <div class="party-box" style="text-align: right;">
+        <h4>Transaction Details</h4>
+        <p>Transaction ID: <strong>{{ transaction_id }}</strong></p>
+        <p>Type: <strong>{{ transaction_type }}</strong></p>
+        <p>Method: <strong>{{ payment_method | default('Direct') }}</strong></p>
+        {% if payment_reference %}
+        <p>Reference / UTR: <strong>{{ payment_reference }}</strong></p>
+        {% endif %}
+        {% if recorded_by_admin %}
+        <p>Recorded By: {{ recorded_by_admin }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <table class="ledger-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="amount">Amount ({{ currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <strong>{{ description }}</strong>
+            {% if notes %}<div style="font-size: 12px; color: #64748b; margin-top: 4px;">Notes: {{ notes }}</div>{% endif %}
+          </td>
+          <td class="amount">{{ amount }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals-box">
+      <div class="total-row">
+        <span>Base Amount:</span>
+        <span>{{ currency }} {{ amount }}</span>
+      </div>
+      {% if discount_amount and discount_amount != "0.00" %}
+      <div class="total-row">
+        <span>Discount:</span>
+        <span>- {{ currency }} {{ discount_amount }}</span>
+      </div>
+      {% endif %}
+      {% if tax_amount and tax_amount != "0.00" %}
+      <div class="total-row">
+        <span>Taxes (GST):</span>
+        <span>+ {{ currency }} {{ tax_amount }}</span>
+      </div>
+      {% endif %}
+      <div class="total-row grand">
+        <span>Total Paid:</span>
+        <span>{{ currency }} {{ total_amount }}</span>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      This is a computer-generated receipt issued by Imperium LIMS and does not require a physical signature.
+    </div>
+  </div>
+</body>
+</html>

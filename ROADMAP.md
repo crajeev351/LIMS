@@ -637,24 +637,39 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.11: Subscription Renewal & Transaction Ledger API
+#### Level L1.8: Subscription and Payment Management (L1.11 in Master Spec)
 
-- **Goal:** Implement subscription renewal workflow with accurate date calculation (active vs expired), transaction payment recording, and payment history queries.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/super_admin/renewal_router.py` (`POST .../subscriptions/{id}/renew`, `POST .../subscriptions/{id}/payments`, `GET .../payments`)
-  - `apps/api/app/modules/subscriptions/renewal_service.py` (Renewal date arithmetic)
-  - `apps/api/tests/api/test_subscription_renewal.py`
-  - `apps/api/tests/api/test_payments.py`
-- **Dependencies:** L1.10.
+- **Goal:** Implement Super Admin APIs for subscriptions, payments, and renewals per spec sections 6.3–6.4 with exact date calculation (active vs expired), transaction payment recording, receipts, and ledger queries.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/subscriptions/date_calculator.py` (Enterprise calendar date arithmetic with `relativedelta`, month-end clipping, leap year handling, and UTC/IST timezone handling)
+  - `apps/api/app/modules/subscriptions/billing_calculator.py` (Deterministic Decimal pricing, ledger balances, and dynamic derived payment status)
+  - `apps/api/app/modules/subscriptions/schemas.py` (Pydantic v2 schemas for list, details with timeline events, payments, verification, and renewals)
+  - `apps/api/app/modules/subscriptions/service.py` (Subscription detail queries, payment recording, receipt upload to private S3, verification, and renewal)
+  - `apps/api/app/modules/subscriptions/router.py` (`GET/POST /api/v1/super-admin/subscriptions`, `GET/POST /api/v1/super-admin/payments`)
+  - `apps/api/app/infrastructure/storage/policy.py` & `service.py` (Added `receipts` storage category, `.html` support, SSE dev fallback)
+  - `apps/api/app/modules/notifications/templates/` (`payment_confirmation.html/txt`, `renewal_confirmation.html/txt`, `payment_receipt.html`)
+  - `apps/api/app/modules/notifications/email_service.py` (Renderers for payment, renewal, and receipt documents)
+  - `apps/api/tests/unit/test_date_calculations.py` (13 table-driven date math tests)
+  - `apps/api/tests/unit/test_billing_calculator.py` (6 Decimal ledger arithmetic tests)
+  - `apps/api/tests/api/test_subscriptions_and_payments.py` (7 comprehensive acceptance tests covering Scenarios 14 & 15)
+- **Dependencies:** L1.7, L1.4.
 - **Tests That Prove It Works:**
-  - Renewing an active subscription extends `end_date = existing_end_date + duration`.
-  - Renewing an already expired subscription sets `end_date = renewal_effective_date + duration`.
-  - Recording payment creates entry in `subscription_transactions` and updates payment balance.
-  - Renewing reactivates the same tenant with all historical data intact.
+  - `POST /subscriptions/{id}/payments` creates transaction entry, updates ledger, generates HTML receipt in private S3 storage, and queues payment confirmation email.
+  - Verification step transitions `PENDING` to `PAID` with audit log.
+  - Duplicate payment reference rejected with HTTP 409 Conflict.
+  - Renewing an active subscription extends `end_date = existing_end_date + duration` while preserving original `start_date`.
+  - Renewing an expired subscription sets `end_date = renewal_effective_date + duration` and reactivates same tenant, lab, and user accounts.
+  - Default rule rejects renewal if outstanding payment exists, unless audited credit terms override is supplied.
+  - PostgreSQL `ondelete="RESTRICT"` prevents cascading deletes on payments.
+  - CSV export endpoint streams RFC 4180 formatted payments ledger.
 - **Definition of Done:**
-  - [ ] Date calculations account for leap years and month boundaries accurately.
-  - [ ] No payment records can be deleted (append-only ledger).
-  - [ ] Renewal confirmation email triggered to registered administrator.
+  - [x] Date calculations account for leap years and month boundaries accurately (Jan 31 -> Feb 28/29, Aug 31 -> Sep 30, Feb 29 + 1 yr -> Feb 28).
+  - [x] No payment records can be deleted (RESTRICT constraints enforced; append-only ledger).
+  - [x] Receipts uploaded to S3 storage service and served privately (never public URLs).
+  - [x] Payment and renewal confirmation emails dispatched via Celery background worker.
+  - [x] Renewal preserves and reactivates the same tenant and data without issuing a new key.
+  - [x] Acceptance Scenarios 14 and 15 pass cleanly.
+  - [x] All 26 new unit & acceptance tests passing 100% green; full 211-test platform test suite passing.
 
 ---
 

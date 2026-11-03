@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Subscription Renewal Confirmation</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 12px; }
+    .success-box { background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 16px; text-align: center; margin: 20px 0; }
+    .success-title { font-size: 20px; font-weight: 800; color: #15803d; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 40%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Subscription Renewal Confirmation</div>
+    <p>Dear Administrator,</p>
+    <p>We are pleased to confirm that the subscription for <strong>{{ laboratory_name }}</strong> has been successfully renewed.</p>
+
+    <div class="success-box">
+      <div class="success-title">Subscription Active</div>
+      <div style="font-size: 14px; color: #166534; margin-top: 4px;">Valid until {{ new_end_date }}</div>
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory Name</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Subscription Tier</td>
+        <td class="value">{{ plan_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Duration Extended</td>
+        <td class="value">{{ duration_label }}</td>
+      </tr>
+      <tr>
+        <td class="label">New Expiration Date</td>
+        <td class="value">{{ new_end_date }}</td>
+      </tr>
+      <tr>
+        <td class="label">Status</td>
+        <td class="value" style="color: #16a34a;">ACTIVE</td>
+      </tr>
+    </table>
+
+    {% if reactivated %}
+    <p style="margin-top: 16px; color: #0369a1; background-color: #f0f9ff; padding: 12px; border-radius: 6px; font-size: 14px;">
+      Your laboratory operational access has been fully restored. All existing users and laboratory data remain intact.
+    </p>
+    {% endif %}
+
+    <div class="footer">
+      <p>Thank you for partnering with Imperium Official.<br>
+      You can access your laboratory portal at <a href="{{ login_url }}" style="color: #0284c7; text-decoration: none;">{{ login_url }}</a>.</p>
+    </div>
+  </div>
+</body>
+</html>

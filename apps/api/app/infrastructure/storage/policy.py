@@ -34,6 +34,7 @@ EXTENSION_MIME_MAP: dict[str, set[str]] = {
     ".jpeg": {"image/jpeg"},
     ".csv": {"text/csv", "text/plain"},
     ".txt": {"text/plain"},
+    ".html": {"text/html", "text/plain"},
     ".xlsx": {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/zip",
@@ -57,6 +58,7 @@ ALLOWED_CATEGORIES: set[str] = {
     "samples",
     "diagnostics",
     "temp",
+    "receipts",
 }
 
 # Binary magic number signatures

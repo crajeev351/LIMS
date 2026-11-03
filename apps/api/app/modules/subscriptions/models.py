@@ -3,7 +3,10 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.modules.laboratories.models import Laboratory, Tenant
 
 from sqlalchemy import (
     Boolean,
@@ -224,6 +227,14 @@ class Subscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     # Relationships
+    laboratory: Mapped["Laboratory"] = relationship(
+        "Laboratory",
+        foreign_keys=[laboratory_id],
+    )
+    tenant: Mapped["Tenant"] = relationship(
+        "Tenant",
+        foreign_keys=[tenant_id],
+    )
     plan: Mapped["SubscriptionPlan"] = relationship(
         "SubscriptionPlan", back_populates="subscriptions"
     )
@@ -342,6 +353,10 @@ class SubscriptionTransaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     # Relationships
+    laboratory: Mapped["Laboratory"] = relationship(
+        "Laboratory",
+        foreign_keys=[laboratory_id],
+    )
     subscription: Mapped["Subscription"] = relationship(
         "Subscription", back_populates="transactions"
     )

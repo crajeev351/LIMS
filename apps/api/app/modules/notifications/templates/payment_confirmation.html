@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Received Confirmation</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 12px; }
+    .amount-box { background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 16px; text-align: center; margin: 20px 0; }
+    .amount-val { font-size: 28px; font-weight: 800; color: #15803d; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 40%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Payment Receipt & Confirmation</div>
+    <p>Dear Administrator,</p>
+    <p>We have successfully recorded and verified a payment for <strong>{{ laboratory_name }}</strong>.</p>
+
+    <div class="amount-box">
+      <div style="font-size: 13px; color: #166534; text-transform: uppercase; font-weight: 600;">Amount Received</div>
+      <div class="amount-val">{{ currency }} {{ total_amount }}</div>
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Transaction ID</td>
+        <td class="value">{{ transaction_id }}</td>
+      </tr>
+      <tr>
+        <td class="label">Payment Type</td>
+        <td class="value">{{ transaction_type }}</td>
+      </tr>
+      <tr>
+        <td class="label">Payment Method</td>
+        <td class="value">{{ payment_method | default('N/A') }}</td>
+      </tr>
+      <tr>
+        <td class="label">Payment Reference</td>
+        <td class="value">{{ payment_reference | default('N/A') }}</td>
+      </tr>
+      <tr>
+        <td class="label">Payment Date</td>
+        <td class="value">{{ payment_date }}</td>
+      </tr>
+      <tr>
+        <td class="label">Payment Status</td>
+        <td class="value" style="color: #16a34a;">VERIFIED & PAID</td>
+      </tr>
+      {% if balance_due is defined %}
+      <tr>
+        <td class="label">Remaining Balance Due</td>
+        <td class="value">{{ currency }} {{ balance_due }}</td>
+      </tr>
+      {% endif %}
+    </table>
+
+    <div class="footer">
+      <p>Thank you for choosing Imperium Official.<br>
+      Official Tax Invoices and detailed receipts are available on your administrative portal.</p>
+    </div>
+  </div>
+</body>
+</html>

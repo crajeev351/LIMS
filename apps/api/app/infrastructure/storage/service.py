@@ -215,16 +215,33 @@ class S3StorageService:
             },
         }
 
-        # Apply standard server-side encryption
-        put_kwargs["ServerSideEncryption"] = "AES256"
-
+        # Apply standard server-side encryption with graceful fallback for dev MinIO without KMS
         try:
-            self._client.put_object(**put_kwargs)
+            put_kwargs_sse = dict(put_kwargs)
+            put_kwargs_sse["ServerSideEncryption"] = "AES256"
+            self._client.put_object(**put_kwargs_sse)
         except ClientError as exc:
-            logger.error(
-                "Failed to upload object '%s' to bucket '%s': %s", object_key, self.bucket_name, exc
-            )
-            raise StorageError("Failed to store file in object storage backend") from exc
+            if "NotImplemented" in str(exc):
+                try:
+                    self._client.put_object(**put_kwargs)
+                except ClientError as inner_exc:
+                    logger.error(
+                        "Failed to upload object '%s' to bucket '%s': %s",
+                        object_key,
+                        self.bucket_name,
+                        inner_exc,
+                    )
+                    raise StorageError(
+                        "Failed to store file in object storage backend"
+                    ) from inner_exc
+            else:
+                logger.error(
+                    "Failed to upload object '%s' to bucket '%s': %s",
+                    object_key,
+                    self.bucket_name,
+                    exc,
+                )
+                raise StorageError("Failed to store file in object storage backend") from exc
 
         return FileMetadata(
             object_key=object_key,

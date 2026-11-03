@@ -164,6 +164,119 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_payment_confirmation_email(
+        self,
+        laboratory_name: str,
+        transaction_id: str,
+        transaction_type: str,
+        total_amount: str,
+        currency: str = "INR",
+        payment_method: str | None = None,
+        payment_reference: str | None = None,
+        payment_date: str | None = None,
+        balance_due: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the payment received confirmation email."""
+        subject = f"Payment Received Confirmation - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "transaction_id": transaction_id,
+            "transaction_type": transaction_type,
+            "total_amount": total_amount,
+            "currency": currency,
+            "payment_method": payment_method,
+            "payment_reference": payment_reference,
+            "payment_date": payment_date,
+            "balance_due": balance_due,
+        }
+
+        html_template = self.jinja_env.get_template("payment_confirmation.html")
+        text_template = self.jinja_env.get_template("payment_confirmation.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_renewal_confirmation_email(
+        self,
+        laboratory_name: str,
+        plan_name: str,
+        duration_label: str,
+        new_end_date: str,
+        reactivated: bool = False,
+        login_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the subscription renewal confirmation email."""
+        subject = f"Subscription Renewal Confirmation - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "plan_name": plan_name,
+            "duration_label": duration_label,
+            "new_end_date": new_end_date,
+            "reactivated": reactivated,
+            "login_url": login_url or self.settings.lab_portal_url,
+        }
+
+        html_template = self.jinja_env.get_template("renewal_confirmation.html")
+        text_template = self.jinja_env.get_template("renewal_confirmation.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_payment_receipt_html(
+        self,
+        receipt_number: str,
+        payment_date: str,
+        payment_status: str,
+        laboratory_name: str,
+        legal_name: str | None,
+        gst_number: str | None,
+        pan_number: str | None,
+        official_email: str | None,
+        contact_number: str | None,
+        transaction_id: str,
+        transaction_type: str,
+        payment_method: str | None,
+        payment_reference: str | None,
+        recorded_by_admin: str | None,
+        description: str,
+        notes: str | None,
+        currency: str,
+        amount: str,
+        discount_amount: str,
+        tax_amount: str,
+        total_amount: str,
+    ) -> str:
+        """Renders the official payment receipt HTML document."""
+        context = {
+            "receipt_number": receipt_number,
+            "payment_date": payment_date,
+            "payment_status": payment_status,
+            "laboratory_name": laboratory_name,
+            "legal_name": legal_name,
+            "gst_number": gst_number,
+            "pan_number": pan_number,
+            "official_email": official_email,
+            "contact_number": contact_number,
+            "transaction_id": transaction_id,
+            "transaction_type": transaction_type,
+            "payment_method": payment_method,
+            "payment_reference": payment_reference,
+            "recorded_by_admin": recorded_by_admin,
+            "description": description,
+            "notes": notes,
+            "currency": currency,
+            "amount": amount,
+            "discount_amount": discount_amount,
+            "tax_amount": tax_amount,
+            "total_amount": total_amount,
+        }
+        html_template = self.jinja_env.get_template("payment_receipt.html")
+        return html_template.render(**context)
+
     def send_smtp_email(
         self,
         recipient_email: str,

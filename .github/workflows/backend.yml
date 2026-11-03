@@ -1,0 +1,102 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "infrastructure/**"
+      - "packages/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "infrastructure/**"
+      - "packages/**"
+      - ".github/workflows/backend.yml"
+
+jobs:
+  backend-checks:
+    name: Backend Quality & Verification
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: lims_test
+          POSTGRES_USER: lims_migrator
+          POSTGRES_PASSWORD: test_password_12345
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        command: redis-server --requirepass test_redis_password_12345
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli -a test_redis_password_12345 ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      DATABASE_URL: postgresql+asyncpg://lims_migrator:test_password_12345@localhost:5432/lims_test
+      DATABASE_SYNC_URL: postgresql+psycopg2://lims_migrator:test_password_12345@localhost:5432/lims_test
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://lims_migrator:test_password_12345@localhost:5432/lims_test
+      MIGRATION_DATABASE_SYNC_URL: postgresql+psycopg2://lims_migrator:test_password_12345@localhost:5432/lims_test
+      REDIS_URL: redis://:test_redis_password_12345@localhost:6379/0
+      REDIS_PASSWORD: test_redis_password_12345
+      CELERY_BROKER_URL: redis://:test_redis_password_12345@localhost:6379/1
+      CELERY_RESULT_BACKEND: redis://:test_redis_password_12345@localhost:6379/2
+      REDIS_RATE_LIMIT_URL: redis://:test_redis_password_12345@localhost:6379/3
+      SECRET_KEY: ci-test-secret-key-minimum-32-chars-long
+      JWT_SECRET_KEY: ci-test-jwt-secret-key-minimum-32-chars
+      LICENSE_HMAC_SECRET: ci-test-license-hmac-secret-min-32-chars
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "apps/api/uv.lock"
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install backend dependencies
+        run: |
+          cd apps/api
+          uv sync --all-extras --dev
+
+      - name: Ruff Code Formatting Check
+        run: |
+          cd apps/api
+          uv run ruff format --check .
+
+      - name: Ruff Lint & Security Checks
+        run: |
+          cd apps/api
+          uv run ruff check .
+
+      - name: Clean Database Migration Verification
+        run: |
+          cd apps/api
+          uv run alembic upgrade head
+
+      - name: Run Pytest Suite with Coverage
+        run: |
+          cd apps/api
+          uv run pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=80

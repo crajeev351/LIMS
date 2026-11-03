@@ -1,0 +1,70 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/frontend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/frontend.yml"
+
+jobs:
+  frontend-checks:
+    name: Frontend Quality & Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: |
+          pnpm --filter @lims/shared-types build
+          pnpm --filter @lims/api-client build
+
+      - name: TypeScript Typecheck
+        run: pnpm --filter @lims/web typecheck
+
+      - name: ESLint Code Quality Check
+        run: pnpm --filter @lims/web lint
+
+      - name: Next.js Standalone Build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          BUILD_STANDALONE: "true"
+          NEXT_PUBLIC_API_URL: "http://localhost:8001"
+          NEXT_PUBLIC_APP_ENV: "development"
+        run: pnpm --filter @lims/web build
+
+      - name: Install Playwright Browsers
+        run: |
+          cd apps/web
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright Smoke Test
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: pnpm --filter @lims/web test:e2e

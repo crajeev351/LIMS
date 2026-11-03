@@ -1,5 +1,7 @@
 """Tests for health, liveness, and readiness endpoints."""
 
+from unittest.mock import AsyncMock, patch
+
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
@@ -17,17 +19,47 @@ def test_health_live() -> None:
 
 
 def test_health_ready() -> None:
-    """Verifies that /health/ready returns HTTP 200 ready status."""
+    """Verifies that /health/ready returns HTTP 200 ready status when services are up."""
     app = create_app()
     client = TestClient(app)
 
-    response = client.get("/health/ready")
+    mock_conn = AsyncMock()
+    mock_conn.execute.return_value = None
+    mock_connect_cm = AsyncMock()
+    mock_connect_cm.__aenter__.return_value = mock_conn
+    mock_connect_cm.__aexit__.return_value = None
+
+    with (
+        patch("app.api.v1.health.get_engine") as mock_engine,
+        patch("app.api.v1.health.ping_redis", return_value=True),
+    ):
+        mock_engine.return_value.connect.return_value = mock_connect_cm
+        response = client.get("/health/ready")
+
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ready"
     assert "services" in data
     assert data["services"]["database"] == "up"
     assert data["services"]["cache"] == "up"
+
+
+def test_health_ready_service_unavailable() -> None:
+    """Verifies that /health/ready returns HTTP 503 when backing services are down."""
+    app = create_app()
+    client = TestClient(app)
+
+    with (
+        patch("app.api.v1.health.get_engine", side_effect=Exception("DB connection refused")),
+        patch("app.api.v1.health.ping_redis", return_value=False),
+    ):
+        response = client.get("/health/ready")
+
+    assert response.status_code == 503
+    data = response.json()
+    assert data["status"] == "not_ready"
+    assert data["services"]["database"] == "down"
+    assert data["services"]["cache"] == "down"
 
 
 def test_health_ready_does_not_leak_infrastructure_details() -> None:

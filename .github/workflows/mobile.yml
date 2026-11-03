@@ -1,0 +1,55 @@
+name: Mobile CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/mobile.yml"
+
+jobs:
+  mobile-checks:
+    name: Mobile Quality & Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: |
+          pnpm --filter @lims/shared-types build
+          pnpm --filter @lims/api-client build
+
+      - name: Mobile TypeScript Typecheck
+        run: pnpm --filter @lims/mobile typecheck
+
+      - name: Mobile ESLint Check
+        run: pnpm --filter @lims/mobile lint
+
+      - name: Mobile Unit Tests
+        run: pnpm --filter @lims/mobile test

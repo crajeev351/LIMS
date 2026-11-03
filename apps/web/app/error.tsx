@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import { captureFrontendError } from "@/lib/sentry";
 
 export default function ErrorBoundary({
   error,
@@ -11,9 +12,8 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log error securely without exposing sensitive states
-    // eslint-disable-next-line no-console
-    console.error("[Application Error]", error);
+    // Log error securely via Sentry / console without exposing sensitive states
+    captureFrontendError(error, { digest: error.digest });
   }, [error]);
 
   return (

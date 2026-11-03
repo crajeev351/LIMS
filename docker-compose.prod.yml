@@ -5,10 +5,11 @@ name: lims-platform-prod
 #
 # SECURITY INVARIANTS:
 # 1. PostgreSQL and Redis MUST NEVER expose published host ports.
-# 2. Database access is restricted to the internal network (`lims_backend_net`).
-# 3. All images use pinned digest/version tags (never 'latest').
+# 2. Database and Redis access is restricted to the internal network (`lims_backend_net`).
+# 3. All containers execute as unprivileged non-root users (UID 10001 or UID 101).
 # 4. Production secrets are passed via protected environment files or Docker secrets.
-# 5. Local developer tools (Mailpit) are strictly excluded.
+# 5. Local developer tools (Mailpit, MinIO web console) are strictly excluded.
+# 6. Public ingress is mediated exclusively by Nginx reverse proxy with TLS 1.2+ & security headers.
 # ==============================================================================
 
 networks:
@@ -36,6 +37,14 @@ services:
     env_file:
       - path: .env.production
         required: false
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_MIGRATOR_USER: ${POSTGRES_MIGRATOR_USER}
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD}
     # NOTE: NO "ports" section. Completely unreachable from outside the Docker network.
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
@@ -86,27 +95,240 @@ services:
           memory: 1024M
 
   # ============================================================================
-  # TODO [Level L0.10 / Deployment Pipeline]:
-  # The following application services will be connected in Level L0.10:
-  #
-  # 1. api:
-  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/api.Dockerfile }
-  #    networks: [lims_backend_net, lims_frontend_net]
-  #
-  # 2. web:
-  #    build: { context: ./apps/web, dockerfile: ../../infrastructure/docker/web.Dockerfile }
-  #    networks: [lims_frontend_net]
-  #
-  # 3. celery_worker:
-  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/worker.Dockerfile }
-  #    networks: [lims_backend_net]
-  #
-  # 4. celery_beat:
-  #    build: { context: ./apps/api, dockerfile: ../../infrastructure/docker/beat.Dockerfile }
-  #    networks: [lims_backend_net]
-  #
-  # 5. nginx:
-  #    image: nginx:1.27-alpine
-  #    ports: ["80:80", "443:443"]
-  #    networks: [lims_frontend_net]
+  # Backend API Application Service (FastAPI) — Non-Root UID 10001
   # ============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: lims-platform-prod-api:0.1.0
+    container_name: lims_api_prod
+    restart: always
+    user: "10001:10001"
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_MIGRATOR_USER}:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MIGRATION_DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_MIGRATOR_USER}:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+      REDIS_RATE_LIMIT_URL: redis://:${REDIS_PASSWORD}@redis:6379/3
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - lims_backend_net
+      - lims_frontend_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:8000/health/live'')"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  # ============================================================================
+  # Asynchronous Task Worker (Celery Worker) — Non-Root UID 10001
+  # ============================================================================
+  celery_worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: lims-platform-prod-api:0.1.0
+    container_name: lims_celery_worker_prod
+    restart: always
+    user: "10001:10001"
+    command:
+      [
+        "celery",
+        "-A",
+        "app.infrastructure.celery.app:celery_app",
+        "worker",
+        "--loglevel=info",
+        "-Q",
+        "default,reports,notifications,billing,ai,scheduled",
+        "--concurrency=4",
+      ]
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - lims_backend_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery -A app.infrastructure.celery.app:celery_app inspect ping -d celery@$$HOSTNAME || exit 1",
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  # ============================================================================
+  # Periodic Task Scheduler (Celery Beat) — Non-Root UID 10001
+  # ============================================================================
+  celery_beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: lims-platform-prod-api:0.1.0
+    container_name: lims_celery_beat_prod
+    restart: always
+    user: "10001:10001"
+    command:
+      [
+        "celery",
+        "-A",
+        "app.infrastructure.celery.app:celery_app",
+        "beat",
+        "--loglevel=info",
+        "--schedule=/tmp/celerybeat-schedule",
+      ]
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+    depends_on:
+      redis:
+        condition: service_healthy
+      celery_worker:
+        condition: service_healthy
+    networks:
+      - lims_backend_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import os, time; stat = os.stat(''/tmp/celerybeat-schedule''); exit(0 if (time.time() - stat.st_mtime) < 600 else 1)"',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  # ============================================================================
+  # Next.js Web Frontend Service — Non-Root UID 10001
+  # ============================================================================
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: lims-platform-prod-web:0.1.0
+    container_name: lims_web_prod
+    restart: always
+    user: "10001:10001"
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_APP_ENV: production
+      NEXT_PUBLIC_APP_NAME: ${APP_NAME:-Imperium LIMS}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - lims_frontend_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  # ============================================================================
+  # Edge Reverse Proxy (Nginx) — Non-Root UID 101 (nginx-unprivileged)
+  # ============================================================================
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    container_name: lims_nginx_prod
+    restart: always
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./infrastructure/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      - lims_frontend_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M

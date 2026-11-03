@@ -25,6 +25,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings: Settings = app.state.settings
     setup_logging(level="DEBUG" if settings.debug else "INFO")
 
+    # Initialize Sentry error telemetry if DSN is configured (disabled when empty)
+    sentry_dsn_val = settings.sentry_dsn.get_secret_value().strip()
+    if sentry_dsn_val:
+        import sentry_sdk
+
+        sentry_sdk.init(
+            dsn=sentry_dsn_val,
+            environment=settings.sentry_environment or settings.environment,
+            traces_sample_rate=settings.sentry_traces_sample_rate,
+            send_default_pii=False,  # Enforce HIPAA zero-PII leak policy
+        )
+
     # Defense-in-depth: Verify production CORS invariants at startup
     if settings.is_production:
         for origin in settings.cors_origins:

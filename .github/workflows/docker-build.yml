@@ -1,0 +1,69 @@
+name: Docker Container Build CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "infrastructure/docker/**"
+      - "docker-compose*.yml"
+      - ".github/workflows/docker-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "infrastructure/docker/**"
+      - "docker-compose*.yml"
+      - ".github/workflows/docker-build.yml"
+
+jobs:
+  docker-build:
+    name: Build & Verify Production Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Backend API Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: infrastructure/docker/api.Dockerfile
+          push: false
+          load: true
+          tags: lims-api-test:ci
+
+      - name: Verify Backend Container Runs As Non-Root
+        run: |
+          USER_ID=$(docker run --rm lims-api-test:ci id -u)
+          echo "Backend container user ID: $USER_ID"
+          if [ "$USER_ID" -eq 0 ]; then
+            echo "Security violation: Backend container must NOT run as root (UID 0)."
+            exit 1
+          fi
+
+      - name: Build Web Frontend Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: infrastructure/docker/web.Dockerfile
+          push: false
+          load: true
+          tags: lims-web-test:ci
+
+      - name: Verify Web Frontend Container Runs As Non-Root
+        run: |
+          USER_ID=$(docker run --rm lims-web-test:ci id -u)
+          echo "Web container user ID: $USER_ID"
+          if [ "$USER_ID" -eq 0 ]; then
+            echo "Security violation: Web container must NOT run as root (UID 0)."
+            exit 1
+          fi

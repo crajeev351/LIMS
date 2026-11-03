@@ -352,9 +352,9 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - `pnpm --filter mobile lint` and TypeScript check pass.
   - GitHub Actions workflow runs locally or via synthetic runner and completes with green status.
 - **Definition of Done:**
-  - [ ] Mobile foundation prevents token storage in AsyncStorage; uses `expo-secure-store`.
-  - [ ] CI pipeline validates backend (Ruff + Pytest) and frontend (ESLint + `tsc`).
-  - [ ] Module 0 is completely verified and ready for Module 1 domain models.
+  - [x] Mobile foundation prevents token storage in AsyncStorage; uses `expo-secure-store`.
+  - [x] CI pipeline validates backend (Ruff + Pytest) and frontend (ESLint + `tsc`).
+  - [x] Module 0 is completely verified and ready for Module 1 domain models.
 
 ---
 

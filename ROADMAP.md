@@ -708,6 +708,7 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Dashboard displays metric cards (Total Labs, Active Licenses, Expiring Soon, Payments Pending).
 - **Definition of Done:**
   - [ ] All 12 Super Admin pages from spec section 11 delivered.
+  - [ ] Strict white / light premium enterprise theme applied across all pages (pure white #ffffff cards/surfaces, crisp #e2e8f0 borders, #f8fafc slate background, high-contrast readable typography; strictly NO dark theme / dark mode).
   - [ ] Responsive layout with enterprise UI styling (Tailwind CSS).
   - [ ] Form submission connected via React Hook Form + Zod.
 
@@ -732,6 +733,7 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Normal login redirects to `/lab/dashboard`.
 - **Definition of Done:**
   - [ ] All 6 Laboratory portal pages from spec section 11 delivered.
+  - [ ] Strict white / light premium theme applied across all pages (clean white surfaces, crisp borders, no dark theme).
   - [ ] Password form validates strength (min 12 chars, upper, lower, digit, symbol).
   - [ ] Expired state screen matches spec verbatim.
 

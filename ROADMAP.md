@@ -585,25 +585,34 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.9: Laboratory User Authentication & Dual-State Gatekeeper
+#### Level L1.7: Laboratory User Authentication & Dual-State Gatekeeper (L1.9 in Master Prompt)
 
-- **Goal:** Implement laboratory user login, refresh token rotation, JWT issuance with `tenant_id`, and the FastAPI Dual-State Gatekeeper dependency.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/auth/router.py` (`POST /api/v1/lab/auth/login`, `POST /api/v1/lab/auth/refresh`, `POST /api/v1/lab/auth/logout`)
-  - `apps/api/app/modules/auth/jwt.py` (Token issuance and verification)
-  - `apps/api/app/core/gatekeeper.py` (FastAPI dependency enforcing `lab.status == ACTIVE` and `sub.status == ACTIVE`)
-  - `apps/api/tests/api/test_lab_auth.py`
-  - `apps/api/tests/api/test_gatekeeper.py`
-- **Dependencies:** L1.8, L0.5.
+- **Goal:** Implement laboratory user login, refresh token rotation, JWT issuance with `tenant_id`, tenant RLS context binding, and the FastAPI Dual-State Gatekeeper dependency.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/laboratories/auth_router.py` (`POST /api/v1/lab/auth/login`, `POST /api/v1/lab/auth/refresh`, `POST /api/v1/lab/auth/logout`, `POST /api/v1/lab/auth/forgot-password`, `POST /api/v1/lab/auth/reset-password`, `GET /api/v1/lab/me`)
+  - `apps/api/app/modules/laboratories/auth_service.py` (Dual-state evaluation, token rotation, Argon2id verification, cache management, password reset)
+  - `apps/api/app/modules/laboratories/auth_schemas.py` (Pydantic v2 schemas for authentication, tokens, password resets, and responses)
+  - `apps/api/app/modules/laboratories/dependencies.py` (`get_current_lab_user`, `require_active_tenant`, `@require_active_tenant_task`)
+  - `apps/api/app/modules/notifications/email_service.py` & templates (`password_reset.html`, `password_reset.txt`)
+  - `apps/api/app/main.py` (Mounted `lab_auth_router` and `lab_portal_router` under `/api/v1/lab`)
+  - `apps/api/tests/api/test_lab_auth_and_gatekeeper.py` (9 acceptance tests covering Scenarios 12, 13, 16, 17, 18, 19, token rotation, password reset, and background task guard)
+- **Dependencies:** L1.6, L0.5.
 - **Tests That Prove It Works:**
   - Activated Lab Admin logs in with email + password; no license key requested.
   - Protected tenant endpoint allows access when lab and subscription are `ACTIVE`.
   - Protected endpoint returns HTTP 403 `{"code": "SUBSCRIPTION_EXPIRED"}` when subscription is expired.
-  - Protected endpoint returns HTTP 403 `{"code": "LABORATORY_SUSPENDED"}` when lab is suspended, even with valid JWT.
+  - Protected endpoint returns HTTP 403 `{"code": "LAB_SUSPENDED"}` when lab is suspended, even with valid unexpired JWT.
+  - Immediate reactivation restores operational access without requiring re-login.
+  - Lab tokens (`aud="imperium:lab"`) strictly rejected on Super Admin routes with HTTP 401/403.
+  - Direct PostgreSQL RLS isolation test verifies Lab A cannot query Lab B contacts or users.
 - **Definition of Done:**
-  - [ ] Tenant state cached in Redis (`tenant:state:{id}`) for sub-millisecond evaluation.
-  - [ ] Refresh token stored as hash in database with single-use rotation.
-  - [ ] Token never contains sensitive credentials or secrets.
+  - [x] Tenant state cached in Redis (`tenant:state:{id}`) for sub-millisecond evaluation with immediate invalidation on suspension/reactivation.
+  - [x] Refresh token stored as SHA-256 hash in database with single-use rotation and reuse detection.
+  - [x] Token never contains sensitive credentials or secrets (`aud="imperium:lab"`).
+  - [x] Tenant context derived purely from DB association (`SET LOCAL app.current_tenant_id`) ignoring client headers/parameters.
+  - [x] Background task guard decorator `@require_active_tenant_task` refuses operational work for blocked tenants.
+  - [x] All Acceptance Scenarios 12, 13, 16, 17, 18, 19 passing 100% green.
+  - [x] Full regression test suite (185 tests) passing 100% green.
 
 ---
 

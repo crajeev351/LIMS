@@ -11,6 +11,7 @@ from app.modules.laboratories.schemas import (
     LaboratoryCreateRequest,
     LaboratoryListResponse,
     LaboratoryResponse,
+    LaboratorySuspendRequest,
     LaboratoryTypeCreateRequest,
     LaboratoryTypeResponse,
     LaboratoryUpdateRequest,
@@ -195,6 +196,62 @@ async def update_laboratory(
         db=db,
         lab_id=lab_id,
         payload=payload,
+        current_admin=current_admin,
+        client_ip=client_ip,
+        user_agent=user_agent,
+        correlation_id=correlation_id,
+    )
+
+
+@laboratories_router.post(
+    "/{lab_id}/suspend",
+    response_model=LaboratoryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Suspend Laboratory Access",
+    description="Manually suspends an operating laboratory and evicts its gatekeeper cache.",
+)
+async def suspend_laboratory(
+    lab_id: uuid.UUID,
+    payload: LaboratorySuspendRequest,
+    request: Request,
+    current_admin: PlatformAdmin = Depends(require_permission("lab:update")),
+    db: AsyncSession = Depends(get_db_session),
+) -> LaboratoryResponse:
+    client_ip = _get_client_ip(request)
+    user_agent = request.headers.get("user-agent")
+    correlation_id = getattr(request.state, "correlation_id", None)
+
+    return await laboratory_service.suspend_laboratory(
+        db=db,
+        lab_id=lab_id,
+        reason=payload.reason,
+        current_admin=current_admin,
+        client_ip=client_ip,
+        user_agent=user_agent,
+        correlation_id=correlation_id,
+    )
+
+
+@laboratories_router.post(
+    "/{lab_id}/reactivate",
+    response_model=LaboratoryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Reactivate Laboratory Access",
+    description="Reactivates a suspended laboratory and evicts its gatekeeper cache.",
+)
+async def reactivate_laboratory(
+    lab_id: uuid.UUID,
+    request: Request,
+    current_admin: PlatformAdmin = Depends(require_permission("lab:update")),
+    db: AsyncSession = Depends(get_db_session),
+) -> LaboratoryResponse:
+    client_ip = _get_client_ip(request)
+    user_agent = request.headers.get("user-agent")
+    correlation_id = getattr(request.state, "correlation_id", None)
+
+    return await laboratory_service.reactivate_laboratory(
+        db=db,
+        lab_id=lab_id,
         current_admin=current_admin,
         client_ip=client_ip,
         user_agent=user_agent,

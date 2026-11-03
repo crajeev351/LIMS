@@ -497,3 +497,16 @@ class SubscriptionDurationOptionResponse(BaseModel):
 class LocationLookupsResponse(BaseModel):
     countries: list[str]
     indian_states: list[str]
+
+
+class LaboratorySuspendRequest(BaseModel):
+    """Payload to suspend a laboratory."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(
+        ...,
+        min_length=3,
+        max_length=500,
+        description="Administrative reason for suspension",
+    )

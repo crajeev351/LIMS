@@ -142,6 +142,28 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_password_reset_email(
+        self,
+        recipient_email: str,
+        otp_code: str,
+        valid_minutes: int = 15,
+    ) -> tuple[str, str, str]:
+        """Renders the password reset verification email."""
+        subject = "Reset Your Imperium LIMS Password"
+        context = {
+            "recipient_email": recipient_email,
+            "otp_code": otp_code,
+            "valid_minutes": valid_minutes,
+        }
+
+        html_template = self.jinja_env.get_template("password_reset.html")
+        text_template = self.jinja_env.get_template("password_reset.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def send_smtp_email(
         self,
         recipient_email: str,

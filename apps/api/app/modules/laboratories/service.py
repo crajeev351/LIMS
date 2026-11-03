@@ -890,3 +890,111 @@ class LaboratoryService:
             countries=SUPPORTED_COUNTRIES,
             indian_states=INDIAN_STATES,
         )
+
+    async def suspend_laboratory(
+        self,
+        db: AsyncSession,
+        lab_id: uuid.UUID,
+        reason: str,
+        current_admin: PlatformAdmin,
+        client_ip: str | None = None,
+        user_agent: str | None = None,
+        correlation_id: str | None = None,
+    ) -> LaboratoryResponse:
+        """Suspends an operating laboratory, invalidating its gatekeeper cache immediately."""
+        await set_super_admin_context(db, True)
+        query = (
+            select(Laboratory)
+            .options(
+                selectinload(Laboratory.laboratory_type),
+                selectinload(Laboratory.tenant),
+                selectinload(Laboratory.contacts),
+            )
+            .where(Laboratory.id == lab_id)
+        )
+        lab = (await db.execute(query)).scalar_one_or_none()
+        if not lab:
+            raise NotFoundError(f"Laboratory with ID '{lab_id}' was not found.")
+
+        lab.status = LaboratoryStatus.SUSPENDED.value
+        lab.suspended_at = datetime.now(UTC)
+        lab.suspended_reason = reason
+
+        await record_audit_log(
+            session=db,
+            actor_type=ActorType.PLATFORM_ADMIN,
+            actor_id=current_admin.id,
+            action="LABORATORY_SUSPENDED",
+            entity_type="laboratory",
+            entity_id=str(lab.id),
+            tenant_id=lab.tenant.id if lab.tenant else None,
+            laboratory_id=lab.id,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            request_id=correlation_id,
+            details={"reason": reason},
+        )
+
+        await db.commit()
+
+        # Invalidate gatekeeper cache immediately
+        if lab.tenant:
+            from app.modules.laboratories.auth_service import get_lab_auth_service
+
+            auth_service = get_lab_auth_service()
+            await auth_service.invalidate_tenant_gatekeeper_cache(lab.tenant.id)
+
+        return await self.get_laboratory(db=db, lab_id=lab.id)
+
+    async def reactivate_laboratory(
+        self,
+        db: AsyncSession,
+        lab_id: uuid.UUID,
+        current_admin: PlatformAdmin,
+        client_ip: str | None = None,
+        user_agent: str | None = None,
+        correlation_id: str | None = None,
+    ) -> LaboratoryResponse:
+        """Reactivates a suspended laboratory, restoring tenant access immediately."""
+        await set_super_admin_context(db, True)
+        query = (
+            select(Laboratory)
+            .options(
+                selectinload(Laboratory.laboratory_type),
+                selectinload(Laboratory.tenant),
+                selectinload(Laboratory.contacts),
+            )
+            .where(Laboratory.id == lab_id)
+        )
+        lab = (await db.execute(query)).scalar_one_or_none()
+        if not lab:
+            raise NotFoundError(f"Laboratory with ID '{lab_id}' was not found.")
+
+        lab.status = LaboratoryStatus.ACTIVE.value
+        lab.suspended_at = None
+        lab.suspended_reason = None
+
+        await record_audit_log(
+            session=db,
+            actor_type=ActorType.PLATFORM_ADMIN,
+            actor_id=current_admin.id,
+            action="LABORATORY_REACTIVATED",
+            entity_type="laboratory",
+            entity_id=str(lab.id),
+            tenant_id=lab.tenant.id if lab.tenant else None,
+            laboratory_id=lab.id,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            request_id=correlation_id,
+        )
+
+        await db.commit()
+
+        # Invalidate gatekeeper cache immediately
+        if lab.tenant:
+            from app.modules.laboratories.auth_service import get_lab_auth_service
+
+            auth_service = get_lab_auth_service()
+            await auth_service.invalidate_tenant_gatekeeper_cache(lab.tenant.id)
+
+        return await self.get_laboratory(db=db, lab_id=lab.id)

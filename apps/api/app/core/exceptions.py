@@ -34,6 +34,36 @@ class APIException(Exception):
         self.details = details
 
 
+class BadRequestError(APIException):
+    """Client bad request error."""
+
+    def __init__(
+        self, message: str = "Bad request", code: str = "BAD_REQUEST", details: Any = None
+    ) -> None:
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details,
+        )
+
+
+class ActivationError(APIException):
+    """Generic error raised for all license activation validation failures (anti-enumeration)."""
+
+    def __init__(
+        self,
+        message: str = "Invalid activation credentials or license is ineligible for activation.",
+        details: Any = None,
+    ) -> None:
+        super().__init__(
+            code="INVALID_ACTIVATION_CREDENTIALS",
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details,
+        )
+
+
 class NotFoundError(APIException):
     """Resource not found error."""
 

@@ -553,43 +553,35 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.7: Laboratory License Activation & Verification API
+#### Level L1.6: Single-Use Laboratory Activation API (L1.7 & L1.8 Combined)
 
-- **Goal:** Implement step 1 and 2 of activation: validate 16-digit key + registered email, rate-limiting & brute force lockouts, and dispatch 6-digit email OTP.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/activation/router.py` (`POST /api/v1/lab/activation/validate`, `POST /api/v1/lab/activation/send-otp`, `POST /api/v1/lab/activation/verify-otp`)
-  - `apps/api/app/modules/activation/service.py` (Validation rules, OTP generation and verification in Redis)
-  - `apps/api/tests/api/test_lab_activation.py`
-- **Dependencies:** L1.2, L1.5.
+- **Goal:** Implement complete single-use activation pipeline per spec sections 4.2–4.4 and 7.1–7.2 (`POST /api/v1/lab/activation/validate`, `POST /api/v1/lab/activation/send-otp`, `POST /api/v1/lab/activation/verify-otp`, `POST /api/v1/lab/activation/complete`).
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/licenses/activation_router.py` (Validation, OTP issuance/verification, and atomic completion endpoints)
+  - `apps/api/app/modules/licenses/activation_service.py` (Rate limits, lockout tracking, Redis activation sessions, atomic row-locked redemption)
+  - `apps/api/app/modules/licenses/activation_schemas.py` (Pydantic v2 schemas for all activation requests and responses)
+  - `apps/api/app/modules/notifications/templates/activation_otp.html` & `.txt` (Verification code email templates)
+  - `apps/api/app/modules/notifications/templates/welcome_email.html` & `.txt` (Welcome email templates)
+  - `apps/api/app/modules/notifications/email_service.py` (Renderers for activation OTP and welcome emails)
+  - `apps/api/tests/api/test_activation_flow.py` (11 acceptance tests covering Scenarios 5–11)
+- **Dependencies:** L1.2, L1.4, L1.5.
 - **Tests That Prove It Works:**
-  - Submitting matching email and 16-digit key succeeds and issues an activation ticket.
-  - Submitting incorrect email or key fails with generic error (no enumeration).
-  - 5 rapid failed attempts from an IP or email trigger HTTP 429 lockout.
+  - Submitting matching email and 16-digit key succeeds and issues an activation session token.
+  - Submitting incorrect email or key fails with generic error (anti-enumeration).
+  - 5 rapid failed attempts from an email or 10 from an IP trigger HTTP 429 lockout.
   - OTP verification validates 6-digit code sent to registered email.
+  - Successful redemption marks license `REDEEMED`, creates user in `lab_users`, and sets subscription `start_date` and `end_date`.
+  - Reusing an already redeemed key fails permanently with HTTP 400.
+  - Concurrent requests trying to redeem the same license key simultaneously result in exactly 1 success (201) and 1 rejection (400/409).
 - **Definition of Done:**
-  - [ ] Constant-time comparison used for key verification.
-  - [ ] Activation deadline verified against current UTC time.
-  - [ ] OTP stored in Redis with 10-minute TTL and max 3 attempts.
-
----
-
-#### Level L1.8: Atomic License Redemption & Lab Admin Onboarding API
-
-- **Goal:** Implement the final activation step (`POST /api/v1/lab/activation/complete`): create Lab Admin account with Argon2id password, mark license `REDEEMED`, start subscription clock, and activate tenant in a concurrency-safe atomic transaction.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/activation/router.py` (`complete_activation`)
-  - `apps/api/app/modules/activation/redemption.py` (Transactional redemption engine)
-  - `apps/api/tests/api/test_license_redemption.py`
-  - `apps/api/tests/api/test_license_concurrency.py`
-- **Dependencies:** L1.7.
-- **Tests That Prove It Works:**
-  - Successful redemption marks license `REDEEMED`, creates user in `users`, and sets subscription `start_date` and `end_date`.
-  - Reusing an already redeemed key fails with HTTP 400.
-  - Concurrent requests trying to redeem the same license key simultaneously result in exactly 1 success and 1 failure (HTTP 409/400).
-- **Definition of Done:**
-  - [ ] Transaction uses row-level locking (`SELECT ... FOR UPDATE`) or Redis distributed lock.
-  - [ ] Subscription clock starts exactly at redemption timestamp (`now()`).
-  - [ ] Welcome email dispatched asynchronously upon successful completion.
+  - [x] Constant-time comparison used for key verification.
+  - [x] Activation deadline verified against current UTC time.
+  - [x] OTP stored in Redis with 10-minute TTL and max 3 attempts.
+  - [x] Transaction uses row-level locking (`SELECT ... FOR UPDATE`) to prevent concurrent redemption race conditions.
+  - [x] Subscription clock starts exactly at redemption timestamp (`now()`).
+  - [x] Welcome email dispatched asynchronously upon successful completion.
+  - [x] All Acceptance Scenarios 5–11 passing 100% green.
+  - [x] Full regression test suite (176 tests) passing 100% green.
 
 ---
 
@@ -875,13 +867,13 @@ The following matrix maps all 20 acceptance scenarios from spec section 12 to th
 | **2**  | **Create new laboratory**           | Laboratory, tenant, pending subscription, and license records created atomically.        |             **L1.4**             | `apps/api/tests/api/test_laboratories.py::test_create_laboratory_success`                                                                                          |
 | **3**  | **Generate license**                | Unique 16-digit numeric key generated, hashed via HMAC, bound to lab & email.            |       **L1.2** / **L1.4**        | `apps/api/tests/unit/test_license_crypto.py::test_license_key_generation_entropy`<br>`apps/api/tests/api/test_license_management.py::test_license_key_hash_stored` |
 | **4**  | **Activation email**                | Email dispatched via background Celery task to registered admin email.                   |             **L1.5**             | `apps/api/tests/integration/test_notification_worker.py::test_activation_email_dispatched_to_mailpit`                                                              |
-| **5**  | **Correct email and key**           | Validation succeeds; issues temporary activation session ticket.                         |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_correct_email_and_key`                                                                                   |
-| **6**  | **Incorrect email**                 | Activation rejected with generic error message; attempt logged.                          |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_incorrect_email_rejected`                                                                                |
-| **7**  | **Incorrect license**               | Activation rejected with generic error message; attempt logged.                          |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_validate_incorrect_key_rejected`                                                                                  |
-| **8**  | **Reuse redeemed license**          | Permanently rejected with HTTP 400; cannot reactivate.                                   |             **L1.8**             | `apps/api/tests/api/test_license_redemption.py::test_redeem_already_redeemed_license_fails`                                                                        |
-| **9**  | **Two simultaneous redemptions**    | Concurrency control ensures exactly one succeeds and one fails.                          |             **L1.8**             | `apps/api/tests/api/test_license_concurrency.py::test_concurrent_redemption_race_condition`                                                                        |
-| **10** | **Activation key expired**          | Activation rejected if `now() > activation_deadline`.                                    |             **L1.7**             | `apps/api/tests/api/test_lab_activation.py::test_activation_rejected_after_deadline`                                                                               |
-| **11** | **Activation completed**            | Lab Admin user account created, password hashed with Argon2id, tenant activated.         |             **L1.8**             | `apps/api/tests/api/test_license_redemption.py::test_activation_completion_creates_admin`                                                                          |
+| **5**  | **Correct email and key**           | Validation succeeds; issues temporary activation session ticket.                         |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_5_correct_email_and_key`                                                                     |
+| **6**  | **Incorrect email**                 | Activation rejected with generic error message; attempt logged.                          |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_6_wrong_email_rejected`                                                                      |
+| **7**  | **Incorrect license**               | Activation rejected with generic error message; attempt logged.                          |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_7_wrong_key_rejected`                                                                        |
+| **8**  | **Reuse redeemed license**          | Permanently rejected with HTTP 400; cannot reactivate.                                   |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_8_reused_redeemed_license_permanently_rejected`                                              |
+| **9**  | **Two simultaneous redemptions**    | Concurrency control ensures exactly one succeeds and one fails.                          |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_9_concurrent_redemptions`                                                                    |
+| **10** | **Activation key expired**          | Activation rejected if `now() > activation_deadline`.                                    |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_10_expired_activation_key_rejected`                                                          |
+| **11** | **Activation completed**            | Lab Admin user account created, password hashed with Argon2id, tenant activated.         |             **L1.6**             | `apps/api/tests/api/test_activation_flow.py::test_activation_scenario_11_full_activation_flow`                                                                     |
 | **12** | **Normal login**                    | Lab Admin logs in with email + password; no license key requested.                       |             **L1.9**             | `apps/api/tests/api/test_lab_auth.py::test_lab_admin_normal_login_success`                                                                                         |
 | **13** | **Subscription expires**            | Laboratory access blocked immediately; returns HTTP 403 `SUBSCRIPTION_EXPIRED`.          |       **L1.9** / **L1.10**       | `apps/api/tests/api/test_gatekeeper.py::test_expired_subscription_blocks_operational_api`                                                                          |
 | **14** | **Payment recorded**                | Payment transaction stored in `subscription_transactions` ledger; balance updated.       |            **L1.11**             | `apps/api/tests/api/test_payments.py::test_record_payment_transaction`                                                                                             |

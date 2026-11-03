@@ -1,0 +1,20 @@
+WELCOME TO IMPERIUM LIMS — ACTIVATION COMPLETE
+=============================================
+
+Dear {{ admin_name | default('Administrator') }},
+
+Welcome to our Laboratory Management Platform!
+Your laboratory account has been successfully activated.
+
+Laboratory Details:
+- Laboratory Name: {{ laboratory_name }}
+- Registered Administrator Email: {{ registered_email }}
+- Subscription Validity: {{ start_date }} to {{ end_date }}
+
+You can now log in to your laboratory dashboard using your credentials:
+{{ login_url }}
+
+Regards,
+Imperium Official
+Laboratory Management Platform Team
+https://imperiumofficial.in

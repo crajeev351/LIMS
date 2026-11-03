@@ -1,0 +1,19 @@
+LABORATORY ACTIVATION VERIFICATION CODE
+=======================================
+
+Dear Administrator,
+
+Your one-time verification code to confirm email ownership for laboratory activation is:
+
+{{ otp_code }}
+
+This code is valid for {{ valid_minutes | default(10) }} minutes and can be used once only.
+
+SECURITY NOTICE:
+Never share this verification code with anyone. Imperium Official staff will never ask for your verification code.
+
+If you did not initiate this activation request, please disregard this email.
+
+---
+Imperium Official Laboratory Management Platform
+https://imperiumofficial.in

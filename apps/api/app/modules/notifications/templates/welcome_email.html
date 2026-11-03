@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Welcome to Imperium LIMS — Activation Complete</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 22px; font-weight: 700; color: #0f172a; margin-bottom: 16px; }
+    .success-badge { display: inline-block; background-color: #dcfce7; color: #15803d; font-weight: 600; font-size: 13px; padding: 4px 12px; border-radius: 9999px; margin-bottom: 16px; }
+    .details { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin: 20px 0; font-size: 14px; }
+    .details dt { font-weight: 600; color: #475569; }
+    .details dd { margin: 0 0 10px 0; color: #0f172a; font-weight: 500; }
+    .btn { display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 24px; border-radius: 6px; margin-top: 12px; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="success-badge">&#10004; Account Activated Successfully</div>
+    <div class="header">Welcome to Imperium LIMS, {{ laboratory_name }}!</div>
+    <p>Dear {{ admin_name | default('Administrator') }},</p>
+    <p>Your laboratory management platform account has been successfully activated. You can now log in using your registered email address and newly established password.</p>
+    <dl class="details">
+      <dt>Laboratory Name:</dt>
+      <dd>{{ laboratory_name }}</dd>
+      <dt>Registered Administrator Email:</dt>
+      <dd>{{ registered_email }}</dd>
+      <dt>Subscription Period:</dt>
+      <dd>{{ start_date }} to {{ end_date }}</dd>
+    </dl>
+    <p>Please click the button below to access your laboratory portal:</p>
+    <p><a href="{{ login_url }}" class="btn">Log In to Laboratory Portal</a></p>
+    <div class="footer">
+      <p>Regards,<br><strong>Imperium Official</strong><br>Laboratory Management Platform Team</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -94,6 +94,54 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_activation_otp_email(
+        self,
+        otp_code: str,
+        valid_minutes: int = 10,
+    ) -> tuple[str, str, str]:
+        """Renders the single-use OTP challenge verification email."""
+        subject = "Your Laboratory Activation Verification Code"
+        context = {
+            "otp_code": otp_code,
+            "valid_minutes": valid_minutes,
+        }
+
+        html_template = self.jinja_env.get_template("activation_otp.html")
+        text_template = self.jinja_env.get_template("activation_otp.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_welcome_email(
+        self,
+        laboratory_name: str,
+        registered_email: str,
+        start_date: str,
+        end_date: str,
+        admin_name: str | None = None,
+        login_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the welcome email following successful laboratory activation."""
+        subject = f"Welcome to Imperium LIMS — Activation Complete for {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "registered_email": registered_email,
+            "start_date": start_date,
+            "end_date": end_date,
+            "admin_name": admin_name or "Administrator",
+            "login_url": login_url or f"{self.settings.lab_portal_url.rstrip('/')}/lab/login",
+        }
+
+        html_template = self.jinja_env.get_template("welcome_email.html")
+        text_template = self.jinja_env.get_template("welcome_email.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def send_smtp_email(
         self,
         recipient_email: str,

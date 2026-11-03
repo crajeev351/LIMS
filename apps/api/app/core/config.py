@@ -169,6 +169,23 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
 
+    # Argon2id password hashing parameters
+    argon2_time_cost: int = Field(default=3, alias="ARGON2_TIME_COST")
+    argon2_memory_cost: int = Field(default=65536, alias="ARGON2_MEMORY_COST")
+    argon2_parallelism: int = Field(default=4, alias="ARGON2_PARALLELISM")
+    argon2_hash_len: int = Field(default=32, alias="ARGON2_HASH_LEN")
+    argon2_salt_len: int = Field(default=16, alias="ARGON2_SALT_LEN")
+
+    # OTP Challenge Parameters
+    otp_ttl_minutes: int = Field(default=10, alias="OTP_TTL_MINUTES")
+    otp_max_attempts: int = Field(default=5, alias="OTP_MAX_ATTEMPTS")
+
+    # TOTP MFA & Data Encryption Key (AES-256-GCM)
+    totp_encryption_key: SecretStr = Field(
+        default=SecretStr("local_totp_encryption_key_min_32_chars_placeholder_12345"),
+        alias="TOTP_ENCRYPTION_KEY",
+    )
+
     # =========================================================================
     # 7. License Key HMAC Pepper & Rotation Keyring
     # =========================================================================
@@ -296,6 +313,7 @@ class Settings(BaseSettings):
             ("JWT_SECRET_KEY", self.jwt_secret_key),
             ("LICENSE_KEY_PEPPER", self.license_key_pepper),
             ("S3_SECRET_ACCESS_KEY", self.s3_secret_access_key),
+            ("TOTP_ENCRYPTION_KEY", self.totp_encryption_key),
         ]
 
         # Add all keyring entries
@@ -328,6 +346,11 @@ class Settings(BaseSettings):
         if len(self.license_key_pepper.get_secret_value()) < 32:
             raise ValueError(
                 "LICENSE_KEY_PEPPER must be at least 32 characters long in production."
+            )
+
+        if len(self.totp_encryption_key.get_secret_value()) < 32:
+            raise ValueError(
+                "TOTP_ENCRYPTION_KEY must be at least 32 characters long in production."
             )
 
         for ver, secret in self.pepper_keyring.items():
@@ -413,6 +436,11 @@ def assert_staging_production_isolation(
             prod_settings.postgres_migrator_password,
         ),
         ("REDIS_PASSWORD", staging_settings.redis_password, prod_settings.redis_password),
+        (
+            "TOTP_ENCRYPTION_KEY",
+            staging_settings.totp_encryption_key,
+            prod_settings.totp_encryption_key,
+        ),
     ]
 
     for name, s_sec, p_sec in secret_pairs:

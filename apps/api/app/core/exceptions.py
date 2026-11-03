@@ -98,6 +98,23 @@ class ValidationError(APIException):
         )
 
 
+class RateLimitExceededError(APIException):
+    """Rate limit exceeded."""
+
+    def __init__(
+        self,
+        message: str = "Rate limit exceeded. Please try again later.",
+        retry_after_seconds: float = 60.0,
+        details: Any = None,
+    ) -> None:
+        super().__init__(
+            code="RATE_LIMIT_EXCEEDED",
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details or {"retry_after_seconds": retry_after_seconds},
+        )
+
+
 def build_error_envelope(code: str, message: str, details: Any = None) -> dict[str, Any]:
     """Generates the standard API error response envelope."""
     envelope: dict[str, Any] = {

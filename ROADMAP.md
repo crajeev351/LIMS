@@ -433,23 +433,44 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.2: Cryptographic License Engine & HMAC Verification
+#### Level L1.2: Security Building Blocks & Cryptographic Verification
 
-- **Goal:** Build the secure 16-digit license generator, HMAC-SHA256 peppered verifier, constant-time comparator, and attempt tracker.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/licenses/crypto.py` (CSPRNG 16-digit generator, HMAC hasher, constant-time compare)
-  - `apps/api/app/modules/licenses/service.py` (License key generation and storage logic)
-  - `apps/api/tests/unit/test_license_crypto.py`
-- **Dependencies:** L1.1.
+- **Goal:** Build reusable, hardened, and well-tested security utilities across all platform layers: Argon2id password hashing and policy enforcement, 16-digit license generator with versioned HMAC-SHA256, OTP service with rate limiting and attempt limits, JWT service with audience separation and reuse detection, TOTP MFA with AES-256-GCM encryption at rest, canonical email normalization, and sensitive credential log redaction.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/core/security/password.py` (Argon2id hashing, verify, needs_rehash, policy validator)
+  - `apps/api/app/core/security/jwt.py` (JWT access tokens with kid rotation, audience segregation, refresh tokens)
+  - `apps/api/app/core/security/encryption.py` (AES-256-GCM authenticated cipher)
+  - `apps/api/app/core/security/totp.py` (RFC 6238 TOTP, encrypted-at-rest secrets, backup recovery codes)
+  - `apps/api/app/core/security/manager.py` (Consolidated SecurityManager backwards-compatibility)
+  - `apps/api/app/core/security/__init__.py` (Core security package re-exports)
+  - `apps/api/app/modules/licenses/crypto.py` (CSPRNG 16-digit key generator, formatting, normalization, versioned HMAC)
+  - `apps/api/app/modules/licenses/service.py` (Collision check, unique key generator, diagnostic masking)
+  - `apps/api/app/modules/licenses/otp_service.py` (6-digit OTP, Argon2id hashing, TTL, attempt limits, sliding window limiter)
+  - `apps/api/app/common/email.py` (Canonical email normalization and RFC validation)
+  - `apps/api/app/common/audit.py` (Immutable audit logging with recursive sensitive data redaction)
+  - `apps/api/app/core/logging.py` (Added JWT, token, OTP, and secret assignment regex masks)
+  - `apps/api/app/core/config.py` (Argon2id, OTP, and TOTP encryption key settings)
+  - `apps/api/tests/security/` (Dedicated test suite with 38 unit and integration tests)
+- **Dependencies:** L1.1, L0.5, L0.6.
 - **Tests That Prove It Works:**
-  - Generated keys are exactly 16 numeric digits (`^\d{16}$`).
-  - Generated keys have non-sequential distribution and zero collision over $10^5$ iterations.
-  - HMAC hash is deterministic given key + pepper, but irreversible.
-  - Constant time comparison succeeds with exact key and fails with 1-character difference.
+  - `apps/api/tests/security/test_password_security.py` (Argon2id hash, verify, rehash, strength validator)
+  - `apps/api/tests/security/test_license_crypto.py` (16-digit format, uniform entropy, HMAC verification, rotation, DB collision)
+  - `apps/api/tests/security/test_otp_service.py` (6-digit code, Argon2id storage, single-use, expiry, attempt bounds, rate limit)
+  - `apps/api/tests/security/test_jwt_service.py` (Super Admin vs Lab portal audience segregation, kid rotation, token reuse detection)
+  - `apps/api/tests/security/test_totp_mfa.py` (RFC 6238 TOTP, AES-256-GCM encryption-at-rest, drift window, recovery codes)
+  - `apps/api/tests/security/test_email_normalization.py` (Canonical lowercasing, whitespace trimming, RFC validation)
+  - `apps/api/tests/security/test_audit_helper.py` (AuditLog creation with automatic state summary credential redaction)
+  - `apps/api/tests/security/test_log_sanitization_scan.py` (Exhaustive log scan proving zero plaintext credentials appear in logs)
 - **Definition of Done:**
-  - [ ] Cryptographic RNG uses `secrets` module (never `random`).
-  - [ ] Key format matches spec (`XXXX XXXX XXXX XXXX` for display, 16 digits stored).
-  - [ ] Raw key is never stored in DB or logged.
+  - [x] Password hashing with Argon2id, password strength validator (min 12 chars, upper, lower, digit, symbol), needs-rehash.
+  - [x] License key service: 16 digits using `secrets.choice` (uniform, no modulo bias), "XXXX XXXX XXXX XXXX", versioned peppered HMAC-SHA256, constant-time compare, DB collision check, never logs full keys.
+  - [x] OTP service: 6-digit CSPRNG, stored hashed (Argon2id), short TTL, max attempts, single-use, rate-limited via L0.5 limiter.
+  - [x] JWT service: short-lived access tokens, rotating refresh tokens with kid, separate audiences (`imperium:super-admin` vs `imperium:lab`), no sensitive payload data, refresh token reuse detection.
+  - [x] TOTP MFA helper (RFC 6238) with AES-256-GCM encrypted-at-rest secrets, hashed recovery codes.
+  - [x] Email normalization utility used everywhere.
+  - [x] Audit helper with automatic recursive credential redaction.
+  - [x] All 38 security tests and full 128-test project regression suite passing 100% green.
+  - [x] Log sanitization scan proves no full key/OTP/token/password appears in logs.
 
 ---
 

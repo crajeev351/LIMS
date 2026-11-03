@@ -22,7 +22,7 @@ SENSITIVE_KEY_PATTERNS = [
     re.compile(r"token", re.IGNORECASE),
     re.compile(r"authorization", re.IGNORECASE),
     re.compile(r"license[_-]?key", re.IGNORECASE),
-    re.compile(r"\botp\b", re.IGNORECASE),
+    re.compile(r"otp", re.IGNORECASE),
     re.compile(r"cookie", re.IGNORECASE),
     re.compile(r"api[_-]?key", re.IGNORECASE),
 ]
@@ -30,9 +30,12 @@ SENSITIVE_KEY_PATTERNS = [
 # Sensitive value patterns (e.g. 16-digit numeric license keys:
 # "1234 5678 9012 3456" or "1234567890123456")
 LICENSE_KEY_REGEX = re.compile(r"\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b")
-BEARER_TOKEN_REGEX = re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE)
-OTP_REGEX = re.compile(r"\b(otp[:= ]+)(\d{6})\b", re.IGNORECASE)
+BEARER_TOKEN_REGEX = re.compile(r"(Bearer\s+)[A-Za-z0-9_\-\.\~\+\/=]+", re.IGNORECASE)
+JWT_REGEX = re.compile(r"\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\b")
+OTP_REGEX = re.compile(r"\b(otp[:= ]+)[^\s,;&]+", re.IGNORECASE)
 PASSWORD_REGEX = re.compile(r"(password[:= ]+)[^\s,;&]+", re.IGNORECASE)
+TOKEN_ASSIGNMENT_REGEX = re.compile(r"(token[:= ]+)[^\s,;&]+", re.IGNORECASE)
+SECRET_ASSIGNMENT_REGEX = re.compile(r"(secret[:= ]+)[^\s,;&]+", re.IGNORECASE)
 
 
 def redact_sensitive_data(val: Any) -> Any:
@@ -52,10 +55,16 @@ def redact_sensitive_data(val: Any) -> Any:
         masked = LICENSE_KEY_REGEX.sub("[REDACTED_LICENSE_KEY]", val)
         # Mask Bearer tokens
         masked = BEARER_TOKEN_REGEX.sub(r"\1[REDACTED_TOKEN]", masked)
+        # Mask any raw JWT string
+        masked = JWT_REGEX.sub("[REDACTED_JWT]", masked)
         # Mask OTPs
         masked = OTP_REGEX.sub(r"\1[REDACTED_OTP]", masked)
         # Mask inline password assignments
         masked = PASSWORD_REGEX.sub(r"\1[REDACTED_PASSWORD]", masked)
+        # Mask inline token assignments
+        masked = TOKEN_ASSIGNMENT_REGEX.sub(r"\1[REDACTED_TOKEN]", masked)
+        # Mask inline secret assignments
+        masked = SECRET_ASSIGNMENT_REGEX.sub(r"\1[REDACTED_SECRET]", masked)
         return masked
     return val
 

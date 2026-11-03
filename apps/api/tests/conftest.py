@@ -70,6 +70,7 @@ def get_valid_production_settings(**overrides: object) -> Settings:
         "pepper_keyring": {
             "prod_v1": SecretStr("f9e8d7c6b5a4938271605f4e3d2c1b0a9f8e7d6c5b4a39281706f5e4d3c2b1a0")
         },
+        "totp_encryption_key": SecretStr("Str0ng!Prod_Totp_Encryption_K3y_2026_Secure#"),
     }
     base_kwargs.update(overrides)
     return Settings(**base_kwargs)

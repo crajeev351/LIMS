@@ -1,0 +1,16 @@
+LABORATORY ACCESS REINSTATED
+============================
+
+Dear Administrator,
+
+We are pleased to inform you that operational access for {{ laboratory_name }} has been reinstated by platform administration.
+
+Laboratory:        {{ laboratory_name }}
+Reactivation Date: {{ reactivated_at }}
+Status:            ACTIVE
+
+You may now log in to your laboratory portal at {{ login_url }}.
+If you experience any issues, please contact support@imperiumofficial.in.
+
+---
+Imperium Official Laboratory Management Platform

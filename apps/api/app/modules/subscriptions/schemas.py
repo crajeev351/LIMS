@@ -181,6 +181,16 @@ class PaymentRecordRequest(BaseModel):
         default=True,
         description="Whether to dispatch confirmation email to lab administrator",
     )
+    confirmation_password: str | None = Field(
+        default=None,
+        description="Administrator password for confirmation (required for ADJUSTMENT and REFUND)",
+    )
+    confirmation_mfa_code: str | None = Field(
+        default=None,
+        min_length=6,
+        max_length=8,
+        description="6-digit TOTP MFA code for confirmation (required for ADJUSTMENT and REFUND)",
+    )
 
     @field_validator("transaction_type")
     @classmethod

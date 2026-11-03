@@ -500,7 +500,7 @@ class LocationLookupsResponse(BaseModel):
 
 
 class LaboratorySuspendRequest(BaseModel):
-    """Payload to suspend a laboratory."""
+    """Payload to suspend a laboratory with mandatory reason and additional confirmation."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -509,4 +509,37 @@ class LaboratorySuspendRequest(BaseModel):
         min_length=3,
         max_length=500,
         description="Administrative reason for suspension",
+    )
+    confirmation_password: str | None = Field(
+        default=None,
+        description="Administrator password for confirmation",
+    )
+    confirmation_mfa_code: str | None = Field(
+        default=None,
+        min_length=6,
+        max_length=8,
+        description="6-digit TOTP MFA code for confirmation",
+    )
+
+
+class LaboratoryReactivateRequest(BaseModel):
+    """Payload to reactivate a suspended laboratory with additional confirmation."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(
+        default="Administrative reinstatement",
+        min_length=3,
+        max_length=500,
+        description="Administrative justification for reinstatement",
+    )
+    confirmation_password: str | None = Field(
+        default=None,
+        description="Administrator password for confirmation",
+    )
+    confirmation_mfa_code: str | None = Field(
+        default=None,
+        min_length=6,
+        max_length=8,
+        description="6-digit TOTP MFA code for confirmation",
     )

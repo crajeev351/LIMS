@@ -91,5 +91,9 @@ def send_email_task(
         except Exception as db_exc:
             logger.warning("Could not update email log status: %s", db_exc)
 
+        # In eager testing mode, do not stall tests with exponential backoff retry delays
+        if getattr(self.request, "is_eager", False):
+            return {"status": "FAILED", "error": sanitized_error}
+
         # Retry with exponential backoff
         raise self.retry(exc=exc) from exc

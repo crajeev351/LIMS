@@ -20,6 +20,7 @@ from app.modules.common.enums import (
     PaymentStatus,
     SubscriptionEventType,
     SubscriptionStatus,
+    TransactionType,
 )
 from app.modules.laboratories.auth_service import LabAuthService
 from app.modules.laboratories.models import Laboratory
@@ -52,6 +53,7 @@ from app.modules.subscriptions.schemas import (
     SubscriptionRenewResponse,
     SubscriptionTransactionItem,
 )
+from app.modules.super_admin.confirmation import verify_admin_action_confirmation
 
 logger = logging.getLogger("app.modules.subscriptions.service")
 
@@ -308,6 +310,19 @@ class SubscriptionService:
         admin: PlatformAdmin,
     ) -> PaymentRecordResponse:
         """Atomically enters a financial transaction, stores an official receipt, and dispatches confirmation."""
+        # Additional confirmation required for payment adjustments and refunds
+        if payload.transaction_type in (
+            TransactionType.ADJUSTMENT.value,
+            TransactionType.REFUND.value,
+            "ADJUSTMENT",
+            "REFUND",
+        ):
+            verify_admin_action_confirmation(
+                admin=admin,
+                confirmation_password=payload.confirmation_password,
+                confirmation_mfa_code=payload.confirmation_mfa_code,
+            )
+
         # 1. Fetch Subscription with Laboratory and Tenant
         sub_query = (
             select(Subscription)

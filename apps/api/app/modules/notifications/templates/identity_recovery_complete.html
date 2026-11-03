@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Administrator Identity Updated</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #0284c7; margin-bottom: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 12px; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 35%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Administrator Email Re-Bound Successfully</div>
+    <p>Dear Administrator,</p>
+    <p>The primary administrative email address for <strong>{{ laboratory_name }}</strong> has been officially updated through audited Super Admin identity recovery.</p>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Previous Email</td>
+        <td class="value">{{ old_email }}</td>
+      </tr>
+      <tr>
+        <td class="label">New Primary Email</td>
+        <td class="value" style="color: #0284c7;">{{ new_email }}</td>
+      </tr>
+      <tr>
+        <td class="label">Authorized Date</td>
+        <td class="value">{{ updated_at }}</td>
+      </tr>
+    </table>
+
+    <p style="font-size: 14px; color: #475569; margin-top: 16px;">
+      All existing laboratory testing records, configurations, and users remain intact. You may log in using your new email address.
+    </p>
+
+    <div class="footer">
+      <p>Laboratory Portal URL: <a href="{{ login_url }}" style="color: #0284c7;">{{ login_url }}</a><br>
+      Imperium Official Platform Administration</p>
+    </div>
+  </div>
+</body>
+</html>

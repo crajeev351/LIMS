@@ -1,0 +1,16 @@
+ADMINISTRATOR EMAIL RE-BOUND SUCCESSFULLY
+=========================================
+
+Dear Administrator,
+
+The primary administrative email address for {{ laboratory_name }} has been officially updated through audited Super Admin identity recovery.
+
+Laboratory:        {{ laboratory_name }}
+Previous Email:    {{ old_email }}
+New Primary Email: {{ new_email }}
+Authorized Date:   {{ updated_at }}
+
+All existing laboratory testing records, configurations, and users remain intact. You may log in using your new email address at {{ login_url }}.
+
+---
+Imperium Official Platform Administration

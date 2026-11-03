@@ -10,6 +10,7 @@ from app.modules.common.enums import LaboratoryStatus, PaymentStatus
 from app.modules.laboratories.schemas import (
     LaboratoryCreateRequest,
     LaboratoryListResponse,
+    LaboratoryReactivateRequest,
     LaboratoryResponse,
     LaboratorySuspendRequest,
     LaboratoryTypeCreateRequest,
@@ -208,7 +209,7 @@ async def update_laboratory(
     response_model=LaboratoryResponse,
     status_code=status.HTTP_200_OK,
     summary="Suspend Laboratory Access",
-    description="Manually suspends an operating laboratory and evicts its gatekeeper cache.",
+    description="Manually suspends an operating laboratory, revokes active sessions, and evicts gatekeeper cache.",
 )
 async def suspend_laboratory(
     lab_id: uuid.UUID,
@@ -226,6 +227,8 @@ async def suspend_laboratory(
         lab_id=lab_id,
         reason=payload.reason,
         current_admin=current_admin,
+        confirmation_password=payload.confirmation_password,
+        confirmation_mfa_code=payload.confirmation_mfa_code,
         client_ip=client_ip,
         user_agent=user_agent,
         correlation_id=correlation_id,
@@ -241,6 +244,7 @@ async def suspend_laboratory(
 )
 async def reactivate_laboratory(
     lab_id: uuid.UUID,
+    payload: LaboratoryReactivateRequest,
     request: Request,
     current_admin: PlatformAdmin = Depends(require_permission("lab:update")),
     db: AsyncSession = Depends(get_db_session),
@@ -253,6 +257,9 @@ async def reactivate_laboratory(
         db=db,
         lab_id=lab_id,
         current_admin=current_admin,
+        reason=payload.reason,
+        confirmation_password=payload.confirmation_password,
+        confirmation_mfa_code=payload.confirmation_mfa_code,
         client_ip=client_ip,
         user_agent=user_agent,
         correlation_id=correlation_id,

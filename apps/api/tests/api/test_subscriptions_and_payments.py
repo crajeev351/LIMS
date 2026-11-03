@@ -91,7 +91,15 @@ async def subscription_test_fixture() -> dict[str, Any]:
             session.add(role)
             await session.flush()
 
-        admin = (await session.execute(select(PlatformAdmin).limit(1))).scalars().first()
+        admin = (
+            (
+                await session.execute(
+                    select(PlatformAdmin).where(PlatformAdmin.role_id == role.id).limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
         if not admin:
             admin = PlatformAdmin(
                 id=uuid.uuid4(),

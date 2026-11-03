@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Laboratory Access Reinstated</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #15803d; margin-bottom: 16px; border-bottom: 2px solid #16a34a; padding-bottom: 12px; }
+    .success-box { background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 16px; margin: 20px 0; color: #166534; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 35%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Laboratory Access Reinstated</div>
+    <p>Dear Administrator,</p>
+    <p>We are pleased to inform you that operational access for <strong>{{ laboratory_name }}</strong> has been reinstated by platform administration.</p>
+
+    <div class="success-box">
+      <strong>Status:</strong> Active<br>
+      Laboratory administrative and operational capabilities have been restored.
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Reactivation Date</td>
+        <td class="value">{{ reactivated_at }}</td>
+      </tr>
+      <tr>
+        <td class="label">Status</td>
+        <td class="value" style="color: #16a34a;">ACTIVE</td>
+      </tr>
+    </table>
+
+    <div class="footer">
+      <p>You may now log in to your laboratory portal at <a href="{{ login_url }}" style="color: #0284c7;">{{ login_url }}</a>.<br>
+      If you experience any issues, please contact support@imperiumofficial.in.</p>
+    </div>
+  </div>
+</body>
+</html>

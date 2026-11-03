@@ -102,7 +102,15 @@ async def active_lab_setup() -> dict[str, Any]:
             session.add(super_role)
             await session.flush()
 
-        super_admin = (await session.execute(select(PlatformAdmin).limit(1))).scalars().first()
+        super_admin = (
+            (
+                await session.execute(
+                    select(PlatformAdmin).where(PlatformAdmin.role_id == super_role.id).limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
         if not super_admin:
             super_admin = PlatformAdmin(
                 id=uuid.uuid4(),
@@ -112,6 +120,9 @@ async def active_lab_setup() -> dict[str, Any]:
                 password_hash=hasher.hash("SuperPass123!"),
             )
             session.add(super_admin)
+            await session.flush()
+        else:
+            super_admin.password_hash = hasher.hash("SuperPass123!")
             await session.flush()
 
         # 1. Laboratory (ACTIVE)
@@ -430,7 +441,10 @@ async def test_scenario_16_and_17_suspension_blocks_and_reactivation_restores(
         # 2. Super Admin suspends the laboratory (Scenario 16)
         suspend_res = await client.post(
             f"/api/v1/super-admin/laboratories/{active_lab_setup['laboratory_id']}/suspend",
-            json={"reason": "Regulatory compliance audit pending."},
+            json={
+                "reason": "Regulatory compliance audit pending.",
+                "confirmation_password": "SuperPass123!",
+            },
             headers={"Authorization": f"Bearer {active_lab_setup['super_admin_token']}"},
         )
         assert suspend_res.status_code == 200
@@ -447,6 +461,10 @@ async def test_scenario_16_and_17_suspension_blocks_and_reactivation_restores(
         # 4. Super Admin reactivates the laboratory (Scenario 17)
         reactivate_res = await client.post(
             f"/api/v1/super-admin/laboratories/{active_lab_setup['laboratory_id']}/reactivate",
+            json={
+                "reason": "Audit cleared successfully.",
+                "confirmation_password": "SuperPass123!",
+            },
             headers={"Authorization": f"Bearer {active_lab_setup['super_admin_token']}"},
         )
         assert reactivate_res.status_code == 200

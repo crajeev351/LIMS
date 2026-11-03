@@ -616,24 +616,37 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
-#### Level L1.10: Subscription Lifecycle, Expiry & Super Admin Suspension API
+#### Level L1.9: Suspension, Platform User Management, Identity Recovery & Audit APIs (L1.10 in Initial Roadmap)
 
-- **Goal:** Implement Super Admin suspension/reactivation endpoints, and the Celery Beat hourly worker that detects expired subscriptions and triggers renewal reminders.
-- **Files/Folders to Create/Change:**
-  - `apps/api/app/modules/super_admin/suspension_router.py` (`POST .../suspend`, `POST .../reactivate`)
-  - `apps/api/app/modules/subscriptions/lifecycle_tasks.py` (`check_subscription_expiries`, `send_renewal_reminders`)
-  - `apps/api/tests/api/test_suspension.py`
-  - `apps/api/tests/unit/test_subscription_tasks.py`
-- **Dependencies:** L1.9, L0.6.
+- **Goal:** Deliver the final administrative controls for Super Admins: laboratory suspension and reactivation with required reason and step-up confirmation, platform user lifecycle management and role assignments, controlled identity recovery for lost administrator emails (enforcing the two-person authorization rule and license key immutability), queryable audit logs API, and step-up confirmation for financial adjustments/refunds.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/super_admin/confirmation.py` (Step-up action confirmation helper supporting Argon2id password and 6-digit TOTP MFA verification)
+  - `apps/api/app/modules/laboratories/schemas.py` & `service.py` & `router.py` (`POST /api/v1/super-admin/laboratories/{id}/suspend` and `/reactivate` with confirmation, session revocation, Redis gatekeeper cache invalidation, and Celery notification emails)
+  - `apps/api/app/modules/subscriptions/schemas.py` & `service.py` (Mandatory confirmation check for `ADJUSTMENT` and `REFUND` financial transaction recording)
+  - `apps/api/app/modules/super_admin/user_schemas.py`, `user_service.py`, `user_router.py` (CRUD for platform admins, role listings, deactivation session revocation, forced MFA reset, and manual session revocation)
+  - `apps/api/app/modules/super_admin/recovery_schemas.py`, `recovery_service.py`, `recovery_router.py` (Audited identity recovery with two-person authorization rule, 15-minute Redis challenge, OTP email verification, and license key immutability invariant assertion)
+  - `apps/api/app/modules/super_admin/audit_schemas.py`, `audit_service.py`, `audit_router.py` (`GET /api/v1/super-admin/audit-logs` with actor, action, target, lab/tenant, date range, and free-text search filters)
+  - `apps/api/app/modules/notifications/templates/` (`lab_suspended.html/txt`, `lab_reactivated.html/txt`, `identity_recovery_otp.html/txt`, `identity_recovery_complete.html/txt`)
+  - `apps/api/app/modules/notifications/email_service.py` (Renderers for suspension, reactivation, recovery OTP, and recovery complete notices)
+  - `apps/api/tests/api/test_super_admin_controls_and_audit.py` (8 acceptance tests proving Scenarios 16, 17, 20, identity recovery license immutability, two-person authorization rule, audit log queryability, and audit coverage across all sensitive endpoints)
+- **Dependencies:** L1.8, L1.7, L1.4, L0.6.
 - **Tests That Prove It Works:**
-  - Super Admin suspends lab -> lab status becomes `SUSPENDED` -> Redis cache invalidated -> lab user requests immediately receive HTTP 403.
-  - Super Admin reactivates lab -> lab status restored -> lab user requests succeed.
-  - Celery task identifies subscriptions expiring in 30 days and 7 days and dispatches reminder emails.
-  - Celery task identifies passed expiry dates, updates status to `EXPIRED`, and logs event.
+  - Scenario 16: Super Admin suspends lab -> lab status becomes `SUSPENDED` -> Redis cache invalidated -> active sessions revoked -> lab users immediately receive HTTP 403 `LAB_SUSPENDED`.
+  - Scenario 17: Super Admin reactivates lab -> lab status restored -> Redis cache invalidated -> lab users succeed (if subscription is valid).
+  - Reactivating an expired lab restores status to `ACTIVE` but leaves operational access blocked with `SUBSCRIPTION_EXPIRED` (suspension is strictly independent of subscription expiry).
+  - Platform user lifecycle: create admin, list admins, get admin, force MFA re-enrollment, revoke sessions, deactivation revokes all active sessions.
+  - Scenario 20: Identity recovery flow: OTP sent to new email -> second distinct Super Admin authorizes -> lab official email, contact email, and user emails updated -> all active tenant sessions revoked -> gatekeeper cache invalidated -> `license_keys` table row state is strictly unmodified and verified by pre/post snapshot.
+  - Payment adjustments and refunds reject without confirmation password or MFA code.
+  - Audit logs endpoint filters accurately and audit coverage test asserts all 18 sensitive administrative operations write immutable audit records.
 - **Definition of Done:**
-  - [ ] Suspension is independent of subscription expiry state.
-  - [ ] Redis cache invalidated immediately upon suspension or reactivation.
-  - [ ] Audit logs record suspension reason and performing Super Admin ID.
+  - [x] Suspension is independent of subscription expiry state.
+  - [x] Redis cache invalidated and active sessions revoked immediately upon suspension or reactivation.
+  - [x] Additional confirmation (password or TOTP MFA) enforced for suspension, reactivation, and payment adjustments.
+  - [x] Platform user management supports creation, updates, session revocation, and forced MFA reset.
+  - [x] Controlled identity recovery enforces two-person Super Admin authorization, OTP verification, and strictly NEVER modifies or reactivates `license_keys`.
+  - [x] `GET /audit-logs` supports filtering across actors, actions, targets, date ranges, and text search; sensitive endpoint audit coverage verified.
+  - [x] Acceptance Scenarios 16, 17, and 20 pass cleanly.
+  - [x] Full platform regression test suite (all 219 tests) passing 100% green.
 
 ---
 

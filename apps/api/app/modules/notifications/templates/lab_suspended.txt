@@ -1,0 +1,18 @@
+LABORATORY ACCESS SUSPENDED
+============================
+
+Dear Administrator,
+
+This is an official administrative notice informing you that operational access for {{ laboratory_name }} has been suspended by platform administration.
+
+Reason for Suspension:
+{{ reason }}
+
+Laboratory:       {{ laboratory_name }}
+Suspension Date:  {{ suspended_at }}
+Status:           SUSPENDED
+
+All active sessions have been terminated. For compliance inquiries or to request reinstatement, please contact platform support at support@imperiumofficial.in.
+
+---
+Imperium Official Laboratory Management Platform

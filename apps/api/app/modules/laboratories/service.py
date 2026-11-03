@@ -8,13 +8,14 @@ Implements:
 - Audit logging with recursive redaction.
 """
 
+import logging
 import math
 import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -24,6 +25,7 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.common.enums import (
     ActorType,
+    EmailLogStatus,
     LaboratoryStatus,
     LicenseStatus,
     PaymentStatus,
@@ -48,7 +50,9 @@ from app.modules.laboratories.schemas import (
     TransactionSummaryResponse,
     compute_subscription_pricing,
 )
-from app.modules.licenses.models import LicenseKey
+from app.modules.licenses.models import EmailLog, LicenseKey, RefreshSession
+from app.modules.notifications.email_service import get_email_service
+from app.modules.notifications.tasks import send_email_task
 from app.modules.platform.models import PlatformAdmin
 from app.modules.subscriptions.models import (
     Subscription,
@@ -57,6 +61,9 @@ from app.modules.subscriptions.models import (
     SubscriptionPlan,
     SubscriptionTransaction,
 )
+from app.modules.super_admin.confirmation import verify_admin_action_confirmation
+
+logger = logging.getLogger(__name__)
 
 # Standard geographical lookups
 INDIAN_STATES = [
@@ -897,11 +904,19 @@ class LaboratoryService:
         lab_id: uuid.UUID,
         reason: str,
         current_admin: PlatformAdmin,
+        confirmation_password: str | None = None,
+        confirmation_mfa_code: str | None = None,
         client_ip: str | None = None,
         user_agent: str | None = None,
         correlation_id: str | None = None,
     ) -> LaboratoryResponse:
-        """Suspends an operating laboratory, invalidating its gatekeeper cache immediately."""
+        """Suspends an operating laboratory, revokes active sessions, and evicts gatekeeper cache."""
+        verify_admin_action_confirmation(
+            admin=current_admin,
+            confirmation_password=confirmation_password,
+            confirmation_mfa_code=confirmation_mfa_code,
+        )
+
         await set_super_admin_context(db, True)
         query = (
             select(Laboratory)
@@ -919,6 +934,19 @@ class LaboratoryService:
         lab.status = LaboratoryStatus.SUSPENDED.value
         lab.suspended_at = datetime.now(UTC)
         lab.suspended_reason = reason
+
+        # Invalidate active refresh sessions for all users of this tenant
+        if lab.tenant:
+            await db.execute(
+                update(RefreshSession)
+                .where(
+                    RefreshSession.tenant_id == lab.tenant.id,
+                    RefreshSession.is_revoked.is_(False),
+                )
+                .values(
+                    is_revoked=True,
+                )
+            )
 
         await record_audit_log(
             session=db,
@@ -944,6 +972,43 @@ class LaboratoryService:
             auth_service = get_lab_auth_service()
             await auth_service.invalidate_tenant_gatekeeper_cache(lab.tenant.id)
 
+        # Dispatch notification email
+        to_email = lab.official_email
+        primary_contact = next((c for c in lab.contacts if c.is_primary), None)
+        if primary_contact and primary_contact.email:
+            to_email = primary_contact.email
+
+        if to_email:
+            email_service = get_email_service()
+            subject, html_body, text_body = email_service.render_lab_suspended_email(
+                laboratory_name=lab.name,
+                reason=reason,
+                suspended_at=lab.suspended_at.strftime("%Y-%m-%d %H:%M:%S UTC"),
+            )
+            email_log = EmailLog(
+                id=uuid.uuid4(),
+                laboratory_id=lab.id,
+                tenant_id=lab.tenant.id if lab.tenant else None,
+                recipient_email=to_email,
+                template_name="LAB_SUSPENDED",
+                subject=subject,
+                status=EmailLogStatus.QUEUED.value,
+                retry_count=0,
+            )
+            db.add(email_log)
+            await db.commit()
+
+            try:
+                send_email_task.delay(
+                    email_log_id_str=str(email_log.id),
+                    recipient_email=to_email,
+                    subject=subject,
+                    html_content=html_body,
+                    text_content=text_body,
+                )
+            except Exception as mail_exc:
+                logger.warning("Failed to queue suspension email notification: %s", mail_exc)
+
         return await self.get_laboratory(db=db, lab_id=lab.id)
 
     async def reactivate_laboratory(
@@ -951,11 +1016,20 @@ class LaboratoryService:
         db: AsyncSession,
         lab_id: uuid.UUID,
         current_admin: PlatformAdmin,
+        reason: str | None = None,
+        confirmation_password: str | None = None,
+        confirmation_mfa_code: str | None = None,
         client_ip: str | None = None,
         user_agent: str | None = None,
         correlation_id: str | None = None,
     ) -> LaboratoryResponse:
         """Reactivates a suspended laboratory, restoring tenant access immediately."""
+        verify_admin_action_confirmation(
+            admin=current_admin,
+            confirmation_password=confirmation_password,
+            confirmation_mfa_code=confirmation_mfa_code,
+        )
+
         await set_super_admin_context(db, True)
         query = (
             select(Laboratory)
@@ -986,6 +1060,7 @@ class LaboratoryService:
             ip_address=client_ip,
             user_agent=user_agent,
             request_id=correlation_id,
+            details={"reason": reason or "Administrative reinstatement"},
         )
 
         await db.commit()
@@ -996,5 +1071,41 @@ class LaboratoryService:
 
             auth_service = get_lab_auth_service()
             await auth_service.invalidate_tenant_gatekeeper_cache(lab.tenant.id)
+
+        # Dispatch notification email
+        to_email = lab.official_email
+        primary_contact = next((c for c in lab.contacts if c.is_primary), None)
+        if primary_contact and primary_contact.email:
+            to_email = primary_contact.email
+
+        if to_email:
+            email_service = get_email_service()
+            subject, html_body, text_body = email_service.render_lab_reactivated_email(
+                laboratory_name=lab.name,
+                reactivated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            )
+            email_log = EmailLog(
+                id=uuid.uuid4(),
+                laboratory_id=lab.id,
+                tenant_id=lab.tenant.id if lab.tenant else None,
+                recipient_email=to_email,
+                template_name="LAB_REACTIVATED",
+                subject=subject,
+                status=EmailLogStatus.QUEUED.value,
+                retry_count=0,
+            )
+            db.add(email_log)
+            await db.commit()
+
+            try:
+                send_email_task.delay(
+                    email_log_id_str=str(email_log.id),
+                    recipient_email=to_email,
+                    subject=subject,
+                    html_content=html_body,
+                    text_content=text_body,
+                )
+            except Exception as mail_exc:
+                logger.warning("Failed to queue suspension email notification: %s", mail_exc)
 
         return await self.get_laboratory(db=db, lab_id=lab.id)

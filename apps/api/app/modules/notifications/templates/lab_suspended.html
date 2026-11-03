@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Laboratory Access Suspended</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #dc2626; margin-bottom: 16px; border-bottom: 2px solid #dc2626; padding-bottom: 12px; }
+    .alert-box { background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px; margin: 20px 0; color: #991b1b; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 35%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Notice: Laboratory Access Suspended</div>
+    <p>Dear Administrator,</p>
+    <p>This is an official administrative notice informing you that operational access for <strong>{{ laboratory_name }}</strong> has been suspended by platform administration.</p>
+
+    <div class="alert-box">
+      <strong>Reason for Suspension:</strong><br>
+      {{ reason }}
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Suspension Date</td>
+        <td class="value">{{ suspended_at }}</td>
+      </tr>
+      <tr>
+        <td class="label">Current Status</td>
+        <td class="value" style="color: #dc2626;">SUSPENDED</td>
+      </tr>
+    </table>
+
+    <div class="footer">
+      <p>All active sessions have been terminated. For compliance inquiries or to request reinstatement, please contact platform support at <a href="mailto:support@imperiumofficial.in" style="color: #0284c7;">support@imperiumofficial.in</a>.</p>
+    </div>
+  </div>
+</body>
+</html>

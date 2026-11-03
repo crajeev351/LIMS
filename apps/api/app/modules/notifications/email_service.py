@@ -164,6 +164,102 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_lab_suspended_email(
+        self,
+        laboratory_name: str,
+        reason: str,
+        suspended_at: str,
+    ) -> tuple[str, str, str]:
+        """Renders the laboratory suspension notice email."""
+        subject = f"Urgent: Laboratory Access Suspended - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "reason": reason,
+            "suspended_at": suspended_at,
+        }
+
+        html_template = self.jinja_env.get_template("lab_suspended.html")
+        text_template = self.jinja_env.get_template("lab_suspended.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_lab_reactivated_email(
+        self,
+        laboratory_name: str,
+        reactivated_at: str,
+        login_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the laboratory reactivation notification email."""
+        subject = f"Notice: Laboratory Access Reinstated - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "reactivated_at": reactivated_at,
+            "login_url": login_url or self.settings.lab_portal_url,
+        }
+
+        html_template = self.jinja_env.get_template("lab_reactivated.html")
+        text_template = self.jinja_env.get_template("lab_reactivated.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_identity_recovery_otp_email(
+        self,
+        laboratory_name: str,
+        new_email: str,
+        otp_code: str,
+        valid_minutes: int = 15,
+    ) -> tuple[str, str, str]:
+        """Renders the identity recovery verification OTP email."""
+        subject = f"Verification Code for Administrator Identity Recovery - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "new_email": new_email,
+            "otp_code": otp_code,
+            "valid_minutes": valid_minutes,
+        }
+
+        html_template = self.jinja_env.get_template("identity_recovery_otp.html")
+        text_template = self.jinja_env.get_template("identity_recovery_otp.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_identity_recovery_complete_email(
+        self,
+        laboratory_name: str,
+        new_email: str,
+        old_email: str | None = None,
+        updated_at: str | None = None,
+        completed_at: str | None = None,
+        login_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the identity recovery completion notification email."""
+        effective_updated_at = updated_at or completed_at or ""
+        subject = f"Administrator Email Re-Bound - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "old_email": old_email or "",
+            "new_email": new_email,
+            "updated_at": effective_updated_at,
+            "login_url": login_url or self.settings.lab_portal_url,
+        }
+
+        html_template = self.jinja_env.get_template("identity_recovery_complete.html")
+        text_template = self.jinja_env.get_template("identity_recovery_complete.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def render_payment_confirmation_email(
         self,
         laboratory_name: str,

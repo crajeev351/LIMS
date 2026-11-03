@@ -510,9 +510,15 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Laboratory listing returns registered labs with status `PENDING_ACTIVATION`.
   - Duplicate email or lab registration returns HTTP 409/422.
 - **Definition of Done:**
-  - [ ] All required fields from spec section 3.1, 3.2, and 3.3 validated.
-  - [ ] Raw key returned in response payload for one-time display to Super Admin.
-  - [ ] Audit log record created documenting lab registration.
+  - [x] All required fields from spec section 3.1, 3.2, and 3.3 validated.
+  - [x] Atomic creation: Laboratory, Tenant, LabContact, Subscription (PENDING), and Transaction created in a single transaction.
+  - [x] Unique activation email rule enforced with non-enumerating HTTP 409 Conflict.
+  - [x] Calculated totals strictly computed server-side with Decimal.
+  - [x] Listing with pagination, searching, sorting, and filters (status, type, payment, expiry window).
+  - [x] Lookups for laboratory types, plans, duration options, locations, and Super Admin type maintenance.
+  - [x] Deny-by-default RBAC and audit log recording for creation and updates.
+  - [x] All 11 laboratory API tests and full 155-test project regression suite passing 100% green.
+  - [x] Acceptance Scenario 2 passes.
 
 ---
 

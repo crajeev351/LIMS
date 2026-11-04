@@ -268,6 +268,82 @@ export class ApiClient {
   }
 
   // -------------------------------------------------------------------------
+  // Laboratory Single-Use License Activation (Level L1.13)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Validate license key and registered email (Step 1 of activation).
+   */
+  public async validateActivationLicense(
+    payload: import("@lims/shared-types").ValidateLicenseInput
+  ): Promise<import("@lims/shared-types").ValidateLicenseResponse> {
+    return this.post<import("@lims/shared-types").ValidateLicenseResponse>(
+      "/api/v1/lab/activation/validate",
+      payload
+    );
+  }
+
+  /**
+   * Dispatch OTP verification code to registered email (Step 2 of activation).
+   */
+  public async sendActivationOtp(
+    payload: import("@lims/shared-types").SendOtpInput
+  ): Promise<import("@lims/shared-types").SendOtpResponse> {
+    return this.post<import("@lims/shared-types").SendOtpResponse>(
+      "/api/v1/lab/activation/send-otp",
+      payload
+    );
+  }
+
+  /**
+   * Verify 6-digit OTP code (Step 3 of activation).
+   */
+  public async verifyActivationOtp(
+    payload: import("@lims/shared-types").VerifyOtpInput
+  ): Promise<import("@lims/shared-types").VerifyOtpResponse> {
+    return this.post<import("@lims/shared-types").VerifyOtpResponse>(
+      "/api/v1/lab/activation/verify-otp",
+      payload
+    );
+  }
+
+  /**
+   * Establish password and redeem single-use license (Step 4 of activation).
+   */
+  public async completeActivation(
+    payload: import("@lims/shared-types").CompleteActivationInput
+  ): Promise<import("@lims/shared-types").CompleteActivationResponse> {
+    return this.post<import("@lims/shared-types").CompleteActivationResponse>(
+      "/api/v1/lab/activation/complete",
+      payload
+    );
+  }
+
+  /**
+   * Request password reset code.
+   */
+  public async labForgotPassword(
+    payload: import("@lims/shared-types").LabForgotPasswordInput
+  ): Promise<import("@lims/shared-types").LabForgotPasswordResponse> {
+    return this.post<import("@lims/shared-types").LabForgotPasswordResponse>(
+      "/api/v1/lab/auth/forgot-password",
+      payload
+    );
+  }
+
+  /**
+   * Verify reset OTP code and set new password.
+   */
+  public async labResetPassword(
+    payload: import("@lims/shared-types").LabResetPasswordInput
+  ): Promise<import("@lims/shared-types").LabResetPasswordResponse> {
+    return this.post<import("@lims/shared-types").LabResetPasswordResponse>(
+      "/api/v1/lab/auth/reset-password",
+      payload
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Super Admin Lookups & Master Data (Level L1.12)
   // -------------------------------------------------------------------------
 

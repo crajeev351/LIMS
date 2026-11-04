@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FlaskConical, Lock, Mail } from "lucide-react";
+import { FlaskConical, KeyRound, Lock, Mail, ShieldAlert } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { FormInput } from "@/components/ui/FormInput";
 
 const labLoginSchema = z.object({
   email: z.string().email("Please provide a valid registered email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LabLoginFormData = z.infer<typeof labLoginSchema>;
@@ -22,6 +23,7 @@ export default function LabLoginPage() {
   const { login } = useLabAuth();
   const { error: toastError, success: toastSuccess } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [genericError, setGenericError] = useState<string | null>(null);
 
   const {
     register,
@@ -33,12 +35,19 @@ export default function LabLoginPage() {
 
   const onSubmit = async (data: LabLoginFormData) => {
     setIsSubmitting(true);
+    setGenericError(null);
     try {
       await login(data);
       toastSuccess("Login Successful", "Redirecting to your laboratory workspace...");
       router.push("/lab/dashboard");
     } catch (err: any) {
-      toastError("Authentication Failed", err?.message || "Invalid email or password");
+      // SECURITY MANDATE: Generic error response
+      const errMsg =
+        err?.status === 403
+          ? err?.message || "Laboratory access is currently restricted."
+          : "Invalid email or password. Please verify your credentials.";
+      setGenericError(errMsg);
+      toastError("Authentication Failed", errMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -63,6 +72,14 @@ export default function LabLoginPage() {
           </p>
         </div>
 
+        {/* Error Alert */}
+        {genericError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 flex items-start gap-2.5 text-xs text-rose-800">
+            <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{genericError}</span>
+          </div>
+        )}
+
         {/* Login Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <FormInput
@@ -74,14 +91,27 @@ export default function LabLoginPage() {
             {...register("email")}
           />
 
-          <FormInput
-            label="Password"
-            type="password"
-            placeholder="••••••••••••"
-            leftIcon={<Lock className="w-4 h-4" />}
-            error={errors.password?.message}
-            {...register("password")}
-          />
+          <div className="relative space-y-1">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-xs font-semibold text-slate-700 tracking-wide">
+                Security Password
+              </span>
+              <Link
+                href="/lab/forgot-password"
+                className="text-2xs text-teal-700 hover:text-teal-800 font-semibold transition"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+            <FormInput
+              label="Password"
+              type="password"
+              placeholder="••••••••••••"
+              leftIcon={<Lock className="w-4 h-4" />}
+              error={errors.password?.message}
+              {...register("password")}
+            />
+          </div>
 
           <button
             type="submit"
@@ -92,8 +122,16 @@ export default function LabLoginPage() {
           </button>
         </form>
 
-        <div className="pt-2 text-center text-2xs text-slate-400">
-          First time activating your laboratory? Have your 16-digit license key ready.
+        {/* Activation Link */}
+        <div className="pt-4 text-center border-t border-slate-100 space-y-2">
+          <div className="text-2xs text-slate-500">First time setting up your facility?</div>
+          <Link
+            href="/lab/activate"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50/60 text-xs font-semibold text-teal-800 hover:bg-teal-100/70 transition shadow-2xs"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-teal-600" />
+            <span>Activate with 16-Digit License Key</span>
+          </Link>
         </div>
       </div>
     </div>

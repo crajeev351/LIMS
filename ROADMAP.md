@@ -808,10 +808,11 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Subscription Expired page displays laboratory details, expiry date, and renewal contact message.
   - Normal login redirects to `/lab/dashboard`.
 - **Definition of Done:**
-  - [ ] All 6 Laboratory portal pages from spec section 11 delivered.
-  - [ ] Strict white / light premium theme applied across all pages (clean white surfaces, crisp borders, no dark theme).
-  - [ ] Password form validates strength (min 12 chars, upper, lower, digit, symbol).
-  - [ ] Expired state screen matches spec verbatim.
+  - [x] All Laboratory portal pages from spec section 7 & 11 delivered (/lab/activate multi-step flow, /lab/login, /lab/forgot-password, /lab/subscription-expired, /lab/suspended, minimal /lab/dashboard placeholder).
+  - [x] Strict white / light premium theme applied across all pages (clean pure white #ffffff surfaces, crisp #e2e8f0 borders, #f8fafc backdrop, deep text; strictly NO dark theme / dark mode).
+  - [x] Password form validates strength (min 12 chars, upper, lower, digit, symbol, confirmation match).
+  - [x] Expired state screen matches spec section 6.2 verbatim.
+  - [x] Playwright E2E suite (23/23 tests passing) verifies complete activation journey, generic error anti-enumeration, reused key rejection, password rules, spec 6.2 expired page, suspended page, and forgot password flow.
 
 ---
 

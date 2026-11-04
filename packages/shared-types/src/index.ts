@@ -403,3 +403,77 @@ export interface AuditLogItem {
   ip_address?: string | null;
   created_at: string;
 }
+
+// ---------------------------------------------------------------------------
+// Laboratory Single-Use License Activation Types (Level L1.13)
+// ---------------------------------------------------------------------------
+
+export interface ValidateLicenseInput {
+  email: string;
+  license_key: string;
+}
+
+export interface ValidateLicenseResponse {
+  activation_token: string;
+  laboratory_name: string;
+  registered_email: string;
+  expires_in_seconds: number;
+  message: string;
+}
+
+export interface SendOtpInput {
+  activation_token: string;
+}
+
+export interface SendOtpResponse {
+  challenge_id: string;
+  expires_in_seconds: number;
+  message: string;
+}
+
+export interface VerifyOtpInput {
+  activation_token: string;
+  otp_code: string;
+}
+
+export interface VerifyOtpResponse {
+  verified: boolean;
+  message: string;
+}
+
+export interface CompleteActivationInput {
+  activation_token: string;
+  password: string;
+  confirm_password: string;
+  full_name?: string | null;
+  mobile_number?: string | null;
+}
+
+export interface CompleteActivationResponse {
+  message: string;
+  laboratory_id: string;
+  lab_user_id: string;
+  redirect_url: string;
+}
+
+// ---------------------------------------------------------------------------
+// Laboratory Password Management (Level L1.13)
+// ---------------------------------------------------------------------------
+
+export interface LabForgotPasswordInput {
+  email: string;
+}
+
+export interface LabForgotPasswordResponse {
+  message: string;
+}
+
+export interface LabResetPasswordInput {
+  email: string;
+  otp_code: string;
+  new_password: string;
+}
+
+export interface LabResetPasswordResponse {
+  message: string;
+}

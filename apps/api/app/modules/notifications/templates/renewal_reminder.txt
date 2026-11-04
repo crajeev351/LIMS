@@ -1,0 +1,22 @@
+Subscription Renewal Reminder — {{ days_remaining }} Days Remaining: {{ laboratory_name }}
+
+Dear Administrator,
+
+This is a reminder that the subscription period for {{ laboratory_name }} is scheduled to conclude in {{ days_remaining }} days.
+
+DETAILS:
+- Laboratory: {{ laboratory_name }}
+- Plan Tier: {{ plan_name }}
+- Current Expiry Date: {{ end_date }}
+- Days Remaining: {{ days_remaining }} Days
+
+SEAMLESS EXTENSION:
+Renewing before your current expiry date automatically appends the purchased duration onto your existing term with zero operational disruption.
+
+Review renewal options at: {{ renewal_url }}
+
+If you have already processed your renewal invoice, please disregard this notice.
+
+---
+Imperium Official Platform Administration
+support@imperiumofficial.in

@@ -44,9 +44,13 @@ def create_celery_app() -> Celery:
         "app.infrastructure.celery.tasks.heartbeat_billing": {"queue": "billing"},
         "app.infrastructure.celery.tasks.heartbeat_ai": {"queue": "ai"},
         "app.infrastructure.celery.tasks.heartbeat_scheduled": {"queue": "scheduled"},
+        "subscriptions.check_expiries": {"queue": "scheduled"},
+        "subscriptions.send_renewal_reminders": {"queue": "scheduled"},
+        "licenses.check_activation_deadlines": {"queue": "scheduled"},
+        "licenses.send_activation_deadline_reminders": {"queue": "scheduled"},
     }
 
-    # 3. Beat Schedule (Heartbeat verification across queues)
+    # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
     beat_schedule = {
         "heartbeat-default-every-5m": {
             "task": "app.infrastructure.celery.tasks.heartbeat_default",
@@ -55,6 +59,22 @@ def create_celery_app() -> Celery:
         "heartbeat-scheduled-every-5m": {
             "task": "app.infrastructure.celery.tasks.heartbeat_scheduled",
             "schedule": 300.0,
+        },
+        "subscriptions-check-expiries-hourly": {
+            "task": "subscriptions.check_expiries",
+            "schedule": 3600.0,
+        },
+        "subscriptions-send-renewal-reminders-daily": {
+            "task": "subscriptions.send_renewal_reminders",
+            "schedule": 86400.0,
+        },
+        "licenses-check-activation-deadlines-hourly": {
+            "task": "licenses.check_activation_deadlines",
+            "schedule": 3600.0,
+        },
+        "licenses-send-activation-reminders-daily": {
+            "task": "licenses.send_activation_deadline_reminders",
+            "schedule": 86400.0,
         },
     }
 
@@ -85,3 +105,7 @@ def create_celery_app() -> Celery:
 
 
 celery_app = create_celery_app()
+
+# Import task modules to ensure task registration with Celery application
+import app.modules.notifications.tasks  # noqa: E402, F401
+import app.modules.subscriptions.lifecycle_tasks  # noqa: E402, F401

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Activation Deadline Reminder</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #d97706; margin-bottom: 16px; border-bottom: 2px solid #d97706; padding-bottom: 12px; }
+    .alert-box { background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 16px; margin: 20px 0; color: #92400e; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 35%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .cta-button { display: inline-block; background-color: #0284c7; color: #ffffff !important; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; margin-top: 20px; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Action Required: Laboratory Activation Deadline Approaching</div>
+    <p>Dear Administrator,</p>
+    <p>This is an automated reminder that the activation window for <strong>{{ laboratory_name }}</strong> will expire on <strong>{{ deadline_date }}</strong>.</p>
+
+    <div class="alert-box">
+      <strong>Single-Use Activation Key:</strong> Your 16-digit single-use activation key was delivered to this registered email address. Unredeemed activation keys become permanently void after the deadline date.
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Registered Email</td>
+        <td class="value">{{ registered_email }}</td>
+      </tr>
+      <tr>
+        <td class="label">Activation Cutoff</td>
+        <td class="value" style="color: #d97706;">{{ deadline_date }}</td>
+      </tr>
+    </table>
+
+    <p style="margin-top: 20px;">
+      <a href="{{ activation_url }}" class="cta-button">Complete Laboratory Activation</a>
+    </p>
+
+    <div class="footer">
+      <p>If you need your activation instructions resent, please contact platform administration.<br>
+      Platform Support: <a href="mailto:support@imperiumofficial.in" style="color: #0284c7;">support@imperiumofficial.in</a><br>
+      Imperium Official Platform Administration</p>
+    </div>
+  </div>
+</body>
+</html>

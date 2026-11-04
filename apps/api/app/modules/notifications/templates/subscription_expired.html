@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Laboratory Subscription Expired</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 24px; }
+    .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; max-width: 600px; margin: 0 auto; padding: 32px; }
+    .header { font-size: 20px; font-weight: 700; color: #dc2626; margin-bottom: 16px; border-bottom: 2px solid #dc2626; padding-bottom: 12px; }
+    .alert-box { background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px; margin: 20px 0; color: #991b1b; }
+    .details-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .details-table td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .label { color: #64748b; font-weight: 500; width: 35%; }
+    .value { color: #0f172a; font-weight: 600; }
+    .info-box { background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 14px; margin-top: 20px; color: #166534; font-size: 13px; }
+    .footer { font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">Notice: Laboratory Subscription Expired</div>
+    <p>Dear Administrator,</p>
+    <p>The active software subscription period for <strong>{{ laboratory_name }}</strong> expired on <strong>{{ expired_at }}</strong>.</p>
+
+    <div class="alert-box">
+      <strong>Access Status:</strong> Operational access to the laboratory management platform has been temporarily gated. Administrative and testing APIs are currently restricted until renewal.
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td class="label">Laboratory</td>
+        <td class="value">{{ laboratory_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Plan Tier</td>
+        <td class="value">{{ plan_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">Expiration Date</td>
+        <td class="value">{{ expired_at }}</td>
+      </tr>
+      <tr>
+        <td class="label">Subscription State</td>
+        <td class="value" style="color: #dc2626;">EXPIRED</td>
+      </tr>
+    </table>
+
+    <div class="info-box">
+      <strong>Your Data Is Fully Preserved:</strong> All laboratory test records, instrument configurations, patient data, and historical reports remain securely archived and intact. Renewing your subscription reactivates full operational access immediately with no loss of records.
+    </div>
+
+    <div class="footer">
+      <p>To initiate renewal or speak with your account representative, please contact platform administration at <a href="mailto:{{ support_email }}" style="color: #0284c7;">{{ support_email }}</a> or visit <a href="{{ renewal_contact_url }}" style="color: #0284c7;">{{ renewal_contact_url }}</a>.<br>
+      Imperium Official Platform Administration</p>
+    </div>
+  </div>
+</body>
+</html>

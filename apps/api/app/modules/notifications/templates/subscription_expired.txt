@@ -1,0 +1,22 @@
+Notice: Laboratory Subscription Expired - {{ laboratory_name }}
+
+Dear Administrator,
+
+The active software subscription period for {{ laboratory_name }} expired on {{ expired_at }}.
+
+ACCESS STATUS:
+Operational access to the laboratory management platform has been temporarily gated. Administrative and testing APIs are currently restricted until renewal.
+
+DETAILS:
+- Laboratory: {{ laboratory_name }}
+- Plan Tier: {{ plan_name }}
+- Expiration Date: {{ expired_at }}
+- Subscription State: EXPIRED
+
+YOUR DATA IS FULLY PRESERVED:
+All laboratory test records, instrument configurations, patient data, and historical reports remain securely archived and intact. Renewing your subscription reactivates full operational access immediately with no loss of records.
+
+To initiate renewal, please contact platform administration at {{ support_email }} or visit {{ renewal_contact_url }}.
+
+---
+Imperium Official Platform Administration

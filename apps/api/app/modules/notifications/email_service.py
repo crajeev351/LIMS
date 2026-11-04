@@ -322,6 +322,87 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_subscription_expired_email(
+        self,
+        laboratory_name: str,
+        plan_name: str,
+        expired_at: str,
+        renewal_contact_url: str | None = None,
+        support_email: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the subscription expiration notice email."""
+        subject = f"Notice: Laboratory Subscription Expired - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "plan_name": plan_name,
+            "expired_at": expired_at,
+            "renewal_contact_url": renewal_contact_url
+            or f"{self.settings.lab_portal_url.rstrip('/')}/lab/subscription-expired",
+            "support_email": support_email or "support@imperiumofficial.in",
+        }
+
+        html_template = self.jinja_env.get_template("subscription_expired.html")
+        text_template = self.jinja_env.get_template("subscription_expired.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_renewal_reminder_email(
+        self,
+        laboratory_name: str,
+        days_remaining: int,
+        end_date: str,
+        plan_name: str,
+        renewal_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the subscription renewal reminder email (30-day or 7-day)."""
+        subject = (
+            f"Subscription Renewal Reminder — {days_remaining} Days Remaining: {laboratory_name}"
+        )
+        context = {
+            "laboratory_name": laboratory_name,
+            "days_remaining": days_remaining,
+            "end_date": end_date,
+            "plan_name": plan_name,
+            "renewal_url": renewal_url
+            or f"{self.settings.lab_portal_url.rstrip('/')}/lab/dashboard",
+        }
+
+        html_template = self.jinja_env.get_template("renewal_reminder.html")
+        text_template = self.jinja_env.get_template("renewal_reminder.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
+    def render_activation_deadline_reminder_email(
+        self,
+        laboratory_name: str,
+        deadline_date: str,
+        registered_email: str,
+        activation_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the activation deadline reminder email for unredeemed single-use keys."""
+        subject = f"Action Required: Laboratory Activation Deadline Approaching - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "deadline_date": deadline_date,
+            "registered_email": registered_email,
+            "activation_url": activation_url
+            or f"{self.settings.lab_portal_url.rstrip('/')}/lab/activate",
+        }
+
+        html_template = self.jinja_env.get_template("activation_deadline_reminder.html")
+        text_template = self.jinja_env.get_template("activation_deadline_reminder.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def render_payment_receipt_html(
         self,
         receipt_number: str,

@@ -686,6 +686,38 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
+#### Level L1.10: Celery Beat Jobs for the Subscription Lifecycle
+
+- **Goal:** Automate expiry enforcement, unredeemed activation deadline expiration, and proactive renewal reminder notifications via idempotent scheduled Celery jobs, with time-travel clock injection, tenant task guards, and job health observability APIs.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/subscriptions/lifecycle_service.py` (Domain service for subscription expiration, event logging, Redis gatekeeper invalidation, and 30-day/7-day renewal reminder email queuing with strict deduplication)
+  - `apps/api/app/modules/licenses/lifecycle_service.py` (Domain service for unredeemed license deadline expiration and 3-day activation deadline reminder notices)
+  - `apps/api/app/modules/subscriptions/lifecycle_tasks.py` (Celery background tasks scheduled on `"scheduled"` queue: `check_subscription_expiries_task`, `send_renewal_reminders_task`, `check_license_activation_deadlines_task`, `send_activation_deadline_reminders_task`)
+  - `apps/api/app/infrastructure/celery/app.py` (Task queue routing for `"scheduled"` and Celery beat schedule config)
+  - `apps/api/app/modules/super_admin/job_observability.py` (Redis-backed operational telemetry tracking run history, metrics, duration, and error alerts)
+  - `apps/api/app/modules/super_admin/jobs_schemas.py` & `jobs_router.py` (`GET /api/v1/super-admin/jobs/health` and `POST /api/v1/super-admin/jobs/{job_name}/run`)
+  - `apps/api/app/modules/notifications/templates/` (`subscription_expired.html/txt`, `renewal_reminder.html/txt`, `activation_deadline_reminder.html/txt` with pure white / light premium theme)
+  - `apps/api/app/modules/notifications/email_service.py` (Renderers for lifecycle notification templates)
+  - `apps/api/tests/api/test_subscription_lifecycle_jobs.py` (6 acceptance tests simulating Day 30, Day 7, Day 0, Day +1, idempotency deduplication, task guard vs lifecycle, and job health observability)
+- **Dependencies:** L1.9, L1.8, L1.7, L0.7.
+- **Tests That Prove It Works:**
+  - Day 30 and Day 7 renewal reminders: reminders dispatched to registered administrator; executing job twice produces zero duplicate emails.
+  - Day 0 & Day +1 expiry enforcement: status transitions from `ACTIVE` to `EXPIRED`, `SubscriptionEvent` recorded with actor `SYSTEM`, Redis gatekeeper cache evicted, operational access returns HTTP 403 `SUBSCRIPTION_EXPIRED`, notification email dispatched; running again on Day +1 produces 0 duplicate events or emails.
+  - Unredeemed license keys past activation deadline transition to `EXPIRED`; 3-day activation reminders sent deduplicated.
+  - Operational tenant background tasks decorated with `@require_active_tenant_task` block expired/suspended tenants, while lifecycle notifications run unimpeded.
+  - Job health observability tracks job telemetry in Redis; manual trigger endpoint runs jobs synchronously or asynchronously.
+- **Definition of Done:**
+  - [x] Hourly/daily idempotent Celery beat jobs on `"scheduled"` queue.
+  - [x] Subscriptions marked `EXPIRED` append `SubscriptionEvent` and immediately evict Redis gatekeeper cache.
+  - [x] Unredeemed license keys marked `EXPIRED` after activation deadline.
+  - [x] 30-day and 7-day renewal reminders and 3-day activation deadline reminders sent at most once per trigger.
+  - [x] Pure white / light premium theme strictly preserved in email templates.
+  - [x] Observability endpoints (`GET /jobs/health`, `POST /jobs/{name}/run`) active for Super Admins.
+  - [x] Time-travel friendly design with pluggable clock injection proven across all test simulations.
+  - [x] Full regression test suite (all 225 tests) passing 100% green.
+
+---
+
 #### Level L1.12: Super Admin Web Portal
 
 - **Goal:** Develop the complete Super Admin web interface in Next.js matching all pages and features in spec section 2 and 11.

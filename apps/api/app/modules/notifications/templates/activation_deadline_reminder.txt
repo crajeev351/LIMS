@@ -1,0 +1,20 @@
+Action Required: Laboratory Activation Deadline Approaching - {{ laboratory_name }}
+
+Dear Administrator,
+
+This is an automated reminder that the activation window for {{ laboratory_name }} will expire on {{ deadline_date }}.
+
+SINGLE-USE ACTIVATION KEY:
+Your 16-digit single-use activation key was delivered to this registered email address. Unredeemed activation keys become permanently void after the deadline date.
+
+DETAILS:
+- Laboratory: {{ laboratory_name }}
+- Registered Email: {{ registered_email }}
+- Activation Cutoff: {{ deadline_date }}
+
+Complete activation at: {{ activation_url }}
+
+If you need your activation instructions resent, please contact platform administration at support@imperiumofficial.in.
+
+---
+Imperium Official Platform Administration

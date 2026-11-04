@@ -6,9 +6,19 @@
  * - Standardized error envelope parsing matching FastAPI backend.
  * - Automatic X-Request-ID propagation across network boundaries.
  * - Configurable 401 Unauthorized lifecycle hook for automated re-auth/redirection.
+ * - Fully typed API methods for Super Admin and Lab operations.
  */
 
-import type { ApiErrorEnvelope } from "@lims/shared-types";
+import type {
+  ApiErrorEnvelope,
+  LabLoginResponse,
+  LabMeResponse,
+  PlatformAdminUser,
+  SuperAdminDashboardStats,
+  SuperAdminLoginResponse,
+} from "@lims/shared-types";
+
+export * from "@lims/shared-types";
 
 export interface ApiClientConfig {
   baseUrl: string;
@@ -162,6 +172,99 @@ export class ApiClient {
 
   public delete<T = unknown>(path: string, options?: RequestOptions): Promise<T> {
     return this.request<T>(path, { ...options, method: "DELETE" });
+  }
+
+  // -------------------------------------------------------------------------
+  // Typed Domain Operations (Level L1.11)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Super Admin Dashboard aggregate indicators.
+   */
+  public async getSuperAdminDashboard(bypassCache = false): Promise<SuperAdminDashboardStats> {
+    return this.get<SuperAdminDashboardStats>("/api/v1/super-admin/dashboard", {
+      params: bypassCache ? { bypass_cache: true } : undefined,
+    });
+  }
+
+  /**
+   * Super Admin Login step 1.
+   */
+  public async superAdminLogin(payload: {
+    email: string;
+    password: string;
+  }): Promise<SuperAdminLoginResponse> {
+    return this.post<SuperAdminLoginResponse>("/api/v1/super-admin/auth/login", payload);
+  }
+
+  /**
+   * Super Admin Login step 2 (MFA Verify).
+   */
+  public async superAdminVerifyMfa(payload: {
+    mfa_token: string;
+    code: string;
+  }): Promise<SuperAdminLoginResponse> {
+    return this.post<SuperAdminLoginResponse>("/api/v1/super-admin/auth/mfa/verify", payload);
+  }
+
+  /**
+   * Super Admin Session Refresh.
+   */
+  public async superAdminRefreshToken(
+    refreshToken?: string
+  ): Promise<{ access_token: string; token_type: string }> {
+    return this.post<{ access_token: string; token_type: string }>(
+      "/api/v1/super-admin/auth/refresh",
+      {
+        refresh_token: refreshToken,
+      }
+    );
+  }
+
+  /**
+   * Super Admin Logout.
+   */
+  public async superAdminLogout(): Promise<{ message: string }> {
+    return this.post<{ message: string }>("/api/v1/super-admin/auth/logout");
+  }
+
+  /**
+   * Super Admin Identity / Profile.
+   */
+  public async superAdminGetMe(): Promise<PlatformAdminUser> {
+    return this.get<PlatformAdminUser>("/api/v1/super-admin/auth/me");
+  }
+
+  /**
+   * Laboratory Login.
+   */
+  public async labLogin(payload: { email: string; password: string }): Promise<LabLoginResponse> {
+    return this.post<LabLoginResponse>("/api/v1/lab/auth/login", payload);
+  }
+
+  /**
+   * Laboratory Refresh Token.
+   */
+  public async labRefreshToken(
+    refreshToken?: string
+  ): Promise<{ access_token: string; token_type: string }> {
+    return this.post<{ access_token: string; token_type: string }>("/api/v1/lab/auth/refresh", {
+      refresh_token: refreshToken,
+    });
+  }
+
+  /**
+   * Laboratory Logout.
+   */
+  public async labLogout(): Promise<{ message: string }> {
+    return this.post<{ message: string }>("/api/v1/lab/auth/logout");
+  }
+
+  /**
+   * Laboratory Profile & Active Tenant Gate Verification.
+   */
+  public async labGetMe(): Promise<LabMeResponse> {
+    return this.get<LabMeResponse>("/api/v1/lab/me");
   }
 
   private buildUrl(

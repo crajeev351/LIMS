@@ -27,7 +27,6 @@ from app.modules.common.enums import (
 from app.modules.laboratories.models import Laboratory
 from app.modules.licenses.models import EmailLog
 from app.modules.notifications.email_service import get_email_service
-from app.modules.notifications.tasks import send_email_task
 from app.modules.subscriptions.models import Subscription, SubscriptionEvent
 
 logger = logging.getLogger("app.subscriptions.lifecycle")
@@ -149,6 +148,8 @@ class SubscriptionLifecycleService:
                     db.add(email_log)
                     await db.flush()
 
+                    from app.modules.notifications.tasks import send_email_task
+
                     send_email_task.delay(
                         email_log_id_str=str(email_log.id),
                         recipient_email=recipient_email,
@@ -259,6 +260,8 @@ class SubscriptionLifecycleService:
                     db.add(email_log)
                     await db.flush()
 
+                    from app.modules.notifications.tasks import send_email_task
+
                     send_email_task.delay(
                         email_log_id_str=str(email_log.id),
                         recipient_email=recipient_email,
@@ -299,6 +302,8 @@ class SubscriptionLifecycleService:
                     )
                     db.add(email_log)
                     await db.flush()
+
+                    from app.modules.notifications.tasks import send_email_task
 
                     send_email_task.delay(
                         email_log_id_str=str(email_log.id),

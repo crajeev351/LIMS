@@ -1,0 +1,249 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "./EmptyState";
+import { SkeletonTableRow } from "./LoadingState";
+
+export interface Column<T> {
+  key: string;
+  header: string;
+  render?: (row: T) => ReactNode;
+  sortable?: boolean;
+  className?: string;
+  align?: "left" | "center" | "right";
+}
+
+export interface DataTableProps<T> {
+  columns: Column<T>[];
+  data: T[];
+  isLoading?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  searchPlaceholder?: string;
+  searchValue?: string;
+  onSearchChange?: (val: string) => void;
+  // Pagination
+  currentPage?: number;
+  totalPages?: number;
+  totalItems?: number;
+  pageSize?: number;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  // Sorting
+  sortColumn?: string;
+  sortDirection?: "asc" | "desc";
+  onSortChange?: (column: string, direction: "asc" | "desc") => void;
+  className?: string;
+  actions?: ReactNode;
+}
+
+export function DataTable<T extends Record<string, any>>({
+  columns,
+  data,
+  isLoading = false,
+  emptyTitle = "No records found",
+  emptyDescription = "There are no entries matching your current filters.",
+  searchPlaceholder = "Search records...",
+  searchValue,
+  onSearchChange,
+  currentPage = 1,
+  totalPages = 1,
+  totalItems,
+  pageSize = 10,
+  onPageChange,
+  onPageSizeChange,
+  sortColumn,
+  sortDirection,
+  onSortChange,
+  className,
+  actions,
+}: DataTableProps<T>) {
+  const [internalSearch, setInternalSearch] = useState("");
+  const isSearchControlled = searchValue !== undefined;
+  const currentSearch = isSearchControlled ? searchValue : internalSearch;
+
+  const handleSearchChange = (val: string) => {
+    if (!isSearchControlled) setInternalSearch(val);
+    onSearchChange?.(val);
+  };
+
+  const handleHeaderClick = (col: Column<T>) => {
+    if (!col.sortable || !onSortChange) return;
+    if (sortColumn === col.key) {
+      onSortChange(col.key, sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      onSortChange(col.key, "asc");
+    }
+  };
+
+  return (
+    <div className={cn("space-y-4", className)}>
+      {/* Table Toolbar (Search + Actions) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        {onSearchChange !== undefined || !isSearchControlled ? (
+          <div className="relative max-w-sm w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              value={currentSearch}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full rounded-lg border border-slate-200 bg-white/90 pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-2xs backdrop-blur-sm"
+            />
+          </div>
+        ) : (
+          <div />
+        )}
+        {actions && <div className="flex items-center gap-2">{actions}</div>}
+      </div>
+
+      {/* Main Table Container */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-semibold uppercase tracking-wider text-2xs">
+                {columns.map((col) => {
+                  const isSorted = sortColumn === col.key;
+                  return (
+                    <th
+                      key={col.key}
+                      onClick={() => handleHeaderClick(col)}
+                      className={cn(
+                        "py-3.5 px-4 select-none",
+                        col.sortable && "cursor-pointer hover:bg-slate-100/80 transition-colors",
+                        col.align === "right" && "text-right",
+                        col.align === "center" && "text-center",
+                        col.className
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "inline-flex items-center gap-1.5",
+                          col.align === "right" && "justify-end",
+                          col.align === "center" && "justify-center"
+                        )}
+                      >
+                        <span>{col.header}</span>
+                        {col.sortable && (
+                          <span className="text-slate-400">
+                            {isSorted ? (
+                              sortDirection === "asc" ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-primary-600" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-primary-600" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700">
+              {isLoading ? (
+                Array.from({ length: pageSize > 5 ? 5 : pageSize }).map((_, idx) => (
+                  <SkeletonTableRow key={idx} columns={columns.length} />
+                ))
+              ) : data.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length} className="py-12 px-4">
+                    <EmptyState title={emptyTitle} description={emptyDescription} />
+                  </td>
+                </tr>
+              ) : (
+                data.map((row, rowIdx) => (
+                  <tr key={row.id || rowIdx} className="hover:bg-slate-50/70 transition-colors">
+                    {columns.map((col) => (
+                      <td
+                        key={col.key}
+                        className={cn(
+                          "py-3.5 px-4 text-slate-900",
+                          col.align === "right" && "text-right",
+                          col.align === "center" && "text-center",
+                          col.className
+                        )}
+                      >
+                        {col.render ? col.render(row) : row[col.key] ?? "—"}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Footer */}
+        {totalPages > 1 && onPageChange && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/60 text-xs text-slate-600">
+            <div>
+              {totalItems !== undefined ? (
+                <span>
+                  Showing{" "}
+                  <span className="font-semibold text-slate-900">
+                    {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-semibold text-slate-900">
+                    {Math.min(totalItems, currentPage * pageSize)}
+                  </span>{" "}
+                  of <span className="font-semibold text-slate-900">{totalItems}</span> entries
+                </span>
+              ) : (
+                <span>
+                  Page <span className="font-semibold text-slate-900">{currentPage}</span> of{" "}
+                  <span className="font-semibold text-slate-900">{totalPages}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              {onPageSizeChange && (
+                <select
+                  value={pageSize}
+                  onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary-500 shadow-2xs"
+                  aria-label="Items per page"
+                >
+                  <option value={10}>10 per page</option>
+                  <option value={25}>25 per page</option>
+                  <option value={50}>50 per page</option>
+                </select>
+              )}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1 || isLoading}
+                  onClick={() => onPageChange(currentPage - 1)}
+                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
+                  aria-label="Previous Page"
+                >
+                  <ChevronLeft className="w-4 h-4 text-slate-600" />
+                </button>
+                <span className="px-3 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg shadow-2xs">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages || isLoading}
+                  onClick={() => onPageChange(currentPage + 1)}
+                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
+                  aria-label="Next Page"
+                >
+                  <ChevronRight className="w-4 h-4 text-slate-600" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,8 @@ const config: Config = {
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./modules/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  darkMode: "class",
+  // Strict light theme only (NO dark theme / NO dark mode)
+  darkMode: ["class", '[data-mode="never"]'],
   theme: {
     extend: {
       colors: {
@@ -45,6 +46,16 @@ const config: Config = {
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
+      },
+      boxShadow: {
+        glass: "0 8px 32px 0 rgba(15, 23, 42, 0.06)",
+        "glass-sm": "0 2px 8px 0 rgba(15, 23, 42, 0.04)",
+        "glass-lg": "0 16px 48px 0 rgba(15, 23, 42, 0.08)",
+        xs: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "2xs": "0 1px 1px 0 rgba(0, 0, 0, 0.03)",
+      },
+      fontSize: {
+        "2xs": ["0.6875rem", { lineHeight: "0.875rem" }],
       },
       borderRadius: {
         lg: "var(--radius)",

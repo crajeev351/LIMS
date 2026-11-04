@@ -718,6 +718,49 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
 
 ---
 
+#### Level L1.11: Dashboard Stats & Shared Frontend Building Blocks
+
+- **Goal:** Implement the Super Admin aggregate metrics backend with 30s Redis cache, establish Next.js portal route groups (`/super-admin/*` and `/lab/*`) with isolated auth providers and in-memory token security (zero localStorage), deliver a strict white/light premium enterprise UI kit with modern transparent frosted glass accents, and prove cross-portal guard isolation with Playwright E2E tests.
+- **Files/Folders Created/Changed:**
+  - `apps/api/app/modules/super_admin/dashboard_schemas.py` (`SuperAdminDashboardResponse`, `RecentActivityItem`)
+  - `apps/api/app/modules/super_admin/dashboard_service.py` (Aggregate SQL metrics queries, audit log join, Redis cache with 30s TTL)
+  - `apps/api/app/modules/super_admin/dashboard_router.py` (`GET /api/v1/super-admin/dashboard` protected by `system:view` permission)
+  - `apps/api/tests/api/test_super_admin_dashboard.py` (Acceptance tests verifying aggregate metrics, 30s Redis cache, and permissions)
+  - `packages/shared-types/src/index.ts` (Domain types for dashboard stats, activity items, user profiles, login/me responses)
+  - `packages/api-client/src/index.ts` (Typed API methods for dashboard and auth across Super Admin and Lab portals)
+  - `apps/web/tailwind.config.ts` (Disabled dark mode, added `shadow-glass`, `shadow-xs`, `shadow-2xs`, `fontSize.2xs`)
+  - `apps/web/app/globals.css` (Strict white/light enterprise variables and custom frosted glass utility classes `.glass-card`, `.glass-topbar`, `.glass-sidebar`, `.glass-panel`, `.glass-modal`, `.glass-pill`)
+  - `apps/web/components/ui/` (`StatusBadge`, `DataTable`, `EmptyState`, `LoadingState`, `ErrorState`, `Toast`, `ConfirmationDialog`, `FormInput`, `FormSelect`, `FormTextarea`, `FormCheckbox`)
+  - `apps/web/components/gatekeeper/` (`SubscriptionExpiredPage`, `LabSuspendedPage`)
+  - `apps/web/components/layout/` (`DashboardShell` with frosted glass topbar and collapsible navigation)
+  - `apps/web/modules/auth/` (`SuperAdminAuthProvider`, `SuperAdminGuard`, `LabAuthProvider`, `LabGuard`)
+  - `apps/web/app/(super-admin)/` (`layout.tsx`, `super-admin/dashboard/page.tsx`, `super-admin/login/page.tsx`)
+  - `apps/web/app/(lab)/` (`layout.tsx`, `lab/dashboard/page.tsx`, `lab/login/page.tsx`)
+  - `apps/web/app/page.tsx` (Enterprise gateway landing page connecting to isolated portals)
+  - `apps/web/e2e/route-guards.spec.ts` (11 Playwright E2E tests verifying route guards, gateway navigation, gatekeeper interception, and shell rendering)
+- **Dependencies:** L1.10, L1.9, L1.8, L1.7, L1.4.
+- **Tests That Prove It Works:**
+  - `GET /api/v1/super-admin/dashboard` returns real-time counts for laboratories, active licenses, expiring soon (30 days), pending payments, total outstanding amount, and recent audit activity.
+  - Redis cache stores dashboard response with 30s TTL; subsequent requests hit cache unless `bypass_cache=true` is requested.
+  - Unauthenticated access to `/super-admin/dashboard` redirects immediately to `/super-admin/login`.
+  - Unauthenticated access to `/lab/dashboard` redirects immediately to `/lab/login`.
+  - Lab user token/credentials presented to `/super-admin/*` are rejected and redirected to login.
+  - Super Admin credentials presented to `/lab/*` are rejected and redirected to login.
+  - Expired laboratory subscription displays full-page `<SubscriptionExpiredPage />` with plan name, cutoff date, and renewal guidance.
+  - Suspended laboratory displays full-page `<LabSuspendedPage />` with administrative gating notice.
+  - Authorized Super Admin sees dashboard shell, metric cards, and recent activity ledger.
+  - Authorized Lab user sees diagnostic workspace shell with RLS authorization indicators.
+- **Definition of Done:**
+  - [x] Backend `GET /super-admin/dashboard` aggregate metrics with 30s Redis cache.
+  - [x] Two isolated route groups (`/super-admin/*` and `/lab/*`) with separate layouts, guards, and auth contexts.
+  - [x] Strict token security: in-memory access token + httpOnly refresh cookie; zero localStorage usage.
+  - [x] Strict white/light premium enterprise theme (clean white #ffffff cards, crisp #e2e8f0 borders, soft #f8fafc backdrop, #0f172a typography) with modern transparent frosted glass UI accents.
+  - [x] Shared UI Kit: status badges, data table with pagination/sorting/filtering, form fields (React Hook Form + Zod), toast notifications, confirmation dialogs, loading skeletons, and full-page gatekeeper pages.
+  - [x] Typed API hooks and methods exported from `@lims/api-client` and `@lims/shared-types`.
+  - [x] Playwright E2E test suite (11/11 tests passing) proves cross-portal isolation, unauthenticated redirection, gatekeeper interceptions, and authorized shell rendering.
+
+---
+
 #### Level L1.12: Super Admin Web Portal
 
 - **Goal:** Develop the complete Super Admin web interface in Next.js matching all pages and features in spec section 2 and 11.

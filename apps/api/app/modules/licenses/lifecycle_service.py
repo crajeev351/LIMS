@@ -23,7 +23,6 @@ from app.modules.common.enums import (
 from app.modules.laboratories.models import Laboratory
 from app.modules.licenses.models import EmailLog, LicenseKey
 from app.modules.notifications.email_service import get_email_service
-from app.modules.notifications.tasks import send_email_task
 
 logger = logging.getLogger("app.licenses.lifecycle")
 
@@ -140,6 +139,8 @@ class LicenseLifecycleService:
                 )
                 db.add(email_log)
                 await db.flush()
+
+                from app.modules.notifications.tasks import send_email_task
 
                 send_email_task.delay(
                     email_log_id_str=str(email_log.id),

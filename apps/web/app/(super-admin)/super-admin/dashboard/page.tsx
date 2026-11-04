@@ -4,44 +4,22 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   Building2,
-  Calendar,
   CalendarClock,
   CheckCircle2,
   CreditCard,
-  KeyRound,
   RefreshCw,
-  ShieldAlert,
 } from "lucide-react";
 import { api } from "@/services/api";
 import { useSuperAdminAuth } from "@/modules/auth/SuperAdminAuthProvider";
 import { SuperAdminGuard } from "@/modules/auth/SuperAdminGuard";
-import { DashboardShell, type NavItem } from "@/components/layout/DashboardShell";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { SkeletonCard } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import type { RecentActivityItem } from "@lims/shared-types";
 
-const superAdminNavItems: NavItem[] = [
-  { label: "Dashboard", href: "/super-admin/dashboard", icon: <Activity className="w-4 h-4" /> },
-  {
-    label: "Laboratories",
-    href: "/super-admin/laboratories",
-    icon: <Building2 className="w-4 h-4" />,
-  },
-  { label: "Licenses", href: "/super-admin/licenses", icon: <KeyRound className="w-4 h-4" /> },
-  {
-    label: "Subscriptions",
-    href: "/super-admin/subscriptions",
-    icon: <Calendar className="w-4 h-4" />,
-  },
-  { label: "Payments", href: "/super-admin/payments", icon: <CreditCard className="w-4 h-4" /> },
-  {
-    label: "Audit Logs",
-    href: "/super-admin/audit-logs",
-    icon: <ShieldAlert className="w-4 h-4" />,
-  },
-];
+import { superAdminNavItems } from "@/modules/super-admin/navigation";
 
 export default function SuperAdminDashboardPage() {
   const { admin, logout } = useSuperAdminAuth();

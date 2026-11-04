@@ -267,6 +267,327 @@ export class ApiClient {
     return this.get<LabMeResponse>("/api/v1/lab/me");
   }
 
+  // -------------------------------------------------------------------------
+  // Super Admin Lookups & Master Data (Level L1.12)
+  // -------------------------------------------------------------------------
+
+  public async getLaboratoryTypes(): Promise<import("@lims/shared-types").LaboratoryTypeLookup[]> {
+    return this.get<import("@lims/shared-types").LaboratoryTypeLookup[]>(
+      "/api/v1/super-admin/lookups/categories"
+    );
+  }
+
+  public async getSubscriptionDurations(): Promise<
+    import("@lims/shared-types").SubscriptionDurationLookup[]
+  > {
+    return this.get<import("@lims/shared-types").SubscriptionDurationLookup[]>(
+      "/api/v1/super-admin/lookups/durations"
+    );
+  }
+
+  public async getSubscriptionPlans(): Promise<
+    import("@lims/shared-types").SubscriptionPlanLookup[]
+  > {
+    return this.get<import("@lims/shared-types").SubscriptionPlanLookup[]>(
+      "/api/v1/super-admin/lookups/plans"
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin Laboratory Operations
+  // -------------------------------------------------------------------------
+
+  public async getLaboratories(params?: {
+    search?: string;
+    status?: string;
+    lab_type_id?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LaboratoryListItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LaboratoryListItem>
+    >("/api/v1/super-admin/laboratories", { params });
+  }
+
+  public async getLaboratory(id: string): Promise<import("@lims/shared-types").LaboratoryDetail> {
+    return this.get<import("@lims/shared-types").LaboratoryDetail>(
+      `/api/v1/super-admin/laboratories/${id}`
+    );
+  }
+
+  public async createLaboratory(
+    payload: import("@lims/shared-types").CreateLaboratoryInput
+  ): Promise<import("@lims/shared-types").LaboratoryListItem & { raw_license_key?: string }> {
+    return this.post<
+      import("@lims/shared-types").LaboratoryListItem & { raw_license_key?: string }
+    >("/api/v1/super-admin/laboratories", payload);
+  }
+
+  public async updateLaboratory(
+    id: string,
+    payload: import("@lims/shared-types").UpdateLaboratoryInput
+  ): Promise<import("@lims/shared-types").LaboratoryListItem> {
+    return this.patch<import("@lims/shared-types").LaboratoryListItem>(
+      `/api/v1/super-admin/laboratories/${id}`,
+      payload
+    );
+  }
+
+  public async suspendLaboratory(
+    id: string,
+    payload: { reason: string; confirmation_password?: string; mfa_code?: string }
+  ): Promise<{ message: string; laboratory_id: string; status: string }> {
+    return this.post<{ message: string; laboratory_id: string; status: string }>(
+      `/api/v1/super-admin/laboratories/${id}/suspend`,
+      payload
+    );
+  }
+
+  public async reactivateLaboratory(
+    id: string,
+    payload: { reason: string; confirmation_password?: string; mfa_code?: string }
+  ): Promise<{ message: string; laboratory_id: string; status: string }> {
+    return this.post<{ message: string; laboratory_id: string; status: string }>(
+      `/api/v1/super-admin/laboratories/${id}/reactivate`,
+      payload
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin License Management
+  // -------------------------------------------------------------------------
+
+  public async getLicenses(params?: {
+    search?: string;
+    status?: string;
+    laboratory_id?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LicenseListItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LicenseListItem>
+    >("/api/v1/super-admin/licenses", { params });
+  }
+
+  public async issueLicense(
+    laboratoryId: string,
+    payload?: { display_raw_key?: boolean; send_email?: boolean; custom_expires_at?: string }
+  ): Promise<import("@lims/shared-types").IssueLicenseResponse> {
+    return this.post<import("@lims/shared-types").IssueLicenseResponse>(
+      `/api/v1/super-admin/laboratories/${laboratoryId}/issue-license`,
+      payload || {}
+    );
+  }
+
+  public async resendActivation(
+    laboratoryId: string,
+    payload?: { display_raw_key?: boolean; reason?: string }
+  ): Promise<import("@lims/shared-types").IssueLicenseResponse> {
+    return this.post<import("@lims/shared-types").IssueLicenseResponse>(
+      `/api/v1/super-admin/laboratories/${laboratoryId}/resend-activation`,
+      payload || {}
+    );
+  }
+
+  public async revokeLicense(
+    licenseId: string,
+    payload: { reason: string; confirm: boolean }
+  ): Promise<{ message: string; license_id: string; status: string }> {
+    return this.post<{ message: string; license_id: string; status: string }>(
+      `/api/v1/super-admin/licenses/${licenseId}/revoke`,
+      payload
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin Subscriptions & Renewals
+  // -------------------------------------------------------------------------
+
+  public async getSubscriptions(params?: {
+    status?: string;
+    laboratory_id?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").SubscriptionListItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<
+        import("@lims/shared-types").SubscriptionListItem
+      >
+    >("/api/v1/super-admin/subscriptions", { params });
+  }
+
+  public async getSubscription(
+    id: string
+  ): Promise<import("@lims/shared-types").SubscriptionDetail> {
+    return this.get<import("@lims/shared-types").SubscriptionDetail>(
+      `/api/v1/super-admin/subscriptions/${id}`
+    );
+  }
+
+  public async renewSubscription(
+    id: string,
+    payload: {
+      duration_id: string;
+      custom_duration_days?: number | null;
+      amount?: string;
+      tax_amount?: string;
+      discount_amount?: string;
+      total_amount?: string;
+      payment_method?: string;
+      payment_reference?: string;
+      credit_terms_override?: boolean;
+      override_reason?: string;
+      override_valid_until?: string;
+    }
+  ): Promise<{
+    message: string;
+    subscription_id: string;
+    new_end_date: string;
+    status: string;
+  }> {
+    return this.post(`/api/v1/super-admin/subscriptions/${id}/renew`, payload);
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin Payments & Transactions
+  // -------------------------------------------------------------------------
+
+  public async getPayments(params?: {
+    payment_status?: string;
+    laboratory_id?: string;
+    from_date?: string;
+    to_date?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").PaymentListItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").PaymentListItem>
+    >("/api/v1/super-admin/payments", { params });
+  }
+
+  public async recordPayment(
+    subscriptionId: string,
+    payload: {
+      amount: string;
+      payment_method: string;
+      payment_reference?: string;
+      notes?: string;
+      payment_date?: string;
+    }
+  ): Promise<{
+    message: string;
+    transaction_id: string;
+    payment_status: string;
+    receipt_s3_key?: string;
+  }> {
+    return this.post(`/api/v1/super-admin/subscriptions/${subscriptionId}/payments`, payload);
+  }
+
+  public async verifyPayment(
+    paymentId: string,
+    payload?: { notes?: string }
+  ): Promise<{ message: string; payment_id: string; status: string }> {
+    return this.post(`/api/v1/super-admin/payments/${paymentId}/verify`, payload || {});
+  }
+
+  public async adjustPayment(
+    paymentId: string,
+    payload: {
+      adjustment_amount: string;
+      reason: string;
+      confirmation_password?: string;
+      mfa_code?: string;
+    }
+  ): Promise<{ message: string; transaction_id: string; new_total: string }> {
+    return this.post(`/api/v1/super-admin/payments/${paymentId}/adjust`, payload);
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin Platform Users & Roles
+  // -------------------------------------------------------------------------
+
+  public async getPlatformUsers(params?: {
+    page?: number;
+    page_size?: number;
+    role?: string;
+    is_active?: boolean;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").PlatformUserItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").PlatformUserItem>
+    >("/api/v1/super-admin/users", { params });
+  }
+
+  public async createPlatformUser(payload: {
+    email: string;
+    full_name: string;
+    role_id: string;
+    phone?: string;
+  }): Promise<import("@lims/shared-types").PlatformUserItem> {
+    return this.post<import("@lims/shared-types").PlatformUserItem>(
+      "/api/v1/super-admin/users",
+      payload
+    );
+  }
+
+  public async updatePlatformUser(
+    id: string,
+    payload: {
+      role_id?: string;
+      is_active?: boolean;
+      full_name?: string;
+    }
+  ): Promise<import("@lims/shared-types").PlatformUserItem> {
+    return this.patch<import("@lims/shared-types").PlatformUserItem>(
+      `/api/v1/super-admin/users/${id}`,
+      payload
+    );
+  }
+
+  public async forceMfaReset(id: string): Promise<{ message: string }> {
+    return this.post<{ message: string }>(`/api/v1/super-admin/users/${id}/force-mfa-reset`);
+  }
+
+  public async revokeUserSessions(id: string): Promise<{ message: string }> {
+    return this.post<{ message: string }>(`/api/v1/super-admin/users/${id}/revoke-sessions`);
+  }
+
+  public async getPlatformRoles(): Promise<import("@lims/shared-types").PlatformRoleItem[]> {
+    return this.get<import("@lims/shared-types").PlatformRoleItem[]>("/api/v1/super-admin/roles");
+  }
+
+  // -------------------------------------------------------------------------
+  // Super Admin Audit Logs
+  // -------------------------------------------------------------------------
+
+  public async getAuditLogs(params?: {
+    page?: number;
+    page_size?: number;
+    actor_id?: string;
+    action?: string;
+    entity_type?: string;
+    entity_id?: string;
+    laboratory_id?: string;
+    from_date?: string;
+    to_date?: string;
+    search?: string;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").AuditLogItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").AuditLogItem>
+    >("/api/v1/super-admin/audit-logs", { params });
+  }
+
   private buildUrl(
     path: string,
     params?: Record<string, string | number | boolean | undefined>

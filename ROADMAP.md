@@ -782,10 +782,11 @@ Imperium enforces a hard separation between Platform Super Admins and Laboratory
   - Action confirmation dialog triggers for suspension, reactivation, and renewal.
   - Dashboard displays metric cards (Total Labs, Active Licenses, Expiring Soon, Payments Pending).
 - **Definition of Done:**
-  - [ ] All 12 Super Admin pages from spec section 11 delivered.
-  - [ ] Strict white / light premium enterprise theme applied across all pages (pure white #ffffff cards/surfaces, crisp #e2e8f0 borders, #f8fafc slate background, high-contrast readable typography; strictly NO dark theme / dark mode).
-  - [ ] Responsive layout with enterprise UI styling (Tailwind CSS).
-  - [ ] Form submission connected via React Hook Form + Zod.
+  - [x] All 12 Super Admin pages from spec section 11 delivered.
+  - [x] Strict white / light premium enterprise theme applied across all pages (pure white #ffffff cards/surfaces, crisp #e2e8f0 borders, #f8fafc slate background, high-contrast readable typography; strictly NO dark theme / dark mode).
+  - [x] Responsive layout with enterprise UI styling (Tailwind CSS) and frosted glass accents.
+  - [x] Form submission connected via React Hook Form + Zod.
+  - [x] Playwright E2E test suite (16/16 tests passing) verifies login+MFA, add lab wizard, copy-once key modal, Zod client-side errors, suspend/reactivate with re-auth, and renewal modal calculation.
 
 ---
 

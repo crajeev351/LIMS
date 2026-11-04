@@ -18,27 +18,21 @@ test.describe("Frontend Baseline Smoke Tests", () => {
     await expect(envBadge).toBeVisible();
   });
 
-  test("dev demo route renders form and validates fields with Zod", async ({ page }) => {
-    await page.goto("/dev-demo");
+  test("laboratory login route renders and enforces form validation", async ({ page }) => {
+    await page.goto("/lab/login");
 
-    // Verify form header
-    await expect(page.getByText("Developer Verification Form")).toBeVisible();
+    // Verify page header
+    await expect(page.getByRole("heading", { name: "Sign In to Laboratory" })).toBeVisible();
 
-    // Verify submit button is initially disabled (invalid state)
-    const submitBtn = page.getByRole("button", { name: /submit form/i });
-    await expect(submitBtn).toBeDisabled();
+    // Verify submit button is present
+    const submitBtn = page.getByRole("button", { name: /sign in to laboratory/i });
+    await expect(submitBtn).toBeVisible();
 
     // Fill valid data
-    await page.fill("#fullName", "Dr. Jane Specialist");
-    await page.fill("#email", "jane.specialist@pathology.org");
-    await page.selectOption("#role", "pathologist");
+    await page.fill('input[type="email"]', "admin@pathology.org");
+    await page.fill('input[type="password"]', "SecurePassword123!");
 
-    // Button should now be enabled
+    // Button should be enabled
     await expect(submitBtn).toBeEnabled();
-
-    // Submit form and verify success message
-    await submitBtn.click();
-    await expect(page.getByText("Mutation Executed Successfully")).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText("Dr. Jane Specialist")).toBeVisible();
   });
 });

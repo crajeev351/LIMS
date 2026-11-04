@@ -13,8 +13,6 @@ import {
 import { env } from "@/lib/env";
 
 export default function HomePage() {
-  const isDev = env.NEXT_PUBLIC_APP_ENV === "development";
-
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
       {/* Top Application Header */}
@@ -44,14 +42,6 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-4 text-xs font-medium">
-            {isDev && (
-              <Link
-                href="/dev-demo"
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition border border-slate-200/80"
-              >
-                Dev Form Demo
-              </Link>
-            )}
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
               <Shield className="w-3.5 h-3.5 text-emerald-600" />
               <span>TLS / Secure Transport</span>

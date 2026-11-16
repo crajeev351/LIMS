@@ -83,14 +83,16 @@ export default function LabUsersDirectoryPage() {
           api.getLabRoles(),
           api.getLabSections(),
         ]);
-        setRoles(rolesData);
-        setSections(sectionsData);
+        setRoles(Array.isArray(rolesData) ? rolesData : (rolesData as any)?.roles || []);
+        setSections(
+          Array.isArray(sectionsData) ? sectionsData : (sectionsData as any)?.sections || []
+        );
       } catch (err: any) {
         console.error("Failed to load roles or sections lookup:", err);
       }
     }
     fetchLookups();
-  }, []);
+  }, [isAuthLoading, isAuthenticated]);
 
   // Fetch Users
   const fetchUsers = async () => {
@@ -104,8 +106,9 @@ export default function LabUsersDirectoryPage() {
         role_id: roleFilter || undefined,
         section_id: sectionFilter || undefined,
       });
-      setUsers(res.items);
-      setTotalUsers(res.total);
+      const items = res?.items || (res as any)?.users || (Array.isArray(res) ? res : []);
+      setUsers(items);
+      setTotalUsers(res?.total ?? items.length);
     } catch (err: any) {
       toastError("Failed to fetch employees", err?.message || "Could not retrieve employee list");
     } finally {
@@ -122,8 +125,9 @@ export default function LabUsersDirectoryPage() {
         page_size: 10,
         search: inviteSearch || undefined,
       });
-      setInvitations(res.items);
-      setTotalInvites(res.total);
+      const items = res?.items || (res as any)?.invitations || (Array.isArray(res) ? res : []);
+      setInvitations(items);
+      setTotalInvites(res?.total ?? items.length);
     } catch (err: any) {
       toastError("Failed to fetch invitations", err?.message || "Could not retrieve invitations");
     } finally {
@@ -248,7 +252,7 @@ export default function LabUsersDirectoryPage() {
       render: (u) => (
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#003EED] to-[#0033C7] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
-            {u.full_name
+            {(u.full_name || "U")
               .split(" ")
               .map((n) => n[0])
               .join("")
@@ -274,38 +278,50 @@ export default function LabUsersDirectoryPage() {
     {
       key: "roles",
       header: "Roles & Privileges",
-      render: (u) => (
-        <div className="flex flex-wrap gap-1.5">
-          {u.roles.map((r) => (
-            <span
-              key={r.role_id}
-              className={`inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold ${
-                r.role_code === "LAB_ADMIN"
-                  ? "bg-purple-50 text-purple-700 border border-purple-200"
-                  : "bg-blue-50 text-[#003EED] border border-blue-200"
-              }`}
-            >
-              {r.role_name}
-            </span>
-          ))}
-          {u.is_initial_admin && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-              Initial Admin
-            </span>
-          )}
-        </div>
-      ),
+      render: (u) => {
+        const rolesList = (u.roles as any[]) || [];
+        return (
+          <div className="flex flex-wrap gap-1.5">
+            {rolesList.map((r: any) => {
+              const code = r.role_code || r.code || "";
+              const name = r.role_name || r.name || code;
+              return (
+                <span
+                  key={r.role_id || r.id || code}
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold ${
+                    code === "LAB_ADMIN"
+                      ? "bg-purple-50 text-purple-700 border border-purple-200"
+                      : "bg-blue-50 text-[#003EED] border border-blue-200"
+                  }`}
+                >
+                  {name}
+                </span>
+              );
+            })}
+            {u.is_initial_admin && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                Initial Admin
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "section",
       header: "Department / Section",
       render: (u) => {
-        const primary = u.section_assignments.find((s) => s.is_primary);
+        const sectionAssignments = (u.section_assignments as any[]) || (u as any).sections || [];
+        const primary = sectionAssignments.find((s: any) => s.is_primary);
+        const sectionName = primary
+          ? primary.section_name || primary.name
+          : sectionAssignments[0]?.section_name ||
+            sectionAssignments[0]?.name ||
+            u.department ||
+            "General Lab";
         return (
           <div className="space-y-0.5">
-            <span className="text-xs font-semibold text-[#0E0E0F] block">
-              {primary ? primary.section_name : u.department || "General Lab"}
-            </span>
+            <span className="text-xs font-semibold text-[#0E0E0F] block">{sectionName}</span>
             <span className="text-2xs text-[#8794A2]">
               {u.designation || "Diagnostic Specialist"}
             </span>
@@ -316,11 +332,14 @@ export default function LabUsersDirectoryPage() {
     {
       key: "manager",
       header: "Reports To",
-      render: (u) => (
-        <span className="text-xs text-[#0E0E0F] font-medium">
-          {u.manager_name || <span className="text-[#8794A2] italic">Self / Laboratory Head</span>}
-        </span>
-      ),
+      render: (u) => {
+        const managerName = u.manager_name || (u as any).reporting_manager?.full_name;
+        return (
+          <span className="text-xs text-[#0E0E0F] font-medium">
+            {managerName || <span className="text-[#8794A2] italic">Self / Laboratory Head</span>}
+          </span>
+        );
+      },
     },
     {
       key: "status",
@@ -563,7 +582,7 @@ export default function LabUsersDirectoryPage() {
                   className="px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
                 >
                   <option value="">All Roles</option>
-                  {roles.map((r) => (
+                  {(roles || []).map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
@@ -579,7 +598,7 @@ export default function LabUsersDirectoryPage() {
                   className="px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
                 >
                   <option value="">All Sections</option>
-                  {sections.map((s) => (
+                  {(sections || []).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>
@@ -590,7 +609,7 @@ export default function LabUsersDirectoryPage() {
               {/* Data Table */}
               <DataTable
                 columns={userColumns}
-                data={users}
+                data={users || []}
                 isLoading={isLoadingUsers}
                 currentPage={userPage}
                 totalPages={Math.ceil(totalUsers / 10) || 1}
@@ -622,7 +641,7 @@ export default function LabUsersDirectoryPage() {
 
               <DataTable
                 columns={inviteColumns}
-                data={invitations}
+                data={invitations || []}
                 isLoading={isLoadingInvites}
                 currentPage={invitePage}
                 totalPages={Math.ceil(totalInvites / 10) || 1}

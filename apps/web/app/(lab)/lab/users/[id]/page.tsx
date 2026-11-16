@@ -84,27 +84,38 @@ export default function LabUserDetailPage() {
         api.getLabUsers({ page_size: 100 }),
       ]);
 
+      const userItems =
+        allUsers?.items || (allUsers as any)?.users || (Array.isArray(allUsers) ? allUsers : []);
       setEmployee(empData);
-      setSessions(sessData);
-      setRoles(rolesData);
-      setSections(sectionsData);
-      setPotentialManagers(allUsers.items.filter((u) => u.membership_id !== membershipId));
+      setSessions(Array.isArray(sessData) ? sessData : (sessData as any)?.items || []);
+      setRoles(Array.isArray(rolesData) ? rolesData : (rolesData as any)?.roles || []);
+      setSections(
+        Array.isArray(sectionsData) ? sectionsData : (sectionsData as any)?.sections || []
+      );
+      setPotentialManagers(
+        userItems.filter((u: any) => u.membership_id !== membershipId && u.id !== empData.id)
+      );
 
       // Populate form
-      setFullName(empData.full_name);
+      setFullName(empData.full_name || "");
       setDesignation(empData.designation || "");
       setDepartment(empData.department || "");
-      setMobileNumber(empData.mobile_number);
-      setManagerId(empData.manager_membership_id || "");
-      setSelectedRoleIds(empData.roles.map((r) => r.role_id));
+      setMobileNumber(empData.mobile_number || "");
+      setManagerId(empData.reporting_manager?.id || (empData as any).manager_membership_id || "");
+
+      const rolesList = (empData.roles as any[]) || [];
+      setSelectedRoleIds(rolesList.map((r: any) => r.role_id || r.id));
+
+      const sectionsList =
+        (empData.section_assignments as any[]) || (empData as any).sections || [];
       setSelectedSectionIds(
-        empData.section_assignments.map((s) => ({
-          section_id: s.section_id,
-          is_primary: s.is_primary,
+        sectionsList.map((s: any) => ({
+          section_id: s.section_id || s.id,
+          is_primary: s.is_primary ?? false,
         }))
       );
-      setQualifications(empData.qualifications || "");
-      setBio(empData.bio || "");
+      setQualifications((empData as any).qualifications || "");
+      setBio((empData as any).bio || "");
     } catch (err: any) {
       toastError("Failed to load employee profile", err?.message || "Could not retrieve user");
     } finally {
@@ -122,17 +133,21 @@ export default function LabUserDetailPage() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      const updated = await api.updateLabUser(membershipId, {
+      const updatePayload: any = {
         full_name: fullName.trim(),
         designation: designation.trim() || null,
         department: department.trim() || null,
         mobile_number: mobileNumber.trim(),
-        manager_membership_id: managerId || null,
         role_ids: selectedRoleIds,
-        section_assignments: selectedSectionIds,
-        qualifications: qualifications.trim() || null,
-        bio: bio.trim() || null,
-      });
+        section_ids: selectedSectionIds.map((s) => s.section_id),
+      };
+      if (managerId) {
+        updatePayload.reporting_manager_id = managerId;
+      } else {
+        updatePayload.clear_reporting_manager = true;
+      }
+
+      const updated = await api.updateLabUser(membershipId, updatePayload);
 
       setEmployee(updated);
       toastSuccess("Profile Updated", "Employee profile and privileges saved successfully.");
@@ -382,8 +397,8 @@ export default function LabUserDetailPage() {
                       className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
                     >
                       <option value="">No Manager (Self / Facility Head)</option>
-                      {potentialManagers.map((m) => (
-                        <option key={m.membership_id} value={m.membership_id}>
+                      {(potentialManagers || []).map((m: any) => (
+                        <option key={m.id || m.membership_id} value={m.id || m.membership_id}>
                           {m.full_name} ({m.designation || "Staff"})
                         </option>
                       ))}
@@ -403,6 +418,19 @@ export default function LabUserDetailPage() {
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
                   />
                 </div>
+
+                <div>
+                  <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    Professional Biography
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Brief background or notes on specializations..."
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                  />
+                </div>
               </div>
 
               {/* Right Column: Roles & Privileges Selection */}
@@ -417,7 +445,7 @@ export default function LabUserDetailPage() {
                 </p>
 
                 <div className="space-y-2">
-                  {roles.map((r) => {
+                  {(roles || []).map((r) => {
                     const isChecked = selectedRoleIds.includes(r.id);
                     return (
                       <label
@@ -466,7 +494,7 @@ export default function LabUserDetailPage() {
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {sections.map((sec) => {
+                {(sections || []).map((sec) => {
                   const assignment = selectedSectionIds.find((s) => s.section_id === sec.id);
                   const isAssigned = !!assignment;
                   const isPrimary = assignment?.is_primary || false;

@@ -44,7 +44,7 @@ export default function LabInviteUserPage() {
         ]);
         setRoles(rolesRes || []);
         setSections(sectionsRes || []);
-        setManagers(usersRes?.items || []);
+        setManagers(usersRes?.items || (usersRes as any)?.users || []);
       } catch (err: any) {
         toastError(err.message || "Failed to load roles and sections catalogue.");
       } finally {
@@ -195,8 +195,8 @@ export default function LabInviteUserPage() {
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
                   >
                     <option value="">No Direct Manager Assigned</option>
-                    {managers.map((mgr) => (
-                      <option key={mgr.membership_id} value={mgr.membership_id}>
+                    {(managers || []).map((mgr: any) => (
+                      <option key={mgr.membership_id} value={mgr.id || mgr.membership_id}>
                         {mgr.full_name} ({mgr.email})
                       </option>
                     ))}

@@ -645,33 +645,47 @@ export interface MasterDemoOptions {
 // ---------------------------------------------------------------------------
 
 export interface RoleAssignment {
-  role_id: string;
-  role_name: string;
-  role_code: string;
+  role_id?: string;
+  role_name?: string;
+  role_code?: string;
+  id?: string;
+  name?: string;
+  code?: string;
 }
 
 export interface SectionAssignment {
-  section_id: string;
-  section_name: string;
-  section_code: string;
-  is_primary: boolean;
+  section_id?: string;
+  section_name?: string;
+  section_code?: string;
+  id?: string;
+  name?: string;
+  code?: string;
+  is_primary?: boolean;
 }
 
 export interface LabUserListItem {
+  id?: string;
   membership_id: string;
   user_id: string;
   employee_id: string;
   full_name: string;
   email: string;
-  mobile_number: string;
+  mobile_number?: string;
   designation?: string | null;
   department?: string | null;
   status: string;
-  is_initial_admin: boolean;
+  is_initial_admin?: boolean;
   roles: RoleAssignment[];
-  section_assignments: SectionAssignment[];
+  section_assignments?: SectionAssignment[];
+  sections?: { id: string; name: string; code: string; is_primary?: boolean }[];
   manager_membership_id?: string | null;
   manager_name?: string | null;
+  reporting_manager?: {
+    id: string;
+    employee_id: string;
+    full_name: string;
+    designation?: string | null;
+  } | null;
   created_at: string;
   last_login_at?: string | null;
 }
@@ -691,7 +705,10 @@ export interface LabUserUpdateInput {
   department?: string | null;
   mobile_number?: string;
   manager_membership_id?: string | null;
+  reporting_manager_id?: string | null;
+  clear_reporting_manager?: boolean;
   role_ids?: string[];
+  section_ids?: string[];
   section_assignments?: { section_id: string; is_primary: boolean }[];
   qualifications?: string | null;
   bio?: string | null;

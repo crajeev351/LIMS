@@ -904,9 +904,17 @@ export class ApiClient {
   }): Promise<
     import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabUserListItem>
   > {
-    return this.get<
-      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabUserListItem>
-    >("/api/v1/lab/users", { params });
+    const res = await this.get<any>("/api/v1/lab/users", { params });
+    const items = res?.users || res?.items || (Array.isArray(res) ? res : []);
+    const total = res?.total ?? items.length;
+    return {
+      items,
+      total,
+      page: res?.page || params?.page || 1,
+      page_size: res?.limit || res?.page_size || params?.page_size || 50,
+      total_pages:
+        Math.ceil(total / (res?.limit || res?.page_size || params?.page_size || 50)) || 1,
+    };
   }
 
   public async getLabUser(
@@ -967,9 +975,17 @@ export class ApiClient {
   }): Promise<
     import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabInvitationItem>
   > {
-    return this.get<
-      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabInvitationItem>
-    >("/api/v1/lab/invitations", { params });
+    const res = await this.get<any>("/api/v1/lab/invitations", { params });
+    const items = res?.invitations || res?.items || (Array.isArray(res) ? res : []);
+    const total = res?.total ?? items.length;
+    return {
+      items,
+      total,
+      page: res?.page || params?.page || 1,
+      page_size: res?.limit || res?.page_size || params?.page_size || 50,
+      total_pages:
+        Math.ceil(total / (res?.limit || res?.page_size || params?.page_size || 50)) || 1,
+    };
   }
 
   public async inviteEmployee(

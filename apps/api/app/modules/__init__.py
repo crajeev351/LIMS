@@ -7,6 +7,14 @@ from app.modules.access_control.models import (
     UserPermission,
     UserRole,
 )
+from app.modules.catalogues.models import (
+    LaboratoryEnabledTest,
+    MasterTest,
+    MeasurementUnit,
+    TestMethod,
+    TestPricingRule,
+    TestStandard,
+)
 from app.modules.common.enums import (
     AccessAuditEventType,
     ActorType,
@@ -25,6 +33,21 @@ from app.modules.common.enums import (
     SubscriptionStatus,
     TransactionType,
     UserType,
+)
+from app.modules.configuration.models import (
+    DatasheetTemplate,
+    LaboratoryOperationalSettings,
+    NumberingSequence,
+    ReportTemplate,
+)
+from app.modules.equipment.models import (
+    Instrument,
+    InstrumentCalibration,
+    InstrumentMaintenanceLog,
+)
+from app.modules.formulas.models import (
+    CalculationFormula,
+    FormulaVersion,
 )
 from app.modules.laboratories.models import (
     LabContact,
@@ -127,4 +150,23 @@ __all__ = [
     "PermissionVersion",
     "UserActivityLog",
     "AccessAuditLog",
+    # Catalogues (Module 3)
+    "MeasurementUnit",
+    "TestStandard",
+    "TestMethod",
+    "MasterTest",
+    "LaboratoryEnabledTest",
+    "TestPricingRule",
+    # Formulas (Module 3)
+    "CalculationFormula",
+    "FormulaVersion",
+    # Equipment (Module 3)
+    "Instrument",
+    "InstrumentCalibration",
+    "InstrumentMaintenanceLog",
+    # Configuration & Templates (Module 3)
+    "DatasheetTemplate",
+    "ReportTemplate",
+    "NumberingSequence",
+    "LaboratoryOperationalSettings",
 ]

@@ -379,6 +379,23 @@ class LaboratorySection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("'{}'::jsonb"),
         comment="Structured section access rules configuration",
     )
+    operational_settings: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        server_default=text("'{}'::jsonb"),
+        comment="Section-specific operational settings (e.g. environment, environmental logs)",
+    )
+    numbering_prefix: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        comment="Custom numbering prefix for samples and worksheets in this section",
+    )
+    default_test_ids: Mapped[list[str] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        server_default=text("'[]'::jsonb"),
+        comment="Default master test IDs mapped to this section",
+    )
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),

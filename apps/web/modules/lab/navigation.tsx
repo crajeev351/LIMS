@@ -1,4 +1,15 @@
-import { Activity, FolderTree, History, KeyRound, Shield, UserPlus, Users } from "lucide-react";
+import {
+  Activity,
+  Cpu,
+  FlaskConical,
+  FolderTree,
+  History,
+  KeyRound,
+  Settings,
+  Shield,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import type { NavItem } from "@/components/layout/DashboardShell";
 
 export const labNavItems: NavItem[] = [
@@ -6,6 +17,16 @@ export const labNavItems: NavItem[] = [
     label: "Dashboard",
     href: "/lab/dashboard",
     icon: <Activity className="w-4 h-4" />,
+  },
+  {
+    label: "Equipment & Instruments",
+    href: "/lab/equipment",
+    icon: <Cpu className="w-4 h-4" />,
+  },
+  {
+    label: "Test Catalogue & Pricing",
+    href: "/lab/catalogue/tests",
+    icon: <FlaskConical className="w-4 h-4" />,
   },
   {
     label: "Employees",
@@ -36,5 +57,10 @@ export const labNavItems: NavItem[] = [
     label: "Audit Logs",
     href: "/lab/audit-logs",
     icon: <History className="w-4 h-4" />,
+  },
+  {
+    label: "Lab Settings & Numbering",
+    href: "/lab/settings",
+    icon: <Settings className="w-4 h-4" />,
   },
 ];

@@ -1363,6 +1363,182 @@ export class ApiClient {
     );
   }
 
+  // -------------------------------------------------------------------------
+  // Lab Settings, Numbering, Equipment & Pricing (Level L3.15)
+  // -------------------------------------------------------------------------
+
+  public async getFullLabSettings(): Promise<
+    import("@lims/shared-types").FullLaboratorySettingsResponse
+  > {
+    return this.get<import("@lims/shared-types").FullLaboratorySettingsResponse>(
+      "/api/v1/lab/settings"
+    );
+  }
+
+  public async updateLabProfile(
+    payload: import("@lims/shared-types").UpdateLaboratoryProfileInput
+  ): Promise<import("@lims/shared-types").LaboratoryProfileItem> {
+    return this.put<import("@lims/shared-types").LaboratoryProfileItem>(
+      "/api/v1/lab/settings/profile",
+      payload
+    );
+  }
+
+  public async updateLabOperationalSettings(
+    payload: import("@lims/shared-types").UpdateLaboratoryOperationalSettingsInput
+  ): Promise<import("@lims/shared-types").LaboratoryOperationalSettingsItem> {
+    return this.put<import("@lims/shared-types").LaboratoryOperationalSettingsItem>(
+      "/api/v1/lab/settings/operations",
+      payload
+    );
+  }
+
+  public async getNumberingSequences(): Promise<
+    import("@lims/shared-types").NumberingSequenceListResponse
+  > {
+    return this.get<import("@lims/shared-types").NumberingSequenceListResponse>(
+      "/api/v1/lab/numbering/sequences"
+    );
+  }
+
+  public async configureNumberingSequence(
+    entityType: string,
+    payload: import("@lims/shared-types").ConfigureNumberingSequenceInput
+  ): Promise<import("@lims/shared-types").NumberingSequenceItem> {
+    return this.put<import("@lims/shared-types").NumberingSequenceItem>(
+      `/api/v1/lab/numbering/sequences/${entityType}`,
+      payload
+    );
+  }
+
+  public async previewNumberingSequence(
+    entityType: string
+  ): Promise<import("@lims/shared-types").NumberPreviewResponse> {
+    return this.get<import("@lims/shared-types").NumberPreviewResponse>(
+      `/api/v1/lab/numbering/sequences/${entityType}/preview`
+    );
+  }
+
+  public async getLabInstruments(params?: {
+    section_id?: string;
+    status?: string;
+    is_active?: boolean;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").LabInstrumentListResponse> {
+    return this.get<import("@lims/shared-types").LabInstrumentListResponse>(
+      "/api/v1/lab/equipment",
+      { params }
+    );
+  }
+
+  public async createLabInstrument(
+    payload: import("@lims/shared-types").CreateInstrumentInput
+  ): Promise<import("@lims/shared-types").LabInstrumentItem> {
+    return this.post<import("@lims/shared-types").LabInstrumentItem>(
+      "/api/v1/lab/equipment",
+      payload
+    );
+  }
+
+  public async getLabInstrument(
+    id: string
+  ): Promise<import("@lims/shared-types").LabInstrumentItem> {
+    return this.get<import("@lims/shared-types").LabInstrumentItem>(`/api/v1/lab/equipment/${id}`);
+  }
+
+  public async updateLabInstrument(
+    id: string,
+    payload: import("@lims/shared-types").UpdateInstrumentInput
+  ): Promise<import("@lims/shared-types").LabInstrumentItem> {
+    return this.put<import("@lims/shared-types").LabInstrumentItem>(
+      `/api/v1/lab/equipment/${id}`,
+      payload
+    );
+  }
+
+  public async getInstrumentReadiness(
+    id: string
+  ): Promise<import("@lims/shared-types").InstrumentReadinessItem> {
+    return this.get<import("@lims/shared-types").InstrumentReadinessItem>(
+      `/api/v1/lab/equipment/${id}/readiness`
+    );
+  }
+
+  public async getInstrumentCalibrations(
+    id: string,
+    params?: { page?: number; page_size?: number }
+  ): Promise<import("@lims/shared-types").CalibrationListResponse> {
+    return this.get<import("@lims/shared-types").CalibrationListResponse>(
+      `/api/v1/lab/equipment/${id}/calibrations`,
+      { params }
+    );
+  }
+
+  public async createInstrumentCalibration(
+    id: string,
+    payload: import("@lims/shared-types").CreateCalibrationInput
+  ): Promise<import("@lims/shared-types").CalibrationItem> {
+    return this.post<import("@lims/shared-types").CalibrationItem>(
+      `/api/v1/lab/equipment/${id}/calibrations`,
+      payload
+    );
+  }
+
+  public async overrideInstrumentCalibration(
+    id: string,
+    payload: import("@lims/shared-types").OverrideCalibrationInput
+  ): Promise<import("@lims/shared-types").CalibrationItem> {
+    return this.post<import("@lims/shared-types").CalibrationItem>(
+      `/api/v1/lab/equipment/${id}/calibration-override`,
+      payload
+    );
+  }
+
+  public async getExpiringCalibrations(params?: {
+    within_days?: number;
+    include_overdue?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").ExpiringInstrumentsListResponse> {
+    return this.get<import("@lims/shared-types").ExpiringInstrumentsListResponse>(
+      "/api/v1/lab/equipment/calibrations/expiring",
+      { params }
+    );
+  }
+
+  public async getLabEnabledTests(params?: {
+    section_id?: string;
+    is_enabled?: boolean;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").LaboratoryEnabledTestListResponse> {
+    return this.get<import("@lims/shared-types").LaboratoryEnabledTestListResponse>(
+      "/api/v1/lab/catalogue/tests",
+      { params }
+    );
+  }
+
+  public async activateLabTest(
+    payload: import("@lims/shared-types").EnableMasterTestInput
+  ): Promise<import("@lims/shared-types").LaboratoryEnabledTestItem> {
+    return this.post<import("@lims/shared-types").LaboratoryEnabledTestItem>(
+      "/api/v1/lab/catalogue/tests",
+      payload
+    );
+  }
+
+  public async calculatePriceQuote(
+    payload: import("@lims/shared-types").PriceQuoteCalculationInput
+  ): Promise<import("@lims/shared-types").PriceQuoteCalculationResult> {
+    return this.post<import("@lims/shared-types").PriceQuoteCalculationResult>(
+      "/api/v1/lab/catalogue/calculate-quote",
+      payload
+    );
+  }
+
   private buildUrl(
     path: string,
     params?: Record<string, string | number | boolean | undefined>

@@ -1087,3 +1087,339 @@ export interface ReportTemplateItem {
   created_at: string;
   updated_at: string;
 }
+
+// -----------------------------------------------------------------------------
+// Module 3: Lab Configuration, Equipment & Pricing Types (Level L3.15)
+// -----------------------------------------------------------------------------
+
+export interface LaboratoryProfileItem {
+  id: string;
+  tenant_id?: string | null;
+  name: string;
+  legal_name: string;
+  lab_type_code?: string | null;
+  gst_number?: string | null;
+  pan_number?: string | null;
+  contact_number: string;
+  official_email: string;
+  website?: string | null;
+  address_line1: string;
+  address_line2?: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  status: string;
+  logo_url?: string | null;
+}
+
+export interface LaboratoryOperationalSettingsItem {
+  id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  timezone: string;
+  date_format: string;
+  time_format: string;
+  currency_code: string;
+  financial_year_start_month: number;
+  nabl_accreditation_number?: string | null;
+  nabl_valid_until?: string | null;
+  report_header_html?: string | null;
+  report_footer_html?: string | null;
+  digital_signature_enabled: boolean;
+  qr_code_verification_enabled: boolean;
+  custom_settings: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FullLaboratorySettingsResponse {
+  profile: LaboratoryProfileItem;
+  operational_settings: LaboratoryOperationalSettingsItem;
+}
+
+export interface UpdateLaboratoryProfileInput {
+  name?: string;
+  legal_name?: string;
+  gst_number?: string;
+  pan_number?: string;
+  contact_number?: string;
+  official_email?: string;
+  website?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  country?: string;
+}
+
+export interface UpdateLaboratoryOperationalSettingsInput {
+  timezone?: string;
+  date_format?: string;
+  time_format?: string;
+  currency_code?: string;
+  financial_year_start_month?: number;
+  nabl_accreditation_number?: string;
+  nabl_valid_until?: string;
+  report_header_html?: string;
+  report_footer_html?: string;
+  digital_signature_enabled?: boolean;
+  qr_code_verification_enabled?: boolean;
+  custom_settings?: Record<string, unknown>;
+}
+
+export interface NumberingSequenceItem {
+  id: string;
+  tenant_id: string;
+  entity_type: string;
+  prefix: string;
+  suffix?: string | null;
+  current_number: number;
+  padding_length: number;
+  reset_frequency: string;
+  last_reset_year?: number | null;
+  last_reset_month?: number | null;
+  is_active: boolean;
+  next_preview?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NumberingSequenceListResponse {
+  items: NumberingSequenceItem[];
+  total: number;
+}
+
+export interface ConfigureNumberingSequenceInput {
+  prefix: string;
+  suffix?: string;
+  padding_length: number;
+  reset_frequency: string;
+  is_active?: boolean;
+}
+
+export interface NumberPreviewResponse {
+  entity_type: string;
+  next_number: number;
+  formatted_preview: string;
+  reset_frequency: string;
+  current_financial_year: string;
+}
+
+export interface LabInstrumentItem {
+  id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  section_id?: string | null;
+  section_name?: string | null;
+  instrument_id: string;
+  name: string;
+  manufacturer?: string | null;
+  model_number?: string | null;
+  serial_number?: string | null;
+  range_minimum?: number | null;
+  range_maximum?: number | null;
+  unit_id?: string | null;
+  unit_symbol?: string | null;
+  least_count?: number | null;
+  purchase_date?: string | null;
+  installation_date?: string | null;
+  calibration_frequency_days: number;
+  current_calibration_due?: string | null;
+  status: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LabInstrumentListResponse {
+  items: LabInstrumentItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface CreateInstrumentInput {
+  instrument_id: string;
+  name: string;
+  section_id?: string;
+  manufacturer?: string;
+  model_number?: string;
+  serial_number?: string;
+  range_minimum?: number;
+  range_maximum?: number;
+  unit_id?: string;
+  least_count?: number;
+  purchase_date?: string;
+  installation_date?: string;
+  calibration_frequency_days?: number;
+  status?: string;
+  is_active?: boolean;
+}
+
+export interface UpdateInstrumentInput {
+  name?: string;
+  section_id?: string;
+  manufacturer?: string;
+  model_number?: string;
+  serial_number?: string;
+  range_minimum?: number;
+  range_maximum?: number;
+  unit_id?: string;
+  least_count?: number;
+  purchase_date?: string;
+  installation_date?: string;
+  calibration_frequency_days?: number;
+  is_active?: boolean;
+}
+
+export interface InstrumentReadinessItem {
+  instrument_id: string;
+  asset_code: string;
+  name: string;
+  is_operational: boolean;
+  is_calibration_valid: boolean;
+  is_ready_for_testing: boolean;
+  blocking_reasons: string[];
+  calibration_status: string;
+  due_date?: string | null;
+  days_until_expiry?: number | null;
+}
+
+export interface CalibrationItem {
+  id: string;
+  tenant_id: string;
+  instrument_id: string;
+  calibration_date: string;
+  due_date: string;
+  calibrated_by_agency: string;
+  certificate_number: string;
+  certificate_file_url?: string | null;
+  traceability_details?: string | null;
+  uncertainty_measurement?: string | null;
+  status: string;
+  override_reason?: string | null;
+  overridden_by_name?: string | null;
+  overridden_at?: string | null;
+  days_until_expiry: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CalibrationListResponse {
+  items: CalibrationItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface CreateCalibrationInput {
+  calibration_date: string;
+  due_date?: string;
+  calibrated_by_agency: string;
+  certificate_number: string;
+  certificate_file_url?: string;
+  traceability_details?: string;
+  uncertainty_measurement?: string;
+}
+
+export interface OverrideCalibrationInput {
+  override_reason: string;
+}
+
+export interface ExpiringInstrumentItem {
+  instrument_id: string;
+  asset_code: string;
+  name: string;
+  due_date: string;
+  days_until_expiry: number;
+  is_overdue: boolean;
+  section_name?: string | null;
+}
+
+export interface ExpiringInstrumentsListResponse {
+  items: ExpiringInstrumentItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface LaboratoryEnabledTestItem {
+  id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  master_test_id: string;
+  master_test_code?: string | null;
+  master_test_name?: string | null;
+  discipline?: string | null;
+  section_id?: string | null;
+  section_name?: string | null;
+  standard_price: number;
+  minimum_price: number;
+  sac_code: string;
+  gst_rate_percent: number;
+  is_accredited: boolean;
+  turnaround_days: number;
+  is_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LaboratoryEnabledTestListResponse {
+  items: LaboratoryEnabledTestItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface EnableMasterTestInput {
+  master_test_id: string;
+  section_id?: string;
+  standard_price?: number;
+  minimum_price?: number;
+  sac_code?: string;
+  gst_rate_percent?: number;
+  is_accredited?: boolean;
+  turnaround_days?: number;
+  is_enabled?: boolean;
+}
+
+export interface UpdateEnabledTestInput {
+  section_id?: string;
+  standard_price?: number;
+  minimum_price?: number;
+  sac_code?: string;
+  gst_rate_percent?: number;
+  is_accredited?: boolean;
+  turnaround_days?: number;
+  is_enabled?: boolean;
+}
+
+export interface PriceQuoteCalculationInput {
+  master_test_id: string;
+  customer_id?: string;
+  execution_date?: string;
+  quantity?: number;
+}
+
+export interface PriceQuoteCalculationResult {
+  master_test_id: string;
+  master_test_code: string;
+  master_test_name: string;
+  customer_id?: string | null;
+  pricing_source: string;
+  unit_rate: number;
+  quantity: number;
+  subtotal: number;
+  sac_code: string;
+  gst_rate_percent: number;
+  gst_amount: number;
+  total_price: number;
+  is_accredited: boolean;
+  turnaround_days: number;
+}

@@ -370,6 +370,12 @@ class LaboratorySection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Active operational status. Sections are deactivated, never deleted.",
     )
+    access_rules: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        server_default=text("'{}'::jsonb"),
+        comment="Structured section access rules configuration",
+    )
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),

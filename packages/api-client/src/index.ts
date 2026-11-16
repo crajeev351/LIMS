@@ -1208,6 +1208,161 @@ export class ApiClient {
     };
   }
 
+  // -------------------------------------------------------------------------
+  // Super Admin Catalogues & Master Data (Level L3.14)
+  // -------------------------------------------------------------------------
+
+  public async getSuperAdminMasterTests(params?: {
+    discipline?: string;
+    sub_discipline?: string;
+    search?: string;
+    is_active?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").MasterTestListResponse> {
+    return this.get<import("@lims/shared-types").MasterTestListResponse>(
+      "/api/v1/super-admin/master-tests",
+      { params }
+    );
+  }
+
+  public async createSuperAdminMasterTest(
+    payload: import("@lims/shared-types").CreateMasterTestInput
+  ): Promise<import("@lims/shared-types").MasterTestItem> {
+    return this.post<import("@lims/shared-types").MasterTestItem>(
+      "/api/v1/super-admin/master-tests",
+      payload
+    );
+  }
+
+  public async getSuperAdminStandards(params?: {
+    organization?: string;
+    status?: string;
+    search?: string;
+    include_inactive?: boolean;
+  }): Promise<import("@lims/shared-types").TestStandardItem[]> {
+    return this.get<import("@lims/shared-types").TestStandardItem[]>(
+      "/api/v1/super-admin/standards",
+      { params }
+    );
+  }
+
+  public async createSuperAdminStandard(
+    payload: import("@lims/shared-types").CreateStandardInput
+  ): Promise<import("@lims/shared-types").TestStandardItem> {
+    return this.post<import("@lims/shared-types").TestStandardItem>(
+      "/api/v1/super-admin/standards",
+      payload
+    );
+  }
+
+  public async getSuperAdminStandard(
+    id: string
+  ): Promise<import("@lims/shared-types").TestStandardItem> {
+    return this.get<import("@lims/shared-types").TestStandardItem>(
+      `/api/v1/super-admin/standards/${id}`
+    );
+  }
+
+  public async getSuperAdminMethods(params?: {
+    search?: string;
+    include_inactive?: boolean;
+  }): Promise<import("@lims/shared-types").TestMethodItem[]> {
+    return this.get<import("@lims/shared-types").TestMethodItem[]>("/api/v1/super-admin/methods", {
+      params,
+    });
+  }
+
+  public async createSuperAdminMethod(
+    standardId: string,
+    payload: import("@lims/shared-types").CreateMethodInput
+  ): Promise<import("@lims/shared-types").TestMethodItem> {
+    return this.post<import("@lims/shared-types").TestMethodItem>(
+      `/api/v1/super-admin/standards/${standardId}/methods`,
+      payload
+    );
+  }
+
+  public async getSuperAdminUnits(params?: {
+    dimension?: string;
+    include_inactive?: boolean;
+  }): Promise<import("@lims/shared-types").MeasurementUnitItem[]> {
+    return this.get<import("@lims/shared-types").MeasurementUnitItem[]>(
+      "/api/v1/super-admin/units",
+      { params }
+    );
+  }
+
+  public async createSuperAdminUnit(
+    payload: import("@lims/shared-types").CreateMeasurementUnitInput
+  ): Promise<import("@lims/shared-types").MeasurementUnitItem> {
+    return this.post<import("@lims/shared-types").MeasurementUnitItem>(
+      "/api/v1/super-admin/units",
+      payload
+    );
+  }
+
+  public async convertUnits(
+    payload: import("@lims/shared-types").ConvertUnitInput
+  ): Promise<import("@lims/shared-types").ConvertUnitResult> {
+    return this.post<import("@lims/shared-types").ConvertUnitResult>(
+      "/api/v1/super-admin/units/convert",
+      payload
+    );
+  }
+
+  public async getSuperAdminFormulas(params?: {
+    search?: string;
+    is_active?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").FormulaListResponse> {
+    return this.get<import("@lims/shared-types").FormulaListResponse>(
+      "/api/v1/super-admin/formulas",
+      { params }
+    );
+  }
+
+  public async createSuperAdminFormula(
+    payload: import("@lims/shared-types").CreateFormulaInput
+  ): Promise<import("@lims/shared-types").FormulaItem> {
+    return this.post<import("@lims/shared-types").FormulaItem>(
+      "/api/v1/super-admin/formulas",
+      payload
+    );
+  }
+
+  public async executeFormulaSandbox(
+    payload: import("@lims/shared-types").SandboxExecutionInput
+  ): Promise<import("@lims/shared-types").SandboxExecutionResult> {
+    return this.post<import("@lims/shared-types").SandboxExecutionResult>(
+      "/api/v1/super-admin/formulas/sandbox/execute",
+      payload
+    );
+  }
+
+  public async getSuperAdminDatasheets(params?: {
+    test_id?: string;
+    search?: string;
+    is_published?: boolean;
+  }): Promise<import("@lims/shared-types").DatasheetTemplateItem[]> {
+    return this.get<import("@lims/shared-types").DatasheetTemplateItem[]>(
+      "/api/v1/super-admin/datasheets",
+      { params }
+    );
+  }
+
+  public async getSuperAdminReportTemplates(params?: {
+    discipline?: string;
+    search?: string;
+    is_published?: boolean;
+  }): Promise<import("@lims/shared-types").ReportTemplateItem[]> {
+    return this.get<import("@lims/shared-types").ReportTemplateItem[]>(
+      "/api/v1/super-admin/report-templates",
+      { params }
+    );
+  }
+
   private buildUrl(
     path: string,
     params?: Record<string, string | number | boolean | undefined>

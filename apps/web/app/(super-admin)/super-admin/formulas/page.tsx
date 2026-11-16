@@ -1,0 +1,489 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Calculator,
+  CheckCircle2,
+  Code2,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
+import { api } from "@/services/api";
+import { useSuperAdminAuth } from "@/modules/auth/SuperAdminAuthProvider";
+import { SuperAdminGuard } from "@/modules/auth/SuperAdminGuard";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { superAdminNavItems } from "@/modules/super-admin/navigation";
+import { DataTable, type Column } from "@/components/ui/DataTable";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useToast } from "@/components/ui/Toast";
+import type { FormulaItem, SandboxExecutionResult } from "@lims/shared-types";
+
+export default function FormulasSandboxPage() {
+  const { admin, logout } = useSuperAdminAuth();
+  const { success: toastSuccess, error: toastError } = useToast();
+
+  const [search, setSearch] = useState("");
+  const page = 1;
+  const pageSize = 10;
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sandbox state
+  const [sandboxExpr, setSandboxExpr] = useState("(load * 1000) / (length * width)");
+  const [sandboxParams, setSandboxParams] = useState(
+    JSON.stringify({ load: 450, length: 150, width: 150 }, null, 2)
+  );
+  const [sandboxResult, setSandboxResult] = useState<SandboxExecutionResult | null>(null);
+  const [isExecuting, setIsExecuting] = useState(false);
+
+  // Create Formula Form
+  const [formulaForm, setFormulaForm] = useState({
+    code: "",
+    name: "",
+    return_unit: "N/mm²",
+    expression: "(P * 1000) / (L * B)",
+    description: "",
+  });
+
+  const {
+    data: formulasData,
+    isLoading,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["super-admin", "formulas", { search, page, pageSize }],
+    queryFn: () =>
+      api.getSuperAdminFormulas({
+        search: search.trim() || undefined,
+        page,
+        page_size: pageSize,
+      }),
+  });
+
+  const handleExecuteSandbox = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsExecuting(true);
+      let parsedParams: Record<string, number | string> = {};
+      try {
+        parsedParams = JSON.parse(sandboxParams);
+      } catch {
+        toastError("JSON Error", "Parameters must be valid JSON object (e.g. { load: 450 }).");
+        return;
+      }
+
+      const res = await api.executeFormulaSandbox({
+        expression: sandboxExpr.trim(),
+        parameters: parsedParams,
+      });
+
+      setSandboxResult(res);
+      toastSuccess("Evaluated", `Formula evaluated to: ${res.result}`);
+    } catch (err: any) {
+      toastError(
+        "Sandbox Execution Failed",
+        err?.message || "Execution blocked or evaluation error."
+      );
+      setSandboxResult(null);
+    } finally {
+      setIsExecuting(false);
+    }
+  };
+
+  const handleCreateFormula = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formulaForm.code || !formulaForm.name || !formulaForm.expression) {
+      toastError("Validation Error", "Formula code, name, and expression are required.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await api.createSuperAdminFormula({
+        code: formulaForm.code.toUpperCase().trim(),
+        name: formulaForm.name.trim(),
+        return_unit: formulaForm.return_unit.trim() || undefined,
+        expression: formulaForm.expression.trim(),
+        description: formulaForm.description.trim() || undefined,
+      });
+
+      toastSuccess("Master Formula Created", `${formulaForm.name} registered and published.`);
+      setIsModalOpen(false);
+      setFormulaForm({
+        code: "",
+        name: "",
+        return_unit: "N/mm²",
+        expression: "(P * 1000) / (L * B)",
+        description: "",
+      });
+      refetch();
+    } catch (err: any) {
+      toastError("Failed to Create Formula", err?.message || "An error occurred.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const columns: Column<FormulaItem>[] = [
+    {
+      key: "code",
+      header: "Formula Code",
+      render: (f) => (
+        <span className="font-mono font-semibold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+          {f.code}
+        </span>
+      ),
+    },
+    {
+      key: "name",
+      header: "Name & Scope",
+      render: (f) => (
+        <div>
+          <div className="font-medium text-slate-900 text-sm">{f.name}</div>
+          {f.description && (
+            <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{f.description}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "current_expression",
+      header: "Expression",
+      render: (f) => (
+        <code className="text-xs font-mono font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+          {f.current_expression || "—"}
+        </code>
+      ),
+    },
+    {
+      key: "return_unit",
+      header: "Unit",
+      render: (f) => (
+        <span className="font-mono text-xs font-semibold text-slate-700">
+          {f.return_unit || "DIMENSIONLESS"}
+        </span>
+      ),
+    },
+    {
+      key: "current_version_number",
+      header: "Version",
+      render: (f) => (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
+          v{f.current_version_number || 1}
+        </span>
+      ),
+    },
+    {
+      key: "is_active",
+      header: "Status",
+      render: (f) => <StatusBadge status={f.is_active ? "ACTIVE" : "INACTIVE"} size="sm" />,
+    },
+  ];
+
+  return (
+    <SuperAdminGuard>
+      <DashboardShell
+        portalType="super-admin"
+        portalTitle="Imperium Master Admin"
+        navItems={superAdminNavItems}
+        userFullName={admin?.fullName || "Platform Super Admin"}
+        userEmail={admin?.email || "admin@imperium.local"}
+        userRole="Central Master Admin"
+        onLogout={logout}
+      >
+        <div className="max-w-7xl mx-auto space-y-6 p-6">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                <Calculator className="w-6 h-6 text-blue-600" />
+                Formulas Calculation Sandbox & Master Versioning
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Safe AST-validated algebraic evaluation engine with zero-trust sandboxing and
+                immutable lifecycle versions.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                Create Platform Formula
+              </button>
+            </div>
+          </div>
+
+          {/* Safe AST Sandbox Execution Widget */}
+          <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 rounded-2xl shadow-lg border border-slate-700">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-700/80 gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg border border-blue-500/30">
+                  <Zap className="w-5 h-5 text-blue-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    Safe Formula Calculation AST Sandbox
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Executes pure arithmetic AST without access to OS, builtins, __subclasses__, or
+                    eval.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  AST Whitelist Enforced
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleExecuteSandbox} className="mt-5 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Mathematical Expression (Python AST Syntax)</span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      e.g. (P * 1000) / A
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sandboxExpr}
+                    onChange={(e) => setSandboxExpr(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g. (load * 1000) / (length * width)"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Test Parameter Values (JSON)</span>
+                    <span className="text-[10px] text-slate-400 font-mono">key: value numbers</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={sandboxParams}
+                    onChange={(e) => setSandboxParams(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-amber-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder='{"load": 450, "length": 150, "width": 150}'
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <div className="text-xs text-slate-400 flex items-center gap-1.5">
+                  <Code2 className="w-4 h-4 text-slate-500" />
+                  <span>
+                    Allowed: +, -, *, /, //, %, **, round(), abs(), min(), max(), math.sqrt()
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isExecuting}
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition shadow-md flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Play
+                    className={`w-3.5 h-3.5 fill-current ${isExecuting ? "animate-pulse" : ""}`}
+                  />
+                  {isExecuting ? "Executing Sandbox..." : "Evaluate in Sandbox"}
+                </button>
+              </div>
+            </form>
+
+            {/* Live Sandbox Execution Output */}
+            {sandboxResult && (
+              <div className="mt-5 p-4 bg-slate-950/80 rounded-xl border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <div>
+                    <div className="text-xs text-slate-400 font-medium">
+                      Computed Evaluation Result:
+                    </div>
+                    <div className="text-xl font-bold font-mono text-emerald-300">
+                      {String(sandboxResult.result)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-mono">
+                    Elapsed:{" "}
+                    <span className="text-white font-bold">
+                      {sandboxResult.execution_time_ms} ms
+                    </span>
+                  </div>
+                  <div className="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 font-semibold">
+                    AST Whitelist: VERIFIED
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Search Bar */}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+            <div className="relative w-full md:w-80">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search master formulas..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900"
+              />
+            </div>
+            <span className="text-xs text-slate-500">
+              Central equations automatically linked to test parameters and automated datasheets.
+            </span>
+          </div>
+
+          {/* Table */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <DataTable
+              columns={columns}
+              data={formulasData?.items || []}
+              isLoading={isLoading}
+              emptyTitle="No formulas found"
+              emptyDescription="No calculation formulas match your query."
+            />
+          </div>
+        </div>
+
+        {/* Create Formula Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Calculator className="w-5 h-5 text-blue-600" />
+                  Register Master Calculation Formula
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateFormula} className="space-y-4 pt-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Formula Code *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. FORM-CUB-001"
+                      value={formulaForm.code}
+                      onChange={(e) => setFormulaForm({ ...formulaForm, code: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Result Return Unit *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. N/mm², MPa, %"
+                      value={formulaForm.return_unit}
+                      onChange={(e) =>
+                        setFormulaForm({ ...formulaForm, return_unit: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Formula Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Concrete Compressive Strength Calculation"
+                    value={formulaForm.name}
+                    onChange={(e) => setFormulaForm({ ...formulaForm, name: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Algebraic Expression *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. (P * 1000) / (L * B)"
+                    value={formulaForm.expression}
+                    onChange={(e) => setFormulaForm({ ...formulaForm, expression: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-purple-700 bg-purple-50/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Scope & References
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Standard references (IS 516), notes on parameters..."
+                    value={formulaForm.description}
+                    onChange={(e) =>
+                      setFormulaForm({ ...formulaForm, description: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                  >
+                    {isSubmitting ? "Creating..." : "Save Master Formula"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </DashboardShell>
+    </SuperAdminGuard>
+  );
+}

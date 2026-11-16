@@ -868,3 +868,222 @@ export interface LabActivityLogItem {
   ip_address?: string | null;
   created_at: string;
 }
+
+// -----------------------------------------------------------------------------
+// Module 3: Catalogues & Master Data Types
+// -----------------------------------------------------------------------------
+
+export interface MasterTestItem {
+  id: string;
+  code: string;
+  name: string;
+  discipline: string;
+  sub_discipline?: string | null;
+  description?: string | null;
+  default_standard_code?: string | null;
+  default_turnaround_days: number;
+  nabl_accredited: boolean;
+  is_system: boolean;
+  is_active: boolean;
+  parameter_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MasterTestListResponse {
+  items: MasterTestItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface CreateMasterTestInput {
+  code: string;
+  name: string;
+  discipline: string;
+  sub_discipline?: string;
+  description?: string;
+  default_standard_code?: string;
+  default_turnaround_days?: number;
+  nabl_accredited?: boolean;
+}
+
+export interface TestMethodItem {
+  id: string;
+  tenant_id?: string | null;
+  standard_id: string;
+  standard_code?: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  apparatus_required?: string | null;
+  sample_preparation?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TestStandardItem {
+  id: string;
+  tenant_id?: string | null;
+  code: string;
+  name: string;
+  organization: string;
+  year?: string | null;
+  status: string;
+  effective_date?: string | null;
+  description?: string | null;
+  is_active: boolean;
+  methods_count?: number;
+  methods?: TestMethodItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateStandardInput {
+  code: string;
+  name: string;
+  organization: string;
+  year?: string;
+  status?: string;
+  effective_date?: string;
+  description?: string;
+}
+
+export interface CreateMethodInput {
+  code: string;
+  name: string;
+  standard_id: string;
+  description?: string;
+  apparatus_required?: string;
+  sample_preparation?: string;
+}
+
+export interface MeasurementUnitItem {
+  id: string;
+  name: string;
+  symbol: string;
+  dimension: string;
+  base_unit_symbol: string;
+  conversion_factor_to_base: number;
+  conversion_offset: number;
+  is_system: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateMeasurementUnitInput {
+  name: string;
+  symbol: string;
+  dimension: string;
+  base_unit_symbol: string;
+  conversion_factor_to_base: number;
+  conversion_offset?: number;
+}
+
+export interface ConvertUnitInput {
+  value: number;
+  source_unit: string;
+  target_unit: string;
+}
+
+export interface ConvertUnitResult {
+  converted_value: number;
+  source_unit: string;
+  target_unit: string;
+  dimension: string;
+  formula_used: string;
+}
+
+export interface FormulaParameterDef {
+  name: string;
+  type?: string;
+  unit?: string;
+  description?: string;
+  required?: boolean;
+}
+
+export interface FormulaVersionItem {
+  id: string;
+  formula_id: string;
+  version_number: number;
+  status: string;
+  expression: string;
+  parameter_definitions: FormulaParameterDef[];
+  created_at: string;
+  published_at?: string | null;
+}
+
+export interface FormulaItem {
+  id: string;
+  tenant_id?: string | null;
+  code: string;
+  name: string;
+  description?: string | null;
+  return_unit?: string | null;
+  is_active: boolean;
+  current_version_id?: string | null;
+  current_version_number?: number | null;
+  current_expression?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FormulaListResponse {
+  items: FormulaItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface CreateFormulaInput {
+  code: string;
+  name: string;
+  description?: string;
+  return_unit?: string;
+  expression: string;
+  parameter_definitions?: FormulaParameterDef[];
+}
+
+export interface SandboxExecutionInput {
+  expression: string;
+  parameters: Record<string, number | string>;
+  context_variables?: Record<string, unknown>;
+}
+
+export interface SandboxExecutionResult {
+  result: number | string | boolean;
+  execution_time_ms: number;
+  ast_validated: boolean;
+  warnings?: string[];
+}
+
+export interface DatasheetTemplateItem {
+  id: string;
+  code: string;
+  name: string;
+  discipline?: string | null;
+  version: number;
+  schema_definition: Record<string, unknown>;
+  anti_tamper_hash?: string | null;
+  is_published: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReportTemplateItem {
+  id: string;
+  code: string;
+  name: string;
+  discipline: string;
+  version: number;
+  anti_tamper_hash?: string | null;
+  is_published: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}

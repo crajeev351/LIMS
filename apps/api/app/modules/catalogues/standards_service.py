@@ -295,6 +295,60 @@ class StandardsService:
         ]
 
     @staticmethod
+    async def list_all_methods(
+        db: AsyncSession,
+        tenant_id: uuid.UUID | None = None,
+        search: str | None = None,
+        include_inactive: bool = False,
+    ) -> list[MethodResponse]:
+        """Lists testing methods across all standards."""
+        stmt = select(TestMethod, TestStandard.code.label("standard_code")).join(
+            TestStandard, TestStandard.id == TestMethod.standard_id
+        )
+
+        if tenant_id is not None:
+            stmt = stmt.where(
+                or_(
+                    TestMethod.tenant_id.is_(None),
+                    TestMethod.tenant_id == tenant_id,
+                )
+            )
+
+        if search:
+            s = f"%{search.strip()}%"
+            stmt = stmt.where(
+                or_(
+                    TestMethod.code.ilike(s),
+                    TestMethod.name.ilike(s),
+                    TestStandard.code.ilike(s),
+                )
+            )
+
+        if not include_inactive:
+            stmt = stmt.where(TestMethod.is_active.is_(True))
+
+        stmt = stmt.order_by(TestStandard.code.asc(), TestMethod.code.asc())
+        rows = (await db.execute(stmt)).all()
+
+        return [
+            MethodResponse(
+                id=m.id,
+                tenant_id=m.tenant_id,
+                standard_id=m.standard_id,
+                standard_code=std_code,
+                code=m.code,
+                name=m.name,
+                description=m.description,
+                apparatus_required=m.apparatus_required,
+                sample_preparation=m.sample_preparation,
+                is_active=m.is_active,
+                created_at=m.created_at,
+                updated_at=m.updated_at,
+            )
+            for m, std_code in rows
+        ]
+
+    @staticmethod
     async def create_method(
         db: AsyncSession,
         payload: CreateMethodRequest,

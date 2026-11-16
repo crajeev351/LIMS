@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invitation to Join {{ laboratory_name }}</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333333; margin: 0; padding: 20px; background-color: #f4f6f8;">
+    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; padding: 32px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h2 style="color: #1e3a8a; margin-top: 0;">Invitation to Join {{ laboratory_name }}</h2>
+        <p>Hello,</p>
+        <p>You have been invited to join <strong>{{ laboratory_name }}</strong> on the Imperium LIMS Platform{% if designation %} as <strong>{{ designation }}</strong>{% endif %}.</p>
+
+        {% if personal_message %}
+        <div style="background-color: #f8fafc; border-left: 4px solid #3b82f6; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+            <p style="margin: 0; font-style: italic; color: #475569;">"{{ personal_message }}"</p>
+        </div>
+        {% endif %}
+
+        <p>To accept your invitation and set up your access, please click the button below:</p>
+        <div style="text-align: center; margin: 28px 0;">
+            <a href="{{ invitation_url }}" style="background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+        </div>
+        <p style="font-size: 13px; color: #64748b;">Or paste this link into your browser:<br><a href="{{ invitation_url }}" style="color: #2563eb; word-break: break-all;">{{ invitation_url }}</a></p>
+
+        <p style="font-size: 13px; color: #ef4444; margin-top: 20px;">
+            <strong>Notice:</strong> This invitation will expire on {{ expires_at }}.
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+        <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">
+            Imperium Official &bull; Enterprise Materials &amp; Clinical LIMS SaaS
+        </p>
+    </div>
+</body>
+</html>

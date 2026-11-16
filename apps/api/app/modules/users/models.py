@@ -2,7 +2,10 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.modules.access_control.models import Role
 
 from sqlalchemy import (
     Boolean,
@@ -540,6 +543,18 @@ class UserInvitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         comment="Administrator who dispatched the invitation",
     )
+    personal_message: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+        comment="Optional personal welcome note from inviting administrator",
+    )
+    invitation_metadata: Mapped[dict[str, Any] | None] = mapped_column(
+        "metadata",
+        JSONB,
+        nullable=True,
+        server_default=text("'{}'::jsonb"),
+        comment="Additional invitation metadata, e.g. designated section IDs",
+    )
 
     __table_args__ = (
         # Partial unique index ensuring only one pending invitation per email per tenant
@@ -550,6 +565,20 @@ class UserInvitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("status = 'PENDING'"),
         ),
+    )
+
+    # Relationships
+    membership: Mapped["UserTenantMembership"] = relationship(
+        "UserTenantMembership",
+        foreign_keys=[membership_id],
+    )
+    role: Mapped["Role | None"] = relationship(
+        "Role",
+        foreign_keys=[role_id],
+    )
+    invited_by: Mapped["User | None"] = relationship(
+        "User",
+        foreign_keys=[invited_by_user_id],
     )
 
 

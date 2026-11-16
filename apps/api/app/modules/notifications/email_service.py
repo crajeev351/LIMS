@@ -260,6 +260,32 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_employee_invitation_email(
+        self,
+        laboratory_name: str,
+        invitation_url: str,
+        expires_at: str,
+        designation: str | None = None,
+        personal_message: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the employee onboarding invitation email."""
+        subject = f"Invitation to join {laboratory_name} on Imperium LIMS"
+        context = {
+            "laboratory_name": laboratory_name,
+            "invitation_url": invitation_url,
+            "expires_at": expires_at,
+            "designation": designation,
+            "personal_message": personal_message,
+        }
+
+        html_template = self.jinja_env.get_template("employee_invitation.html")
+        text_template = self.jinja_env.get_template("employee_invitation.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def render_payment_confirmation_email(
         self,
         laboratory_name: str,

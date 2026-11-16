@@ -1,0 +1,18 @@
+Invitation to Join {{ laboratory_name }}
+
+Hello,
+
+You have been invited to join {{ laboratory_name }} on the Imperium LIMS Platform{% if designation %} as {{ designation }}{% endif %}.
+
+{% if personal_message %}
+Message from your administrator:
+"{{ personal_message }}"
+{% endif %}
+
+To accept your invitation, please open the following link in your browser:
+{{ invitation_url }}
+
+Notice: This invitation link is valid until {{ expires_at }}.
+
+Regards,
+Imperium Official Team

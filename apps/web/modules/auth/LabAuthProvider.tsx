@@ -52,12 +52,20 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       setLaboratoryStatus(me.laboratory?.status || "ACTIVE");
       setSubscriptionStatus(me.subscription?.status || "ACTIVE");
     } catch (err: any) {
-      if (err?.code === "SUBSCRIPTION_EXPIRED" || err?.message?.includes("expired")) {
+      if (
+        err?.code === "SUBSCRIPTION_EXPIRED" ||
+        (err?.status === 403 && err?.message?.toLowerCase().includes("subscription expired"))
+      ) {
         setSubscriptionStatus("EXPIRED");
         if (err?.details?.laboratory) setLaboratory(err.details.laboratory);
-      } else if (err?.code === "LAB_SUSPENDED" || err?.message?.includes("suspended")) {
+      } else if (
+        err?.code === "LAB_SUSPENDED" ||
+        (err?.status === 403 && err?.message?.toLowerCase().includes("laboratory suspended"))
+      ) {
         setLaboratoryStatus("SUSPENDED");
         if (err?.details?.laboratory) setLaboratory(err.details.laboratory);
+      } else {
+        throw err;
       }
     }
   }, []);
@@ -69,11 +77,17 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
     async function initSession() {
       try {
         let existingToken = api.getAccessToken();
-        if (!existingToken && typeof window !== "undefined") {
-          existingToken =
-            sessionStorage.getItem("lims_lab_access_token") ||
-            localStorage.getItem("lims_lab_access_token");
-          if (existingToken) api.setAccessToken(existingToken);
+        let existingRefreshToken: string | null = null;
+        if (typeof window !== "undefined") {
+          if (!existingToken) {
+            existingToken =
+              sessionStorage.getItem("lims_lab_access_token") ||
+              localStorage.getItem("lims_lab_access_token");
+            if (existingToken) api.setAccessToken(existingToken);
+          }
+          existingRefreshToken =
+            sessionStorage.getItem("lims_lab_refresh_token") ||
+            localStorage.getItem("lims_lab_refresh_token");
         }
 
         if (existingToken) {
@@ -89,15 +103,37 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        const refreshRes = await api.labRefreshToken();
-        if (refreshRes && refreshRes.access_token) {
-          if (!isMounted) return;
-          setAccessToken(refreshRes.access_token);
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem("lims_lab_access_token", refreshRes.access_token);
-            localStorage.setItem("lims_lab_access_token", refreshRes.access_token);
+        if (existingRefreshToken) {
+          try {
+            const refreshRes = await api.labRefreshToken(existingRefreshToken);
+            if (refreshRes && refreshRes.access_token) {
+              if (!isMounted) return;
+              setAccessToken(refreshRes.access_token);
+              if (typeof window !== "undefined") {
+                sessionStorage.setItem("lims_lab_access_token", refreshRes.access_token);
+                localStorage.setItem("lims_lab_access_token", refreshRes.access_token);
+                if (refreshRes.refresh_token) {
+                  sessionStorage.setItem("lims_lab_refresh_token", refreshRes.refresh_token);
+                  localStorage.setItem("lims_lab_refresh_token", refreshRes.refresh_token);
+                }
+              }
+              await refreshProfile();
+              return;
+            }
+          } catch {
+            // Refresh token also invalid or expired
           }
-          await refreshProfile();
+        }
+
+        if (isMounted) {
+          setAccessToken(null);
+          setUser(null);
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("lims_lab_access_token");
+            localStorage.removeItem("lims_lab_access_token");
+            sessionStorage.removeItem("lims_lab_refresh_token");
+            localStorage.removeItem("lims_lab_refresh_token");
+          }
         }
       } catch {
         if (isMounted) {
@@ -106,6 +142,8 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
           if (typeof window !== "undefined") {
             sessionStorage.removeItem("lims_lab_access_token");
             localStorage.removeItem("lims_lab_access_token");
+            sessionStorage.removeItem("lims_lab_refresh_token");
+            localStorage.removeItem("lims_lab_refresh_token");
           }
         }
       } finally {
@@ -126,9 +164,15 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await api.labLogin(credentials);
         setAccessToken(res.access_token);
-        if (typeof window !== "undefined" && res.access_token) {
-          sessionStorage.setItem("lims_lab_access_token", res.access_token);
-          localStorage.setItem("lims_lab_access_token", res.access_token);
+        if (typeof window !== "undefined") {
+          if (res.access_token) {
+            sessionStorage.setItem("lims_lab_access_token", res.access_token);
+            localStorage.setItem("lims_lab_access_token", res.access_token);
+          }
+          if (res.refresh_token) {
+            sessionStorage.setItem("lims_lab_refresh_token", res.refresh_token);
+            localStorage.setItem("lims_lab_refresh_token", res.refresh_token);
+          }
         }
         setUser(res.user);
         setLaboratoryStatus(res.laboratory_status);
@@ -160,6 +204,8 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       if (typeof window !== "undefined") {
         sessionStorage.removeItem("lims_lab_access_token");
         localStorage.removeItem("lims_lab_access_token");
+        sessionStorage.removeItem("lims_lab_refresh_token");
+        localStorage.removeItem("lims_lab_refresh_token");
       }
       router.replace("/login");
     }

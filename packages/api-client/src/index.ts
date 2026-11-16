@@ -136,6 +136,35 @@ export class ApiClient {
       });
 
       if (!response.ok) {
+        // Transparent single-attempt silent token refresh on 401 (skipping auth routes)
+        if (
+          response.status === 401 &&
+          !path.includes("/auth/login") &&
+          !path.includes("/auth/refresh") &&
+          !path.includes("/auth/logout")
+        ) {
+          const refreshed = await this.attemptSilentRefresh(path);
+          if (refreshed) {
+            const retryHeaders = await this.buildHeaders(options.headers);
+            const retryResponse = await fetch(url.toString(), {
+              ...options,
+              headers: retryHeaders,
+              body: bodyData,
+              signal: controller.signal,
+              credentials: options.credentials ?? "include",
+            });
+            if (retryResponse.ok) {
+              if (retryResponse.status === 204) {
+                return undefined as unknown as T;
+              }
+              const contentType = retryResponse.headers.get("content-type");
+              if (contentType && contentType.includes("application/json")) {
+                return (await retryResponse.json()) as T;
+              }
+              return (await retryResponse.text()) as unknown as T;
+            }
+          }
+        }
         await this.handleErrorResponse(response);
       }
 
@@ -247,8 +276,8 @@ export class ApiClient {
    */
   public async superAdminRefreshToken(
     refreshToken?: string
-  ): Promise<{ access_token: string; token_type: string }> {
-    return this.post<{ access_token: string; token_type: string }>(
+  ): Promise<{ access_token: string; refresh_token?: string; token_type: string }> {
+    return this.post<{ access_token: string; refresh_token?: string; token_type: string }>(
       "/api/v1/super-admin/auth/refresh",
       {
         refresh_token: refreshToken,
@@ -282,10 +311,13 @@ export class ApiClient {
    */
   public async labRefreshToken(
     refreshToken?: string
-  ): Promise<{ access_token: string; token_type: string }> {
-    return this.post<{ access_token: string; token_type: string }>("/api/v1/lab/auth/refresh", {
-      refresh_token: refreshToken,
-    });
+  ): Promise<{ access_token: string; refresh_token?: string; token_type: string }> {
+    return this.post<{ access_token: string; refresh_token?: string; token_type: string }>(
+      "/api/v1/lab/auth/refresh",
+      {
+        refresh_token: refreshToken,
+      }
+    );
   }
 
   /**
@@ -1590,6 +1622,44 @@ export class ApiClient {
     }
 
     return headers;
+  }
+
+  private async attemptSilentRefresh(requestPath: string): Promise<boolean> {
+    if (typeof window === "undefined") return false;
+    try {
+      const isSuperAdmin = requestPath.includes("/super-admin/");
+      const refreshKey = isSuperAdmin ? "lims_super_admin_refresh_token" : "lims_lab_refresh_token";
+      const accessKey = isSuperAdmin ? "lims_super_admin_access_token" : "lims_lab_access_token";
+      const refreshUrl = isSuperAdmin
+        ? `${this.config.baseUrl}/api/v1/super-admin/auth/refresh`
+        : `${this.config.baseUrl}/api/v1/lab/auth/refresh`;
+
+      const refreshToken = sessionStorage.getItem(refreshKey) || localStorage.getItem(refreshKey);
+      if (!refreshToken) return false;
+
+      const refreshRes = await fetch(refreshUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+
+      if (refreshRes.ok) {
+        const data = await refreshRes.json();
+        if (data?.access_token) {
+          this.setAccessToken(data.access_token);
+          sessionStorage.setItem(accessKey, data.access_token);
+          localStorage.setItem(accessKey, data.access_token);
+          if (data.refresh_token) {
+            sessionStorage.setItem(refreshKey, data.refresh_token);
+            localStorage.setItem(refreshKey, data.refresh_token);
+          }
+          return true;
+        }
+      }
+    } catch {
+      // Silent refresh failed
+    }
+    return false;
   }
 
   private async handleErrorResponse(response: Response): Promise<never> {

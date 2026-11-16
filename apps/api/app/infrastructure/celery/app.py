@@ -52,6 +52,8 @@ def create_celery_app() -> Celery:
         "users.send_invitation_reminders": {"queue": "scheduled"},
         "users.cleanup_idle_sessions": {"queue": "scheduled"},
         "users.send_suspension_notice": {"queue": "notifications"},
+        "equipment.check_calibration_expiries": {"queue": "scheduled"},
+        "equipment.send_calibration_reminders": {"queue": "scheduled"},
     }
 
     # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
@@ -91,6 +93,14 @@ def create_celery_app() -> Celery:
         "users-cleanup-idle-sessions-every-15m": {
             "task": "users.cleanup_idle_sessions",
             "schedule": 900.0,
+        },
+        "equipment-check-calibration-expiries-daily": {
+            "task": "equipment.check_calibration_expiries",
+            "schedule": 86400.0,
+        },
+        "equipment-send-calibration-reminders-daily": {
+            "task": "equipment.send_calibration_reminders",
+            "schedule": 86400.0,
         },
     }
 

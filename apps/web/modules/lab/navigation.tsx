@@ -1,8 +1,10 @@
 import {
   Activity,
+  BookOpen,
   Cpu,
   FlaskConical,
   FolderTree,
+  Gauge,
   History,
   KeyRound,
   Settings,
@@ -27,6 +29,16 @@ export const labNavItems: NavItem[] = [
     label: "Test Catalogue & Pricing",
     href: "/lab/catalogue/tests",
     icon: <FlaskConical className="w-4 h-4" />,
+  },
+  {
+    label: "Technical: Test Methods",
+    href: "/technical/tests",
+    icon: <BookOpen className="w-4 h-4" />,
+  },
+  {
+    label: "Technical: Equipment Health",
+    href: "/technical/equipment",
+    icon: <Gauge className="w-4 h-4" />,
   },
   {
     label: "Employees",

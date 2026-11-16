@@ -34,6 +34,7 @@ from app.modules.catalogues.report_template_router import (
 from app.modules.catalogues.standards_router import methods_router, standards_router
 from app.modules.catalogues.units_router import units_router
 from app.modules.common.unified_auth_router import unified_auth_router
+from app.modules.configuration.settings_router import settings_router
 from app.modules.formulas.router import formulas_router, super_admin_formulas_router
 from app.modules.laboratories.auth_router import lab_auth_router, lab_portal_router
 from app.modules.laboratories.router import laboratories_router, lookups_router
@@ -161,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(
         super_admin_report_templates_router, prefix=current_settings.api_v1_prefix
     )
+    application.include_router(settings_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)
     application.include_router(users_management_router, prefix=current_settings.api_v1_prefix)
     application.include_router(sessions_router, prefix=current_settings.api_v1_prefix)

@@ -35,6 +35,7 @@ from app.modules.catalogues.report_template_router import (
 from app.modules.catalogues.standards_router import methods_router, standards_router
 from app.modules.catalogues.units_router import units_router
 from app.modules.common.unified_auth_router import unified_auth_router
+from app.modules.configuration.numbering_router import numbering_router
 from app.modules.configuration.settings_router import settings_router
 from app.modules.equipment.calibration_router import calibration_router
 from app.modules.equipment.router import equipment_router
@@ -168,6 +169,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         super_admin_report_templates_router, prefix=current_settings.api_v1_prefix
     )
     application.include_router(settings_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(numbering_router, prefix=current_settings.api_v1_prefix)
     application.include_router(equipment_router, prefix=current_settings.api_v1_prefix)
     application.include_router(calibration_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)

@@ -61,6 +61,9 @@ class JwtService:
         role: str | None = None,
         user_type: str | None = None,
         tenant_id: str | uuid.UUID | None = None,
+        membership_id: str | uuid.UUID | None = None,
+        permission_version: int | None = None,
+        laboratory_id: str | uuid.UUID | None = None,
         expires_delta: timedelta | None = None,
         kid: str | None = None,
         additional_claims: dict[str, Any] | None = None,
@@ -74,6 +77,9 @@ class JwtService:
             role: Assigned role code (e.g. 'SUPER_ADMIN', 'LAB_ADMIN').
             user_type: Actor category ('PLATFORM_ADMIN', 'LAB_USER').
             tenant_id: Tenant UUID if lab-scoped.
+            membership_id: User tenant membership UUID ('mid').
+            permission_version: Monotonically incremented counter ('pv') for cache invalidation.
+            laboratory_id: Laboratory facility UUID ('lab_id').
             expires_delta: Optional custom lifetime.
             kid: Optional key ID override. Defaults to active kid.
             additional_claims: Optional non-sensitive custom claims.
@@ -110,6 +116,13 @@ class JwtService:
             claims["user_type"] = str(user_type)
         if tenant_id:
             claims["tenant_id"] = str(tenant_id)
+            claims["tid"] = str(tenant_id)
+        if membership_id:
+            claims["mid"] = str(membership_id)
+        if permission_version is not None:
+            claims["pv"] = int(permission_version)
+        if laboratory_id:
+            claims["lab_id"] = str(laboratory_id)
 
         if additional_claims:
             for k, v in additional_claims.items():

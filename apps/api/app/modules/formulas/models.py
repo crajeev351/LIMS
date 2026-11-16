@@ -184,6 +184,10 @@ class FormulaVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "CalculationFormula",
         back_populates="versions",
     )
+    output_unit: Mapped[Any | None] = relationship(
+        "MeasurementUnit",
+        foreign_keys=[output_unit_id],
+    )
 
     __table_args__ = (
         Index(

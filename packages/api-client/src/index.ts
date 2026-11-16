@@ -999,6 +999,24 @@ export class ApiClient {
     );
   }
 
+  public async inspectInvitation(
+    token: string
+  ): Promise<import("@lims/shared-types").InspectInvitationResponse> {
+    return this.get<import("@lims/shared-types").InspectInvitationResponse>(
+      "/api/v1/lab/invitations/inspect",
+      { params: { token } }
+    );
+  }
+
+  public async acceptInvitation(
+    payload: import("@lims/shared-types").AcceptInvitationInput
+  ): Promise<import("@lims/shared-types").AcceptInvitationResponse> {
+    return this.post<import("@lims/shared-types").AcceptInvitationResponse>(
+      "/api/v1/lab/invitations/accept",
+      payload
+    );
+  }
+
   // -------------------------------------------------------------------------
   // Module 2: Roles & Permissions Catalogue
   // -------------------------------------------------------------------------

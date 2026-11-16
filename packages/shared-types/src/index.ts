@@ -780,6 +780,38 @@ export interface LabInvitationCreateInput {
   expires_in_hours?: number;
 }
 
+export interface InspectInvitationResponse {
+  invitation_id: string;
+  email: string;
+  laboratory_name: string;
+  designation?: string | null;
+  role_names: string[];
+  section_names: string[];
+  personal_message?: string | null;
+  expires_at: string;
+  is_existing_user: boolean;
+  mfa_required: boolean;
+}
+
+export interface AcceptInvitationInput {
+  token: string;
+  full_name?: string;
+  password?: string;
+  totp_code?: string;
+}
+
+export interface AcceptInvitationResponse {
+  membership_id: string;
+  user_id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  email: string;
+  full_name: string;
+  status: string;
+  is_new_user: boolean;
+  access_token?: string | null;
+}
+
 export interface LabSecurityPolicyItem {
   id: string;
   tenant_id: string;

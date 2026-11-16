@@ -11,7 +11,7 @@ import { api } from "@/services/api";
 import type { LabSecurityPolicyItem } from "@lims/shared-types";
 
 export default function LabSecurityPage() {
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [policy, setPolicy] = useState<LabSecurityPolicyItem | null>(null);
@@ -43,8 +43,10 @@ export default function LabSecurityPage() {
   };
 
   useEffect(() => {
-    loadPolicy();
-  }, []);
+    if (!isAuthLoading && isAuthenticated) {
+      loadPolicy();
+    }
+  }, [isAuthLoading, isAuthenticated]);
 
   const handleSavePolicy = async (e: React.FormEvent) => {
     e.preventDefault();

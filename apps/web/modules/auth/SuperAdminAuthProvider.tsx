@@ -31,16 +31,42 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
     api.setAccessToken(token);
   }, []);
 
-  // Initialize session on mount via silent refresh cookie
+  // Initialize session on mount via silent refresh cookie or active session
   useEffect(() => {
     let isMounted = true;
 
     async function initSession() {
       try {
+        let existingToken = api.getAccessToken();
+        if (!existingToken && typeof window !== "undefined") {
+          existingToken =
+            sessionStorage.getItem("lims_super_admin_access_token") ||
+            localStorage.getItem("lims_super_admin_access_token");
+          if (existingToken) api.setAccessToken(existingToken);
+        }
+
+        if (existingToken) {
+          try {
+            const profile = await api.superAdminGetMe();
+            if (isMounted) {
+              setAccessToken(existingToken);
+              setAdmin(profile);
+              setIsLoading(false);
+              return;
+            }
+          } catch {
+            // Token might be expired, fallback to refresh
+          }
+        }
+
         const refreshRes = await api.superAdminRefreshToken();
         if (refreshRes && refreshRes.access_token) {
           if (!isMounted) return;
           setAccessToken(refreshRes.access_token);
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("lims_super_admin_access_token", refreshRes.access_token);
+            localStorage.setItem("lims_super_admin_access_token", refreshRes.access_token);
+          }
           const profile = await api.superAdminGetMe();
           if (isMounted) setAdmin(profile);
         }
@@ -49,6 +75,10 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
         if (isMounted) {
           setAccessToken(null);
           setAdmin(null);
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("lims_super_admin_access_token");
+            localStorage.removeItem("lims_super_admin_access_token");
+          }
         }
       } finally {
         if (isMounted) setIsLoading(false);
@@ -73,6 +103,10 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
 
         if (res.access_token) {
           setAccessToken(res.access_token);
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("lims_super_admin_access_token", res.access_token);
+            localStorage.setItem("lims_super_admin_access_token", res.access_token);
+          }
           if (res.user) {
             setAdmin(res.user);
           } else {
@@ -99,6 +133,10 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
           throw new Error("MFA verification did not return an access token");
         }
         setAccessToken(res.access_token);
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("lims_super_admin_access_token", res.access_token);
+          localStorage.setItem("lims_super_admin_access_token", res.access_token);
+        }
         if (res.user) {
           setAdmin(res.user);
         } else {
@@ -120,7 +158,11 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccessToken(null);
       setAdmin(null);
-      router.push("/super-admin/login");
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("lims_super_admin_access_token");
+        localStorage.removeItem("lims_super_admin_access_token");
+      }
+      router.replace("/login");
     }
   }, [router, setAccessToken]);
 

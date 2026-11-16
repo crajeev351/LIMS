@@ -68,16 +68,45 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
 
     async function initSession() {
       try {
+        let existingToken = api.getAccessToken();
+        if (!existingToken && typeof window !== "undefined") {
+          existingToken =
+            sessionStorage.getItem("lims_lab_access_token") ||
+            localStorage.getItem("lims_lab_access_token");
+          if (existingToken) api.setAccessToken(existingToken);
+        }
+
+        if (existingToken) {
+          try {
+            setAccessToken(existingToken);
+            await refreshProfile();
+            if (isMounted) {
+              setIsLoading(false);
+              return;
+            }
+          } catch {
+            // Token might be expired, fallback to refresh
+          }
+        }
+
         const refreshRes = await api.labRefreshToken();
         if (refreshRes && refreshRes.access_token) {
           if (!isMounted) return;
           setAccessToken(refreshRes.access_token);
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("lims_lab_access_token", refreshRes.access_token);
+            localStorage.setItem("lims_lab_access_token", refreshRes.access_token);
+          }
           await refreshProfile();
         }
       } catch {
         if (isMounted) {
           setAccessToken(null);
           setUser(null);
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("lims_lab_access_token");
+            localStorage.removeItem("lims_lab_access_token");
+          }
         }
       } finally {
         if (isMounted) setIsLoading(false);
@@ -97,6 +126,10 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await api.labLogin(credentials);
         setAccessToken(res.access_token);
+        if (typeof window !== "undefined" && res.access_token) {
+          sessionStorage.setItem("lims_lab_access_token", res.access_token);
+          localStorage.setItem("lims_lab_access_token", res.access_token);
+        }
         setUser(res.user);
         setLaboratoryStatus(res.laboratory_status);
         setSubscriptionStatus(res.subscription_status);
@@ -124,7 +157,11 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       setSubscription(null);
       setLaboratoryStatus(null);
       setSubscriptionStatus(null);
-      router.push("/lab/login");
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("lims_lab_access_token");
+        localStorage.removeItem("lims_lab_access_token");
+      }
+      router.replace("/login");
     }
   }, [router, setAccessToken]);
 

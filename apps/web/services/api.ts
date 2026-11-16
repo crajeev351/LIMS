@@ -7,6 +7,24 @@ import { env } from "@/lib/env";
  */
 export const api = createApiClient({
   baseUrl: env.NEXT_PUBLIC_API_URL,
+  getAccessToken: () => {
+    if (typeof window === "undefined") return null;
+    const path = window.location.pathname;
+    if (path.startsWith("/super-admin")) {
+      return (
+        sessionStorage.getItem("lims_super_admin_access_token") ||
+        localStorage.getItem("lims_super_admin_access_token") ||
+        null
+      );
+    }
+    return (
+      sessionStorage.getItem("lims_lab_access_token") ||
+      localStorage.getItem("lims_lab_access_token") ||
+      sessionStorage.getItem("lims_super_admin_access_token") ||
+      localStorage.getItem("lims_super_admin_access_token") ||
+      null
+    );
+  },
   onUnauthorized: () => {
     // In browser context: if 401 occurs and window is available, handle session expiry
     if (typeof window !== "undefined") {

@@ -22,7 +22,7 @@ import { api } from "@/services/api";
 import type { LabSectionItem, LabUserListItem } from "@lims/shared-types";
 
 export default function LabSectionsPage() {
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [sections, setSections] = useState<LabSectionItem[]>([]);
@@ -64,8 +64,10 @@ export default function LabSectionsPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (!isAuthLoading && isAuthenticated) {
+      loadData();
+    }
+  }, [isAuthLoading, isAuthenticated]);
 
   const openCreateModal = () => {
     setEditingSection(null);

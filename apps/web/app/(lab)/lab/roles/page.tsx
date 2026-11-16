@@ -12,7 +12,7 @@ import { api } from "@/services/api";
 import type { LabRoleItem, PermissionCatalogItem } from "@lims/shared-types";
 
 export default function LabRolesPage() {
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [roles, setRoles] = useState<LabRoleItem[]>([]);
@@ -59,8 +59,10 @@ export default function LabRolesPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (!isAuthLoading && isAuthenticated) {
+      loadData();
+    }
+  }, [isAuthLoading, isAuthenticated]);
 
   const openCreateModal = () => {
     setRoleName("");

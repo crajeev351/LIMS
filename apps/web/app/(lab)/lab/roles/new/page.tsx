@@ -14,7 +14,7 @@ import type { LabRoleItem, PermissionCatalogItem } from "@lims/shared-types";
 
 export default function CreateRoleBuilderPage() {
   const router = useRouter();
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [roles, setRoles] = useState<LabRoleItem[]>([]);
@@ -30,6 +30,7 @@ export default function CreateRoleBuilderPage() {
   const [selectedPermissionIds, setSelectedPermissionIds] = useState<string[]>([]);
 
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
     async function loadData() {
       try {
         setIsLoading(true);
@@ -46,7 +47,7 @@ export default function CreateRoleBuilderPage() {
       }
     }
     loadData();
-  }, [toastError]);
+  }, [isAuthLoading, isAuthenticated, toastError]);
 
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);

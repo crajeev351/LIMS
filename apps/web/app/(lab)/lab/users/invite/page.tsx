@@ -14,7 +14,7 @@ import type { LabRoleItem, LabSectionItem, LabUserListItem } from "@lims/shared-
 
 export default function LabInviteUserPage() {
   const router = useRouter();
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [email, setEmail] = useState("");
@@ -33,6 +33,7 @@ export default function LabInviteUserPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
     async function loadLookups() {
       try {
         setIsLoadingLookups(true);
@@ -51,7 +52,7 @@ export default function LabInviteUserPage() {
       }
     }
     loadLookups();
-  }, [toastError]);
+  }, [isAuthLoading, isAuthenticated, toastError]);
 
   const handleRoleToggle = (roleId: string) => {
     setSelectedRoleIds((prev) =>

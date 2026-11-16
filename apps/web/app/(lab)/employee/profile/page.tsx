@@ -12,7 +12,7 @@ import { api } from "@/services/api";
 import type { LabUserDetail, LabUserSessionItem } from "@lims/shared-types";
 
 export default function EmployeeProfilePage() {
-  const { user, laboratory, logout } = useLabAuth();
+  const { user, laboratory, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [profile, setProfile] = useState<LabUserDetail | null>(null);
@@ -51,8 +51,10 @@ export default function EmployeeProfilePage() {
   };
 
   useEffect(() => {
-    loadProfile();
-  }, [user?.id]);
+    if (!isAuthLoading && isAuthenticated && user?.id) {
+      loadProfile();
+    }
+  }, [isAuthLoading, isAuthenticated, user?.id]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();

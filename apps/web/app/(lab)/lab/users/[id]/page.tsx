@@ -25,7 +25,13 @@ export default function LabUserDetailPage() {
   const params = useParams();
   const membershipId = params.id as string;
 
-  const { user: currentAuthUser, laboratory, logout } = useLabAuth();
+  const {
+    user: currentAuthUser,
+    laboratory,
+    logout,
+    isAuthenticated,
+    isLoading: isAuthLoading,
+  } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [employee, setEmployee] = useState<LabUserDetail | null>(null);
@@ -107,10 +113,10 @@ export default function LabUserDetailPage() {
   };
 
   useEffect(() => {
-    if (membershipId) {
+    if (!isAuthLoading && isAuthenticated && membershipId) {
       loadData();
     }
-  }, [membershipId]);
+  }, [isAuthLoading, isAuthenticated, membershipId]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();

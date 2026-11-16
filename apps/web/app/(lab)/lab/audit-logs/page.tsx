@@ -11,7 +11,7 @@ import { api } from "@/services/api";
 import type { LabActivityLogItem, LabAuditLogItem } from "@lims/shared-types";
 
 export default function LabAuditLogsPage() {
-  const { laboratory, user, logout } = useLabAuth();
+  const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { error: toastError } = useToast();
 
   const [activeTab, setActiveTab] = useState<"access" | "activity">("access");
@@ -68,12 +68,21 @@ export default function LabAuditLogsPage() {
   };
 
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
     if (activeTab === "access") {
       loadAccessLogs();
     } else {
       loadActivityLogs();
     }
-  }, [activeTab, accessPage, accessEventType, activityPage, activityEventType]);
+  }, [
+    isAuthLoading,
+    isAuthenticated,
+    activeTab,
+    accessPage,
+    accessEventType,
+    activityPage,
+    activityEventType,
+  ]);
 
   const totalPages =
     Math.ceil((activeTab === "access" ? accessTotal : activityTotal) / PAGE_SIZE) || 1;

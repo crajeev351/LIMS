@@ -31,7 +31,7 @@ import type {
 } from "@lims/shared-types";
 
 export default function LabUsersDirectoryPage() {
-  const { user, laboratory, logout } = useLabAuth();
+  const { user, laboratory, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [activeTab, setActiveTab] = useState<"users" | "invitations">("users");
@@ -76,6 +76,7 @@ export default function LabUsersDirectoryPage() {
 
   // Load Filter Lookups
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
     async function fetchLookups() {
       try {
         const [rolesData, sectionsData] = await Promise.all([
@@ -131,12 +132,15 @@ export default function LabUsersDirectoryPage() {
   };
 
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
     if (activeTab === "users") {
       fetchUsers();
     } else {
       fetchInvitations();
     }
   }, [
+    isAuthLoading,
+    isAuthenticated,
     activeTab,
     userPage,
     userSearch,

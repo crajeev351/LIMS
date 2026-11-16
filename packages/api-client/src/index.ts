@@ -1560,6 +1560,9 @@ export class ApiClient {
     let token = this.inMemoryAccessToken;
     if (!token && this.config.getAccessToken) {
       token = await this.config.getAccessToken();
+      if (token) {
+        this.inMemoryAccessToken = token;
+      }
     }
 
     if (token) {

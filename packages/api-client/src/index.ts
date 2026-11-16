@@ -1346,10 +1346,8 @@ export class ApiClient {
     search?: string;
     is_published?: boolean;
   }): Promise<import("@lims/shared-types").DatasheetTemplateItem[]> {
-    return this.get<import("@lims/shared-types").DatasheetTemplateItem[]>(
-      "/api/v1/super-admin/datasheets",
-      { params }
-    );
+    const res = await this.get<any>("/api/v1/super-admin/datasheet-templates", { params });
+    return Array.isArray(res) ? res : res?.templates || res?.items || [];
   }
 
   public async getSuperAdminReportTemplates(params?: {
@@ -1357,10 +1355,8 @@ export class ApiClient {
     search?: string;
     is_published?: boolean;
   }): Promise<import("@lims/shared-types").ReportTemplateItem[]> {
-    return this.get<import("@lims/shared-types").ReportTemplateItem[]>(
-      "/api/v1/super-admin/report-templates",
-      { params }
-    );
+    const res = await this.get<any>("/api/v1/super-admin/report-templates", { params });
+    return Array.isArray(res) ? res : res?.items || res?.templates || [];
   }
 
   // -------------------------------------------------------------------------

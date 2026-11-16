@@ -52,6 +52,13 @@ export default function TemplatesPage() {
       }),
   });
 
+  const datasheetList = Array.isArray(datasheets)
+    ? datasheets
+    : (datasheets as any)?.templates || (datasheets as any)?.items || [];
+  const reportList = Array.isArray(reports)
+    ? reports
+    : (reports as any)?.items || (reports as any)?.templates || [];
+
   const datasheetColumns: Column<DatasheetTemplateItem>[] = [
     {
       key: "code",
@@ -68,11 +75,13 @@ export default function TemplatesPage() {
       render: (t) => (
         <div>
           <div className="font-medium text-slate-900 text-sm">{t.name}</div>
-          {t.discipline && (
+          {t.discipline ? (
             <div className="text-xs text-slate-500 mt-0.5 capitalize">
               {t.discipline.replace(/_/g, " ").toLowerCase()}
             </div>
-          )}
+          ) : (t as any).master_test_name ? (
+            <div className="text-xs text-slate-500 mt-0.5">{(t as any).master_test_name}</div>
+          ) : null}
         </div>
       ),
     },
@@ -136,14 +145,17 @@ export default function TemplatesPage() {
     {
       key: "name",
       header: "Report Layout Title",
-      render: (t) => (
-        <div>
-          <div className="font-medium text-slate-900 text-sm">{t.name}</div>
-          <div className="text-xs text-slate-500 mt-0.5 capitalize">
-            {t.discipline.replace(/_/g, " ").toLowerCase()}
+      render: (t) => {
+        const disciplineOrLayout = (t as any).layout_type || t.discipline || "Standard";
+        return (
+          <div>
+            <div className="font-medium text-slate-900 text-sm">{t.name}</div>
+            <div className="text-xs text-slate-500 mt-0.5 capitalize">
+              {disciplineOrLayout.replace(/_/g, " ").toLowerCase()}
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: "version",
@@ -162,9 +174,9 @@ export default function TemplatesPage() {
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span
             className="truncate max-w-[140px]"
-            title={t.anti_tamper_hash || "Unpublished Draft"}
+            title={t.anti_tamper_hash || "System Managed Blueprint"}
           >
-            {t.anti_tamper_hash ? `${t.anti_tamper_hash.slice(0, 16)}...` : "Draft"}
+            {t.anti_tamper_hash ? `${t.anti_tamper_hash.slice(0, 16)}...` : "System Managed"}
           </span>
         </div>
       ),
@@ -172,23 +184,26 @@ export default function TemplatesPage() {
     {
       key: "is_published",
       header: "Status",
-      render: (t) => (
-        <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium ${
-            t.is_published
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-              : "bg-amber-50 text-amber-700 border border-amber-200"
-          }`}
-        >
-          {t.is_published ? (
-            <>
-              <Lock className="w-3 h-3" /> Sealed & Accredited
-            </>
-          ) : (
-            "Draft"
-          )}
-        </span>
-      ),
+      render: (t) => {
+        const isPublished = t.is_published ?? (t as any).is_active ?? true;
+        return (
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium ${
+              isPublished
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                : "bg-amber-50 text-amber-700 border border-amber-200"
+            }`}
+          >
+            {isPublished ? (
+              <>
+                <Lock className="w-3 h-3" /> Sealed & Accredited
+              </>
+            ) : (
+              "Draft"
+            )}
+          </span>
+        );
+      },
     },
   ];
 
@@ -248,7 +263,7 @@ export default function TemplatesPage() {
               }`}
             >
               <FileSpreadsheet className="w-4 h-4" />
-              Datasheet Input Templates ({datasheets.length})
+              Datasheet Input Templates ({datasheetList.length})
             </button>
             <button
               type="button"
@@ -260,7 +275,7 @@ export default function TemplatesPage() {
               }`}
             >
               <FileCheck className="w-4 h-4" />
-              Report Certificate Templates ({reports.length})
+              Report Certificate Templates ({reportList.length})
             </button>
           </div>
 
@@ -308,7 +323,7 @@ export default function TemplatesPage() {
             {activeTab === "datasheets" ? (
               <DataTable
                 columns={datasheetColumns}
-                data={datasheets}
+                data={datasheetList}
                 isLoading={isDatasheetsLoading}
                 emptyTitle="No datasheet templates found"
                 emptyDescription="No datasheet input templates match your search."
@@ -316,7 +331,7 @@ export default function TemplatesPage() {
             ) : (
               <DataTable
                 columns={reportColumns}
-                data={reports}
+                data={reportList}
                 isLoading={isReportsLoading}
                 emptyTitle="No report certificate templates found"
                 emptyDescription="No report certificate templates match your search."

@@ -281,6 +281,7 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     Laboratories subscribe to and enable these tests in laboratory_enabled_tests.
     """
 
+    __test__ = False
     __tablename__ = "master_tests"
 
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -374,6 +375,15 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         comment="Active catalogue status",
     )
 
+    # Relationships
+    standard: Mapped["TestStandard | None"] = relationship(
+        "TestStandard", foreign_keys=[standard_id]
+    )
+    method: Mapped["TestMethod | None"] = relationship("TestMethod", foreign_keys=[method_id])
+    default_unit: Mapped["MeasurementUnit | None"] = relationship(
+        "MeasurementUnit", foreign_keys=[default_unit_id]
+    )
+
     __table_args__ = (
         Index(
             "uq_master_tests_system_code",
@@ -397,6 +407,7 @@ class LaboratoryEnabledTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     Represents a master test enabled by a specific laboratory tenant.
     """
 
+    __test__ = False
     __tablename__ = "laboratory_enabled_tests"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -509,6 +520,7 @@ class LaboratoryEnabledTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class TestPricingRule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Customer-Specific or Contractual Test Pricing Overrides."""
 
+    __test__ = False
     __tablename__ = "test_pricing_rules"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(

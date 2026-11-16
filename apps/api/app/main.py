@@ -19,6 +19,10 @@ from app.infrastructure.db.engine import close_engine
 from app.infrastructure.redis.client import close_redis_clients
 from app.modules.access_control.role_router import access_control_admin_router, roles_router
 from app.modules.access_control.router import access_control_router, permissions_router
+from app.modules.catalogues.datasheet_router import (
+    datasheets_router,
+    super_admin_datasheets_router,
+)
 from app.modules.catalogues.master_test_router import (
     master_tests_router,
     super_admin_master_tests_router,
@@ -147,6 +151,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.include_router(formulas_router, prefix=current_settings.api_v1_prefix)
     application.include_router(super_admin_formulas_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(datasheets_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(super_admin_datasheets_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)
     application.include_router(users_management_router, prefix=current_settings.api_v1_prefix)
     application.include_router(sessions_router, prefix=current_settings.api_v1_prefix)

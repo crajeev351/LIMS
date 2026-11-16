@@ -15,7 +15,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
@@ -83,6 +83,12 @@ class DatasheetTemplate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         JSONB,
         nullable=True,
         comment="Mappings binding datasheet parameters to formula input parameters",
+    )
+
+    # Relationships
+    master_test: Mapped[Any | None] = relationship(
+        "MasterTest",
+        foreign_keys=[master_test_id],
     )
 
     __table_args__ = (

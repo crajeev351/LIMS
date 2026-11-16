@@ -117,3 +117,63 @@ class UserType(enum.StrEnum):
 
     PLATFORM_ADMIN = "PLATFORM_ADMIN"
     LAB_USER = "LAB_USER"
+
+
+class MembershipStatus(enum.StrEnum):
+    """Lifecycle statuses for a user's membership in a laboratory tenant."""
+
+    INVITED = "INVITED"
+    PENDING_VERIFICATION = "PENDING_VERIFICATION"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    DEACTIVATED = "DEACTIVATED"
+    INVITATION_EXPIRED = "INVITATION_EXPIRED"
+
+
+class InvitationStatus(enum.StrEnum):
+    """Statuses for employee onboarding invitations."""
+
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    REVOKED = "REVOKED"
+    EXPIRED = "EXPIRED"
+
+
+class EmploymentStatus(enum.StrEnum):
+    """Employment relationship classifications."""
+
+    FULL_TIME = "FULL_TIME"
+    PART_TIME = "PART_TIME"
+    CONTRACTOR = "CONTRACTOR"
+    INTERN = "INTERN"
+
+
+class SecurityStatus(enum.StrEnum):
+    """Risk/security classification for employee accounts."""
+
+    HEALTHY = "HEALTHY"
+    SUSPICIOUS = "SUSPICIOUS"
+    LOCKED = "LOCKED"
+
+
+class PermissionScope(enum.StrEnum):
+    """Authorization operational scopes."""
+
+    OWN = "own"
+    ASSIGNED_SECTION = "assigned_section"
+    ALL = "all"
+
+
+class AccessAuditEventType(enum.StrEnum):
+    """Event types for append-only access and permission audit trail."""
+
+    ROLE_ASSIGNED = "ROLE_ASSIGNED"
+    ROLE_REVOKED = "ROLE_REVOKED"
+    PERMISSION_GRANTED = "PERMISSION_GRANTED"
+    PERMISSION_REVOKED = "PERMISSION_REVOKED"
+    USER_SUSPENDED = "USER_SUSPENDED"
+    USER_ACTIVATED = "USER_ACTIVATED"
+    USER_DEACTIVATED = "USER_DEACTIVATED"
+    SECURITY_POLICY_CHANGED = "SECURITY_POLICY_CHANGED"
+    SESSION_REVOKED = "SESSION_REVOKED"

@@ -77,7 +77,7 @@ const addLaboratorySchema = z.object({
   plan_id: z.string().uuid("Please select a subscription plan"),
   duration_option_id: z.string().uuid("Please select a duration"),
   discount_amount: z.string().optional().or(z.literal("0")),
-  payment_status: z.enum(["PENDING", "PAID"]).default("PENDING"),
+  payment_status: z.enum(["PENDING", "PAID"]).default("PAID"),
   payment_method: z.string().optional().or(z.literal("")),
   payment_reference: z.string().optional().or(z.literal("")),
   internal_notes: z.string().max(1000).optional().or(z.literal("")),
@@ -105,6 +105,7 @@ export default function AddLaboratoryPage() {
     formattedKey?: string | null;
     laboratoryName: string;
     adminEmail: string;
+    laboratoryId?: string;
   }>({
     isOpen: false,
     laboratoryName: "",
@@ -122,7 +123,7 @@ export default function AddLaboratoryPage() {
     resolver: zodResolver(addLaboratorySchema),
     defaultValues: {
       country: "India",
-      payment_status: "PENDING",
+      payment_status: "PAID",
       discount_amount: "0",
     },
     mode: "onBlur",
@@ -132,52 +133,15 @@ export default function AddLaboratoryPage() {
     async function fetchLookups() {
       try {
         const [typesData, durationsData, plansData] = await Promise.all([
-          api.getLaboratoryTypes().catch(() => [
-            {
-              id: "11111111-1111-1111-1111-111111111111",
-              name: "Clinical Pathology",
-              code: "CLINICAL",
-            },
-            {
-              id: "22222222-2222-2222-2222-222222222222",
-              name: "Molecular Diagnostics",
-              code: "MOLECULAR",
-            },
-          ]),
-          api.getSubscriptionDurations().catch(() => [
-            {
-              id: "33333333-3333-3333-3333-333333333333",
-              name: "1 Year Commitment",
-              duration_months: 12,
-              discount_percent: "10.00",
-            },
-            {
-              id: "44444444-4444-4444-4444-444444444444",
-              name: "2 Year Commitment",
-              duration_months: 24,
-              discount_percent: "20.00",
-            },
-          ]),
-          api.getSubscriptionPlans().catch(() => [
-            {
-              id: "55555555-5555-5555-5555-555555555555",
-              name: "Clinical Enterprise",
-              code: "ENTERPRISE",
-              base_price_monthly: "15000.00",
-            },
-            {
-              id: "66666666-6666-6666-6666-666666666666",
-              name: "Diagnostic Standard",
-              code: "STANDARD",
-              base_price_monthly: "8000.00",
-            },
-          ]),
+          api.getLaboratoryTypes(),
+          api.getSubscriptionDurations(),
+          api.getSubscriptionPlans(),
         ]);
         setLabTypes(typesData);
         setDurations(durationsData);
         setPlans(plansData);
-      } catch {
-        // Handled via defaults
+      } catch (err: any) {
+        toastError("Failed to load options", err?.message || "Could not fetch platform categories");
       }
     }
     fetchLookups();
@@ -190,10 +154,26 @@ export default function AddLaboratoryPage() {
   const selectedDuration = durations.find((d) => d.id === watchedValues.duration_option_id);
 
   // Live Pricing Calculation
-  const baseMonthly = selectedPlan ? parseFloat(selectedPlan.base_price_monthly) : 10000;
-  const months = selectedDuration ? selectedDuration.duration_months : 12;
+  const parsedMonthly = selectedPlan?.base_price_monthly
+    ? parseFloat(String(selectedPlan.base_price_monthly))
+    : 0;
+  const baseMonthly = Number.isFinite(parsedMonthly) && parsedMonthly > 0 ? parsedMonthly : 10000;
+
+  const rawMonths = Number(selectedDuration?.months ?? selectedDuration?.duration_months);
+  const months = Number.isFinite(rawMonths) && rawMonths > 0 ? rawMonths : 12;
+
+  const rawDiscountPct = parseFloat(
+    String(selectedDuration?.discount_percentage ?? selectedDuration?.discount_percent ?? "0")
+  );
+  const durationDiscountPct = Number.isFinite(rawDiscountPct) ? rawDiscountPct : 0;
+
   const baseTotal = baseMonthly * months;
-  const discountInput = parseFloat(watchedValues.discount_amount || "0") || 0;
+
+  const rawManualDiscount = parseFloat(watchedValues.discount_amount || "0");
+  const manualDiscount = Number.isFinite(rawManualDiscount) ? rawManualDiscount : 0;
+
+  const discountInput =
+    manualDiscount > 0 ? manualDiscount : (baseTotal * durationDiscountPct) / 100;
   const subtotal = Math.max(0, baseTotal - discountInput);
   const gstTax = subtotal * 0.18;
   const grandTotal = subtotal + gstTax;
@@ -257,26 +237,35 @@ export default function AddLaboratoryPage() {
 
       const res = await api.createLaboratory(payload);
 
+      // Automatically issue single-use activation license key
+      let licenseRes: any = null;
+      try {
+        licenseRes = await api.issueLicense(res.id, {
+          display_raw_key: true,
+          send_email: true,
+        });
+      } catch (licenseErr: any) {
+        console.error("Failed to automatically issue license key:", licenseErr);
+      }
+
       toastSuccess(
         "Laboratory Onboarded Successfully",
-        `Created tenant "${data.name}" and queued activation email.`
+        `Created tenant "${data.name}" and dispatched activation credentials.`
       );
 
       // If server returned raw key, display copy-once modal
-      if (res.raw_license_key) {
-        setTimeout(() => {
-          setIssuedLicense({
-            isOpen: true,
-            rawKey: res.raw_license_key,
-            formattedKey: res.raw_license_key
-              ? res.raw_license_key.replace(/(\d{4})(?=\d)/g, "$1 ")
-              : null,
-            laboratoryName: data.name,
-            adminEmail: data.admin_email,
-          });
-        }, 50);
+      if (licenseRes?.raw_key) {
+        setIssuedLicense({
+          isOpen: true,
+          rawKey: licenseRes.raw_key,
+          formattedKey:
+            licenseRes.formatted_key || licenseRes.raw_key.replace(/(\d{4})(?=\d)/g, "$1 "),
+          laboratoryName: data.name,
+          adminEmail: data.admin_email,
+          laboratoryId: res.id,
+        });
       } else {
-        router.push("/super-admin/laboratories");
+        router.push(`/super-admin/laboratories/${res.id}`);
       }
     } catch (err: any) {
       // Map server-side validation error fields if available
@@ -295,8 +284,18 @@ export default function AddLaboratoryPage() {
   };
 
   const handleModalClose = () => {
-    setIssuedLicense({ isOpen: false, laboratoryName: "", adminEmail: "" });
-    router.push("/super-admin/laboratories");
+    const targetLabId = issuedLicense.laboratoryId;
+    setIssuedLicense({
+      isOpen: false,
+      laboratoryName: "",
+      adminEmail: "",
+      laboratoryId: undefined,
+    });
+    if (targetLabId) {
+      router.push(`/super-admin/laboratories/${targetLabId}`);
+    } else {
+      router.push("/super-admin/laboratories");
+    }
   };
 
   return (
@@ -314,10 +313,10 @@ export default function AddLaboratoryPage() {
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
                 Onboard New Laboratory
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#8794A2] mt-0.5">
                 Register a new diagnostic facility, configure subscription terms, and issue an
                 activation key.
               </p>
@@ -325,7 +324,7 @@ export default function AddLaboratoryPage() {
             <button
               type="button"
               onClick={() => router.push("/super-admin/laboratories")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EDF0F3] bg-white text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]/40 shadow-2xs transition"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back to Listing</span>
@@ -346,10 +345,10 @@ export default function AddLaboratoryPage() {
                 onClick={() => setStep(s.num as any)}
                 className={`p-3 rounded-xl border text-left transition flex items-center gap-2.5 ${
                   step === s.num
-                    ? "bg-white border-primary-500 shadow-sm ring-1 ring-primary-500"
+                    ? "bg-white border-[#003EED] shadow-sm ring-1 ring-[#003EED]"
                     : step > s.num
-                      ? "bg-emerald-50/50 border-emerald-200 text-emerald-800"
-                      : "bg-white/60 border-slate-200/80 text-slate-400"
+                      ? "bg-[#10B981]/10/50 border-[#10B981]/30 text-[#047857]"
+                      : "bg-white/60 border-[#EDF0F3] text-[#8794A2]"
                 }`}
               >
                 <div
@@ -358,7 +357,7 @@ export default function AddLaboratoryPage() {
                       ? "bg-primary-600 text-white"
                       : step > s.num
                         ? "bg-emerald-600 text-white"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-[#EDF0F3] text-[#8794A2]"
                   }`}
                 >
                   {step > s.num ? <CheckCircle2 className="w-3.5 h-3.5" /> : s.num}
@@ -367,7 +366,7 @@ export default function AddLaboratoryPage() {
                   <span className="text-2xs font-bold uppercase tracking-wider block">
                     Step 0{s.num}
                   </span>
-                  <span className="text-xs font-semibold text-slate-800">{s.label}</span>
+                  <span className="text-xs font-semibold text-[#0E0E0F]">{s.label}</span>
                 </div>
               </button>
             ))}
@@ -384,12 +383,12 @@ export default function AddLaboratoryPage() {
               {/* STEP 1: Laboratory Information */}
               {step === 1 && (
                 <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-primary-600" />
+                  <div className="border-b border-[#EDF0F3] pb-3">
+                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-[#003EED]" />
                       Section 1: Operating Laboratory Details
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#8794A2] mt-0.5">
                       Enter the commercial and registered legal identity of the facility.
                     </p>
                   </div>
@@ -457,8 +456,8 @@ export default function AddLaboratoryPage() {
                     />
                   </div>
 
-                  <div className="border-t border-slate-100 pt-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-3">
+                  <div className="border-t border-[#EDF0F3] pt-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#8794A2] flex items-center gap-1.5 mb-3">
                       <MapPin className="w-3.5 h-3.5" />
                       Physical Registered Premises
                     </h4>
@@ -503,12 +502,12 @@ export default function AddLaboratoryPage() {
               {/* STEP 2: Primary Administrator Details */}
               {step === 2 && (
                 <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <User className="w-4 h-4 text-primary-600" />
+                  <div className="border-b border-[#EDF0F3] pb-3">
+                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
+                      <User className="w-4 h-4 text-[#003EED]" />
                       Section 2: Primary Laboratory Administrator
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#8794A2] mt-0.5">
                       This user receives the single-use 16-digit license activation key and performs
                       initial laboratory onboarding.
                     </p>
@@ -555,12 +554,12 @@ export default function AddLaboratoryPage() {
               {/* STEP 3: Subscription & License Configuration */}
               {step === 3 && (
                 <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-primary-600" />
+                  <div className="border-b border-[#EDF0F3] pb-3">
+                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-[#003EED]" />
                       Section 3: Subscription Terms & Billing Setup
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#8794A2] mt-0.5">
                       Select subscription tier, commitment period, and initialize financial
                       settlement.
                     </p>
@@ -587,10 +586,14 @@ export default function AddLaboratoryPage() {
                       error={errors.duration_option_id?.message}
                       options={[
                         { label: "Select Duration...", value: "" },
-                        ...durations.map((d) => ({
-                          label: `${d.name} (${d.duration_months} Months - ${d.discount_percent}% off)`,
-                          value: d.id,
-                        })),
+                        ...durations.map((d) => {
+                          const m = d.months ?? d.duration_months ?? 1;
+                          const pct = d.discount_percentage ?? d.discount_percent ?? "0";
+                          return {
+                            label: `${d.name} (${m} Months - ${pct}% off)`,
+                            value: d.id,
+                          };
+                        }),
                       ]}
                       {...register("duration_option_id")}
                     />
@@ -649,94 +652,97 @@ export default function AddLaboratoryPage() {
               {/* STEP 4: Review Summary & Pricing Calculation */}
               {step === 4 && (
                 <div className="space-y-6 animate-in fade-in">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <FileCheck className="w-4 h-4 text-primary-600" />
+                  <div className="border-b border-[#EDF0F3] pb-3">
+                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
+                      <FileCheck className="w-4 h-4 text-[#003EED]" />
                       Section 4: Onboarding Review & Financial Breakdown
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#8794A2] mt-0.5">
                       Verify all entries prior to issuing the single-use cryptographic license key.
                     </p>
                   </div>
 
                   {/* Summary Cards Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-                      <span className="text-2xs font-bold uppercase tracking-wider text-slate-400 block">
+                    <div className="p-4 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 space-y-2">
+                      <span className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block">
                         Facility Master
                       </span>
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-[#0E0E0F]">
                         {watchedValues.name || "—"}
                       </p>
-                      <p className="text-xs text-slate-500">{watchedValues.legal_name || "—"}</p>
-                      <p className="text-xs text-slate-600 mt-1">
+                      <p className="text-xs text-[#8794A2]">{watchedValues.legal_name || "—"}</p>
+                      <p className="text-xs text-[#8794A2] mt-1">
                         {watchedValues.city}, {watchedValues.state} - {watchedValues.pincode}
                       </p>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-[#8794A2]">
                         Official: {watchedValues.official_email}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-                      <span className="text-2xs font-bold uppercase tracking-wider text-slate-400 block">
+                    <div className="p-4 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 space-y-2">
+                      <span className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block">
                         Designated Administrator
                       </span>
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-[#0E0E0F]">
                         {watchedValues.admin_name || "—"}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#8794A2]">
                         {watchedValues.admin_designation || "Lab Admin"}
                       </p>
-                      <p className="text-xs text-primary-700 font-semibold mt-1">
+                      <p className="text-xs text-[#0033C7] font-semibold mt-1">
                         Key Recipient: {watchedValues.admin_email}
                       </p>
-                      <p className="text-xs text-slate-600">Phone: {watchedValues.admin_phone}</p>
+                      <p className="text-xs text-[#8794A2]">Phone: {watchedValues.admin_phone}</p>
                     </div>
                   </div>
 
                   {/* Pricing Breakdown Card */}
-                  <div className="p-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50/80 shadow-2xs space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="p-5 rounded-2xl border border-[#EDF0F3] bg-gradient-to-br from-white to-slate-50/80 shadow-2xs space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#8794A2]">
                       Calculated Commercial Settlement (INR)
                     </h4>
                     <div className="divide-y divide-slate-100 text-xs">
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-slate-600">
+                        <span className="text-[#8794A2]">
                           {selectedPlan?.name || "Selected Plan"} ({months} Months Base)
                         </span>
-                        <span className="font-semibold text-slate-900">
-                          ₹{baseTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        <span className="font-semibold text-[#0E0E0F]">
+                          ₹{(baseTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <div className="py-2 flex items-center justify-between text-emerald-700">
+                      <div className="py-2 flex items-center justify-between text-[#047857]">
                         <span>Commercial Discount Applied</span>
                         <span className="font-semibold">
-                          -₹{discountInput.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                          -₹
+                          {(discountInput || 0).toLocaleString("en-IN", {
+                            minimumFractionDigits: 2,
+                          })}
                         </span>
                       </div>
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-slate-600">Taxable Net Subtotal</span>
-                        <span className="font-semibold text-slate-900">
-                          ₹{subtotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        <span className="text-[#8794A2]">Taxable Net Subtotal</span>
+                        <span className="font-semibold text-[#0E0E0F]">
+                          ₹{(subtotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-slate-600">Goods and Services Tax (18% GST)</span>
-                        <span className="font-semibold text-slate-900">
-                          ₹{gstTax.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        <span className="text-[#8794A2]">Goods and Services Tax (18% GST)</span>
+                        <span className="font-semibold text-[#0E0E0F]">
+                          ₹{(gstTax || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="pt-3 pb-1 flex items-center justify-between text-sm">
-                        <span className="font-bold text-slate-900">Total Invoice Amount</span>
-                        <span className="text-base font-extrabold text-primary-700">
-                          ₹{grandTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        <span className="font-bold text-[#0E0E0F]">Total Invoice Amount</span>
+                        <span className="text-base font-extrabold text-[#0033C7]">
+                          ₹{(grandTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
                   </div>
 
                   <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/60 flex items-start gap-3 text-xs text-blue-900">
-                    <ShieldCheck className="w-5 h-5 text-primary-600 shrink-0 mt-0.5" />
+                    <ShieldCheck className="w-5 h-5 text-[#003EED] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block text-blue-950">
                         Security Invariant Notice
@@ -750,13 +756,13 @@ export default function AddLaboratoryPage() {
               )}
 
               {/* Form Navigation Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-4 border-t border-[#EDF0F3]">
                 {step > 1 ? (
                   <button
                     type="button"
                     onClick={() => setStep((prev) => (prev - 1) as any)}
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-semibold text-xs text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-semibold text-xs text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 transition"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Previous Step</span>
@@ -769,7 +775,7 @@ export default function AddLaboratoryPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition"
                   >
                     <span>Proceed to Next Step</span>
                     <ChevronRight className="w-4 h-4" />
@@ -778,7 +784,7 @@ export default function AddLaboratoryPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-[#003EED] hover:bg-[#0033C7] shadow-md shadow-emerald-600/20 transition disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>

@@ -48,6 +48,10 @@ def create_celery_app() -> Celery:
         "subscriptions.send_renewal_reminders": {"queue": "scheduled"},
         "licenses.check_activation_deadlines": {"queue": "scheduled"},
         "licenses.send_activation_deadline_reminders": {"queue": "scheduled"},
+        "users.process_invitation_expiry": {"queue": "scheduled"},
+        "users.send_invitation_reminders": {"queue": "scheduled"},
+        "users.cleanup_idle_sessions": {"queue": "scheduled"},
+        "users.send_suspension_notice": {"queue": "notifications"},
     }
 
     # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
@@ -76,6 +80,18 @@ def create_celery_app() -> Celery:
             "task": "licenses.send_activation_deadline_reminders",
             "schedule": 86400.0,
         },
+        "users-process-invitation-expiry-hourly": {
+            "task": "users.process_invitation_expiry",
+            "schedule": 3600.0,
+        },
+        "users-send-invitation-reminders-daily": {
+            "task": "users.send_invitation_reminders",
+            "schedule": 86400.0,
+        },
+        "users-cleanup-idle-sessions-every-15m": {
+            "task": "users.cleanup_idle_sessions",
+            "schedule": 900.0,
+        },
     }
 
     # 4. Celery Invariants & Execution Hardening
@@ -97,6 +113,12 @@ def create_celery_app() -> Celery:
         result_serializer="json",
         accept_content=["json"],
     )
+
+    if settings.celery_task_always_eager:
+        app.conf.update(
+            task_always_eager=True,
+            task_eager_propagates=True,
+        )
 
     # Register standard tasks
     register_tasks(app)

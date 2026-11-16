@@ -151,8 +151,13 @@ export interface LaboratoryTypeLookup {
 export interface SubscriptionDurationLookup {
   id: string;
   name: string;
-  duration_months: number;
-  discount_percent: string;
+  code?: string;
+  duration_months?: number;
+  months?: number;
+  discount_percent?: string;
+  discount_percentage?: string | number;
+  sort_order?: number;
+  is_active?: boolean;
 }
 
 export interface SubscriptionPlanLookup {
@@ -387,6 +392,7 @@ export interface PlatformRoleItem {
   code: string;
   description?: string;
   permissions: string[];
+  is_system?: boolean;
 }
 
 export interface AuditLogItem {
@@ -476,4 +482,357 @@ export interface LabResetPasswordInput {
 
 export interface LabResetPasswordResponse {
   message: string;
+}
+
+// ---------------------------------------------------------------------------
+// Demo Booking Leads & Inquiries
+// ---------------------------------------------------------------------------
+
+export interface DemoBookingCreateInput {
+  full_name: string;
+  email: string;
+  phone: string;
+  lab_name: string;
+  role_designation: string;
+  daily_test_volume: string;
+  preferred_date?: string | null;
+  preferred_time_slot?: string | null;
+  specific_needs?: string | null;
+  screen_resolution?: string | null;
+  device_type?: string | null;
+}
+
+export interface DemoBookingLeadItem {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  lab_name: string;
+  role_designation: string;
+  daily_test_volume: string;
+  preferred_date?: string | null;
+  preferred_time_slot?: string | null;
+  specific_needs?: string | null;
+  status: "NEW" | "CONTACTED" | "SCHEDULED" | "CONVERTED" | "ARCHIVED" | string;
+  ip_address?: string | null;
+  screen_resolution?: string | null;
+  device_type?: string | null;
+  user_agent?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DemoBookingListResponse {
+  items: DemoBookingLeadItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+// ---------------------------------------------------------------------------
+// Unified Portal Authentication
+// ---------------------------------------------------------------------------
+
+export interface UnifiedLoginInput {
+  email: string;
+  password: string;
+}
+
+export interface UnifiedLoginResponse {
+  portal: "super-admin" | "lab";
+  mfa_required: boolean;
+  mfa_enrolled?: boolean;
+  mfa_token?: string | null;
+  access_token?: string | null;
+  refresh_token?: string | null;
+  token_type?: string;
+  expires_in?: number;
+  user?: any;
+  laboratory_status?: string | null;
+  subscription_status?: string | null;
+  is_active?: boolean | null;
+  message?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Master Settings & Super Admin Credential Governance
+// ---------------------------------------------------------------------------
+
+export interface MasterSettingsProfile {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  is_mfa_enabled: boolean;
+  last_login_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MasterSettingsCredentialsInput {
+  full_name?: string;
+  email?: string;
+  current_password?: string;
+  new_password?: string;
+  reset_mfa?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Master Dropdowns & Platform Configurations
+// ---------------------------------------------------------------------------
+
+export interface MasterSubscriptionPlanItem {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  base_price_monthly: string | number;
+  features: string[];
+  is_active: boolean;
+}
+
+export interface MasterSubscriptionPlanInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  base_price_monthly?: number | string;
+  features?: string[];
+  is_active?: boolean;
+}
+
+export interface MasterDurationOptionItem {
+  id: string;
+  code: string;
+  name: string;
+  months?: number | null;
+  discount_percentage: string | number;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface MasterDurationOptionInput {
+  code?: string;
+  name?: string;
+  months?: number | null;
+  discount_percentage?: number | string;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface MasterCategoryItem {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+}
+
+export interface MasterCategoryInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface MasterDemoOptions {
+  roles: string[];
+  volumes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Module 2: Laboratory User Management, Roles, Permissions & Access Control
+// ---------------------------------------------------------------------------
+
+export interface RoleAssignment {
+  role_id: string;
+  role_name: string;
+  role_code: string;
+}
+
+export interface SectionAssignment {
+  section_id: string;
+  section_name: string;
+  section_code: string;
+  is_primary: boolean;
+}
+
+export interface LabUserListItem {
+  membership_id: string;
+  user_id: string;
+  employee_id: string;
+  full_name: string;
+  email: string;
+  mobile_number: string;
+  designation?: string | null;
+  department?: string | null;
+  status: string;
+  is_initial_admin: boolean;
+  roles: RoleAssignment[];
+  section_assignments: SectionAssignment[];
+  manager_membership_id?: string | null;
+  manager_name?: string | null;
+  created_at: string;
+  last_login_at?: string | null;
+}
+
+export interface LabUserDetail extends LabUserListItem {
+  bio?: string | null;
+  qualifications?: string | null;
+  signature_url?: string | null;
+  avatar_url?: string | null;
+  joining_date?: string | null;
+  permission_version: number;
+}
+
+export interface LabUserUpdateInput {
+  full_name?: string;
+  designation?: string | null;
+  department?: string | null;
+  mobile_number?: string;
+  manager_membership_id?: string | null;
+  role_ids?: string[];
+  section_assignments?: { section_id: string; is_primary: boolean }[];
+  qualifications?: string | null;
+  bio?: string | null;
+}
+
+export interface PermissionCatalogItem {
+  id: string;
+  module: string;
+  action: string;
+  scope: string;
+  code: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface RolePermissionGrant {
+  permission_id: string;
+  code: string;
+  module: string;
+  action: string;
+  scope: string;
+}
+
+export interface LabRoleItem {
+  id: string;
+  name: string;
+  code: string;
+  description?: string | null;
+  is_system_template: boolean;
+  is_active: boolean;
+  user_count?: number;
+  permissions?: RolePermissionGrant[];
+  created_at: string;
+}
+
+export interface LabRoleInput {
+  name: string;
+  code?: string;
+  description?: string | null;
+  permission_ids: string[];
+}
+
+export interface LabSectionItem {
+  id: string;
+  name: string;
+  code: string;
+  description?: string | null;
+  is_active: boolean;
+  manager_membership_id?: string | null;
+  manager_name?: string | null;
+  member_count?: number;
+  created_at: string;
+}
+
+export interface LabSectionInput {
+  name: string;
+  code: string;
+  description?: string | null;
+  manager_membership_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface LabInvitationItem {
+  id: string;
+  email: string;
+  full_name?: string | null;
+  designation?: string | null;
+  role_name?: string | null;
+  role_id?: string | null;
+  status: string;
+  expires_at: string;
+  created_at: string;
+  personal_message?: string | null;
+  designated_section_ids?: string[];
+}
+
+export interface LabInvitationCreateInput {
+  email: string;
+  role_id?: string;
+  role_ids?: string[];
+  full_name?: string;
+  designation?: string;
+  personal_message?: string;
+  section_ids?: string[];
+  reporting_manager_id?: string | null;
+  expires_in_hours?: number;
+}
+
+export interface LabSecurityPolicyItem {
+  id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  session_idle_timeout_minutes: number;
+  max_active_sessions_per_user: number;
+  invitation_ttl_hours: number;
+  mfa_enforced: boolean;
+  mfa_enforced_roles: string[];
+  approval_required_for_new_users: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LabSecurityPolicyInput {
+  session_idle_timeout_minutes?: number;
+  max_active_sessions_per_user?: number;
+  invitation_ttl_hours?: number;
+  mfa_enforced?: boolean;
+  mfa_enforced_roles?: string[];
+  approval_required_for_new_users?: boolean;
+}
+
+export interface LabUserSessionItem {
+  id: string;
+  membership_id: string;
+  device_info?: string | null;
+  ip_address?: string | null;
+  created_at: string;
+  last_activity_at: string;
+  expires_at: string;
+  is_active: boolean;
+}
+
+export interface LabAuditLogItem {
+  id: string;
+  event_type: string;
+  actor_name: string;
+  actor_user_id?: string | null;
+  target_membership_id?: string | null;
+  target_user_name?: string | null;
+  details?: Record<string, unknown> | null;
+  ip_address?: string | null;
+  created_at: string;
+}
+
+export interface LabActivityLogItem {
+  id: string;
+  membership_id: string;
+  user_name: string;
+  event_type: string;
+  description: string;
+  details?: Record<string, unknown> | null;
+  ip_address?: string | null;
+  created_at: string;
 }

@@ -149,6 +149,28 @@ export class ApiClient {
       }
 
       return (await response.text()) as unknown as T;
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        throw err;
+      }
+      const rawError = err as { name?: string; message?: string };
+      if (rawError?.name === "AbortError") {
+        throw new ApiClientError(408, "REQUEST_TIMEOUT", "Request timed out. Please try again.");
+      }
+      const rawMsg = String(rawError?.message || err || "");
+      if (
+        rawMsg.includes("Failed to fetch") ||
+        rawMsg.includes("NetworkError") ||
+        rawMsg.includes("ECONNREFUSED") ||
+        rawMsg.includes("fetch failed")
+      ) {
+        throw new ApiClientError(
+          503,
+          "BACKEND_OFFLINE",
+          "Backend API is offline (http://localhost:8001). Please start Docker and the FastAPI server."
+        );
+      }
+      throw err;
     } finally {
       clearTimeout(timeout);
     }
@@ -185,6 +207,19 @@ export class ApiClient {
     return this.get<SuperAdminDashboardStats>("/api/v1/super-admin/dashboard", {
       params: bypassCache ? { bypass_cache: true } : undefined,
     });
+  }
+
+  /**
+   * Unified Portal Login (automatically detects Super Admin vs Laboratory).
+   */
+  public async unifiedLogin(payload: {
+    email: string;
+    password: string;
+  }): Promise<import("@lims/shared-types").UnifiedLoginResponse> {
+    return this.post<import("@lims/shared-types").UnifiedLoginResponse>(
+      "/api/v1/auth/unified-login",
+      payload
+    );
   }
 
   /**
@@ -608,6 +643,7 @@ export class ApiClient {
     full_name: string;
     role_id: string;
     phone?: string;
+    password?: string;
   }): Promise<import("@lims/shared-types").PlatformUserItem> {
     return this.post<import("@lims/shared-types").PlatformUserItem>(
       "/api/v1/super-admin/users",
@@ -642,6 +678,196 @@ export class ApiClient {
   }
 
   // -------------------------------------------------------------------------
+  // Master Settings & Super Admin Credential Governance
+  // -------------------------------------------------------------------------
+
+  public async getMasterSettings(): Promise<import("@lims/shared-types").MasterSettingsProfile> {
+    return this.get<import("@lims/shared-types").MasterSettingsProfile>(
+      "/api/v1/super-admin/master-settings"
+    );
+  }
+
+  public async updateMasterCredentials(
+    payload: import("@lims/shared-types").MasterSettingsCredentialsInput
+  ): Promise<import("@lims/shared-types").MasterSettingsProfile> {
+    return this.patch<import("@lims/shared-types").MasterSettingsProfile>(
+      "/api/v1/super-admin/master-settings/credentials",
+      payload
+    );
+  }
+
+  public async revokeMasterOtherSessions(): Promise<{ message: string }> {
+    return this.post<{ message: string }>(
+      "/api/v1/super-admin/master-settings/revoke-other-sessions"
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Master Dropdown Configurations (Plans, Durations, Categories, Demo Options)
+  // -------------------------------------------------------------------------
+
+  public async getMasterPlans(): Promise<
+    import("@lims/shared-types").MasterSubscriptionPlanItem[]
+  > {
+    return this.get<import("@lims/shared-types").MasterSubscriptionPlanItem[]>(
+      "/api/v1/super-admin/master-settings/plans"
+    );
+  }
+
+  public async createMasterPlan(
+    payload: import("@lims/shared-types").MasterSubscriptionPlanInput
+  ): Promise<import("@lims/shared-types").MasterSubscriptionPlanItem> {
+    return this.post<import("@lims/shared-types").MasterSubscriptionPlanItem>(
+      "/api/v1/super-admin/master-settings/plans",
+      payload
+    );
+  }
+
+  public async updateMasterPlan(
+    id: string,
+    payload: import("@lims/shared-types").MasterSubscriptionPlanInput
+  ): Promise<import("@lims/shared-types").MasterSubscriptionPlanItem> {
+    return this.patch<import("@lims/shared-types").MasterSubscriptionPlanItem>(
+      `/api/v1/super-admin/master-settings/plans/${id}`,
+      payload
+    );
+  }
+
+  public async deleteMasterPlan(id: string): Promise<{ message: string }> {
+    return this.delete<{ message: string }>(`/api/v1/super-admin/master-settings/plans/${id}`);
+  }
+
+  public async getMasterDurations(): Promise<
+    import("@lims/shared-types").MasterDurationOptionItem[]
+  > {
+    return this.get<import("@lims/shared-types").MasterDurationOptionItem[]>(
+      "/api/v1/super-admin/master-settings/durations"
+    );
+  }
+
+  public async createMasterDuration(
+    payload: import("@lims/shared-types").MasterDurationOptionInput
+  ): Promise<import("@lims/shared-types").MasterDurationOptionItem> {
+    return this.post<import("@lims/shared-types").MasterDurationOptionItem>(
+      "/api/v1/super-admin/master-settings/durations",
+      payload
+    );
+  }
+
+  public async updateMasterDuration(
+    id: string,
+    payload: import("@lims/shared-types").MasterDurationOptionInput
+  ): Promise<import("@lims/shared-types").MasterDurationOptionItem> {
+    return this.patch<import("@lims/shared-types").MasterDurationOptionItem>(
+      `/api/v1/super-admin/master-settings/durations/${id}`,
+      payload
+    );
+  }
+
+  public async deleteMasterDuration(id: string): Promise<{ message: string }> {
+    return this.delete<{ message: string }>(`/api/v1/super-admin/master-settings/durations/${id}`);
+  }
+
+  public async getMasterCategories(): Promise<import("@lims/shared-types").MasterCategoryItem[]> {
+    return this.get<import("@lims/shared-types").MasterCategoryItem[]>(
+      "/api/v1/super-admin/master-settings/categories"
+    );
+  }
+
+  public async createMasterCategory(
+    payload: import("@lims/shared-types").MasterCategoryInput
+  ): Promise<import("@lims/shared-types").MasterCategoryItem> {
+    return this.post<import("@lims/shared-types").MasterCategoryItem>(
+      "/api/v1/super-admin/master-settings/categories",
+      payload
+    );
+  }
+
+  public async updateMasterCategory(
+    id: string,
+    payload: import("@lims/shared-types").MasterCategoryInput
+  ): Promise<import("@lims/shared-types").MasterCategoryItem> {
+    return this.patch<import("@lims/shared-types").MasterCategoryItem>(
+      `/api/v1/super-admin/master-settings/categories/${id}`,
+      payload
+    );
+  }
+
+  public async deleteMasterCategory(id: string): Promise<{ message: string }> {
+    return this.delete<{ message: string }>(`/api/v1/super-admin/master-settings/categories/${id}`);
+  }
+
+  public async cleanDuplicateCategories(): Promise<{ message: string }> {
+    return this.post<{ message: string }>(
+      "/api/v1/super-admin/master-settings/categories/clean-duplicates"
+    );
+  }
+
+  public async getMasterDemoOptions(): Promise<import("@lims/shared-types").MasterDemoOptions> {
+    return this.get<import("@lims/shared-types").MasterDemoOptions>(
+      "/api/v1/super-admin/master-settings/demo-options"
+    );
+  }
+
+  public async updateMasterDemoOptions(
+    payload: import("@lims/shared-types").MasterDemoOptions
+  ): Promise<import("@lims/shared-types").MasterDemoOptions> {
+    return this.put<import("@lims/shared-types").MasterDemoOptions>(
+      "/api/v1/super-admin/master-settings/demo-options",
+      payload
+    );
+  }
+
+  public async getPublicDemoOptions(): Promise<import("@lims/shared-types").MasterDemoOptions> {
+    return this.get<import("@lims/shared-types").MasterDemoOptions>("/api/v1/demo-booking/options");
+  }
+
+  // -------------------------------------------------------------------------
+  // Live Demo Booking & Leads Management
+  // -------------------------------------------------------------------------
+
+  public async submitDemoBooking(
+    payload: import("@lims/shared-types").DemoBookingCreateInput
+  ): Promise<import("@lims/shared-types").DemoBookingLeadItem> {
+    return this.post<import("@lims/shared-types").DemoBookingLeadItem>(
+      "/api/v1/demo-booking",
+      payload
+    );
+  }
+
+  public async getDemoLeads(params?: {
+    page?: number;
+    page_size?: number;
+    status?: string;
+    search?: string;
+  }): Promise<import("@lims/shared-types").DemoBookingListResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.set("page", params.page.toString());
+    if (params?.page_size) searchParams.set("page_size", params.page_size.toString());
+    if (params?.status) searchParams.set("status", params.status);
+    if (params?.search) searchParams.set("search", params.search);
+
+    const qs = searchParams.toString();
+    return this.get<import("@lims/shared-types").DemoBookingListResponse>(
+      `/api/v1/super-admin/demo-leads${qs ? `?${qs}` : ""}`
+    );
+  }
+
+  public async updateDemoLeadStatus(
+    id: string,
+    status: string
+  ): Promise<import("@lims/shared-types").DemoBookingLeadItem> {
+    return this.patch<import("@lims/shared-types").DemoBookingLeadItem>(
+      `/api/v1/super-admin/demo-leads/${id}/status`,
+      { status }
+    );
+  }
+
+  public async deleteDemoLead(id: string): Promise<{ message: string; id: string }> {
+    return this.delete<{ message: string; id: string }>(`/api/v1/super-admin/demo-leads/${id}`);
+  }
+
+  // -------------------------------------------------------------------------
   // Super Admin Audit Logs
   // -------------------------------------------------------------------------
 
@@ -662,6 +888,306 @@ export class ApiClient {
     return this.get<
       import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").AuditLogItem>
     >("/api/v1/super-admin/audit-logs", { params });
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 2: Laboratory User Management & Employee Profiles
+  // -------------------------------------------------------------------------
+
+  public async getLabUsers(params?: {
+    search?: string;
+    status?: string;
+    role_id?: string;
+    section_id?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabUserListItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabUserListItem>
+    >("/api/v1/lab/users", { params });
+  }
+
+  public async getLabUser(
+    membershipId: string
+  ): Promise<import("@lims/shared-types").LabUserDetail> {
+    return this.get<import("@lims/shared-types").LabUserDetail>(
+      `/api/v1/lab/users/${membershipId}`
+    );
+  }
+
+  public async updateLabUser(
+    membershipId: string,
+    payload: import("@lims/shared-types").LabUserUpdateInput
+  ): Promise<import("@lims/shared-types").LabUserDetail> {
+    return this.put<import("@lims/shared-types").LabUserDetail>(
+      `/api/v1/lab/users/${membershipId}`,
+      payload
+    );
+  }
+
+  public async suspendLabUser(
+    membershipId: string,
+    payload?: { reason?: string }
+  ): Promise<{ message: string; membership_id: string; status: string }> {
+    return this.post<{ message: string; membership_id: string; status: string }>(
+      `/api/v1/lab/users/${membershipId}/suspend`,
+      payload || {}
+    );
+  }
+
+  public async activateLabUser(
+    membershipId: string
+  ): Promise<{ message: string; membership_id: string; status: string }> {
+    return this.post<{ message: string; membership_id: string; status: string }>(
+      `/api/v1/lab/users/${membershipId}/activate`,
+      {}
+    );
+  }
+
+  public async deactivateLabUser(
+    membershipId: string
+  ): Promise<{ message: string; membership_id: string; status: string }> {
+    return this.post<{ message: string; membership_id: string; status: string }>(
+      `/api/v1/lab/users/${membershipId}/deactivate`,
+      {}
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 2: Employee Invitations
+  // -------------------------------------------------------------------------
+
+  public async getLabInvitations(params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabInvitationItem>
+  > {
+    return this.get<
+      import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabInvitationItem>
+    >("/api/v1/lab/invitations", { params });
+  }
+
+  public async inviteEmployee(
+    payload: import("@lims/shared-types").LabInvitationCreateInput
+  ): Promise<import("@lims/shared-types").LabInvitationItem> {
+    const body = {
+      ...payload,
+      role_ids: payload.role_ids || (payload.role_id ? [payload.role_id] : []),
+    };
+    return this.post<import("@lims/shared-types").LabInvitationItem>(
+      "/api/v1/lab/invitations",
+      body
+    );
+  }
+
+  public async revokeLabInvitation(invitationId: string): Promise<{ message: string; id: string }> {
+    return this.post<{ message: string; id: string }>(
+      `/api/v1/lab/invitations/${invitationId}/revoke`,
+      {}
+    );
+  }
+
+  public async resendLabInvitation(invitationId: string): Promise<{ message: string; id: string }> {
+    return this.post<{ message: string; id: string }>(
+      `/api/v1/lab/invitations/${invitationId}/resend`,
+      {}
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 2: Roles & Permissions Catalogue
+  // -------------------------------------------------------------------------
+
+  public async getLabRoles(): Promise<import("@lims/shared-types").LabRoleItem[]> {
+    const res = await this.get<any>("/api/v1/lab/roles");
+    if (res && Array.isArray(res.roles)) {
+      return res.roles;
+    }
+    return Array.isArray(res) ? res : [];
+  }
+
+  public async getLabRole(roleId: string): Promise<import("@lims/shared-types").LabRoleItem> {
+    return this.get<import("@lims/shared-types").LabRoleItem>(`/api/v1/lab/roles/${roleId}`);
+  }
+
+  public async createLabRole(
+    payload: import("@lims/shared-types").LabRoleInput
+  ): Promise<import("@lims/shared-types").LabRoleItem> {
+    return this.post<import("@lims/shared-types").LabRoleItem>("/api/v1/lab/roles", payload);
+  }
+
+  public async updateLabRole(
+    roleId: string,
+    payload: import("@lims/shared-types").LabRoleInput
+  ): Promise<import("@lims/shared-types").LabRoleItem> {
+    return this.put<import("@lims/shared-types").LabRoleItem>(
+      `/api/v1/lab/roles/${roleId}`,
+      payload
+    );
+  }
+
+  public async deleteLabRole(roleId: string): Promise<{ message: string; id: string }> {
+    return this.delete<{ message: string; id: string }>(`/api/v1/lab/roles/${roleId}`);
+  }
+
+  public async cloneLabRole(
+    roleId: string,
+    payload: { name: string; code?: string; description?: string }
+  ): Promise<import("@lims/shared-types").LabRoleItem> {
+    return this.post<import("@lims/shared-types").LabRoleItem>(
+      `/api/v1/lab/roles/${roleId}/clone`,
+      payload
+    );
+  }
+
+  public async getPermissionCatalogue(): Promise<
+    import("@lims/shared-types").PermissionCatalogItem[]
+  > {
+    const res = await this.get<any>("/api/v1/lab/permissions");
+    if (res && Array.isArray(res.permissions)) {
+      return res.permissions;
+    }
+    return Array.isArray(res) ? res : [];
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 2: Testing Departments & Sections
+  // -------------------------------------------------------------------------
+
+  public async getLabSections(): Promise<import("@lims/shared-types").LabSectionItem[]> {
+    return this.get<import("@lims/shared-types").LabSectionItem[]>("/api/v1/lab/sections");
+  }
+
+  public async getLabSection(
+    sectionId: string
+  ): Promise<import("@lims/shared-types").LabSectionItem> {
+    return this.get<import("@lims/shared-types").LabSectionItem>(
+      `/api/v1/lab/sections/${sectionId}`
+    );
+  }
+
+  public async createLabSection(
+    payload: import("@lims/shared-types").LabSectionInput
+  ): Promise<import("@lims/shared-types").LabSectionItem> {
+    return this.post<import("@lims/shared-types").LabSectionItem>("/api/v1/lab/sections", payload);
+  }
+
+  public async updateLabSection(
+    sectionId: string,
+    payload: import("@lims/shared-types").LabSectionInput
+  ): Promise<import("@lims/shared-types").LabSectionItem> {
+    return this.put<import("@lims/shared-types").LabSectionItem>(
+      `/api/v1/lab/sections/${sectionId}`,
+      payload
+    );
+  }
+
+  public async deleteLabSection(sectionId: string): Promise<{ message: string; id: string }> {
+    return this.delete<{ message: string; id: string }>(`/api/v1/lab/sections/${sectionId}`);
+  }
+
+  public async assignSectionManager(
+    sectionId: string,
+    payload: { manager_membership_id: string | null }
+  ): Promise<import("@lims/shared-types").LabSectionItem> {
+    return this.post<import("@lims/shared-types").LabSectionItem>(
+      `/api/v1/lab/sections/${sectionId}/manager`,
+      payload
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 2: Security Governance, Sessions & Audit Logs
+  // -------------------------------------------------------------------------
+
+  public async getLabSecurityPolicy(): Promise<import("@lims/shared-types").LabSecurityPolicyItem> {
+    return this.get<import("@lims/shared-types").LabSecurityPolicyItem>(
+      "/api/v1/lab/security-policy"
+    );
+  }
+
+  public async updateLabSecurityPolicy(
+    payload: import("@lims/shared-types").LabSecurityPolicyInput
+  ): Promise<import("@lims/shared-types").LabSecurityPolicyItem> {
+    return this.put<import("@lims/shared-types").LabSecurityPolicyItem>(
+      "/api/v1/lab/security-policy",
+      payload
+    );
+  }
+
+  public async getLabUserSessions(
+    membershipId: string
+  ): Promise<import("@lims/shared-types").LabUserSessionItem[]> {
+    const res = await this.get<any>(`/api/v1/lab/users/${membershipId}/sessions`);
+    if (res && Array.isArray(res.sessions)) {
+      return res.sessions;
+    }
+    return Array.isArray(res) ? res : [];
+  }
+
+  public async revokeLabUserSession(
+    membershipId: string,
+    sessionId: string
+  ): Promise<{ message: string }> {
+    return this.delete<{ message: string }>(
+      `/api/v1/lab/users/${membershipId}/sessions/${sessionId}`
+    );
+  }
+
+  public async revokeAllLabUserSessions(
+    membershipId: string,
+    payload?: { keep_current_session?: boolean }
+  ): Promise<{ message: string }> {
+    return this.post<{ message: string }>(
+      `/api/v1/lab/users/${membershipId}/revoke-sessions`,
+      payload || {}
+    );
+  }
+
+  public async getLabAuditLogs(params?: {
+    event_type?: string;
+    actor_user_id?: string;
+    target_membership_id?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabAuditLogItem>
+  > {
+    const res = await this.get<any>("/api/v1/lab/audit-logs", { params });
+    const total = res?.total ?? 0;
+    const pageSize = res?.page_size ?? 20;
+    return {
+      items: res?.logs || res?.items || [],
+      total,
+      page: res?.page ?? 1,
+      page_size: pageSize,
+      total_pages: (res?.total_pages ?? Math.ceil(total / pageSize)) || 1,
+    };
+  }
+
+  public async getLabActivityLogs(params?: {
+    membership_id?: string;
+    event_type?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<
+    import("@lims/shared-types").PaginatedResult<import("@lims/shared-types").LabActivityLogItem>
+  > {
+    const res = await this.get<any>("/api/v1/lab/activity-logs", { params });
+    const total = res?.total ?? 0;
+    const pageSize = res?.page_size ?? 20;
+    return {
+      items: res?.logs || res?.items || [],
+      total,
+      page: res?.page ?? 1,
+      page_size: pageSize,
+      total_pages: (res?.total_pages ?? Math.ceil(total / pageSize)) || 1,
+    };
   }
 
   private buildUrl(

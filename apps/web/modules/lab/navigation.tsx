@@ -1,0 +1,40 @@
+import { Activity, FolderTree, History, KeyRound, Shield, UserPlus, Users } from "lucide-react";
+import type { NavItem } from "@/components/layout/DashboardShell";
+
+export const labNavItems: NavItem[] = [
+  {
+    label: "Dashboard",
+    href: "/lab/dashboard",
+    icon: <Activity className="w-4 h-4" />,
+  },
+  {
+    label: "Employees",
+    href: "/lab/users",
+    icon: <Users className="w-4 h-4" />,
+  },
+  {
+    label: "Invite Employee",
+    href: "/lab/users/invite",
+    icon: <UserPlus className="w-4 h-4" />,
+  },
+  {
+    label: "Roles & Access",
+    href: "/lab/roles",
+    icon: <KeyRound className="w-4 h-4" />,
+  },
+  {
+    label: "Departments & Sections",
+    href: "/lab/sections",
+    icon: <FolderTree className="w-4 h-4" />,
+  },
+  {
+    label: "Security & Sessions",
+    href: "/lab/security",
+    icon: <Shield className="w-4 h-4" />,
+  },
+  {
+    label: "Audit Logs",
+    href: "/lab/audit-logs",
+    icon: <History className="w-4 h-4" />,
+  },
+];

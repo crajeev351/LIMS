@@ -23,6 +23,7 @@ from app.modules.catalogues.datasheet_router import (
     datasheets_router,
     super_admin_datasheets_router,
 )
+from app.modules.catalogues.lab_test_router import lab_quote_router, lab_tests_router
 from app.modules.catalogues.master_test_router import (
     master_tests_router,
     super_admin_master_tests_router,
@@ -154,6 +155,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(
         super_admin_master_tests_router, prefix=current_settings.api_v1_prefix
     )
+    application.include_router(lab_tests_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(lab_quote_router, prefix=current_settings.api_v1_prefix)
     application.include_router(formulas_router, prefix=current_settings.api_v1_prefix)
     application.include_router(super_admin_formulas_router, prefix=current_settings.api_v1_prefix)
     application.include_router(datasheets_router, prefix=current_settings.api_v1_prefix)

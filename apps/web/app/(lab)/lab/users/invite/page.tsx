@@ -93,7 +93,12 @@ export default function LabInviteUserPage() {
       toastSuccess(`Invitation sent successfully to ${email}`);
       router.push("/lab/users");
     } catch (err: any) {
-      toastError(err.message || "Failed to send employee invitation.");
+      const detailMsg = Array.isArray(err?.details)
+        ? err.details
+            .map((d: any) => `${d.loc ? d.loc.slice(-1)[0] + ": " : ""}${d.msg || d.message}`)
+            .join(", ")
+        : err?.message;
+      toastError(detailMsg || "Failed to send employee invitation.");
     } finally {
       setIsSubmitting(false);
     }

@@ -267,17 +267,20 @@ class InvitationService:
                 raise BadRequestError("One or more assigned section IDs are invalid or inactive.")
 
         # 5. Validate Reporting Manager ID
+        resolved_manager_id: uuid.UUID | None = None
         if payload.reporting_manager_id:
             manager = (
                 await db.execute(
                     select(EmployeeProfile).where(
-                        EmployeeProfile.id == payload.reporting_manager_id,
+                        (EmployeeProfile.id == payload.reporting_manager_id)
+                        | (EmployeeProfile.membership_id == payload.reporting_manager_id),
                         EmployeeProfile.tenant_id == tenant_id,
                     )
                 )
             ).scalar_one_or_none()
             if not manager:
                 raise BadRequestError("Reporting manager profile was not found in this laboratory.")
+            resolved_manager_id = manager.id
 
         # 6. Resolve TTL from policy or request
         ttl_hours = payload.expires_in_hours
@@ -331,8 +334,12 @@ class InvitationService:
         ).scalar_one()
         emp_code = f"EMP-{(emp_count + 1):04d}"
 
-        # Default placeholder name from email local-part
-        default_name = payload.email.split("@")[0].replace(".", " ").title()
+        # Default placeholder name from email local-part or supplied full_name
+        default_name = (
+            payload.full_name.strip()
+            if payload.full_name and payload.full_name.strip()
+            else payload.email.split("@")[0].replace(".", " ").title()
+        )
 
         profile = EmployeeProfile(
             tenant_id=tenant_id,
@@ -343,7 +350,7 @@ class InvitationService:
             mobile_number="N/A",
             designation=payload.designation,
             employment_status=payload.employment_status.value,
-            reporting_manager_id=payload.reporting_manager_id,
+            reporting_manager_id=resolved_manager_id,
         )
         db.add(profile)
 

@@ -29,6 +29,11 @@ class CreateInvitationRequest(BaseModel):
             raise ValueError("Invalid email format.")
         return normalize_email(v)
 
+    full_name: str | None = Field(
+        default=None,
+        max_length=150,
+        description="Prospective employee's full legal name",
+    )
     designation: str | None = Field(
         default=None,
         min_length=2,

@@ -118,10 +118,16 @@ function AcceptInvitationContent() {
             </div>
             <h2 className="text-lg font-bold text-slate-900">Invalid or Expired Link</h2>
             <p className="text-sm text-slate-600">{error}</p>
-            <div className="pt-4">
+            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 text-left">
+              <strong>Tip:</strong> If multiple invitations were sent, only the latest link remains
+              valid. You can ask your Laboratory Administrator to click <strong>Resend</strong>{" "}
+              under <strong>Employees</strong> in the Lab Portal to receive a fresh single-use
+              activation link.
+            </p>
+            <div className="pt-2 flex flex-col gap-2">
               <Link
                 href="/lab/login"
-                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition"
               >
                 Go to Sign In
               </Link>

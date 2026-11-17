@@ -785,6 +785,25 @@ export interface LabInvitationItem {
   designated_section_ids?: string[];
 }
 
+export interface InvitationResponse {
+  id: string;
+  tenant_id?: string;
+  laboratory_id?: string;
+  membership_id?: string;
+  email: string;
+  status: string;
+  role_id?: string | null;
+  role_name?: string | null;
+  expires_at: string;
+  accepted_at?: string | null;
+  invited_by_name?: string | null;
+  personal_message?: string | null;
+  invitation_metadata?: Record<string, any>;
+  raw_invitation_url?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface LabInvitationCreateInput {
   email: string;
   role_id?: string;

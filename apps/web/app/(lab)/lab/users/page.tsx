@@ -236,8 +236,24 @@ export default function LabUsersDirectoryPage() {
 
   const handleResendInvitation = async (inv: LabInvitationItem) => {
     try {
-      await api.resendLabInvitation(inv.id);
-      toastSuccess("Invitation Dispatched", `A fresh invitation link was sent to ${inv.email}.`);
+      const res = await api.resendLabInvitation(inv.id);
+      const url = res?.raw_invitation_url;
+      if (url && typeof navigator !== "undefined" && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(url);
+          toastSuccess(
+            "Invitation Dispatched & Link Copied",
+            `A fresh link was sent to ${inv.email} and automatically copied to your clipboard!`
+          );
+        } catch {
+          toastSuccess(
+            "Invitation Dispatched",
+            `A fresh invitation link was sent to ${inv.email}.`
+          );
+        }
+      } else {
+        toastSuccess("Invitation Dispatched", `A fresh invitation link was sent to ${inv.email}.`);
+      }
       fetchInvitations();
     } catch (err: any) {
       toastError("Resend Failed", err?.message || "Could not resend invitation");

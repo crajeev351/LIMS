@@ -65,49 +65,53 @@ export default function TemplatesPage() {
       header: "Datasheet Code",
       render: (t) => (
         <span className="font-mono font-semibold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
-          {t.code}
+          {t?.code || "—"}
         </span>
       ),
     },
     {
       key: "name",
       header: "Template Name",
-      render: (t) => (
-        <div>
-          <div className="font-medium text-slate-900 text-sm">{t.name}</div>
-          {t.discipline ? (
-            <div className="text-xs text-slate-500 mt-0.5 capitalize">
-              {t.discipline.replace(/_/g, " ").toLowerCase()}
+      render: (t) => {
+        const discipline = (t as any)?.discipline || (t as any)?.master_test_name;
+        return (
+          <div>
+            <div className="font-medium text-slate-900 text-sm">
+              {t?.name || "Untitled Template"}
             </div>
-          ) : (t as any).master_test_name ? (
-            <div className="text-xs text-slate-500 mt-0.5">{(t as any).master_test_name}</div>
-          ) : null}
-        </div>
-      ),
+            {discipline && typeof discipline === "string" ? (
+              <div className="text-xs text-slate-500 mt-0.5 capitalize">
+                {discipline.replace(/_/g, " ").toLowerCase()}
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: "version",
       header: "Version",
       render: (t) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
-          v{t.version}
+          v{t?.version ?? 1}
         </span>
       ),
     },
     {
       key: "anti_tamper_hash",
       header: "Anti-Tamper SHA-256",
-      render: (t) => (
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span
-            className="truncate max-w-[140px]"
-            title={t.anti_tamper_hash || "Unpublished Draft"}
-          >
-            {t.anti_tamper_hash ? `${t.anti_tamper_hash.slice(0, 16)}...` : "Draft (Unsealed)"}
-          </span>
-        </div>
-      ),
+      render: (t) => {
+        const hash =
+          typeof (t as any)?.anti_tamper_hash === "string" ? (t as any).anti_tamper_hash : null;
+        return (
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate max-w-[140px]" title={hash || "Draft (Unsealed)"}>
+              {hash ? `${hash.slice(0, 16)}...` : "Draft (Unsealed)"}
+            </span>
+          </div>
+        );
+      },
     },
     {
       key: "is_published",
@@ -115,12 +119,12 @@ export default function TemplatesPage() {
       render: (t) => (
         <span
           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium ${
-            t.is_published
+            t?.is_published
               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
               : "bg-amber-50 text-amber-700 border border-amber-200"
           }`}
         >
-          {t.is_published ? (
+          {t?.is_published ? (
             <>
               <Lock className="w-3 h-3" /> Locked & Published
             </>
@@ -138,7 +142,7 @@ export default function TemplatesPage() {
       header: "Report Code",
       render: (t) => (
         <span className="font-mono font-semibold text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
-          {t.code}
+          {t?.code || "—"}
         </span>
       ),
     },
@@ -146,13 +150,13 @@ export default function TemplatesPage() {
       key: "name",
       header: "Report Layout Title",
       render: (t) => {
-        const disciplineOrLayout = (t as any).layout_type || t.discipline || "Standard";
+        const rawLayout = (t as any)?.layout_type || (t as any)?.discipline || "Standard";
+        const layoutText =
+          typeof rawLayout === "string" ? rawLayout.replace(/_/g, " ").toLowerCase() : "standard";
         return (
           <div>
-            <div className="font-medium text-slate-900 text-sm">{t.name}</div>
-            <div className="text-xs text-slate-500 mt-0.5 capitalize">
-              {disciplineOrLayout.replace(/_/g, " ").toLowerCase()}
-            </div>
+            <div className="font-medium text-slate-900 text-sm">{t?.name || "Untitled Layout"}</div>
+            <div className="text-xs text-slate-500 mt-0.5 capitalize">{layoutText}</div>
           </div>
         );
       },
@@ -162,30 +166,31 @@ export default function TemplatesPage() {
       header: "Version",
       render: (t) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
-          v{t.version}
+          v{t?.version ?? 1}
         </span>
       ),
     },
     {
       key: "anti_tamper_hash",
       header: "Cryptographic Hash",
-      render: (t) => (
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span
-            className="truncate max-w-[140px]"
-            title={t.anti_tamper_hash || "System Managed Blueprint"}
-          >
-            {t.anti_tamper_hash ? `${t.anti_tamper_hash.slice(0, 16)}...` : "System Managed"}
-          </span>
-        </div>
-      ),
+      render: (t) => {
+        const hash =
+          typeof (t as any)?.anti_tamper_hash === "string" ? (t as any).anti_tamper_hash : null;
+        return (
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate max-w-[140px]" title={hash || "System Managed Blueprint"}>
+              {hash ? `${hash.slice(0, 16)}...` : "System Managed"}
+            </span>
+          </div>
+        );
+      },
     },
     {
       key: "is_published",
       header: "Status",
       render: (t) => {
-        const isPublished = t.is_published ?? (t as any).is_active ?? true;
+        const isPublished = t?.is_published ?? (t as any)?.is_active ?? true;
         return (
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium ${

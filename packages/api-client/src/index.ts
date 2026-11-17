@@ -193,10 +193,38 @@ export class ApiClient {
         rawMsg.includes("ECONNREFUSED") ||
         rawMsg.includes("fetch failed")
       ) {
+        // Dual-port fallback for local development (transparently tries 8001 <-> 8000)
+        if (!options.headers?.["x-lims-port-retried"]) {
+          let alternateBaseUrl: string | null = null;
+          if (this.config.baseUrl.includes(":8001")) {
+            alternateBaseUrl = this.config.baseUrl.replace(":8001", ":8000");
+          } else if (this.config.baseUrl.includes(":8000")) {
+            alternateBaseUrl = this.config.baseUrl.replace(":8000", ":8001");
+          }
+
+          if (alternateBaseUrl) {
+            const prevBase = this.config.baseUrl;
+            try {
+              this.config.baseUrl = alternateBaseUrl;
+              const res = await this.request<T>(path, {
+                ...options,
+                headers: {
+                  ...(options.headers || {}),
+                  "x-lims-port-retried": "true",
+                },
+              });
+              return res;
+            } catch {
+              // Revert if alternate port also fails
+              this.config.baseUrl = prevBase;
+            }
+          }
+        }
+
         throw new ApiClientError(
           503,
           "BACKEND_OFFLINE",
-          "Backend API is offline (http://localhost:8001). Please start Docker and the FastAPI server."
+          `Backend API is offline (${this.config.baseUrl}). Please start Docker and the FastAPI server.`
         );
       }
       throw err;
@@ -1040,8 +1068,10 @@ export class ApiClient {
     );
   }
 
-  public async resendLabInvitation(invitationId: string): Promise<{ message: string; id: string }> {
-    return this.post<{ message: string; id: string }>(
+  public async resendLabInvitation(
+    invitationId: string
+  ): Promise<import("@lims/shared-types").InvitationResponse> {
+    return this.post<import("@lims/shared-types").InvitationResponse>(
       `/api/v1/lab/invitations/${invitationId}/resend`,
       {}
     );

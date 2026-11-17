@@ -348,6 +348,12 @@ async def super_admin_create_formula(
     status_code=status.HTTP_200_OK,
     summary="Super Admin: Run Ad-Hoc Sandbox",
 )
+@super_admin_formulas_router.post(
+    "/sandbox/execute",
+    response_model=SandboxExecutionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Super Admin: Run Ad-Hoc Sandbox (Alias)",
+)
 async def super_admin_run_sandbox(
     payload: SandboxExecutionRequest,
     _admin: PlatformAdmin = Depends(get_current_super_admin),

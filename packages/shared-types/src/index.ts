@@ -1067,14 +1067,19 @@ export interface CreateFormulaInput {
 
 export interface SandboxExecutionInput {
   expression: string;
-  parameters: Record<string, number | string>;
+  inputs?: Record<string, number | string | boolean>;
+  parameters?: Record<string, number | string | boolean>;
+  rounding_places?: number;
   context_variables?: Record<string, unknown>;
 }
 
 export interface SandboxExecutionResult {
-  result: number | string | boolean;
+  success?: boolean;
+  result: number | string | boolean | null;
+  error?: string | null;
+  variables_required?: string[];
   execution_time_ms: number;
-  ast_validated: boolean;
+  ast_validated?: boolean;
   warnings?: string[];
 }
 

@@ -1383,9 +1383,14 @@ export class ApiClient {
   public async executeFormulaSandbox(
     payload: import("@lims/shared-types").SandboxExecutionInput
   ): Promise<import("@lims/shared-types").SandboxExecutionResult> {
+    const inputs = payload.inputs || payload.parameters || {};
     return this.post<import("@lims/shared-types").SandboxExecutionResult>(
-      "/api/v1/super-admin/formulas/sandbox/execute",
-      payload
+      "/api/v1/super-admin/formulas/sandbox",
+      {
+        expression: payload.expression,
+        inputs,
+        rounding_places: payload.rounding_places,
+      }
     );
   }
 

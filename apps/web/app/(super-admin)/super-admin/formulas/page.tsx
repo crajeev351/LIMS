@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Calculator,
   CheckCircle2,
   Code2,
@@ -79,8 +80,15 @@ export default function FormulasSandboxPage() {
 
       const res = await api.executeFormulaSandbox({
         expression: sandboxExpr.trim(),
+        inputs: parsedParams,
         parameters: parsedParams,
       });
+
+      if (res && res.success === false && res.error) {
+        toastError("Evaluation Error", res.error);
+        setSandboxResult(res);
+        return;
+      }
 
       setSandboxResult(res);
       toastSuccess("Evaluated", `Formula evaluated to: ${res.result}`);
@@ -313,15 +321,35 @@ export default function FormulasSandboxPage() {
 
             {/* Live Sandbox Execution Output */}
             {sandboxResult && (
-              <div className="mt-5 p-4 bg-slate-950/80 rounded-xl border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in">
+              <div
+                className={`mt-5 p-4 rounded-xl border flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in ${
+                  sandboxResult.success === false
+                    ? "bg-rose-950/80 border-rose-800"
+                    : "bg-slate-950/80 border-slate-700"
+                }`}
+              >
                 <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  {sandboxResult.success === false ? (
+                    <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  )}
                   <div>
                     <div className="text-xs text-slate-400 font-medium">
-                      Computed Evaluation Result:
+                      {sandboxResult.success === false
+                        ? "Evaluation Error:"
+                        : "Computed Evaluation Result:"}
                     </div>
-                    <div className="text-xl font-bold font-mono text-emerald-300">
-                      {String(sandboxResult.result)}
+                    <div
+                      className={`font-bold font-mono ${
+                        sandboxResult.success === false
+                          ? "text-rose-300 text-sm"
+                          : "text-emerald-300 text-xl"
+                      }`}
+                    >
+                      {sandboxResult.success === false
+                        ? sandboxResult.error
+                        : String(sandboxResult.result)}
                     </div>
                   </div>
                 </div>
@@ -333,8 +361,14 @@ export default function FormulasSandboxPage() {
                       {sandboxResult.execution_time_ms} ms
                     </span>
                   </div>
-                  <div className="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 font-semibold">
-                    AST Whitelist: VERIFIED
+                  <div
+                    className={`px-3 py-1.5 rounded-lg font-semibold ${
+                      sandboxResult.success === false
+                        ? "bg-rose-950/60 border border-rose-800/60 text-rose-300"
+                        : "bg-emerald-950/60 border border-emerald-800/60 text-emerald-300"
+                    }`}
+                  >
+                    AST Whitelist: {sandboxResult.success === false ? "REJECTED" : "VERIFIED"}
                   </div>
                 </div>
               </div>

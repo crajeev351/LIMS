@@ -65,10 +65,13 @@ export class ApiClient {
   private readonly config: ApiClientConfig;
 
   constructor(config: ApiClientConfig) {
+    let cleanBaseUrl = (config.baseUrl || "http://127.0.0.1:8001").replace(/\/+$/, "");
+    // On Windows/browsers, normalize localhost to 127.0.0.1 to avoid IPv6 [::1] connection drops
+    cleanBaseUrl = cleanBaseUrl.replace("://localhost:", "://127.0.0.1:");
     this.config = {
       timeoutMs: 30000,
       ...config,
-      baseUrl: config.baseUrl.replace(/\/+$/, ""),
+      baseUrl: cleanBaseUrl,
     };
   }
 

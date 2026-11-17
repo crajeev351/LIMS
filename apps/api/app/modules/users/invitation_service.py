@@ -517,7 +517,12 @@ class InvitationService:
                 select(LabSecurityPolicy).where(LabSecurityPolicy.tenant_id == inv.tenant_id)
             )
         ).scalar_one_or_none()
-        mfa_required = bool(policy and policy.enforce_mfa_all)
+        mfa_required = bool(
+            policy
+            and (
+                getattr(policy, "mfa_enforced", False) or getattr(policy, "enforce_mfa_all", False)
+            )
+        )
 
         meta = inv.invitation_metadata or {}
         role_names = meta.get("role_names", [inv.role.name] if inv.role else [])

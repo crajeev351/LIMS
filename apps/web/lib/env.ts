@@ -8,7 +8,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_API_URL: z
     .string()
     .url("NEXT_PUBLIC_API_URL must be a valid URL")
-    .default("http://localhost:8001"),
+    .default("http://127.0.0.1:8001"),
   NEXT_PUBLIC_APP_ENV: z.enum(["development", "staging", "production"]).default("development"),
   NEXT_PUBLIC_APP_NAME: z.string().default("Imperium LIMS"),
   NEXT_PUBLIC_SENTRY_DSN: z.string().optional().default(""),

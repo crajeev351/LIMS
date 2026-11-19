@@ -37,6 +37,7 @@ export interface DataTableProps<T> {
   onSortChange?: (column: string, direction: "asc" | "desc") => void;
   className?: string;
   actions?: ReactNode;
+  onRowClick?: (row: T) => void;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -59,6 +60,7 @@ export function DataTable<T extends Record<string, any>>({
   onSortChange,
   className,
   actions,
+  onRowClick,
 }: DataTableProps<T>) {
   const [internalSearch, setInternalSearch] = useState("");
   const isSearchControlled = searchValue !== undefined;
@@ -107,6 +109,7 @@ export function DataTable<T extends Record<string, any>>({
               <tr className="border-b border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] font-semibold uppercase tracking-wider text-2xs">
                 {columns.map((col) => {
                   const isSorted = sortColumn === col.key;
+                  const isActionsCol = col.key === "actions";
                   return (
                     <th
                       key={col.key}
@@ -116,6 +119,8 @@ export function DataTable<T extends Record<string, any>>({
                         col.sortable && "cursor-pointer hover:bg-[#EDF0F3]/80 transition-colors",
                         col.align === "right" && "text-right",
                         col.align === "center" && "text-center",
+                        isActionsCol &&
+                          "sticky right-0 bg-[#EDF0F3] z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.08)]",
                         col.className
                       )}
                     >
@@ -161,21 +166,34 @@ export function DataTable<T extends Record<string, any>>({
                 data.map((row, rowIdx) => (
                   <tr
                     key={row.id || rowIdx}
-                    className="hover:bg-[#003EED]/[0.03] transition-colors"
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (target.closest("button, a, input, select, textarea")) return;
+                      onRowClick?.(row);
+                    }}
+                    className={cn(
+                      "group hover:bg-[#003EED]/[0.03] transition-colors",
+                      onRowClick && "cursor-pointer"
+                    )}
                   >
-                    {columns.map((col) => (
-                      <td
-                        key={col.key}
-                        className={cn(
-                          "py-3.5 px-4 text-[#0E0E0F]",
-                          col.align === "right" && "text-right",
-                          col.align === "center" && "text-center",
-                          col.className
-                        )}
-                      >
-                        {col.render ? col.render(row) : row[col.key] ?? "—"}
-                      </td>
-                    ))}
+                    {columns.map((col) => {
+                      const isActionsCol = col.key === "actions";
+                      return (
+                        <td
+                          key={col.key}
+                          className={cn(
+                            "py-3.5 px-4 text-[#0E0E0F]",
+                            col.align === "right" && "text-right",
+                            col.align === "center" && "text-center",
+                            isActionsCol &&
+                              "sticky right-0 bg-white group-hover:bg-[#F9FAFB] z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.08)]",
+                            col.className
+                          )}
+                        >
+                          {col.render ? col.render(row) : row[col.key] ?? "—"}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))
               )}

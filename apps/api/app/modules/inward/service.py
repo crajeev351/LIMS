@@ -15,6 +15,7 @@ from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.configuration.numbering_service import NumberingService
 from app.modules.customers.models import Customer, CustomerContact
+from app.modules.inward.labels import render_label_html
 from app.modules.inward.models import (
     DeliveryModeMaster,
     InwardAcceptanceRecord,
@@ -23,17 +24,20 @@ from app.modules.inward.models import (
     InwardRequestedTest,
     InwardStatusHistory,
     InwardStatusMaster,
+    LabelFormatMaster,
     MaterialCategory,
     RejectionReasonMaster,
     Sample,
     SampleAttachment,
     SampleIdentifier,
+    SampleLabel,
     SampleOperationalStatusMaster,
 )
 from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
     InwardAcceptanceRecordResponse,
+    InwardBatchLabelPrintResponse,
     InwardEntryCreateRequest,
     InwardEntryListItem,
     InwardEntryListResponse,
@@ -42,13 +46,16 @@ from app.modules.inward.schemas import (
     InwardRequestedTestResponse,
     InwardStatusHistoryResponse,
     InwardStatusResponse,
+    LabelFormatResponse,
     MaterialCategoryResponse,
     RejectionReasonResponse,
     SampleAttachmentResponse,
     SampleCreate,
     SampleIdentifierResponse,
+    SampleLabelResponse,
     SampleOperationalStatusResponse,
     SampleResponse,
+    SampleTokenResolutionResponse,
 )
 
 
@@ -155,6 +162,26 @@ class InwardService:
         )
         res = await db.execute(stmt)
         return [RejectionReasonResponse.model_validate(r) for r in res.scalars().all()]
+
+    @classmethod
+    async def list_label_formats(
+        cls, db: AsyncSession, tenant_id: uuid.UUID
+    ) -> list[LabelFormatResponse]:
+        """Lists active specimen label printing formats available to the tenant."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(LabelFormatMaster)
+            .where(
+                LabelFormatMaster.is_active.is_(True),
+                or_(
+                    LabelFormatMaster.tenant_id.is_(None),
+                    LabelFormatMaster.tenant_id == tenant_id,
+                ),
+            )
+            .order_by(LabelFormatMaster.display_name)
+        )
+        res = await db.execute(stmt)
+        return [LabelFormatResponse.model_validate(r) for r in res.scalars().all()]
 
     # =========================================================================
     # Consignment Creation (4-Tier Hierarchy & Atomic Allocation)
@@ -1146,3 +1173,456 @@ class InwardService:
         )
         res = await db.execute(stmt)
         return [SampleAttachmentResponse.model_validate(a) for a in res.scalars().all()]
+
+    # =========================================================================
+    # Part 5.7: Barcode, QR Code & Label Printing Lifecycle
+    # =========================================================================
+    @classmethod
+    async def resolve_sample_by_token(
+        cls, db: AsyncSession, tenant_id: uuid.UUID, qr_token: str
+    ) -> SampleTokenResolutionResponse:
+        """Authorized server-side resolution of an opaque QR token with tenant RLS isolation."""
+        await set_tenant_context(db, tenant_id)
+
+        # Query SampleIdentifier scoped strictly to active tenant
+        ident_stmt = select(SampleIdentifier).where(
+            SampleIdentifier.tenant_id == tenant_id,
+            SampleIdentifier.qr_token == qr_token.strip(),
+        )
+        ident_res = await db.execute(ident_stmt)
+        ident = ident_res.scalar_one_or_none()
+        if not ident:
+            raise ValueError(
+                f"Specimen with QR token '{qr_token}' was not found or access is unauthorized."
+            )
+
+        # Load complete sample hierarchy
+        sample_stmt = (
+            select(Sample)
+            .options(
+                selectinload(Sample.inward_item).selectinload(InwardItem.inward_entry),
+                selectinload(Sample.requested_tests),
+            )
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.id == ident.sample_id,
+            )
+        )
+        sample_res = await db.execute(sample_stmt)
+        sample = sample_res.scalar_one_or_none()
+        if not sample:
+            raise ValueError("Referenced sample entity could not be found.")
+
+        inw_item = sample.inward_item
+        inw_entry = inw_item.inward_entry
+
+        # Load customer name
+        cust_stmt = select(Customer).where(Customer.id == inw_entry.customer_id)
+        cust_res = await db.execute(cust_stmt)
+        customer = cust_res.scalar_one_or_none()
+        cust_name = customer.name if customer else "Unknown"
+        cust_code = customer.customer_code if customer else "N/A"
+
+        # Requested test summaries
+        tests_data = []
+        for t in sample.requested_tests:
+            tests_data.append(
+                {
+                    "id": str(t.id),
+                    "lab_test_id": str(t.lab_test_id),
+                    "status": t.status,
+                    "priority": t.priority,
+                }
+            )
+
+        return SampleTokenResolutionResponse(
+            sample_id=sample.id,
+            sample_number=ident.barcode_value,
+            qr_token=ident.qr_token,
+            barcode_value=ident.barcode_value,
+            sample_name=inw_item.sample_name,
+            operational_status=sample.operational_status,
+            is_acceptance_approved=sample.is_acceptance_approved,
+            inward_id=inw_entry.id,
+            inward_number=inw_entry.inward_number,
+            inward_status=inw_entry.status,
+            received_date=inw_entry.received_date,
+            customer_id=inw_entry.customer_id,
+            customer_name=cust_name,
+            customer_code=cust_code,
+            requested_tests=tests_data,
+        )
+
+    @classmethod
+    async def print_sample_label(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        sample_id: uuid.UUID,
+        label_format: str = "THERMAL_50X25",
+        print_quantity: int = 1,
+        actor_id: uuid.UUID | None = None,
+    ) -> SampleLabelResponse:
+        """Generates print-ready label HTML/SVG and records audit log in sample_labels."""
+        await set_tenant_context(db, tenant_id)
+
+        # 1. Fetch sample and relations
+        stmt = (
+            select(Sample)
+            .options(
+                selectinload(Sample.identifier),
+                selectinload(Sample.inward_item).selectinload(InwardItem.inward_entry),
+                selectinload(Sample.labels),
+            )
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.id == sample_id,
+            )
+        )
+        res = await db.execute(stmt)
+        sample = res.scalar_one_or_none()
+        if not sample:
+            raise ValueError(f"Sample with ID '{sample_id}' was not found.")
+
+        if not sample.identifier:
+            raise ValueError("Sample has no associated barcode/QR identifier.")
+
+        # 2. Validate Label Format
+        fmt_stmt = select(LabelFormatMaster).where(
+            LabelFormatMaster.code == label_format.upper(),
+            LabelFormatMaster.is_active.is_(True),
+            or_(
+                LabelFormatMaster.tenant_id.is_(None),
+                LabelFormatMaster.tenant_id == tenant_id,
+            ),
+        )
+        fmt = (await db.execute(fmt_stmt)).scalar_one_or_none()
+        if not fmt:
+            raise ValueError(f"Label format '{label_format}' is not valid or active.")
+
+        inw_item = sample.inward_item
+        inw_entry = inw_item.inward_entry
+
+        # Load customer name
+        cust_stmt = select(Customer.name).where(Customer.id == inw_entry.customer_id)
+        cust_name = (await db.execute(cust_stmt)).scalar_one_or_none() or "Unknown"
+
+        # Calculate print count from database
+        prev_count = (
+            await db.execute(
+                select(func.count(SampleLabel.id)).where(
+                    SampleLabel.tenant_id == tenant_id,
+                    SampleLabel.sample_id == sample_id,
+                )
+            )
+        ).scalar() or 0
+        current_print_count = prev_count + 1
+
+        # Generate print-ready HTML
+        content_html = render_label_html(
+            sample_number=sample.identifier.barcode_value,
+            inward_number=inw_entry.inward_number,
+            sample_name=inw_item.sample_name,
+            customer_name=cust_name,
+            received_date=inw_entry.received_date.strftime("%Y-%m-%d"),
+            qr_token=sample.identifier.qr_token,
+            format_code=fmt.code,
+            is_reprint=False,
+            reprint_reason=None,
+            print_count=current_print_count,
+        )
+
+        label_record = SampleLabel(
+            tenant_id=tenant_id,
+            sample_id=sample.id,
+            label_format=fmt.code,
+            printed_by_id=actor_id,
+            print_count=current_print_count,
+            is_reprint=False,
+            reprint_reason=None,
+        )
+        db.add(label_record)
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        return SampleLabelResponse(
+            id=label_record.id,
+            sample_id=sample.id,
+            sample_number=sample.identifier.barcode_value,
+            inward_number=inw_entry.inward_number,
+            sample_name=inw_item.sample_name,
+            customer_name=cust_name,
+            received_date=inw_entry.received_date,
+            label_format=fmt.code,
+            width_mm=fmt.width_mm,
+            height_mm=fmt.height_mm,
+            qr_token=sample.identifier.qr_token,
+            barcode_value=sample.identifier.barcode_value,
+            print_count=current_print_count,
+            is_reprint=False,
+            reprint_reason=None,
+            printable_content_html=content_html,
+            created_at=label_record.created_at,
+        )
+
+    @classmethod
+    async def reprint_sample_label(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        sample_id: uuid.UUID,
+        label_format: str,
+        reprint_reason: str,
+        print_quantity: int = 1,
+        actor_id: uuid.UUID | None = None,
+    ) -> SampleLabelResponse:
+        """Executes controlled label re-printing with mandatory audit justification."""
+        await set_tenant_context(db, tenant_id)
+
+        reason_clean = (reprint_reason or "").strip()
+        if not reason_clean or len(reason_clean) < 3:
+            raise ValueError("A clear reprint justification of at least 3 characters is mandatory.")
+
+        stmt = (
+            select(Sample)
+            .options(
+                selectinload(Sample.identifier),
+                selectinload(Sample.inward_item).selectinload(InwardItem.inward_entry),
+                selectinload(Sample.labels),
+            )
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.id == sample_id,
+            )
+        )
+        res = await db.execute(stmt)
+        sample = res.scalar_one_or_none()
+        if not sample:
+            raise ValueError(f"Sample with ID '{sample_id}' was not found.")
+
+        if not sample.identifier:
+            raise ValueError("Sample has no associated barcode/QR identifier.")
+
+        fmt_stmt = select(LabelFormatMaster).where(
+            LabelFormatMaster.code == label_format.upper(),
+            LabelFormatMaster.is_active.is_(True),
+            or_(
+                LabelFormatMaster.tenant_id.is_(None),
+                LabelFormatMaster.tenant_id == tenant_id,
+            ),
+        )
+        fmt = (await db.execute(fmt_stmt)).scalar_one_or_none()
+        if not fmt:
+            raise ValueError(f"Label format '{label_format}' is not valid or active.")
+
+        inw_item = sample.inward_item
+        inw_entry = inw_item.inward_entry
+
+        cust_stmt = select(Customer.name).where(Customer.id == inw_entry.customer_id)
+        cust_name = (await db.execute(cust_stmt)).scalar_one_or_none() or "Unknown"
+
+        prev_count = (
+            await db.execute(
+                select(func.count(SampleLabel.id)).where(
+                    SampleLabel.tenant_id == tenant_id,
+                    SampleLabel.sample_id == sample_id,
+                )
+            )
+        ).scalar() or 0
+        current_print_count = prev_count + 1
+
+        content_html = render_label_html(
+            sample_number=sample.identifier.barcode_value,
+            inward_number=inw_entry.inward_number,
+            sample_name=inw_item.sample_name,
+            customer_name=cust_name,
+            received_date=inw_entry.received_date.strftime("%Y-%m-%d"),
+            qr_token=sample.identifier.qr_token,
+            format_code=fmt.code,
+            is_reprint=True,
+            reprint_reason=reason_clean,
+            print_count=current_print_count,
+        )
+
+        label_record = SampleLabel(
+            tenant_id=tenant_id,
+            sample_id=sample.id,
+            label_format=fmt.code,
+            printed_by_id=actor_id,
+            print_count=current_print_count,
+            is_reprint=True,
+            reprint_reason=reason_clean,
+        )
+        db.add(label_record)
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        return SampleLabelResponse(
+            id=label_record.id,
+            sample_id=sample.id,
+            sample_number=sample.identifier.barcode_value,
+            inward_number=inw_entry.inward_number,
+            sample_name=inw_item.sample_name,
+            customer_name=cust_name,
+            received_date=inw_entry.received_date,
+            label_format=fmt.code,
+            width_mm=fmt.width_mm,
+            height_mm=fmt.height_mm,
+            qr_token=sample.identifier.qr_token,
+            barcode_value=sample.identifier.barcode_value,
+            print_count=current_print_count,
+            is_reprint=True,
+            reprint_reason=reason_clean,
+            printable_content_html=content_html,
+            created_at=label_record.created_at,
+        )
+
+    @classmethod
+    async def list_sample_labels_history(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        sample_id: uuid.UUID,
+    ) -> list[SampleLabelResponse]:
+        """Returns the complete print and reprint audit trail for a specimen."""
+        await set_tenant_context(db, tenant_id)
+
+        sample_stmt = (
+            select(Sample)
+            .options(
+                selectinload(Sample.identifier),
+                selectinload(Sample.inward_item).selectinload(InwardItem.inward_entry),
+                selectinload(Sample.labels),
+            )
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.id == sample_id,
+            )
+        )
+        sample = (await db.execute(sample_stmt)).scalar_one_or_none()
+        if not sample:
+            raise ValueError(f"Sample with ID '{sample_id}' was not found.")
+
+        inw_item = sample.inward_item
+        inw_entry = inw_item.inward_entry
+        cust_name = (
+            await db.execute(select(Customer.name).where(Customer.id == inw_entry.customer_id))
+        ).scalar_one_or_none() or "Unknown"
+
+        # Load labels directly from database
+        lbl_stmt = (
+            select(SampleLabel)
+            .where(
+                SampleLabel.tenant_id == tenant_id,
+                SampleLabel.sample_id == sample_id,
+            )
+            .order_by(SampleLabel.created_at.desc())
+        )
+        labels_list = (await db.execute(lbl_stmt)).scalars().all()
+
+        # Load formats mapping
+        fmt_res = await db.execute(select(LabelFormatMaster))
+        fmt_map = {f.code: f for f in fmt_res.scalars().all()}
+
+        output = []
+        for lbl in labels_list:
+            f_obj = fmt_map.get(lbl.label_format)
+            width = f_obj.width_mm if f_obj else Decimal("50.00")
+            height = f_obj.height_mm if f_obj else Decimal("25.00")
+
+            html_rendered = render_label_html(
+                sample_number=sample.identifier.barcode_value if sample.identifier else "N/A",
+                inward_number=inw_entry.inward_number,
+                sample_name=inw_item.sample_name,
+                customer_name=cust_name,
+                received_date=inw_entry.received_date.strftime("%Y-%m-%d"),
+                qr_token=sample.identifier.qr_token if sample.identifier else "",
+                format_code=lbl.label_format,
+                is_reprint=lbl.is_reprint,
+                reprint_reason=lbl.reprint_reason,
+                print_count=lbl.print_count,
+            )
+
+            output.append(
+                SampleLabelResponse(
+                    id=lbl.id,
+                    sample_id=sample.id,
+                    sample_number=sample.identifier.barcode_value if sample.identifier else "N/A",
+                    inward_number=inw_entry.inward_number,
+                    sample_name=inw_item.sample_name,
+                    customer_name=cust_name,
+                    received_date=inw_entry.received_date,
+                    label_format=lbl.label_format,
+                    width_mm=width,
+                    height_mm=height,
+                    qr_token=sample.identifier.qr_token if sample.identifier else "",
+                    barcode_value=sample.identifier.barcode_value if sample.identifier else "",
+                    print_count=lbl.print_count,
+                    is_reprint=lbl.is_reprint,
+                    reprint_reason=lbl.reprint_reason,
+                    printable_content_html=html_rendered,
+                    created_at=lbl.created_at,
+                )
+            )
+        return output
+
+    @classmethod
+    async def batch_print_inward_labels(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        label_format: str = "THERMAL_50X25",
+        sample_ids: list[uuid.UUID] | None = None,
+        actor_id: uuid.UUID | None = None,
+    ) -> InwardBatchLabelPrintResponse:
+        """Batch generates and records print logs for all or selected specimens in an inward consignment."""
+        await set_tenant_context(db, tenant_id)
+
+        inw_stmt = (
+            select(InwardEntry)
+            .options(
+                selectinload(InwardEntry.items)
+                .selectinload(InwardItem.samples)
+                .selectinload(Sample.identifier),
+            )
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+        )
+        inw = (await db.execute(inw_stmt)).scalar_one_or_none()
+        if not inw:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        all_samples = [s for item in inw.items for s in item.samples]
+        if sample_ids:
+            target_ids = set(sample_ids)
+            target_samples = [s for s in all_samples if s.id in target_ids]
+            if not target_samples:
+                raise ValueError(
+                    "None of the specified sample IDs belong to this inward consignment."
+                )
+        else:
+            target_samples = all_samples
+
+        labels_resp: list[SampleLabelResponse] = []
+        for s in target_samples:
+            lbl = await cls.print_sample_label(
+                db=db,
+                tenant_id=tenant_id,
+                sample_id=s.id,
+                label_format=label_format,
+                print_quantity=1,
+                actor_id=actor_id,
+            )
+            labels_resp.append(lbl)
+
+        return InwardBatchLabelPrintResponse(
+            inward_id=inw.id,
+            inward_number=inw.inward_number,
+            label_format=label_format.upper(),
+            total_labels=len(labels_resp),
+            labels=labels_resp,
+        )

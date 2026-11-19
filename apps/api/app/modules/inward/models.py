@@ -220,6 +220,69 @@ class SampleOperationalStatusMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class LabelFormatMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Dynamic Master Table for Specimen & Consignment Label Printing Formats."""
+
+    __tablename__ = "label_formats_master"
+
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+        comment="Tenant ID (NULL for platform defaults)",
+    )
+    code: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        comment="Format code e.g. THERMAL_50X25, THERMAL_100X50, A4_SHEET_GRID_24",
+    )
+    display_name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+    width_mm: Mapped[Decimal] = mapped_column(
+        Numeric(6, 2),
+        nullable=False,
+    )
+    height_mm: Mapped[Decimal] = mapped_column(
+        Numeric(6, 2),
+        nullable=False,
+    )
+    unit: Mapped[str] = mapped_column(
+        String(10),
+        default="mm",
+        server_default=text("'mm'"),
+    )
+    orientation: Mapped[str] = mapped_column(
+        String(20),
+        default="LANDSCAPE",
+        server_default=text("'LANDSCAPE'"),
+    )
+    template_type: Mapped[str] = mapped_column(
+        String(50),
+        default="ROLL_THERMAL",
+        server_default=text("'ROLL_THERMAL'"),
+        comment="ROLL_THERMAL, SHEET_A4",
+    )
+    labels_per_sheet: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+    )
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+    )
+
+    __table_args__ = (Index("ix_label_formats_tenant_code", "tenant_id", "code", unique=True),)
+
+
 class StorageLocation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Laboratory Storage Racks, Rooms, and Retention Shelves for Specimens."""
 

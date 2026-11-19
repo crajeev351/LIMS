@@ -1,0 +1,38 @@
+[
+  {
+    "code": "THERMAL_50X25",
+    "display_name": "Thermal Label 50mm x 25mm (2\" x 1\")",
+    "width_mm": 50.0,
+    "height_mm": 25.0,
+    "unit": "mm",
+    "orientation": "LANDSCAPE",
+    "template_type": "ROLL_THERMAL",
+    "labels_per_sheet": 1,
+    "description": "Standard thermal barcode sticker for vial, specimen bag, or test cube containers",
+    "is_active": true
+  },
+  {
+    "code": "THERMAL_100X50",
+    "display_name": "Thermal Label 100mm x 50mm (4\" x 2\")",
+    "width_mm": 100.0,
+    "height_mm": 50.0,
+    "unit": "mm",
+    "orientation": "LANDSCAPE",
+    "template_type": "ROLL_THERMAL",
+    "labels_per_sheet": 1,
+    "description": "Large format thermal specimen & shipping label for drums, aggregate bags, and heavy cores",
+    "is_active": true
+  },
+  {
+    "code": "A4_SHEET_GRID_24",
+    "display_name": "A4 Sheet (24 Labels / Page - 3x8 Grid)",
+    "width_mm": 70.0,
+    "height_mm": 37.0,
+    "unit": "mm",
+    "orientation": "PORTRAIT",
+    "template_type": "SHEET_A4",
+    "labels_per_sheet": 24,
+    "description": "Standard A4 laser/inkjet sticker sheet with 3 columns x 8 rows of specimen labels",
+    "is_active": true
+  }
+]

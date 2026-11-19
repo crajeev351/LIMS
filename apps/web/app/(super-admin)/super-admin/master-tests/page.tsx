@@ -311,6 +311,7 @@ export default function MasterTestsPage() {
     {
       key: "code",
       header: "Test Code",
+      className: "w-32 shrink-0",
       render: (test) => (
         <div className="flex items-center gap-2">
           <span className="font-mono font-semibold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
@@ -331,6 +332,7 @@ export default function MasterTestsPage() {
     {
       key: "name",
       header: "Test Name / Discipline",
+      className: "min-w-[220px]",
       render: (test) => (
         <div>
           <div className="font-medium text-slate-900 text-sm">{test.name}</div>
@@ -352,6 +354,7 @@ export default function MasterTestsPage() {
     {
       key: "formula",
       header: "Calculation Formula",
+      className: "w-48 shrink-0",
       render: (test) =>
         test.formula_code || test.formula_name ? (
           <div className="flex items-center gap-1.5">
@@ -374,6 +377,7 @@ export default function MasterTestsPage() {
     {
       key: "default_standard_code",
       header: "Default Standard",
+      className: "w-32 shrink-0",
       render: (test) => (
         <span className="text-xs font-mono text-slate-600">
           {test.default_standard_code || "—"}
@@ -383,6 +387,7 @@ export default function MasterTestsPage() {
     {
       key: "default_turnaround_days",
       header: "TAT (Days)",
+      className: "w-24 shrink-0",
       render: (test) => (
         <div className="flex items-center gap-1 text-xs text-slate-600">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
@@ -393,16 +398,22 @@ export default function MasterTestsPage() {
     {
       key: "is_active",
       header: "Status",
+      className: "w-24 shrink-0",
       render: (test) => <StatusBadge status={test.is_active ? "ACTIVE" : "INACTIVE"} size="sm" />,
     },
     {
       key: "actions",
       header: "Actions",
+      align: "right",
+      className: "w-24 shrink-0 text-right",
       render: (test) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
-            onClick={() => openEditModal(test)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditModal(test);
+            }}
             className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
             title="Edit Master Test"
           >
@@ -410,7 +421,10 @@ export default function MasterTestsPage() {
           </button>
           <button
             type="button"
-            onClick={() => openDeleteDialog(test)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openDeleteDialog(test);
+            }}
             className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
             title="Delete Master Test"
           >
@@ -514,6 +528,7 @@ export default function MasterTestsPage() {
               emptyTitle="No master tests found"
               emptyDescription="No master tests match your search criteria."
               searchValue=""
+              onRowClick={openEditModal}
             />
 
             {/* Pagination */}

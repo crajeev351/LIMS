@@ -326,6 +326,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "code",
       header: "Standard Code",
+      className: "w-40 font-mono shrink-0",
       render: (s) => (
         <span className="font-mono font-semibold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
           {s.code}
@@ -335,6 +336,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "name",
       header: "Title & Scope",
+      className: "min-w-[220px]",
       render: (s) => (
         <div>
           <div className="font-medium text-slate-900 text-sm">{s.name}</div>
@@ -347,6 +349,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "organization",
       header: "Publishing Body",
+      className: "w-32 shrink-0",
       render: (s) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
           {s.organization} {s.year ? `(${s.year})` : ""}
@@ -356,6 +359,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "methods_count",
       header: "Procedures",
+      className: "w-28 shrink-0",
       render: (s) => (
         <span className="text-xs text-slate-600 font-medium">
           {s.methods_count || 0} method{s.methods_count === 1 ? "" : "s"}
@@ -365,16 +369,22 @@ export default function StandardsAndMethodsPage() {
     {
       key: "status",
       header: "Status",
+      className: "w-24 shrink-0",
       render: (s) => <StatusBadge status={s.status} size="sm" />,
     },
     {
       key: "actions",
       header: "Actions",
+      align: "right",
+      className: "w-24 shrink-0 text-right",
       render: (s) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
-            onClick={() => openEditStandardModal(s)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditStandardModal(s);
+            }}
             className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
             title="Edit Standard"
           >
@@ -382,7 +392,10 @@ export default function StandardsAndMethodsPage() {
           </button>
           <button
             type="button"
-            onClick={() => openDeleteStandardDialog(s)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openDeleteStandardDialog(s);
+            }}
             className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
             title="Delete Standard"
           >
@@ -397,6 +410,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "code",
       header: "Method Clause",
+      className: "w-36 font-mono shrink-0",
       render: (m) => (
         <span className="font-mono font-semibold text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
           {m.code}
@@ -406,6 +420,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "standard_code",
       header: "Parent Standard",
+      className: "w-36 font-mono shrink-0",
       render: (m) => (
         <span className="text-xs font-mono font-medium text-slate-700">
           {m.standard_code || "—"}
@@ -415,6 +430,7 @@ export default function StandardsAndMethodsPage() {
     {
       key: "name",
       header: "Method Name",
+      className: "min-w-[220px]",
       render: (m) => (
         <div>
           <div className="font-medium text-slate-900 text-sm">{m.name}</div>
@@ -430,16 +446,22 @@ export default function StandardsAndMethodsPage() {
     {
       key: "is_active",
       header: "Status",
+      className: "w-24 shrink-0",
       render: (m) => <StatusBadge status={m.is_active ? "ACTIVE" : "INACTIVE"} size="sm" />,
     },
     {
       key: "actions",
       header: "Actions",
+      align: "right",
+      className: "w-24 shrink-0 text-right",
       render: (m) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
-            onClick={() => openEditMethodModal(m)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditMethodModal(m);
+            }}
             className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
             title="Edit Method"
           >
@@ -447,7 +469,10 @@ export default function StandardsAndMethodsPage() {
           </button>
           <button
             type="button"
-            onClick={() => openDeleteMethodDialog(m)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openDeleteMethodDialog(m);
+            }}
             className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
             title="Delete Method"
           >
@@ -609,6 +634,7 @@ export default function StandardsAndMethodsPage() {
                 isLoading={isStandardsLoading}
                 emptyTitle="No standards found"
                 emptyDescription="No standards match your filter criteria."
+                onRowClick={openEditStandardModal}
               />
             ) : (
               <DataTable
@@ -617,6 +643,7 @@ export default function StandardsAndMethodsPage() {
                 isLoading={isMethodsLoading}
                 emptyTitle="No test methods found"
                 emptyDescription="No test methods match your search."
+                onRowClick={openEditMethodModal}
               />
             )}
           </div>

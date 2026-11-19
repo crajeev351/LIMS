@@ -380,3 +380,112 @@ class SampleAttachmentResponse(BaseModel):
     attachment_category: str
     uploaded_by_id: uuid.UUID | None = None
     created_at: datetime
+
+
+# =========================================================================
+# Part 5.7: Barcode & Label Generation Schemas
+# =========================================================================
+class LabelFormatResponse(BaseModel):
+    """Serialized specification of a printable label format."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    width_mm: Decimal
+    height_mm: Decimal
+    unit: str
+    orientation: str
+    template_type: str
+    labels_per_sheet: int
+    description: str | None = None
+    is_active: bool
+
+
+class SampleLabelPrintRequest(BaseModel):
+    """Payload to request generation/printing of a specimen label."""
+
+    label_format: str = Field(default="THERMAL_50X25", description="Target label format code")
+    print_quantity: int = Field(
+        default=1, ge=1, le=100, description="Quantity of physical copies requested"
+    )
+
+
+class SampleLabelReprintRequest(BaseModel):
+    """Payload to request re-printing of a damaged or lost specimen label."""
+
+    label_format: str = Field(default="THERMAL_50X25", description="Target label format code")
+    print_quantity: int = Field(
+        default=1, ge=1, le=100, description="Quantity of physical copies requested"
+    )
+    reprint_reason: str = Field(
+        ...,
+        min_length=3,
+        max_length=255,
+        description="Mandatory reason for re-printing (e.g. Label torn, soiled, barcode unreadable)",
+    )
+
+
+class SampleLabelResponse(BaseModel):
+    """Serialized representation of a generated specimen label with print-ready content."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    sample_id: uuid.UUID
+    sample_number: str
+    inward_number: str
+    sample_name: str
+    customer_name: str
+    received_date: datetime
+    label_format: str
+    width_mm: Decimal
+    height_mm: Decimal
+    qr_token: str
+    barcode_value: str
+    print_count: int
+    is_reprint: bool
+    reprint_reason: str | None = None
+    printable_content_html: str
+    created_at: datetime
+
+
+class SampleTokenResolutionResponse(BaseModel):
+    """Authorized server-side resolution of an opaque QR token (SMP-TOKEN:uuid)."""
+
+    sample_id: uuid.UUID
+    sample_number: str
+    qr_token: str
+    barcode_value: str
+    sample_name: str
+    operational_status: str
+    is_acceptance_approved: bool
+    inward_id: uuid.UUID
+    inward_number: str
+    inward_status: str
+    received_date: datetime
+    customer_id: uuid.UUID
+    customer_name: str
+    customer_code: str
+    requested_tests: list[dict] = Field(default_factory=list)
+
+
+class InwardBatchLabelPrintRequest(BaseModel):
+    """Payload to trigger batch label generation for all or selected samples in a consignment."""
+
+    label_format: str = Field(default="THERMAL_50X25", description="Target label format code")
+    sample_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        description="Optional subset of sample IDs; None implies all samples in consignment",
+    )
+
+
+class InwardBatchLabelPrintResponse(BaseModel):
+    """Batch label generation results."""
+
+    inward_id: uuid.UUID
+    inward_number: str
+    label_format: str
+    total_labels: int
+    labels: list[SampleLabelResponse]

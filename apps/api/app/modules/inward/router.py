@@ -25,18 +25,25 @@ from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
     InwardAcceptanceRecordResponse,
+    InwardBatchLabelPrintRequest,
+    InwardBatchLabelPrintResponse,
     InwardEntryCreateRequest,
     InwardEntryListResponse,
     InwardEntryResponse,
     InwardStatusHistoryResponse,
     InwardStatusResponse,
     InwardStatusTransitionRequest,
+    LabelFormatResponse,
     MaterialCategoryResponse,
     RejectionReasonResponse,
     SampleAttachmentResponse,
+    SampleLabelPrintRequest,
+    SampleLabelReprintRequest,
+    SampleLabelResponse,
     SampleOperationalStatusResponse,
     SampleOperationalStatusTransitionRequest,
     SampleResponse,
+    SampleTokenResolutionResponse,
 )
 from app.modules.inward.service import InwardService
 
@@ -109,6 +116,126 @@ async def get_rejection_reasons(
 ) -> list[RejectionReasonResponse]:
     """Retrieves tenant-accessible rejection reasons and quality criteria."""
     return await InwardService.list_rejection_reasons(db, tenant_id)
+
+
+@router.get(
+    "/metadata/label-formats",
+    response_model=list[LabelFormatResponse],
+    summary="List active specimen label formats",
+)
+async def get_label_formats(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[LabelFormatResponse]:
+    """Retrieves supported label printing dimensions and templates (e.g. THERMAL_50X25)."""
+    return await InwardService.list_label_formats(db, tenant_id)
+
+
+# =============================================================================
+# Specimen Token Resolution & Physical Label Printing
+# =============================================================================
+@router.get(
+    "/samples/by-token/{qr_token}",
+    response_model=SampleTokenResolutionResponse,
+    summary="Resolve specimen details by scanned opaque QR token",
+)
+async def resolve_sample_by_token(
+    qr_token: str,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> SampleTokenResolutionResponse:
+    """Authorized server-side resolution of physical specimen QR codes.
+
+    Enforces strict tenant isolation; external or unauthenticated scans fail.
+    """
+    try:
+        return await InwardService.resolve_sample_by_token(db, tenant_id, qr_token)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
+
+
+@router.post(
+    "/samples/{sample_id}/labels",
+    response_model=SampleLabelResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Generate printable specimen barcode & QR label",
+)
+async def print_sample_label(
+    sample_id: uuid.UUID,
+    req: SampleLabelPrintRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> SampleLabelResponse:
+    """Generates print-ready HTML/SVG label and records print audit trail."""
+    try:
+        return await InwardService.print_sample_label(
+            db=db,
+            tenant_id=tenant_id,
+            sample_id=sample_id,
+            label_format=req.label_format,
+            print_quantity=req.print_quantity,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.post(
+    "/samples/{sample_id}/labels/reprint",
+    response_model=SampleLabelResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Reprint specimen label with mandatory reason",
+)
+async def reprint_sample_label(
+    sample_id: uuid.UUID,
+    req: SampleLabelReprintRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> SampleLabelResponse:
+    """Controlled reprint requiring audit justification (e.g. damaged barcode, torn sticker)."""
+    try:
+        return await InwardService.reprint_sample_label(
+            db=db,
+            tenant_id=tenant_id,
+            sample_id=sample_id,
+            label_format=req.label_format,
+            reprint_reason=req.reprint_reason,
+            print_quantity=req.print_quantity,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.get(
+    "/samples/{sample_id}/labels/history",
+    response_model=list[SampleLabelResponse],
+    summary="List print and reprint audit trail for specimen",
+)
+async def get_sample_labels_history(
+    sample_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[SampleLabelResponse]:
+    """Retrieves full audit trail of label print and reprint occurrences."""
+    try:
+        return await InwardService.list_sample_labels_history(db, tenant_id, sample_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
 
 
 # =============================================================================
@@ -361,3 +488,33 @@ async def list_inward_attachments(
 ) -> list[SampleAttachmentResponse]:
     """Retrieves all photos and documents attached to an inward consignment."""
     return await InwardService.list_attachments(db, tenant_id, inward_id)
+
+
+@router.post(
+    "/{inward_id}/labels/batch",
+    response_model=InwardBatchLabelPrintResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Batch generate specimen barcode & QR labels for consignment",
+)
+async def batch_print_inward_labels(
+    inward_id: uuid.UUID,
+    req: InwardBatchLabelPrintRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> InwardBatchLabelPrintResponse:
+    """Batch prints labels for all or specified specimens in an inward consignment."""
+    try:
+        return await InwardService.batch_print_inward_labels(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            label_format=req.label_format,
+            sample_ids=req.sample_ids,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e

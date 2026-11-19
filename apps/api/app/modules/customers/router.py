@@ -3,7 +3,18 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,9 +26,16 @@ from app.modules.customers.models import CustomerActivityLog
 from app.modules.customers.schemas import (
     CustomerActivityLogResponse,
     CustomerCreateRequest,
+    CustomerDocumentDownloadResponse,
+    CustomerDocumentResponse,
     CustomerDuplicateCheckRequest,
     CustomerDuplicateCheckResponse,
+    CustomerImportCommitRequest,
+    CustomerImportCommitResponse,
+    CustomerImportDryRunResponse,
     CustomerListResponse,
+    CustomerMergeRequest,
+    CustomerMergeResponse,
     CustomerResponse,
     CustomerUpdateRequest,
 )
@@ -128,7 +146,125 @@ async def create_customer(
             ip_address=client_ip,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@customer_router.get(
+    "/export",
+    summary="Export Customers Directory",
+)
+async def export_customers(
+    format: str = Query(default="xlsx", regex="^(xlsx|csv)$"),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EXPORT.value)
+    ),
+) -> Response:
+    """Exports customer directory with role-based field masking and formula injection escaping."""
+    await set_tenant_context(db, context.tenant_id)
+    can_view_sensitive = context.has_permission(
+        "customers:view_sensitive"
+    ) or context.has_permission("Customers:view:all")
+    content, content_type, filename = await CustomerService.export_customers(
+        db=db,
+        tenant_id=context.tenant_id,
+        export_format=format,
+        can_view_sensitive=can_view_sensitive,
+    )
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@customer_router.post(
+    "/merge",
+    response_model=CustomerMergeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Controlled Customer Account Merge",
+)
+async def merge_customers(
+    payload: CustomerMergeRequest,
+    request: Request,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
+    ),
+) -> CustomerMergeResponse:
+    """Merges two customer profiles, deactivating source and preserving historical inward integrity."""
+    await set_tenant_context(db, context.tenant_id)
+    client_ip = request.client.host if request.client else None
+    try:
+        return await CustomerService.merge_customers(
+            db=db,
+            tenant_id=context.tenant_id,
+            req=payload,
+            actor_id=context.user_id,
+            ip_address=client_ip,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@customer_router.post(
+    "/import/dry-run",
+    response_model=CustomerImportDryRunResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Dry-Run Validate Customer Import File",
+)
+async def dry_run_import(
+    file: UploadFile = File(...),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.CREATE.value)
+    ),
+) -> CustomerImportDryRunResponse:
+    """Validates an uploaded Excel or CSV file, reporting row errors and duplicate warnings."""
+    await set_tenant_context(db, context.tenant_id)
+    content = await file.read()
+    try:
+        return await CustomerService.dry_run_import(
+            db=db,
+            tenant_id=context.tenant_id,
+            file_bytes=content,
+            filename=file.filename or "import.xlsx",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@customer_router.post(
+    "/import/commit",
+    response_model=CustomerImportCommitResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Commit Customer Batch Import",
+)
+async def commit_import(
+    payload: CustomerImportCommitRequest,
+    request: Request,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.CREATE.value)
+    ),
+) -> CustomerImportCommitResponse:
+    """Creates customers in batch following successful dry-run validation."""
+    await set_tenant_context(db, context.tenant_id)
+    client_ip = request.client.host if request.client else None
+    try:
+        return await CustomerService.commit_import(
+            db=db,
+            tenant_id=context.tenant_id,
+            req=payload,
+            actor_id=context.user_id,
+            ip_address=client_ip,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @customer_router.get(
@@ -148,7 +284,9 @@ async def get_customer(
     """Retrieves full customer profile including contacts and addresses."""
     await set_tenant_context(db, context.tenant_id)
     # Check if user has permission to view sensitive data unmasked
-    can_view_sensitive = context.has_permission("customers:view_sensitive") or context.has_permission("Customers:view:all")
+    can_view_sensitive = context.has_permission(
+        "customers:view_sensitive"
+    ) or context.has_permission("Customers:view:all")
     try:
         return await CustomerService.get_customer(
             db=db,
@@ -157,7 +295,7 @@ async def get_customer(
             can_view_sensitive=can_view_sensitive,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
 
 
 @customer_router.put(
@@ -189,7 +327,7 @@ async def update_customer(
             ip_address=client_ip,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @customer_router.delete(
@@ -218,7 +356,7 @@ async def deactivate_customer(
             ip_address=client_ip,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @customer_router.post(
@@ -248,7 +386,7 @@ async def reactivate_customer(
         )
         return {"status": "SUCCESS", "message": "Customer account reactivated successfully."}
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @customer_router.get(
@@ -278,3 +416,114 @@ async def get_activity_logs(
     res = await db.execute(stmt)
     logs = res.scalars().all()
     return [CustomerActivityLogResponse.model_validate(log) for log in logs]
+
+
+# =========================================================================
+# Customer Document Endpoints (S3 Storage)
+# =========================================================================
+@customer_router.post(
+    "/{customer_id}/documents",
+    response_model=CustomerDocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload Customer Document",
+)
+async def upload_document(
+    customer_id: uuid.UUID,
+    file: UploadFile = File(...),
+    document_type: str = Form(default="OTHER"),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
+    ),
+) -> CustomerDocumentResponse:
+    """Uploads a customer KYC or compliance document to private tenant S3 bucket."""
+    await set_tenant_context(db, context.tenant_id)
+    content = await file.read()
+    try:
+        return await CustomerService.upload_document(
+            db=db,
+            tenant_id=context.tenant_id,
+            customer_id=customer_id,
+            file_bytes=content,
+            filename=file.filename or "document.pdf",
+            document_type=document_type,
+            actor_id=context.user_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+
+
+@customer_router.get(
+    "/{customer_id}/documents",
+    response_model=list[CustomerDocumentResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List Customer Documents",
+)
+async def list_documents(
+    customer_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.VIEW.value)
+    ),
+) -> list[CustomerDocumentResponse]:
+    """Lists compliance and KYC documents attached to a customer profile."""
+    await set_tenant_context(db, context.tenant_id)
+    return await CustomerService.list_documents(db, context.tenant_id, customer_id)
+
+
+@customer_router.get(
+    "/{customer_id}/documents/{document_id}/download",
+    response_model=CustomerDocumentDownloadResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get Customer Document Presigned Download URL",
+)
+async def get_document_download(
+    customer_id: uuid.UUID,
+    document_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.VIEW.value)
+    ),
+) -> CustomerDocumentDownloadResponse:
+    """Generates a secure, short-lived presigned download URL."""
+    await set_tenant_context(db, context.tenant_id)
+    try:
+        return await CustomerService.get_document_download(
+            db=db,
+            tenant_id=context.tenant_id,
+            customer_id=customer_id,
+            document_id=document_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+
+@customer_router.delete(
+    "/{customer_id}/documents/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete Customer Document",
+)
+async def delete_document(
+    customer_id: uuid.UUID,
+    document_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.DELETE.value)
+    ),
+) -> None:
+    """Soft-deletes a customer document from the profile."""
+    await set_tenant_context(db, context.tenant_id)
+    try:
+        await CustomerService.delete_document(
+            db=db,
+            tenant_id=context.tenant_id,
+            customer_id=customer_id,
+            document_id=document_id,
+            actor_id=context.user_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e

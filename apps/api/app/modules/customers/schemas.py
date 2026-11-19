@@ -281,3 +281,85 @@ class CustomerActivityLogResponse(BaseModel):
     details: dict
     ip_address: str | None = None
     created_at: datetime
+
+
+# =========================================================================
+# 6. Customer Document Schemas
+# =========================================================================
+class CustomerDocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    document_name: str
+    document_type: str
+    file_key: str
+    file_size_bytes: int
+    mime_type: str
+    checksum_sha256: str | None = None
+    uploaded_by_id: uuid.UUID | None = None
+    created_at: datetime
+
+
+class CustomerDocumentDownloadResponse(BaseModel):
+    document_id: uuid.UUID
+    document_name: str
+    download_url: str
+    mime_type: str
+    expires_in_seconds: int = 900
+
+
+# =========================================================================
+# 7. Customer Merge Schemas
+# =========================================================================
+class CustomerMergeRequest(BaseModel):
+    source_customer_id: uuid.UUID
+    survivor_customer_id: uuid.UUID
+    merge_contacts: bool = True
+    merge_addresses: bool = True
+    reason: str = Field(min_length=10, max_length=2000)
+
+
+class CustomerMergeResponse(BaseModel):
+    survivor_customer: CustomerResponse
+    merged_customer_code: str
+    contacts_transferred: int
+    addresses_transferred: int
+    merged_at: datetime
+
+
+# =========================================================================
+# 8. Customer Import & Export Schemas
+# =========================================================================
+class CustomerImportRowError(BaseModel):
+    row_number: int
+    column: str
+    error_message: str
+
+
+class CustomerImportDuplicateWarning(BaseModel):
+    row_number: int
+    customer_name: str
+    match_score: int
+    existing_customer_code: str
+    existing_customer_name: str
+
+
+class CustomerImportDryRunResponse(BaseModel):
+    total_rows: int
+    valid_rows: int
+    error_rows: int
+    errors: list[CustomerImportRowError] = Field(default_factory=list)
+    duplicate_warnings: list[CustomerImportDuplicateWarning] = Field(default_factory=list)
+    preview_data: list[dict] = Field(default_factory=list)
+
+
+class CustomerImportCommitRequest(BaseModel):
+    rows: list[CustomerCreateRequest]
+    override_all_duplicates: bool = False
+    override_justification: str | None = None
+
+
+class CustomerImportCommitResponse(BaseModel):
+    created_count: int
+    customer_codes: list[str] = Field(default_factory=list)

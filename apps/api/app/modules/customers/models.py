@@ -58,9 +58,7 @@ class CustomerTypeMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
     )
 
-    __table_args__ = (
-        Index("ix_customer_types_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_customer_types_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class CustomerCategoryMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -142,9 +140,7 @@ class PaymentTermMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
     )
 
-    __table_args__ = (
-        Index("ix_payment_terms_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_payment_terms_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):

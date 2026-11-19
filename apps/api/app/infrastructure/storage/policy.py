@@ -59,6 +59,8 @@ ALLOWED_CATEGORIES: set[str] = {
     "diagnostics",
     "temp",
     "receipts",
+    "customers",
+    "inward",
 }
 
 # Binary magic number signatures

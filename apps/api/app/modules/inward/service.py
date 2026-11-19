@@ -652,3 +652,257 @@ class InwardService:
             page_size=page_size,
             total_pages=total_pages,
         )
+
+    # =========================================================================
+    # Part 5.5: Inward & Sample Lifecycle State Transitions
+    # =========================================================================
+    ALLOWED_INWARD_TRANSITIONS: dict[str, set[str]] = {
+        "DRAFT": {"RECEIVED", "CANCELLED"},
+        "RECEIVED": {
+            "UNDER_REVIEW",
+            "ACCEPTED",
+            "PARTIALLY_ACCEPTED",
+            "REJECTED",
+            "ON_HOLD",
+            "CANCELLED",
+        },
+        "UNDER_REVIEW": {
+            "ACCEPTED",
+            "PARTIALLY_ACCEPTED",
+            "REJECTED",
+            "ON_HOLD",
+            "CANCELLED",
+        },
+        "ON_HOLD": {"UNDER_REVIEW", "RECEIVED", "CANCELLED"},
+        "ACCEPTED": {"ON_HOLD"},
+        "PARTIALLY_ACCEPTED": {"ON_HOLD"},
+        "REJECTED": set(),  # Terminal: requires formal amendment to revise
+        "CANCELLED": set(),  # Terminal
+    }
+
+    ALLOWED_SAMPLE_OPERATIONAL_TRANSITIONS: dict[str, set[str]] = {
+        "AVAILABLE_FOR_TESTING": {
+            "IN_TESTING",
+            "RETURNED_TO_CUSTOMER",
+            "CONSUMED_DISPOSED",
+        },
+        "IN_TESTING": {
+            "TESTED_RETAINED",
+            "CONSUMED_DISPOSED",
+            "AVAILABLE_FOR_TESTING",
+        },
+        "TESTED_RETAINED": {
+            "CONSUMED_DISPOSED",
+            "RETURNED_TO_CUSTOMER",
+            "IN_TESTING",
+        },
+        "CONSUMED_DISPOSED": set(),  # Terminal physical state
+        "RETURNED_TO_CUSTOMER": set(),  # Terminal physical state
+    }
+
+    @classmethod
+    async def transition_inward_status(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        new_status: str,
+        reason: str | None = None,
+        actor_id: uuid.UUID | None = None,
+    ) -> InwardEntryResponse:
+        """Transitions inward consignment state, recording audit history and enforcing downstream locks."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardEntry)
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        entry = res.scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        target_status = new_status.upper().strip()
+        current_status = entry.status
+
+        # 1. Verify target status is configured in master table
+        st_stmt = select(InwardStatusMaster).where(
+            InwardStatusMaster.code == target_status,
+            or_(
+                InwardStatusMaster.tenant_id.is_(None),
+                InwardStatusMaster.tenant_id == tenant_id,
+            ),
+        )
+        st_res = await db.execute(st_stmt)
+        if not st_res.scalar_one_or_none():
+            raise ValueError(f"Status '{target_status}' is not a valid configured inward status.")
+
+        # 2. Check downstream lock
+        if entry.is_downstream_locked and target_status in ("CANCELLED", "REJECTED"):
+            raise ValueError(
+                "Inward consignment is locked by downstream testing activities. Cancellation or rejection requires a formal amendment."
+            )
+
+        # 3. Enforce valid state machine transitions
+        allowed = cls.ALLOWED_INWARD_TRANSITIONS.get(current_status, set())
+        if target_status not in allowed:
+            raise ValueError(
+                f"Invalid inward status transition from '{current_status}' to '{target_status}'. Allowed transitions: {sorted(allowed)}"
+            )
+
+        # 4. Apply transition and append to status history
+        entry.status = target_status
+        history_entry = InwardStatusHistory(
+            tenant_id=tenant_id,
+            inward_entry_id=entry.id,
+            previous_status=current_status,
+            new_status=target_status,
+            changed_by_id=actor_id,
+            reason=reason.strip()
+            if reason
+            else f"State changed from {current_status} to {target_status}",
+        )
+        db.add(history_entry)
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        return await cls.get_inward_entry(db, tenant_id, entry.id)
+
+    @classmethod
+    async def get_inward_status_history(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+    ) -> list[InwardStatusHistoryResponse]:
+        """Returns the complete immutable status transition audit trail for an inward consignment."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardStatusHistory)
+            .where(
+                InwardStatusHistory.tenant_id == tenant_id,
+                InwardStatusHistory.inward_entry_id == inward_id,
+            )
+            .order_by(InwardStatusHistory.created_at.asc())
+        )
+        res = await db.execute(stmt)
+        return [InwardStatusHistoryResponse.model_validate(h) for h in res.scalars().all()]
+
+    @classmethod
+    async def transition_sample_operational_status(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        sample_id: uuid.UUID,
+        new_status: str,
+        reason: str | None = None,
+        actor_id: uuid.UUID | None = None,
+    ) -> SampleResponse:
+        """Transitions individual sample physical custody/testing operational state."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(Sample)
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.id == sample_id,
+                Sample.deleted_at.is_(None),
+            )
+            .options(
+                selectinload(Sample.identifier),
+                selectinload(Sample.requested_tests),
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        sample = res.scalar_one_or_none()
+        if not sample:
+            raise ValueError(f"Sample with ID '{sample_id}' was not found.")
+
+        target_status = new_status.upper().strip()
+        current_status = sample.operational_status
+
+        # 1. Verify target status is configured in master table
+        op_stmt = select(SampleOperationalStatusMaster).where(
+            SampleOperationalStatusMaster.code == target_status,
+            or_(
+                SampleOperationalStatusMaster.tenant_id.is_(None),
+                SampleOperationalStatusMaster.tenant_id == tenant_id,
+            ),
+        )
+        op_res = await db.execute(op_stmt)
+        if not op_res.scalar_one_or_none():
+            raise ValueError(
+                f"Status '{target_status}' is not a valid configured sample operational status."
+            )
+
+        # 2. Enforce valid state machine transitions
+        allowed = cls.ALLOWED_SAMPLE_OPERATIONAL_TRANSITIONS.get(current_status, set())
+        if target_status not in allowed:
+            raise ValueError(
+                f"Invalid sample operational status transition from '{current_status}' to '{target_status}'. Allowed transitions: {sorted(allowed)}"
+            )
+
+        # 3. Apply operational transition
+        sample.operational_status = target_status
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        # Build response
+        ident_resp = None
+        if sample.identifier:
+            ident_resp = SampleIdentifierResponse(
+                qr_token=sample.identifier.qr_token,
+                barcode_value=sample.identifier.barcode_value,
+                label_type=sample.identifier.label_type,
+            )
+
+        test_rows = (
+            await db.execute(
+                select(LaboratoryEnabledTest.id, MasterTest.name, MasterTest.code)
+                .join(MasterTest, LaboratoryEnabledTest.master_test_id == MasterTest.id)
+                .where(
+                    LaboratoryEnabledTest.id.in_([rt.lab_test_id for rt in sample.requested_tests])
+                )
+            )
+        ).all()
+        t_map = {r[0]: {"name": r[1], "code": r[2]} for r in test_rows}
+
+        tests_resp = [
+            InwardRequestedTestResponse(
+                id=rt.id,
+                sample_id=rt.sample_id,
+                lab_test_id=rt.lab_test_id,
+                test_name=t_map.get(rt.lab_test_id, {}).get("name"),
+                test_code=t_map.get(rt.lab_test_id, {}).get("code"),
+                test_standard_id=rt.test_standard_id,
+                test_method_id=rt.test_method_id,
+                status=rt.status,
+                priority=rt.priority,
+                quoted_price=rt.quoted_price,
+                assigned_section_id=rt.assigned_section_id,
+                created_at=rt.created_at,
+            )
+            for rt in sample.requested_tests
+        ]
+
+        return SampleResponse(
+            id=sample.id,
+            inward_entry_id=sample.inward_entry_id,
+            inward_item_id=sample.inward_item_id,
+            sample_number=sample.sample_number,
+            sample_sub_index=sample.sample_sub_index,
+            storage_location_id=sample.storage_location_id,
+            operational_status=sample.operational_status,
+            retention_period_days=sample.retention_period_days,
+            retention_expiry_date=sample.retention_expiry_date,
+            is_acceptance_approved=sample.is_acceptance_approved,
+            rejection_reason_id=sample.rejection_reason_id,
+            rejection_remarks=sample.rejection_remarks,
+            identifier=ident_resp,
+            requested_tests=tests_resp,
+            created_at=sample.created_at,
+        )

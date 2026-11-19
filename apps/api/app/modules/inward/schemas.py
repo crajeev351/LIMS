@@ -294,3 +294,21 @@ class InwardEntryListResponse(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+class InwardStatusTransitionRequest(BaseModel):
+    """Payload to trigger an inward consignment lifecycle state transition."""
+
+    new_status: str = Field(..., max_length=50, description="Target InwardStatusMaster code")
+    reason: str | None = Field(
+        default=None, max_length=500, description="Audit justification for transition"
+    )
+
+
+class SampleOperationalStatusTransitionRequest(BaseModel):
+    """Payload to transition the physical custody/operational state of an individual sample."""
+
+    new_status: str = Field(
+        ..., max_length=50, description="Target SampleOperationalStatusMaster code"
+    )
+    reason: str | None = Field(default=None, max_length=500, description="Audit justification")

@@ -16,9 +16,13 @@ from app.modules.inward.schemas import (
     InwardEntryCreateRequest,
     InwardEntryListResponse,
     InwardEntryResponse,
+    InwardStatusHistoryResponse,
     InwardStatusResponse,
+    InwardStatusTransitionRequest,
     MaterialCategoryResponse,
     SampleOperationalStatusResponse,
+    SampleOperationalStatusTransitionRequest,
+    SampleResponse,
 )
 from app.modules.inward.service import InwardService
 
@@ -165,5 +169,81 @@ async def get_inward_entry(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
+
+
+@router.patch(
+    "/{inward_id}/status",
+    response_model=InwardEntryResponse,
+    summary="Transition inward consignment lifecycle state",
+)
+async def transition_inward_status(
+    inward_id: uuid.UUID,
+    req: InwardStatusTransitionRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> InwardEntryResponse:
+    """Transitions consignment status, validates state machine rules, and logs audit history."""
+    try:
+        return await InwardService.transition_inward_status(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            new_status=req.new_status,
+            reason=req.reason,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.get(
+    "/{inward_id}/history",
+    response_model=list[InwardStatusHistoryResponse],
+    summary="Get inward consignment state transition audit history",
+)
+async def get_inward_history(
+    inward_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[InwardStatusHistoryResponse]:
+    """Retrieves immutable append-only lifecycle state audit trail for an inward consignment."""
+    return await InwardService.get_inward_status_history(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+    )
+
+
+@router.patch(
+    "/samples/{sample_id}/operational-status",
+    response_model=SampleResponse,
+    summary="Transition physical sample operational/custody state",
+)
+async def transition_sample_operational_status(
+    sample_id: uuid.UUID,
+    req: SampleOperationalStatusTransitionRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> SampleResponse:
+    """Transitions physical sample operational status (e.g. AVAILABLE_FOR_TESTING -> IN_TESTING)."""
+    try:
+        return await InwardService.transition_sample_operational_status(
+            db=db,
+            tenant_id=tenant_id,
+            sample_id=sample_id,
+            new_status=req.new_status,
+            reason=req.reason,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         ) from e

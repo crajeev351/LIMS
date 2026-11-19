@@ -21,7 +21,7 @@ from app.core.security.password import PasswordService, validate_password_streng
 from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.access_control.models import Role, UserRole
 from app.modules.common.enums import InvitationStatus, MembershipStatus
-from app.modules.laboratories.models import Laboratory
+from app.modules.laboratories.models import Laboratory, LabUser
 from app.modules.notifications.email_service import EmailService
 from app.modules.users.auth_service import UnifiedAuthService
 from app.modules.users.dependencies import AuthenticatedContext
@@ -290,7 +290,7 @@ class InvitationService:
                     select(LabSecurityPolicy).where(LabSecurityPolicy.tenant_id == tenant_id)
                 )
             ).scalar_one_or_none()
-            ttl_hours = policy.invitation_ttl_hours if policy else 168
+            ttl_hours = policy.invitation_ttl_hours if policy else 24
 
         now = datetime.now(UTC)
         expires_at = now + timedelta(hours=ttl_hours)
@@ -385,6 +385,7 @@ class InvitationService:
             "role_names": [r.name for r in roles],
             "section_ids": [str(s) for s in payload.section_ids],
             "designation": payload.designation,
+            "full_name": default_name,
         }
 
         invitation = UserInvitation(
@@ -543,9 +544,21 @@ class InvitationService:
             )
             sec_names = list(secs)
 
+        prof_name = meta.get("full_name")
+        if not prof_name and inv.membership_id:
+            prof = (
+                await db.execute(
+                    select(EmployeeProfile.full_name).where(
+                        EmployeeProfile.membership_id == inv.membership_id
+                    )
+                )
+            ).scalar_one_or_none()
+            prof_name = prof
+
         return InspectInvitationResponse(
             invitation_id=inv.id,
             email=inv.email,
+            full_name=prof_name,
             laboratory_name=lab_name,
             designation=meta.get("designation"),
             role_names=role_names,
@@ -613,18 +626,28 @@ class InvitationService:
 
         is_new_user = not user.is_active
 
-        if is_new_user:
-            if not payload.password:
-                raise BadRequestError("Password is required to activate a new user account.")
-            validate_password_strength(payload.password)
+        if payload.password:
+            val_res = validate_password_strength(payload.password)
+            if not val_res.is_valid:
+                raise BadRequestError(
+                    f"Password does not meet security criteria: {'; '.join(val_res.errors)}"
+                )
             user.password_hash = self.hasher.hash(payload.password)
             user.is_active = True
-            if payload.full_name and membership.profile:
-                membership.profile.full_name = payload.full_name.strip()
-        else:
-            # Existing multi-tenant user
-            if payload.full_name and membership.profile:
-                membership.profile.full_name = payload.full_name.strip()
+
+            # Synchronize LabUser password hash if a record exists for this email
+            lab_user_match = (
+                await db.execute(
+                    select(LabUser).where(LabUser.normalized_email == user.normalized_email)
+                )
+            ).scalar_one_or_none()
+            if lab_user_match:
+                lab_user_match.password_hash = user.password_hash
+        elif is_new_user:
+            raise BadRequestError("Password is required to activate a new user account.")
+
+        if payload.full_name and membership.profile:
+            membership.profile.full_name = payload.full_name.strip()
 
         # Check approval requirement
         policy = (

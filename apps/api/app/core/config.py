@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     )
     lab_portal_url: str = Field(default="http://localhost:3000", alias="LAB_PORTAL_URL")
     activation_portal_url: str = Field(
-        default="http://localhost:3000/activate", alias="ACTIVATION_PORTAL_URL"
+        default="http://localhost:3000/lab/activate", alias="ACTIVATION_PORTAL_URL"
     )
 
     # =========================================================================
@@ -138,6 +138,11 @@ class Settings(BaseSettings):
         default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/2"),
         alias="CELERY_RESULT_BACKEND",
     )
+    celery_task_always_eager: bool = Field(
+        default=False,
+        alias="CELERY_TASK_ALWAYS_EAGER",
+        description="Run Celery tasks synchronously in-process (eager mode) without worker daemon.",
+    )
     redis_rate_limit_db: int = Field(default=3, alias="REDIS_RATE_LIMIT_DB")
     redis_rate_limit_url: SecretStr = Field(
         default=SecretStr("redis://:local_dev_redis_password_placeholder@localhost:6380/3"),
@@ -207,14 +212,14 @@ class Settings(BaseSettings):
     )
 
     # =========================================================================
-    # 8. Email & Notifications (SMTP)
+    # 8. Email & Notifications (Gmail SMTP Relay)
     # =========================================================================
-    smtp_host: str = Field(default="localhost", alias="SMTP_HOST")
-    smtp_port: int = Field(default=1025, alias="SMTP_PORT")
-    smtp_user: str = Field(default="", alias="SMTP_USER")
-    smtp_password: SecretStr = Field(default=SecretStr(""), alias="SMTP_PASSWORD")
-    smtp_from_email: str = Field(default="no-reply@imperiumofficial.in", alias="SMTP_FROM_EMAIL")
-    smtp_from_name: str = Field(default="Imperium Official Support", alias="SMTP_FROM_NAME")
+    smtp_host: str = Field(default="smtp.gmail.com", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_user: str = Field(default="imperiumofficialtest@gmail.com", alias="SMTP_USER")
+    smtp_password: SecretStr = Field(default=SecretStr("veayisivqntmqujv"), alias="SMTP_PASSWORD")
+    smtp_from_email: str = Field(default="imperiumofficialtest@gmail.com", alias="SMTP_FROM_EMAIL")
+    smtp_from_name: str = Field(default="Imperium LIMS Support", alias="SMTP_FROM_NAME")
     smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
     smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
 

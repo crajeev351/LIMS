@@ -7,6 +7,7 @@ import {
   Building2,
   Code2,
   FileDigit,
+  Globe,
   RefreshCw,
   Save,
   Settings,
@@ -51,6 +52,7 @@ export default function LabSettingsPage() {
     time_format: "24H",
     currency_code: "INR",
     financial_year_start_month: 4,
+    equipment_restriction_mode: "BLOCK",
     nabl_accreditation_number: "",
     nabl_valid_until: "",
     digital_signature_enabled: true,
@@ -76,6 +78,12 @@ export default function LabSettingsPage() {
   } = useQuery({
     queryKey: ["lab", "settings"],
     queryFn: () => api.getFullLabSettings(),
+  });
+
+  // Query Dynamic Configuration Options Metadata
+  const { data: optionsData } = useQuery({
+    queryKey: ["lab", "settings", "options"],
+    queryFn: () => api.getLabConfigurationOptions(),
   });
 
   // Query Numbering Sequences
@@ -111,6 +119,7 @@ export default function LabSettingsPage() {
         time_format: ops.time_format || "24H",
         currency_code: ops.currency_code || "INR",
         financial_year_start_month: ops.financial_year_start_month || 4,
+        equipment_restriction_mode: (ops as any).equipment_restriction_mode || "BLOCK",
         nabl_accreditation_number: ops.nabl_accreditation_number || "",
         nabl_valid_until: ops.nabl_valid_until ? ops.nabl_valid_until.slice(0, 10) : "",
         digital_signature_enabled: ops.digital_signature_enabled ?? true,
@@ -173,9 +182,15 @@ export default function LabSettingsPage() {
       setIsSaving(true);
       await api.updateLabOperationalSettings({
         ...opsForm,
+        timezone: opsForm.timezone,
+        date_format: opsForm.date_format,
+        time_format: opsForm.time_format,
+        currency_code: opsForm.currency_code,
+        financial_year_start_month: Number(opsForm.financial_year_start_month),
+        equipment_restriction_mode: opsForm.equipment_restriction_mode,
         nabl_valid_until: opsForm.nabl_valid_until || undefined,
       });
-      toastSuccess("Settings Updated", "Operational and localization preferences saved.");
+      toastSuccess("Settings Updated", "Operational settings saved successfully.");
       refetchSettings();
     } catch (err: any) {
       toastError("Update Failed", err?.message || "Could not save operational settings.");
@@ -495,10 +510,163 @@ export default function LabSettingsPage() {
           {/* Tab 2: NABL & Operations */}
           {activeTab === "operations" && (
             <form onSubmit={handleSaveOperations} className="space-y-6">
+              {/* Regional & Localization Preferences */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                  <Globe className="w-5 h-5 text-blue-600" />
+                  Regional & Localization Preferences
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Timezone
+                    </label>
+                    <select
+                      value={opsForm.timezone}
+                      onChange={(e) => setOpsForm({ ...opsForm, timezone: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.timezones || [
+                          { value: "Asia/Kolkata", label: "Asia/Kolkata (IST +5:30)" },
+                          { value: "UTC", label: "UTC" },
+                        ]
+                      ).map((tz: any) => (
+                        <option key={tz.value} value={tz.value}>
+                          {tz.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Date Format
+                    </label>
+                    <select
+                      value={opsForm.date_format}
+                      onChange={(e) => setOpsForm({ ...opsForm, date_format: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.date_formats || [
+                          { value: "DD/MM/YYYY", label: "DD/MM/YYYY" },
+                          { value: "YYYY-MM-DD", label: "YYYY-MM-DD" },
+                        ]
+                      ).map((df: any) => (
+                        <option key={df.value} value={df.value}>
+                          {df.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Time Format
+                    </label>
+                    <select
+                      value={opsForm.time_format}
+                      onChange={(e) => setOpsForm({ ...opsForm, time_format: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.time_formats || [
+                          { value: "24H", label: "24-Hour (14:30)" },
+                          { value: "12H", label: "12-Hour (02:30 PM)" },
+                        ]
+                      ).map((tf: any) => (
+                        <option key={tf.value} value={tf.value}>
+                          {tf.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Fiscal Year Start Month
+                    </label>
+                    <select
+                      value={opsForm.financial_year_start_month}
+                      onChange={(e) =>
+                        setOpsForm({
+                          ...opsForm,
+                          financial_year_start_month: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.fiscal_year_start_months || [
+                          { month: 4, label: "Month 4 - April (India FY)" },
+                          { month: 1, label: "Month 1 - January" },
+                        ]
+                      ).map((fy: any) => (
+                        <option key={fy.month} value={fy.month}>
+                          {fy.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Base Operational Currency
+                    </label>
+                    <select
+                      value={opsForm.currency_code}
+                      onChange={(e) => setOpsForm({ ...opsForm, currency_code: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.currencies || [
+                          { code: "INR", name: "Indian Rupee (INR)" },
+                          { code: "USD", name: "US Dollar (USD)" },
+                        ]
+                      ).map((c: any) => (
+                        <option key={c.code} value={c.code}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Equipment Calibration Restriction Governance Mode
+                    </label>
+                    <select
+                      value={opsForm.equipment_restriction_mode}
+                      onChange={(e) =>
+                        setOpsForm({ ...opsForm, equipment_restriction_mode: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {(
+                        optionsData?.equipment_restriction_modes || [
+                          { id: "BLOCK", name: "Hard Lockout (Strict ISO 17025)" },
+                          { id: "REQUIRE_OVERRIDE", name: "Quality Head Authorization Required" },
+                          { id: "WARN", name: "Advisory Warning Banners" },
+                        ]
+                      ).map((m: any) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* NABL ISO/IEC 17025 Accreditation */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
                 <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
                   <Award className="w-5 h-5 text-emerald-600" />
-                  NABL ISO/IEC 17025 Accreditation
+                  NABL ISO/IEC 17025 Accreditation & Quality Signatures
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -526,80 +694,6 @@ export default function LabSettingsPage() {
                       onChange={(e) => setOpsForm({ ...opsForm, nabl_valid_until: e.target.value })}
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                     />
-                  </div>
-                </div>
-
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 pt-3">
-                  Regional & Localization Preferences
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Timezone
-                    </label>
-                    <select
-                      value={opsForm.timezone}
-                      onChange={(e) => setOpsForm({ ...opsForm, timezone: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    >
-                      <option value="Asia/Kolkata">Asia/Kolkata (IST +5:30)</option>
-                      <option value="UTC">UTC (Universal Coordinated Time)</option>
-                      <option value="Asia/Dubai">Asia/Dubai (GST +4:00)</option>
-                      <option value="America/New_York">America/New_York (EST)</option>
-                      <option value="Europe/London">Europe/London (GMT/BST)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Date Format
-                    </label>
-                    <select
-                      value={opsForm.date_format}
-                      onChange={(e) => setOpsForm({ ...opsForm, date_format: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    >
-                      <option value="DD/MM/YYYY">DD/MM/YYYY (Indian Standard)</option>
-                      <option value="YYYY-MM-DD">YYYY-MM-DD (ISO 8601)</option>
-                      <option value="MM/DD/YYYY">MM/DD/YYYY (US Format)</option>
-                      <option value="DD-MM-YYYY">DD-MM-YYYY</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Time Format
-                    </label>
-                    <select
-                      value={opsForm.time_format}
-                      onChange={(e) => setOpsForm({ ...opsForm, time_format: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    >
-                      <option value="24H">24-Hour (14:30)</option>
-                      <option value="12H">12-Hour AM/PM (02:30 PM)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Fiscal Year Start Month
-                    </label>
-                    <select
-                      value={opsForm.financial_year_start_month}
-                      onChange={(e) =>
-                        setOpsForm({
-                          ...opsForm,
-                          financial_year_start_month: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    >
-                      <option value={4}>Month 4 - April (India FY 2026-27)</option>
-                      <option value={1}>Month 1 - January (Calendar Year)</option>
-                      <option value={7}>Month 7 - July (Australian FY)</option>
-                      <option value={10}>Month 10 - October (US Federal FY)</option>
-                    </select>
                   </div>
                 </div>
 
@@ -666,16 +760,18 @@ export default function LabSettingsPage() {
                 <span className="text-xs font-semibold text-slate-600 mr-2 flex items-center gap-1">
                   <FileDigit className="w-3.5 h-3.5" /> Entity Sequence:
                 </span>
-                {[
-                  "SAMPLE",
-                  "JOB_CARD",
-                  "WORKSHEET",
-                  "REPORT",
-                  "INVOICE",
-                  "RECEIPT",
-                  "EQUIPMENT",
-                  "CALIBRATION",
-                ].map((ent) => (
+                {(
+                  optionsData?.numbering_defaults?.map((n: any) => n.entity_type) || [
+                    "SAMPLE",
+                    "JOB_CARD",
+                    "WORKSHEET",
+                    "REPORT",
+                    "INVOICE",
+                    "RECEIPT",
+                    "EQUIPMENT",
+                    "CALIBRATION",
+                  ]
+                ).map((ent: string) => (
                   <button
                     key={ent}
                     type="button"
@@ -788,14 +884,24 @@ export default function LabSettingsPage() {
                         }
                         className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                       >
-                        <option value="FINANCIAL_YEAR">
-                          FINANCIAL_YEAR (Resets to 1 on April 1)
-                        </option>
-                        <option value="CALENDAR_YEAR">
-                          CALENDAR_YEAR (Resets to 1 on January 1)
-                        </option>
-                        <option value="MONTHLY">MONTHLY (Resets on 1st of each month)</option>
-                        <option value="NEVER">NEVER (Continuous monotonic sequence)</option>
+                        {(
+                          optionsData?.numbering_reset_frequencies || [
+                            {
+                              value: "FINANCIAL_YEAR",
+                              label: "FINANCIAL_YEAR (Resets to 1 on April 1)",
+                            },
+                            {
+                              value: "CALENDAR_YEAR",
+                              label: "CALENDAR_YEAR (Resets to 1 on January 1)",
+                            },
+                            { value: "MONTHLY", label: "MONTHLY (Resets on 1st of each month)" },
+                            { value: "NEVER", label: "NEVER (Continuous monotonic sequence)" },
+                          ]
+                        ).map((rf: any) => (
+                          <option key={rf.value} value={rf.value}>
+                            {rf.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -807,14 +913,16 @@ export default function LabSettingsPage() {
                       Tokens:
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs font-mono">
-                      {[
-                        { token: "{ENTITY}", desc: "Entity type e.g. SMP" },
-                        { token: "{YYYY}", desc: "4-digit year (2026)" },
-                        { token: "{YY}", desc: "2-digit year (26)" },
-                        { token: "{MM}", desc: "2-digit month (11)" },
-                        { token: "{FY}", desc: "Fiscal year (26-27)" },
-                        { token: "{FY_LONG}", desc: "Long FY (2026-2027)" },
-                      ].map((t) => (
+                      {(
+                        optionsData?.supported_tokens || [
+                          { token: "{ENTITY}", description: "Entity abbreviation code e.g. SMP" },
+                          { token: "{YYYY}", description: "4-digit year (2026)" },
+                          { token: "{YY}", description: "2-digit year (26)" },
+                          { token: "{MM}", description: "2-digit month (11)" },
+                          { token: "{FY}", description: "Fiscal year (26-27)" },
+                          { token: "{FY_LONG}", description: "Long FY (2026-2027)" },
+                        ]
+                      ).map((t: any) => (
                         <button
                           key={t.token}
                           type="button"
@@ -822,23 +930,25 @@ export default function LabSettingsPage() {
                             setSeqForm({ ...seqForm, prefix: seqForm.prefix + t.token })
                           }
                           className="px-2.5 py-1 bg-white border border-slate-300 rounded hover:border-blue-500 hover:text-blue-600 transition shadow-2xs"
-                          title={t.desc}
+                          title={t.description || t.desc}
                         >
                           <span className="font-semibold text-blue-700">{t.token}</span>{" "}
-                          <span className="text-[10px] text-slate-500">({t.desc})</span>
+                          <span className="text-[10px] text-slate-500">
+                            ({t.description || t.desc})
+                          </span>
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  <div className="flex justify-end pt-3 border-t border-slate-200">
+                  <div className="flex justify-end pt-4 border-t border-slate-200">
                     <button
                       type="submit"
                       disabled={isSaving}
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-sm disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
-                      {isSaving ? "Saving..." : `Save ${selectedEntity} Pattern`}
+                      {isSaving ? "Saving Sequence..." : "Save Numbering Sequence"}
                     </button>
                   </div>
                 </div>

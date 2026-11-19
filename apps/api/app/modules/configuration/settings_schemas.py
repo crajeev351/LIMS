@@ -101,6 +101,12 @@ class LaboratoryOperationalSettingsResponse(BaseModel):
     nabl_valid_until: date | None
     report_header_html: str | None
     report_footer_html: str | None
+    report_lab_name: str | None = None
+    report_address: str | None = None
+    report_contact_email: str | None = None
+    report_contact_phone: str | None = None
+    equipment_restriction_mode: str = "BLOCK"
+    allow_custom_formula_overrides: bool = False
     digital_signature_enabled: bool
     qr_code_verification_enabled: bool
     custom_settings: dict[str, Any]
@@ -122,6 +128,11 @@ class UpdateLaboratoryOperationalSettingsRequest(BaseModel):
     nabl_valid_until: date | None = None
     report_header_html: str | None = None
     report_footer_html: str | None = None
+    report_lab_name: str | None = Field(default=None, max_length=255)
+    report_address: str | None = None
+    report_contact_email: str | None = None
+    report_contact_phone: str | None = Field(default=None, max_length=50)
+    equipment_restriction_mode: str | None = Field(default=None, max_length=30)
     digital_signature_enabled: bool | None = None
     qr_code_verification_enabled: bool | None = None
     custom_settings: dict[str, Any] | None = None
@@ -195,3 +206,19 @@ class UpdateSectionOperationalSettingsRequest(BaseModel):
     numbering_prefix: str | None = Field(default=None, max_length=20)
     operational_settings: dict[str, Any] | None = None
     default_test_ids: list[str] | None = None
+
+
+class ConfigurationOptionsResponse(BaseModel):
+    """Master metadata and dropdown configuration options."""
+
+    timezones: list[dict[str, Any]]
+    date_formats: list[dict[str, Any]]
+    time_formats: list[dict[str, Any]]
+    currencies: list[dict[str, Any]]
+    fiscal_year_start_months: list[dict[str, Any]]
+    equipment_restriction_modes: list[dict[str, Any]]
+    numbering_defaults: list[dict[str, Any]]
+    numbering_reset_frequencies: list[dict[str, Any]]
+    supported_tokens: list[dict[str, Any]]
+    tax_categories: list[dict[str, Any]]
+    field_types: list[dict[str, Any]]

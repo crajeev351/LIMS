@@ -6,11 +6,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
-from app.modules.catalogues.models import MeasurementUnit
-from app.modules.equipment.models import Instrument, InstrumentMaintenanceLog
+from app.modules.catalogues.models import MasterTest, MeasurementUnit
+from app.modules.configuration.audit_service import ConfigurationAuditService
+from app.modules.equipment.models import EquipmentTestLink, Instrument, InstrumentMaintenanceLog
 from app.modules.equipment.schemas import (
     CreateInstrumentRequest,
     CreateMaintenanceLogRequest,
+    EquipmentTestLinkRequest,
+    EquipmentTestLinkResponse,
     InstrumentListResponse,
     InstrumentResponse,
     InstrumentStatusTransitionRequest,
@@ -136,6 +139,19 @@ class EquipmentService:
         )
         db.add(instrument)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="EQUIPMENT",
+            entity_id=instrument.id,
+            action="CREATE",
+            after_state={
+                "asset_code": instrument.instrument_id,
+                "name": instrument.name,
+                "status": instrument.status,
+            },
+        )
 
         return cls._to_instrument_response(instrument, section_name, unit_symbol)
 
@@ -465,3 +481,197 @@ class EquipmentService:
             for log in logs
         ]
         return MaintenanceLogListResponse(items=items, total=total)
+
+    @classmethod
+    async def link_test(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        instrument_id: uuid.UUID,
+        payload: EquipmentTestLinkRequest,
+    ) -> EquipmentTestLinkResponse:
+        """Links an instrument to a master test qualification."""
+        inst = await cls.get_instrument(db, tenant_id, instrument_id)
+        test_stmt = select(MasterTest).where(
+            MasterTest.id == payload.master_test_id,
+            or_(MasterTest.tenant_id.is_(None), MasterTest.tenant_id == tenant_id),
+        )
+        test = (await db.execute(test_stmt)).scalar_one_or_none()
+        if not test:
+            raise NotFoundError(f"Master test '{payload.master_test_id}' not found.")
+
+        # Check existing link
+        link_stmt = select(EquipmentTestLink).where(
+            EquipmentTestLink.tenant_id == tenant_id,
+            EquipmentTestLink.instrument_id == instrument_id,
+            EquipmentTestLink.master_test_id == payload.master_test_id,
+        )
+        existing = (await db.execute(link_stmt)).scalar_one_or_none()
+        if existing:
+            existing.is_mandatory = payload.is_mandatory
+            existing.is_active = True
+            await db.flush()
+            return EquipmentTestLinkResponse(
+                id=existing.id,
+                tenant_id=existing.tenant_id,
+                instrument_id=existing.instrument_id,
+                master_test_id=existing.master_test_id,
+                master_test_code=test.code,
+                master_test_name=test.name,
+                instrument_code=inst.instrument_id,
+                instrument_name=inst.name,
+                is_mandatory=existing.is_mandatory,
+                is_active=existing.is_active,
+                created_at=existing.created_at,
+                updated_at=existing.updated_at,
+            )
+
+        link = EquipmentTestLink(
+            tenant_id=tenant_id,
+            instrument_id=instrument_id,
+            master_test_id=payload.master_test_id,
+            is_mandatory=payload.is_mandatory,
+            is_active=True,
+        )
+        db.add(link)
+        await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="EQUIPMENT",
+            entity_id=instrument_id,
+            action="LINK_TEST",
+            after_state={"test_code": test.code, "is_mandatory": link.is_mandatory},
+        )
+
+        return EquipmentTestLinkResponse(
+            id=link.id,
+            tenant_id=link.tenant_id,
+            instrument_id=link.instrument_id,
+            master_test_id=link.master_test_id,
+            master_test_code=test.code,
+            master_test_name=test.name,
+            instrument_code=inst.instrument_id,
+            instrument_name=inst.name,
+            is_mandatory=link.is_mandatory,
+            is_active=link.is_active,
+            created_at=link.created_at,
+            updated_at=link.updated_at,
+        )
+
+    @classmethod
+    async def unlink_test(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        instrument_id: uuid.UUID,
+        master_test_id: uuid.UUID,
+    ) -> None:
+        """Removes qualification link between instrument and test."""
+        stmt = select(EquipmentTestLink).where(
+            EquipmentTestLink.tenant_id == tenant_id,
+            EquipmentTestLink.instrument_id == instrument_id,
+            EquipmentTestLink.master_test_id == master_test_id,
+        )
+        link = (await db.execute(stmt)).scalar_one_or_none()
+        if not link:
+            raise NotFoundError("Equipment test link not found.")
+
+        await db.delete(link)
+        await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="EQUIPMENT",
+            entity_id=instrument_id,
+            action="UNLINK_TEST",
+            after_state={"test_id": str(master_test_id)},
+        )
+
+    @classmethod
+    async def list_linked_tests(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        instrument_id: uuid.UUID,
+    ) -> list[EquipmentTestLinkResponse]:
+        """Lists all master tests qualified for a specific instrument."""
+        stmt = (
+            select(
+                EquipmentTestLink,
+                MasterTest.code,
+                MasterTest.name,
+                Instrument.instrument_id,
+                Instrument.name,
+            )
+            .join(MasterTest, EquipmentTestLink.master_test_id == MasterTest.id)
+            .join(Instrument, EquipmentTestLink.instrument_id == Instrument.id)
+            .where(
+                EquipmentTestLink.tenant_id == tenant_id,
+                EquipmentTestLink.instrument_id == instrument_id,
+                EquipmentTestLink.is_active.is_(True),
+            )
+        )
+        rows = (await db.execute(stmt)).all()
+        return [
+            EquipmentTestLinkResponse(
+                id=link.id,
+                tenant_id=link.tenant_id,
+                instrument_id=link.instrument_id,
+                master_test_id=link.master_test_id,
+                master_test_code=test_code,
+                master_test_name=test_name,
+                instrument_code=inst_code,
+                instrument_name=inst_name,
+                is_mandatory=link.is_mandatory,
+                is_active=link.is_active,
+                created_at=link.created_at,
+                updated_at=link.updated_at,
+            )
+            for link, test_code, test_name, inst_code, inst_name in rows
+        ]
+
+    @classmethod
+    async def list_qualified_instruments_for_test(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        master_test_id: uuid.UUID,
+    ) -> list[EquipmentTestLinkResponse]:
+        """Lists all instruments qualified to perform a specific test."""
+        stmt = (
+            select(
+                EquipmentTestLink,
+                MasterTest.code,
+                MasterTest.name,
+                Instrument.instrument_id,
+                Instrument.name,
+            )
+            .join(MasterTest, EquipmentTestLink.master_test_id == MasterTest.id)
+            .join(Instrument, EquipmentTestLink.instrument_id == Instrument.id)
+            .where(
+                EquipmentTestLink.tenant_id == tenant_id,
+                EquipmentTestLink.master_test_id == master_test_id,
+                EquipmentTestLink.is_active.is_(True),
+            )
+        )
+        rows = (await db.execute(stmt)).all()
+        return [
+            EquipmentTestLinkResponse(
+                id=link.id,
+                tenant_id=link.tenant_id,
+                instrument_id=link.instrument_id,
+                master_test_id=link.master_test_id,
+                master_test_code=test_code,
+                master_test_name=test_name,
+                instrument_code=inst_code,
+                instrument_name=inst_name,
+                is_mandatory=link.is_mandatory,
+                is_active=link.is_active,
+                created_at=link.created_at,
+                updated_at=link.updated_at,
+            )
+            for link, test_code, test_name, inst_code, inst_name in rows
+        ]

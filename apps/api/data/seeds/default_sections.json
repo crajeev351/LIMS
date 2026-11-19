@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Building Materials",
+    "code": "BUILDING_MATERIALS",
+    "description": "Civil and construction materials testing, aggregates, concrete, and masonry."
+  },
+  {
+    "name": "Soil Testing",
+    "code": "SOIL_TESTING",
+    "description": "Geotechnical and soil mechanics investigation, compaction, and bearing capacity."
+  },
+  {
+    "name": "Water Chemical",
+    "code": "WATER_CHEMICAL",
+    "description": "Chemical and potable water testing, pH, minerals, and environmental analysis."
+  },
+  {
+    "name": "Metal Chemical",
+    "code": "METAL_CHEMICAL",
+    "description": "Metallurgical chemical composition, ferrous and non-ferrous alloy spectrometry."
+  },
+  {
+    "name": "NDT",
+    "code": "NDT",
+    "description": "Non-Destructive Testing including ultrasonic, rebound hammer, and magnetic particle inspection."
+  }
+]

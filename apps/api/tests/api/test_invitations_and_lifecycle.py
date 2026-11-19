@@ -367,6 +367,77 @@ async def test_invite_existing_user_multi_tenant_accept(
 
 
 @pytest.mark.anyio
+async def test_invite_existing_user_accept_with_new_password(
+    client: AsyncClient, db_session: AsyncSession
+):
+    """Scenario 2b: User receives invite and sets new password during acceptance."""
+    lab_a = await setup_test_facility(db_session, "UPASSA")
+    lab_b = await setup_test_facility(db_session, "UPASSB")
+
+    await set_super_admin_context(db_session, True)
+    common_email = f"pwd_update_user_{uuid.uuid4().hex[:6]}@laboratory.local"
+    auth_svc = UnifiedAuthService()
+
+    user_a = User(
+        email=common_email,
+        normalized_email=common_email.lower(),
+        password_hash=auth_svc.hasher.hash("OldSecret123!"),
+        is_active=True,
+    )
+    db_session.add(user_a)
+    await db_session.flush()
+
+    mem_a = UserTenantMembership(
+        user_id=user_a.id,
+        tenant_id=lab_a["tenant"].id,
+        laboratory_id=lab_a["lab"].id,
+        status="ACTIVE",
+    )
+    db_session.add(mem_a)
+    await db_session.commit()
+
+    admin_b_headers = make_auth_headers(
+        lab_b["admin_user"].id,
+        lab_b["tenant"].id,
+        lab_b["admin_membership"].id,
+    )
+
+    create_payload = {
+        "email": common_email,
+        "full_name": "Employee With New Password",
+        "designation": "Specialist",
+        "role_ids": [str(lab_b["tech_role"].id)],
+    }
+    invite_res = await client.post(
+        "/api/v1/lab/invitations", json=create_payload, headers=admin_b_headers
+    )
+    assert invite_res.status_code == 201
+    raw_token = invite_res.json()["raw_invitation_url"].split("token=")[1]
+
+    # Inspect verifies full_name is present
+    inspect_res = await client.get(f"/api/v1/lab/invitations/inspect?token={raw_token}")
+    assert inspect_res.status_code == 200
+    assert inspect_res.json()["full_name"] == "Employee With New Password"
+
+    # Accept with new password
+    accept_payload = {
+        "token": raw_token,
+        "full_name": "Employee With New Password",
+        "password": "NewBrandSecure123!",
+    }
+    accept_res = await client.post("/api/v1/lab/invitations/accept", json=accept_payload)
+    assert accept_res.status_code == 200, accept_res.text
+
+    # User can now log in with the new password
+    login_res = await auth_svc.login(
+        db=db_session,
+        email=common_email,
+        password="NewBrandSecure123!",
+    )
+    assert login_res is not None
+
+
+@pytest.mark.anyio
 async def test_expired_token_rejection(client: AsyncClient, db_session: AsyncSession):
     """Scenario 3: Expired invitation is rejected with 400 Bad Request."""
     topology = await setup_test_facility(db_session, "EXP")
@@ -402,7 +473,7 @@ async def test_expired_token_rejection(client: AsyncClient, db_session: AsyncSes
     # Accept rejects expired token
     acc_res = await client.post(
         "/api/v1/lab/invitations/accept",
-        json={"token": raw_token, "password": "Password123!"},
+        json={"token": raw_token, "password": "SecurePassword123!"},
     )
     assert acc_res.status_code == 400
     assert "expired" in acc_res.text.lower()
@@ -439,7 +510,7 @@ async def test_revoked_token_rejection(client: AsyncClient, db_session: AsyncSes
     # Attempt accept
     acc_res = await client.post(
         "/api/v1/lab/invitations/accept",
-        json={"token": raw_token, "password": "Password123!"},
+        json={"token": raw_token, "password": "SecurePassword123!"},
     )
     assert acc_res.status_code == 409
     assert "revoked" in acc_res.text.lower()
@@ -467,14 +538,14 @@ async def test_token_reuse_rejection(client: AsyncClient, db_session: AsyncSessi
     # First accept succeeds
     res1 = await client.post(
         "/api/v1/lab/invitations/accept",
-        json={"token": raw_token, "password": "Password123!"},
+        json={"token": raw_token, "password": "SecurePassword123!"},
     )
     assert res1.status_code == 200
 
     # Second accept fails with 409
     res2 = await client.post(
         "/api/v1/lab/invitations/accept",
-        json={"token": raw_token, "password": "Password123!"},
+        json={"token": raw_token, "password": "SecurePassword123!"},
     )
     assert res2.status_code == 409
     assert "accepted" in res2.text.lower()

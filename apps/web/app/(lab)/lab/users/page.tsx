@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -205,11 +206,32 @@ export default function LabUsersDirectoryPage() {
       variant: "danger",
       action: async () => {
         try {
-          await api.deactivateLabUser(target.membership_id);
+          await api.deactivateLabUser(target.membership_id, {
+            reason: "Administrative deactivation by Lab Admin",
+          });
           toastSuccess("Employee Deactivated", `${target.full_name} has been deactivated.`);
           fetchUsers();
         } catch (err: any) {
           toastError("Deactivation Failed", err?.message || "Could not deactivate employee");
+        }
+      },
+    });
+  };
+
+  const handleDeleteUser = (target: LabUserListItem) => {
+    setDialogState({
+      isOpen: true,
+      title: "Delete Employee",
+      message: `Are you sure you want to permanently delete ${target.full_name} (${target.employee_id})? All facility permissions, assignments, and account records will be removed. (Last active Lab Admin cannot be deleted).`,
+      confirmText: "Delete Permanently",
+      variant: "danger",
+      action: async () => {
+        try {
+          await api.deleteLabUser(target.membership_id);
+          toastSuccess("Employee Deleted", `${target.full_name} has been permanently deleted.`);
+          fetchUsers();
+        } catch (err: any) {
+          toastError("Delete Failed", err?.message || "Could not delete employee");
         }
       },
     });
@@ -408,6 +430,15 @@ export default function LabUsersDirectoryPage() {
               <UserMinus className="w-4 h-4" />
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => handleDeleteUser(u)}
+            className="p-1.5 rounded-lg text-[#8794A2] hover:text-red-600 hover:bg-red-50 transition"
+            title="Delete Employee"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         </div>
       ),
     },

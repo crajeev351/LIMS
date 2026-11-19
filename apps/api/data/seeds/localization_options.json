@@ -1,0 +1,46 @@
+{
+  "timezones": [
+    { "value": "Asia/Kolkata", "label": "Asia/Kolkata (IST +5:30)" },
+    { "value": "UTC", "label": "UTC (Coordinated Universal Time)" },
+    { "value": "Asia/Dubai", "label": "Asia/Dubai (GST +4:00)" },
+    { "value": "Europe/London", "label": "Europe/London (GMT/BST)" },
+    { "value": "America/New_York", "label": "America/New_York (EST/EDT)" },
+    { "value": "Asia/Singapore", "label": "Asia/Singapore (SGT +8:00)" }
+  ],
+  "date_formats": [
+    { "value": "DD/MM/YYYY", "label": "DD/MM/YYYY (Indian Standard / UK)" },
+    { "value": "YYYY-MM-DD", "label": "YYYY-MM-DD (ISO 8601 International)" },
+    { "value": "MM/DD/YYYY", "label": "MM/DD/YYYY (US Standard)" }
+  ],
+  "time_formats": [
+    { "value": "24H", "label": "24-Hour (14:30)" },
+    { "value": "12H", "label": "12-Hour (02:30 PM)" }
+  ],
+  "currencies": [
+    { "code": "INR", "symbol": "₹", "name": "Indian Rupee (INR)" },
+    { "code": "USD", "symbol": "$", "name": "US Dollar (USD)" },
+    { "code": "EUR", "symbol": "€", "name": "Euro (EUR)" },
+    { "code": "GBP", "symbol": "£", "name": "British Pound (GBP)" },
+    { "code": "AED", "symbol": "AED", "name": "UAE Dirham (AED)" }
+  ],
+  "fiscal_year_start_months": [
+    { "month": 1, "label": "Month 1 - January (Calendar Year)" },
+    { "month": 4, "label": "Month 4 - April (India FY)" },
+    { "month": 7, "label": "Month 7 - July (Australia / NZ FY)" },
+    { "month": 10, "label": "Month 10 - October (US Federal FY)" }
+  ],
+  "numbering_reset_frequencies": [
+    { "value": "FINANCIAL_YEAR", "label": "FINANCIAL_YEAR (Resets on April 1 / FY Start)" },
+    { "value": "CALENDAR_YEAR", "label": "CALENDAR_YEAR (Resets to 1 on January 1)" },
+    { "value": "MONTHLY", "label": "MONTHLY (Resets on 1st of each month)" },
+    { "value": "NEVER", "label": "NEVER (Continuous monotonic sequence)" }
+  ],
+  "supported_tokens": [
+    { "token": "{ENTITY}", "description": "Entity abbreviation code (e.g. SMP)" },
+    { "token": "{YYYY}", "description": "4-digit calendar year (e.g. 2026)" },
+    { "token": "{YY}", "description": "2-digit year (e.g. 26)" },
+    { "token": "{MM}", "description": "2-digit month (e.g. 11)" },
+    { "token": "{FY}", "description": "Short fiscal year (e.g. 26-27)" },
+    { "token": "{FY_LONG}", "description": "Full fiscal year (e.g. 2026-2027)" }
+  ]
+}

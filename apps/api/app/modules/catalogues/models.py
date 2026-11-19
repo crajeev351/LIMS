@@ -313,6 +313,12 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         comment="Sub-discipline category (e.g. 'Concrete & Aggregates', 'Soil Mechanics', 'Steel Testing')",
     )
+    department: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        index=True,
+        comment="Default testing department / section assignment",
+    )
     default_section_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("laboratory_sections.id", ondelete="RESTRICT"),
@@ -374,6 +380,25 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Active catalogue status",
     )
+    version: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+        nullable=False,
+        comment="Configuration revision integer",
+    )
+    datasheet_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("datasheet_templates.id", ondelete="RESTRICT"),
+        nullable=True,
+        comment="Default observation datasheet template blueprint",
+    )
+    report_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("report_templates.id", ondelete="RESTRICT"),
+        nullable=True,
+        comment="Default test certificate report template blueprint",
+    )
 
     # Relationships
     standard: Mapped["TestStandard | None"] = relationship(
@@ -382,6 +407,9 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     method: Mapped["TestMethod | None"] = relationship("TestMethod", foreign_keys=[method_id])
     default_unit: Mapped["MeasurementUnit | None"] = relationship(
         "MeasurementUnit", foreign_keys=[default_unit_id]
+    )
+    formula: Mapped["CalculationFormula | None"] = relationship(
+        "CalculationFormula", foreign_keys=[formula_id]
     )
 
     __table_args__ = (

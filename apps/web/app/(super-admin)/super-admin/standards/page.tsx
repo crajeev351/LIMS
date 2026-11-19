@@ -2,7 +2,17 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, FileCheck2, Filter, Layers, Plus, RefreshCw, Search } from "lucide-react";
+import {
+  BookOpen,
+  Edit,
+  FileCheck2,
+  Filter,
+  Layers,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { api } from "@/services/api";
 import { useSuperAdminAuth } from "@/modules/auth/SuperAdminAuthProvider";
 import { SuperAdminGuard } from "@/modules/auth/SuperAdminGuard";
@@ -10,6 +20,7 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { superAdminNavItems } from "@/modules/super-admin/navigation";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useToast } from "@/components/ui/Toast";
 import type { TestStandardItem, TestMethodItem } from "@lims/shared-types";
 
@@ -22,10 +33,45 @@ export default function StandardsAndMethodsPage() {
   const [orgFilter, setOrgFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
-  // Modals
+  // Creation Modals
   const [isStandardModalOpen, setIsStandardModalOpen] = useState(false);
   const [isMethodModalOpen, setIsMethodModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit Standard Modal State
+  const [isEditStandardModalOpen, setIsEditStandardModalOpen] = useState(false);
+  const [selectedStandard, setSelectedStandard] = useState<TestStandardItem | null>(null);
+  const [editStdForm, setEditStdForm] = useState({
+    code: "",
+    name: "",
+    organization: "BIS",
+    year: "2021",
+    status: "CURRENT",
+    description: "",
+    is_active: true,
+  });
+
+  // Delete Standard State
+  const [isDeleteStandardDialogOpen, setIsDeleteStandardDialogOpen] = useState(false);
+  const [standardToDelete, setStandardToDelete] = useState<TestStandardItem | null>(null);
+
+  // Edit Method Modal State
+  const [isEditMethodModalOpen, setIsEditMethodModalOpen] = useState(false);
+  const [selectedMethod, setSelectedMethod] = useState<TestMethodItem | null>(null);
+  const [editMethodForm, setEditMethodForm] = useState({
+    code: "",
+    name: "",
+    apparatus_required: "",
+    sample_preparation: "",
+    description: "",
+    is_active: true,
+  });
+
+  // Delete Method State
+  const [isDeleteMethodDialogOpen, setIsDeleteMethodDialogOpen] = useState(false);
+  const [methodToDelete, setMethodToDelete] = useState<TestMethodItem | null>(null);
+
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Standard form
   const [stdForm, setStdForm] = useState({
@@ -146,6 +192,136 @@ export default function StandardsAndMethodsPage() {
     }
   };
 
+  const openEditStandardModal = (s: TestStandardItem) => {
+    setSelectedStandard(s);
+    setEditStdForm({
+      code: s.code,
+      name: s.name,
+      organization: s.organization,
+      year: s.year || "",
+      status: s.status || "CURRENT",
+      description: s.description || "",
+      is_active: s.is_active,
+    });
+    setIsEditStandardModalOpen(true);
+  };
+
+  const handleUpdateStandard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStandard) return;
+    if (!editStdForm.code || !editStdForm.name) {
+      toastError("Validation Error", "Standard code and name are required.");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      await api.updateSuperAdminStandard(selectedStandard.id, {
+        code: editStdForm.code.trim(),
+        name: editStdForm.name.trim(),
+        organization: editStdForm.organization.trim().toUpperCase(),
+        year: editStdForm.year.trim() || undefined,
+        status: editStdForm.status,
+        description: editStdForm.description.trim() || undefined,
+        is_active: editStdForm.is_active,
+      });
+      toastSuccess("Standard Updated", `${editStdForm.code} specifications updated.`);
+      setIsEditStandardModalOpen(false);
+      setSelectedStandard(null);
+      refetchStandards();
+    } catch (err: any) {
+      toastError("Update Failed", err?.message || "Failed to update standard.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openDeleteStandardDialog = (s: TestStandardItem) => {
+    setStandardToDelete(s);
+    setIsDeleteStandardDialogOpen(true);
+  };
+
+  const handleDeleteStandard = async () => {
+    if (!standardToDelete) return;
+    try {
+      setIsDeleting(true);
+      await api.deleteSuperAdminStandard(standardToDelete.id);
+      toastSuccess(
+        "Standard Deleted",
+        `Standard ${standardToDelete.code} was removed from platform masters.`
+      );
+      setIsDeleteStandardDialogOpen(false);
+      setStandardToDelete(null);
+      refetchStandards();
+    } catch (err: any) {
+      toastError("Delete Failed", err?.message || "Failed to delete standard.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const openEditMethodModal = (m: TestMethodItem) => {
+    setSelectedMethod(m);
+    setEditMethodForm({
+      code: m.code,
+      name: m.name,
+      apparatus_required: m.apparatus_required || "",
+      sample_preparation: m.sample_preparation || "",
+      description: m.description || "",
+      is_active: m.is_active,
+    });
+    setIsEditMethodModalOpen(true);
+  };
+
+  const handleUpdateMethod = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedMethod) return;
+    if (!editMethodForm.code || !editMethodForm.name) {
+      toastError("Validation Error", "Method clause and name are required.");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      await api.updateSuperAdminMethod(selectedMethod.id, {
+        code: editMethodForm.code.trim(),
+        name: editMethodForm.name.trim(),
+        apparatus_required: editMethodForm.apparatus_required.trim() || undefined,
+        sample_preparation: editMethodForm.sample_preparation.trim() || undefined,
+        description: editMethodForm.description.trim() || undefined,
+        is_active: editMethodForm.is_active,
+      });
+      toastSuccess("Method Updated", `${editMethodForm.code} procedure updated.`);
+      setIsEditMethodModalOpen(false);
+      setSelectedMethod(null);
+      refetchMethods();
+    } catch (err: any) {
+      toastError("Update Failed", err?.message || "Failed to update method.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openDeleteMethodDialog = (m: TestMethodItem) => {
+    setMethodToDelete(m);
+    setIsDeleteMethodDialogOpen(true);
+  };
+
+  const handleDeleteMethod = async () => {
+    if (!methodToDelete) return;
+    try {
+      setIsDeleting(true);
+      await api.deleteSuperAdminMethod(methodToDelete.id);
+      toastSuccess("Method Deleted", `Method clause ${methodToDelete.code} was removed.`);
+      setIsDeleteMethodDialogOpen(false);
+      setMethodToDelete(null);
+      refetchMethods();
+      refetchStandards();
+    } catch (err: any) {
+      toastError("Delete Failed", err?.message || "Failed to delete method.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const standardColumns: Column<TestStandardItem>[] = [
     {
       key: "code",
@@ -191,6 +367,30 @@ export default function StandardsAndMethodsPage() {
       header: "Status",
       render: (s) => <StatusBadge status={s.status} size="sm" />,
     },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (s) => (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openEditStandardModal(s)}
+            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
+            title="Edit Standard"
+          >
+            <Edit className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openDeleteStandardDialog(s)}
+            className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
+            title="Delete Standard"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ),
+    },
   ];
 
   const methodColumns: Column<TestMethodItem>[] = [
@@ -231,6 +431,30 @@ export default function StandardsAndMethodsPage() {
       key: "is_active",
       header: "Status",
       render: (m) => <StatusBadge status={m.is_active ? "ACTIVE" : "INACTIVE"} size="sm" />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (m) => (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openEditMethodModal(m)}
+            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
+            title="Edit Method"
+          >
+            <Edit className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openDeleteMethodDialog(m)}
+            className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
+            title="Delete Method"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ),
     },
   ];
 
@@ -644,6 +868,327 @@ export default function StandardsAndMethodsPage() {
             </div>
           </div>
         )}
+
+        {/* Edit Standard Modal */}
+        {isEditStandardModalOpen && selectedStandard && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-xl w-full my-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Edit className="w-5 h-5 text-blue-600" />
+                  Edit Testing Standard: {selectedStandard.code}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditStandardModalOpen(false);
+                    setSelectedStandard(null);
+                  }}
+                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 rounded-md hover:bg-slate-100 transition"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleUpdateStandard}
+                className="flex flex-col flex-1 overflow-hidden"
+              >
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Standard Code *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editStdForm.code}
+                        onChange={(e) => setEditStdForm({ ...editStdForm, code: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Publishing Body *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editStdForm.organization}
+                        onChange={(e) =>
+                          setEditStdForm({ ...editStdForm, organization: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Title &amp; Standard Scope *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editStdForm.name}
+                      onChange={(e) => setEditStdForm({ ...editStdForm, name: e.target.value })}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Publication Year / Edition
+                      </label>
+                      <input
+                        type="text"
+                        value={editStdForm.year}
+                        onChange={(e) => setEditStdForm({ ...editStdForm, year: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Standard Lifecycle Status
+                      </label>
+                      <select
+                        value={editStdForm.status}
+                        onChange={(e) => setEditStdForm({ ...editStdForm, status: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      >
+                        <option value="CURRENT">CURRENT</option>
+                        <option value="SUPERSEDED">SUPERSEDED</option>
+                        <option value="WITHDRAWN">WITHDRAWN</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Detailed Description &amp; Scope
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editStdForm.description}
+                      onChange={(e) =>
+                        setEditStdForm({ ...editStdForm, description: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2">
+                    <input
+                      type="checkbox"
+                      id="edit_std_active"
+                      checked={editStdForm.is_active}
+                      onChange={(e) =>
+                        setEditStdForm({ ...editStdForm, is_active: e.target.checked })
+                      }
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                    />
+                    <label htmlFor="edit_std_active" className="text-xs text-slate-700 select-none">
+                      Active Operational Status
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 rounded-b-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditStandardModalOpen(false);
+                      setSelectedStandard(null);
+                    }}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                  >
+                    {isSubmitting ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Standard Confirmation Dialog */}
+        <ConfirmationDialog
+          isOpen={isDeleteStandardDialogOpen}
+          onClose={() => {
+            setIsDeleteStandardDialogOpen(false);
+            setStandardToDelete(null);
+          }}
+          onConfirm={handleDeleteStandard}
+          title="Delete Testing Standard"
+          description={`Are you sure you want to delete standard "${standardToDelete?.code}" (${standardToDelete?.name})? All associated testing procedures will also be removed if unreferenced. This action cannot be undone.`}
+          confirmText={isDeleting ? "Deleting..." : "Delete Standard"}
+          variant="danger"
+          isLoading={isDeleting}
+        />
+
+        {/* Edit Method Modal */}
+        {isEditMethodModalOpen && selectedMethod && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-xl w-full my-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Edit className="w-5 h-5 text-blue-600" />
+                  Edit Testing Method: {selectedMethod.code}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditMethodModalOpen(false);
+                    setSelectedMethod(null);
+                  }}
+                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 rounded-md hover:bg-slate-100 transition"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleUpdateMethod} className="flex flex-col flex-1 overflow-hidden">
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Method Clause/Code *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editMethodForm.code}
+                        onChange={(e) =>
+                          setEditMethodForm({ ...editMethodForm, code: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Method Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editMethodForm.name}
+                        onChange={(e) =>
+                          setEditMethodForm({ ...editMethodForm, name: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Apparatus Required
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2000 kN CTM, Calipers, Micrometer"
+                      value={editMethodForm.apparatus_required}
+                      onChange={(e) =>
+                        setEditMethodForm({ ...editMethodForm, apparatus_required: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Sample Conditioning &amp; Prep
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="e.g. Cured in water tank at 27±2°C for 28 days."
+                      value={editMethodForm.sample_preparation}
+                      onChange={(e) =>
+                        setEditMethodForm({ ...editMethodForm, sample_preparation: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Method Scope &amp; Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editMethodForm.description}
+                      onChange={(e) =>
+                        setEditMethodForm({ ...editMethodForm, description: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2">
+                    <input
+                      type="checkbox"
+                      id="edit_method_active"
+                      checked={editMethodForm.is_active}
+                      onChange={(e) =>
+                        setEditMethodForm({ ...editMethodForm, is_active: e.target.checked })
+                      }
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                    />
+                    <label
+                      htmlFor="edit_method_active"
+                      className="text-xs text-slate-700 select-none"
+                    >
+                      Active Operational Status
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 rounded-b-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditMethodModalOpen(false);
+                      setSelectedMethod(null);
+                    }}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                  >
+                    {isSubmitting ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Method Confirmation Dialog */}
+        <ConfirmationDialog
+          isOpen={isDeleteMethodDialogOpen}
+          onClose={() => {
+            setIsDeleteMethodDialogOpen(false);
+            setMethodToDelete(null);
+          }}
+          onConfirm={handleDeleteMethod}
+          title="Delete Testing Method Procedure"
+          description={`Are you sure you want to delete method "${methodToDelete?.code} - ${methodToDelete?.name}"? This action cannot be undone.`}
+          confirmText={isDeleting ? "Deleting..." : "Delete Method"}
+          variant="danger"
+          isLoading={isDeleting}
+        />
       </DashboardShell>
     </SuperAdminGuard>
   );

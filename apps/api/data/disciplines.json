@@ -1,0 +1,44 @@
+[
+  {
+    "code": "MECHANICAL_CIVIL",
+    "name": "Mechanical / Civil Construction",
+    "description": "Mechanical testing, compressive strength, tensile, civil and building structural materials",
+    "is_active": true
+  },
+  {
+    "code": "CHEMICAL",
+    "name": "Chemical",
+    "description": "Analytical chemistry, wet chemical testing, elemental analysis, spectrometry",
+    "is_active": true
+  },
+  {
+    "code": "NON_DESTRUCTIVE",
+    "name": "Non-Destructive Testing (NDT)",
+    "description": "Ultrasonic, radiographic, magnetic particle, dye penetrant, and rebound hammer testing",
+    "is_active": true
+  },
+  {
+    "code": "BIOLOGICAL",
+    "name": "Biological",
+    "description": "Microbiological examination, bio-burden, pathogens, sterility, environmental cultures",
+    "is_active": true
+  },
+  {
+    "code": "ELECTRICAL",
+    "name": "Electrical",
+    "description": "Dielectric strength, conductivity, insulation resistance, resistivity",
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "name": "Other",
+    "description": "Specialized, environmental, or multi-disciplinary evaluation",
+    "is_active": true
+  },
+  {
+    "code": "TEST_DISC_97C2DC",
+    "name": "Acoustic Engineering",
+    "description": "Sound vibration and acoustic material testing",
+    "is_active": true
+  }
+]

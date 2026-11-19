@@ -1,0 +1,106 @@
+[
+  {
+    "name": "Megapascal",
+    "symbol": "MPa",
+    "dimension": "PRESSURE",
+    "base_unit_symbol": "Pa",
+    "conversion_factor_to_base": 1000000.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Pascal",
+    "symbol": "Pa",
+    "dimension": "PRESSURE",
+    "base_unit_symbol": "Pa",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Newton",
+    "symbol": "N",
+    "dimension": "FORCE",
+    "base_unit_symbol": "N",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Kilonewton",
+    "symbol": "kN",
+    "dimension": "FORCE",
+    "base_unit_symbol": "N",
+    "conversion_factor_to_base": 1000.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Millimeter",
+    "symbol": "mm",
+    "dimension": "LENGTH",
+    "base_unit_symbol": "m",
+    "conversion_factor_to_base": 0.001,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Centimeter",
+    "symbol": "cm",
+    "dimension": "LENGTH",
+    "base_unit_symbol": "m",
+    "conversion_factor_to_base": 0.01,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Meter",
+    "symbol": "m",
+    "dimension": "LENGTH",
+    "base_unit_symbol": "m",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Gram",
+    "symbol": "g",
+    "dimension": "MASS",
+    "base_unit_symbol": "kg",
+    "conversion_factor_to_base": 0.001,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Kilogram",
+    "symbol": "kg",
+    "dimension": "MASS",
+    "base_unit_symbol": "kg",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Degree Celsius",
+    "symbol": "°C",
+    "dimension": "TEMPERATURE",
+    "base_unit_symbol": "K",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 273.15
+  },
+  {
+    "name": "Percentage",
+    "symbol": "%",
+    "dimension": "PERCENTAGE",
+    "base_unit_symbol": "%",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "pH Unit",
+    "symbol": "pH",
+    "dimension": "DIMENSIONLESS",
+    "base_unit_symbol": "pH",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  },
+  {
+    "name": "Milligram per Liter",
+    "symbol": "mg/L",
+    "dimension": "CONCENTRATION",
+    "base_unit_symbol": "mg/L",
+    "conversion_factor_to_base": 1.0,
+    "conversion_offset": 0.0
+  }
+]

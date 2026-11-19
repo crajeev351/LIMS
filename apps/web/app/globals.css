@@ -3,67 +3,108 @@
 @tailwind utilities;
 
 /* ==============================================================================
- * Strict White / Light Premium Enterprise Theme ONLY (NO Dark Mode / NO Dark Theme)
- * Pure white (#ffffff) cards & panels
- * Crisp light slate borders (#e2e8f0)
- * Soft slate canvas (#f8fafc)
- * Deep high-contrast typography (#0f172a / #334155)
- * Modern transparent glass UI accents (frosted backdrop blur, translucent cards)
+ * KAVRON DESIGN SYSTEM — Website & Application Colour Guidelines
+ *
+ * Official 6-Colour Palette:
+ * - Vivid Blue:    #003EED (Primary brand, CTA buttons, active nav, key accents)
+ * - Near Black:    #0E0E0F (Primary typography, headings, icons, dark surfaces)
+ * - Signal Yellow: #FDC603 (Rare highlights, pending/attention indicators)
+ * - White:         #FFFFFF (Primary background, cards, content surfaces)
+ * - Cool Grey:     #EDF0F3 (Secondary backgrounds, grouped panels, table headers)
+ * - Metal Grey:    #8794A2 (Secondary text, descriptions, borders, disabled UI)
  * ============================================================================== */
 
 :root {
-  --background: 210 40% 98%;      /* #f8fafc */
-  --foreground: 222 47% 11%;      /* #0f172a */
+  /* Primary Brand */
+  --color-primary: #003eed;
+  --color-primary-hover: #0033c7;
 
-  --card: 0 0% 100%;              /* #ffffff */
-  --card-foreground: 222 47% 11%; /* #0f172a */
+  /* Typography & Dark Surfaces */
+  --color-near-black: #0e0e0f;
 
-  --primary: 221 83% 53%;         /* #2563eb */
-  --primary-foreground: 210 40% 98%;
+  /* Accent */
+  --color-signal-yellow: #fdc603;
 
-  --muted: 210 40% 96%;           /* #f1f5f9 */
-  --muted-foreground: 215 16% 47%;/* #64748b */
+  /* Backgrounds */
+  --color-white: #ffffff;
+  --color-cool-grey: #edf0f3;
 
-  --border: 214 32% 91%;          /* #e2e8f0 */
-  --input: 214 32% 91%;           /* #e2e8f0 */
-  --radius: 0.625rem;             /* 10px rounded */
+  /* Supporting Elements */
+  --color-metal-grey: #8794a2;
+
+  /* Functional Status Colours */
+  --color-success: #10b981;
+  --color-error: #ef4444;
+
+  /* Theme Tokens */
+  --background: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
+  --foreground: 240 3% 6%; /* #0E0E0F (Near Black) */
+
+  --card: 0 0% 100%; /* #FFFFFF (White) */
+  --card-foreground: 240 3% 6%; /* #0E0E0F (Near Black) */
+
+  --primary: 224 100% 46%; /* #003EED (Vivid Blue) */
+  --primary-foreground: 0 0% 100%;
+
+  --muted: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
+  --muted-foreground: 212 13% 58%; /* #8794A2 (Metal Grey) */
+
+  --border: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
+  --input: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
+  --radius: 0.625rem; /* 10px rounded */
 }
 
 body {
-  color: hsl(var(--foreground));
-  background-color: hsl(var(--background));
+  color: var(--color-near-black);
+  background-color: var(--color-white);
   font-feature-settings:
     "rlig" 1,
     "calt" 1;
 }
 
-/* Modern Frosted Glass UI Classes (Light / Pure White Theme) */
+/* KAVRON Surface & Container Classes */
 @layer components {
+  /* Primary Card (White background, Cool Grey borders) */
   .glass-card {
-    @apply bg-white/80 backdrop-blur-md border border-slate-200/70 shadow-sm shadow-slate-900/5 hover:border-slate-300 hover:shadow-md transition-all duration-200 rounded-xl;
+    @apply bg-white border border-[#EDF0F3] shadow-xs hover:border-[#8794A2]/30 hover:shadow-sm transition-all duration-200 rounded-xl;
   }
 
+  /* Secondary Card / Grouped Panel */
   .glass-card-solid {
-    @apply bg-white border border-slate-200 shadow-sm shadow-slate-900/5 rounded-xl;
+    @apply bg-white border border-[#EDF0F3] shadow-xs rounded-xl;
   }
 
+  /* Navigation / Topbar */
   .glass-topbar {
-    @apply bg-white/85 backdrop-blur-xl border-b border-slate-200/80 sticky top-0 z-30 shadow-xs;
+    @apply bg-white/95 backdrop-blur-md border-b border-[#EDF0F3] sticky top-0 z-30 shadow-xs;
   }
 
+  /* Sidebar */
   .glass-sidebar {
-    @apply bg-white/90 backdrop-blur-xl border-r border-slate-200/80;
+    @apply bg-white border-r border-[#EDF0F3];
   }
 
+  /* Panel */
   .glass-panel {
-    @apply bg-white/60 backdrop-blur-lg border border-slate-200/60 rounded-xl p-6;
+    @apply bg-[#EDF0F3]/40 border border-[#EDF0F3] rounded-xl p-6;
   }
 
+  /* Modal */
   .glass-modal {
-    @apply bg-white/95 backdrop-blur-2xl border border-slate-200 shadow-2xl rounded-2xl;
+    @apply bg-white border border-[#EDF0F3] shadow-xl rounded-2xl;
   }
 
+  /* Pill */
   .glass-pill {
-    @apply bg-white/90 backdrop-blur-sm border border-slate-200/80 px-3 py-1 rounded-full text-xs font-medium text-slate-700 shadow-xs;
+    @apply bg-[#EDF0F3] border border-[#EDF0F3] px-3 py-1 rounded-full text-xs font-medium text-[#0E0E0F] shadow-2xs;
+  }
+
+  /* KAVRON Component Button Classes */
+  .btn-kavron-primary {
+    @apply bg-[#003EED] hover:bg-[#0033C7] text-white font-semibold transition-colors duration-150 rounded-xl shadow-xs disabled:bg-[#EDF0F3] disabled:text-[#8794A2] disabled:cursor-not-allowed;
+  }
+
+  .btn-kavron-secondary {
+    @apply bg-white hover:bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3] font-semibold transition-colors duration-150 rounded-xl shadow-2xs disabled:bg-[#EDF0F3] disabled:text-[#8794A2] disabled:cursor-not-allowed;
   }
 }

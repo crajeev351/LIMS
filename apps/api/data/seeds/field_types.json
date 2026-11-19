@@ -1,0 +1,39 @@
+[
+  {
+    "id": "NUMERIC",
+    "label": "Numeric / Decimal",
+    "description": "Single numerical observation with optional unit and bounds"
+  },
+  {
+    "id": "TEXT",
+    "label": "Text / String",
+    "description": "Freeform textual remarks, observations, or identification"
+  },
+  {
+    "id": "SELECT",
+    "label": "Dropdown Select",
+    "description": "Selection from a list of predefined options"
+  },
+  {
+    "id": "BOOLEAN",
+    "label": "Yes / No / Checkbox",
+    "description": "Binary compliance or visual inspection flag"
+  },
+  { "id": "DATE", "label": "Date", "description": "Calendar observation date" },
+  { "id": "TIME", "label": "Time", "description": "Time of observation" },
+  {
+    "id": "TABLE",
+    "label": "Repeating Observation Table",
+    "description": "Multi-specimen observation matrix (e.g. 3 cube measurements)"
+  },
+  {
+    "id": "FILE",
+    "label": "File Attachment",
+    "description": "Raw instrument data export or calibration sheet"
+  },
+  {
+    "id": "IMAGE",
+    "label": "Image Attachment",
+    "description": "Failure pattern or specimen fracture photograph"
+  }
+]

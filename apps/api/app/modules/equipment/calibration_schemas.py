@@ -118,6 +118,8 @@ class InstrumentReadinessResponse(BaseModel):
     days_until_expiry: int | None = None
     is_usable_for_testing: bool
     blocking_reasons: list[str]
+    warnings: list[str] = Field(default_factory=list)
+    restriction_mode: str | None = None
 
 
 class ExpiringInstrumentResponse(BaseModel):

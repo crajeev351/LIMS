@@ -122,14 +122,14 @@ export default function LicenseManagementPage() {
       header: "License Identification",
       render: (license) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200">
-            <KeyRound className="w-4 h-4 text-emerald-600" />
+          <div className="w-9 h-9 rounded-xl bg-[#EDF0F3] text-[#0E0E0F] flex items-center justify-center shrink-0 border border-[#EDF0F3]">
+            <KeyRound className="w-4 h-4 text-[#10B981]" />
           </div>
           <div>
-            <div className="font-mono text-xs font-semibold text-slate-900 tracking-wider">
+            <div className="font-mono text-xs font-semibold text-[#0E0E0F] tracking-wider">
               {license.id.slice(0, 18)}...
             </div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] text-[#8794A2]">
               Tenant: {license.tenant_id?.slice(0, 8)}
             </div>
           </div>
@@ -142,11 +142,11 @@ export default function LicenseManagementPage() {
       sortable: true,
       render: (license) => (
         <div>
-          <div className="font-semibold text-slate-900 text-sm">
+          <div className="font-semibold text-[#0E0E0F] text-sm">
             {license.laboratory_name || "Registered Laboratory"}
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-            <Mail className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-1.5 text-xs text-[#8794A2] mt-0.5">
+            <Mail className="w-3 h-3 text-[#8794A2]" />
             <span>{license.registered_email}</span>
           </div>
         </div>
@@ -162,8 +162,8 @@ export default function LicenseManagementPage() {
       header: "Issued At",
       sortable: true,
       render: (license) => (
-        <div className="text-xs text-slate-600 flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+        <div className="text-xs text-[#8794A2] flex items-center gap-1.5">
+          <Calendar className="w-3.5 h-3.5 text-[#8794A2]" />
           {license.issued_at
             ? new Date(license.issued_at).toLocaleDateString("en-IN", {
                 day: "2-digit",
@@ -179,7 +179,7 @@ export default function LicenseManagementPage() {
       header: "Activation Deadline",
       sortable: true,
       render: (license) => (
-        <div className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+        <div className="text-xs font-medium text-[#0E0E0F] flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-amber-500" />
           {license.expires_at
             ? new Date(license.expires_at).toLocaleDateString("en-IN", {
@@ -195,10 +195,10 @@ export default function LicenseManagementPage() {
       key: "redeemed_at",
       header: "Redemption Date",
       render: (license) => (
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-[#8794A2]">
           {license.redeemed_at ? (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="inline-flex items-center gap-1 text-[#047857] font-medium">
+              <CheckCircle className="w-3.5 h-3.5 text-[#10B981]" />
               {new Date(license.redeemed_at).toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",
@@ -206,7 +206,7 @@ export default function LicenseManagementPage() {
               })}
             </span>
           ) : (
-            <span className="text-slate-400 italic">Not redeemed</span>
+            <span className="text-[#8794A2] italic">Not redeemed</span>
           )}
         </div>
       ),
@@ -219,7 +219,7 @@ export default function LicenseManagementPage() {
           {license.status === "SENT" && (
             <button
               onClick={() => handleResendActivation(license)}
-              className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition border border-transparent hover:border-emerald-200"
+              className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#10B981]/10 transition border border-transparent hover:border-[#10B981]/30"
               title="Resend activation key or view raw key"
             >
               <Send className="w-3.5 h-3.5" />
@@ -229,7 +229,7 @@ export default function LicenseManagementPage() {
           {license.status !== "REVOKED" && license.status !== "EXPIRED" && (
             <button
               onClick={() => setRevokeTarget(license)}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition border border-transparent hover:border-red-200"
+              className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition border border-transparent hover:border-[#EF4444]/30"
               title="Revoke license"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
@@ -256,14 +256,14 @@ export default function LicenseManagementPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#10B981]/15 text-[#047857] border border-[#10B981]/30">
                   Platform Security & Governance
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
                 License Key Ledger
               </h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <p className="text-sm text-[#8794A2] mt-0.5">
                 Centralized registry of single-use cryptographic 16-digit activation tokens across
                 all laboratory tenants.
               </p>
@@ -272,10 +272,10 @@ export default function LicenseManagementPage() {
             <button
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-emerald-600" : ""}`}
+                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
               />
               Refresh Ledger
             </button>
@@ -283,25 +283,25 @@ export default function LicenseManagementPage() {
 
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="glass-card p-4 rounded-xl border border-slate-200/80 bg-white">
-              <span className="text-xs font-semibold text-slate-500">Total Issued</span>
-              <p className="text-2xl font-bold text-slate-900 mt-1">{licensesData?.total || 0}</p>
+            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
+              <span className="text-xs font-semibold text-[#8794A2]">Total Issued</span>
+              <p className="text-2xl font-bold text-[#0E0E0F] mt-1">{licensesData?.total || 0}</p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-slate-200/80 bg-white">
-              <span className="text-xs font-semibold text-amber-600">Pending Activation</span>
-              <p className="text-2xl font-bold text-amber-600 mt-1">
+            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
+              <span className="text-xs font-semibold text-[#92400E]">Pending Activation</span>
+              <p className="text-2xl font-bold text-[#92400E] mt-1">
                 {licensesData?.items.filter((l) => l.status === "SENT").length || 0}
               </p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-slate-200/80 bg-white">
-              <span className="text-xs font-semibold text-emerald-600">Successfully Redeemed</span>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">
+            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
+              <span className="text-xs font-semibold text-[#10B981]">Successfully Redeemed</span>
+              <p className="text-2xl font-bold text-[#10B981] mt-1">
                 {licensesData?.items.filter((l) => l.status === "REDEEMED").length || 0}
               </p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-slate-200/80 bg-white">
-              <span className="text-xs font-semibold text-red-600">Revoked / Expired</span>
-              <p className="text-2xl font-bold text-red-600 mt-1">
+            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
+              <span className="text-xs font-semibold text-[#EF4444]">Revoked / Expired</span>
+              <p className="text-2xl font-bold text-[#EF4444] mt-1">
                 {licensesData?.items.filter((l) => l.status === "REVOKED" || l.status === "EXPIRED")
                   .length || 0}
               </p>
@@ -309,9 +309,9 @@ export default function LicenseManagementPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-200/80 bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#8794A2] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search by lab name, registered email, or license ID..."
@@ -320,7 +320,7 @@ export default function LicenseManagementPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-[#0E0E0F] placeholder-[#8794A2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED] transition"
               />
             </div>
 
@@ -334,8 +334,8 @@ export default function LicenseManagementPage() {
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
                     statusFilter === status
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#003EED] text-white shadow-xs"
+                      : "text-[#8794A2] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
                   }`}
                 >
                   {status === "ALL" ? "All Statuses" : status}
@@ -345,7 +345,7 @@ export default function LicenseManagementPage() {
           </div>
 
           {/* Licenses Table */}
-          <div className="glass-card rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm">
+          <div className="glass-card rounded-2xl border border-[#EDF0F3] bg-white overflow-hidden shadow-sm">
             <DataTable
               columns={columns}
               data={licensesData?.items || []}

@@ -185,3 +185,31 @@ class MaintenanceLogListResponse(BaseModel):
 
     items: list[MaintenanceLogResponse]
     total: int
+
+
+class EquipmentTestLinkRequest(BaseModel):
+    """Payload to link an instrument with a master test."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    master_test_id: uuid.UUID
+    is_mandatory: bool = True
+
+
+class EquipmentTestLinkResponse(BaseModel):
+    """Mapping between an instrument and master test."""
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    instrument_id: uuid.UUID
+    master_test_id: uuid.UUID
+    master_test_code: str | None = None
+    master_test_name: str | None = None
+    instrument_code: str | None = None
+    instrument_name: str | None = None
+    is_mandatory: bool
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

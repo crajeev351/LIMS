@@ -178,8 +178,8 @@ async def update_user(
 )
 async def suspend_user(
     membership_id: uuid.UUID,
-    payload: UserStatusChangeRequest,
     request: Request,
+    payload: UserStatusChangeRequest = UserStatusChangeRequest(),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -192,12 +192,15 @@ async def suspend_user(
     ip = _get_client_ip(request)
     ua = request.headers.get("user-agent")
     service = UserService()
+    effective_reason = (
+        payload.reason if payload and payload.reason else "Administrative suspension by Lab Admin"
+    )
     return await service.suspend_user(
         db=db,
         tenant_id=context.membership.tenant_id,
         membership_id=membership_id,
         actor=context,
-        reason=payload.reason,
+        reason=effective_reason,
         client_ip=ip,
         user_agent=ua,
     )
@@ -254,7 +257,48 @@ async def activate_user(
 )
 async def deactivate_user(
     membership_id: uuid.UUID,
-    payload: UserStatusChangeRequest,
+    request: Request,
+    payload: UserStatusChangeRequest = UserStatusChangeRequest(),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.USER_MANAGEMENT.value,
+            PermissionAction.DELETE.value,
+        )
+    ),
+) -> UserStatusResponse:
+    ip = _get_client_ip(request)
+    ua = request.headers.get("user-agent")
+    service = UserService()
+    effective_reason = (
+        payload.reason if payload and payload.reason else "Administrative deactivation by Lab Admin"
+    )
+    return await service.deactivate_user(
+        db=db,
+        tenant_id=context.membership.tenant_id,
+        membership_id=membership_id,
+        actor=context,
+        reason=effective_reason,
+        client_ip=ip,
+        user_agent=ua,
+    )
+
+
+# ------------------------------------------------------------------------------
+# 7. Delete Employee Account Permanently
+# ------------------------------------------------------------------------------
+
+
+@users_management_router.delete(
+    "/{membership_id}",
+    response_model=UserStatusResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Delete Employee Account",
+    description="Permanently deletes employee account and tenant memberships with Last Admin Protection.",
+)
+async def delete_user(
+    membership_id: uuid.UUID,
     request: Request,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
@@ -268,12 +312,11 @@ async def deactivate_user(
     ip = _get_client_ip(request)
     ua = request.headers.get("user-agent")
     service = UserService()
-    return await service.deactivate_user(
+    return await service.delete_user(
         db=db,
         tenant_id=context.membership.tenant_id,
         membership_id=membership_id,
         actor=context,
-        reason=payload.reason,
         client_ip=ip,
         user_agent=ua,
     )

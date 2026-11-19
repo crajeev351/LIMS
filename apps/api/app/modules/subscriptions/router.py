@@ -200,15 +200,38 @@ async def list_payments(
 )
 async def verify_payment(
     transaction_id: uuid.UUID,
-    payload: PaymentVerifyRequest,
+    payload: PaymentVerifyRequest | None = None,
     current_admin: PlatformAdmin = Depends(require_permission("payment:update")),
     db: AsyncSession = Depends(get_db_session),
 ) -> PaymentVerifyResponse:
+    if payload is None:
+        payload = PaymentVerifyRequest()
     return await subscription_service.verify_payment(
         db=db,
         transaction_id=transaction_id,
         payload=payload,
         admin=current_admin,
+    )
+
+
+@payments_router.post(
+    "/{transaction_id}/unverify",
+    response_model=PaymentVerifyResponse,
+    summary="Unverify Payment Transaction",
+    description="Transitions a verified payment transaction back to pending status with audit logs.",
+)
+async def unverify_payment(
+    transaction_id: uuid.UUID,
+    payload: PaymentVerifyRequest | None = None,
+    current_admin: PlatformAdmin = Depends(require_permission("payment:update")),
+    db: AsyncSession = Depends(get_db_session),
+) -> PaymentVerifyResponse:
+    notes = payload.notes if payload else None
+    return await subscription_service.unverify_payment(
+        db=db,
+        transaction_id=transaction_id,
+        admin=current_admin,
+        notes=notes,
     )
 
 

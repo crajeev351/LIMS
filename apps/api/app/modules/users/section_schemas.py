@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SectionAccessRules(BaseModel):
@@ -61,22 +61,35 @@ class CreateSectionRequest(BaseModel):
         default=None,
         description="Optional employee profile ID of the designated Section Manager",
     )
+    manager_membership_id: uuid.UUID | None = Field(
+        default=None,
+        description="Optional employee membership ID of the designated Section Manager",
+    )
     access_rules: SectionAccessRules | None = Field(
         default=None,
         description="Section-specific operational and security rules",
+    )
+    numbering_prefix: str | None = Field(
+        default=None,
+        max_length=20,
+        description="Optional custom numbering prefix for this section",
     )
 
 
 class UpdateSectionRequest(BaseModel):
     """Payload to update an existing laboratory operational section."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     name: str | None = Field(
         default=None,
         min_length=2,
         max_length=100,
         description="Updated display name",
+    )
+    code: str | None = Field(
+        default=None,
+        description="Section code (immutable; accepted and ignored)",
     )
     description: str | None = Field(
         default=None,
@@ -87,6 +100,10 @@ class UpdateSectionRequest(BaseModel):
         default=None,
         description="Assigned section manager employee profile ID (or None to unassign)",
     )
+    manager_membership_id: uuid.UUID | None = Field(
+        default=None,
+        description="Assigned section manager membership ID (or None to unassign)",
+    )
     is_active: bool | None = Field(
         default=None,
         description="Operational status (deactivated sections preserve history)",
@@ -94,6 +111,11 @@ class UpdateSectionRequest(BaseModel):
     access_rules: SectionAccessRules | None = Field(
         default=None,
         description="Updated section access rules",
+    )
+    numbering_prefix: str | None = Field(
+        default=None,
+        max_length=20,
+        description="Updated numbering prefix",
     )
 
 
@@ -123,13 +145,31 @@ class SectionResponse(BaseModel):
     name: str
     code: str
     description: str | None = None
+    numbering_prefix: str | None = None
     section_manager_id: uuid.UUID | None = None
     section_manager_name: str | None = None
+    manager_membership_id: uuid.UUID | None = None
+    manager_name: str | None = None
     is_active: bool
     access_rules: dict[str, Any] | None = None
     assigned_user_count: int = 0
+    member_count: int = 0
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def sync_alias_fields(self) -> "SectionResponse":
+        if self.manager_name is None:
+            self.manager_name = self.section_manager_name
+        if self.section_manager_name is None:
+            self.section_manager_name = self.manager_name
+        if self.manager_membership_id is None:
+            self.manager_membership_id = self.section_manager_id
+        if self.member_count == 0 and self.assigned_user_count > 0:
+            self.member_count = self.assigned_user_count
+        if self.assigned_user_count == 0 and self.member_count > 0:
+            self.assigned_user_count = self.member_count
+        return self
 
 
 class SectionDetailResponse(SectionResponse):
@@ -173,3 +213,18 @@ class UserSectionsResponse(BaseModel):
     user_id: uuid.UUID
     full_name: str
     sections: list[SectionResponse]
+
+
+class AssignSectionManagerRequest(BaseModel):
+    """Payload to assign or update the designated manager of a laboratory section."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    manager_membership_id: uuid.UUID | None = Field(
+        default=None,
+        description="Tenant membership ID of designated section manager (or None to unassign)",
+    )
+    section_manager_id: uuid.UUID | None = Field(
+        default=None,
+        description="Employee profile ID of designated section manager (or None to unassign)",
+    )

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Calculator,
@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   Zap,
 } from "lucide-react";
 import { api } from "@/services/api";
@@ -21,18 +22,22 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { superAdminNavItems } from "@/modules/super-admin/navigation";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useToast } from "@/components/ui/Toast";
 import type { FormulaItem, SandboxExecutionResult } from "@lims/shared-types";
 
 export default function FormulasSandboxPage() {
   const { admin, logout } = useSuperAdminAuth();
   const { success: toastSuccess, error: toastError } = useToast();
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const page = 1;
   const pageSize = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formulaToDelete, setFormulaToDelete] = useState<FormulaItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Sandbox state
   const [sandboxExpr, setSandboxExpr] = useState("(load * 1000) / (length * width)");
@@ -137,6 +142,25 @@ export default function FormulasSandboxPage() {
     }
   };
 
+  const handleDeleteFormula = async () => {
+    if (!formulaToDelete) return;
+    try {
+      setIsDeleting(true);
+      await api.deleteSuperAdminFormula(formulaToDelete.id);
+      toastSuccess(
+        "Formula Deleted",
+        `Formula "${formulaToDelete.name}" (${formulaToDelete.code}) was permanently deleted and unlinked.`
+      );
+      setFormulaToDelete(null);
+      queryClient.invalidateQueries({ queryKey: ["super-admin", "formulas"] });
+      queryClient.invalidateQueries({ queryKey: ["super-admin", "master-tests"] });
+    } catch (err: any) {
+      toastError("Delete Failed", err?.message || "Failed to delete formula.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const columns: Column<FormulaItem>[] = [
     {
       key: "code",
@@ -190,6 +214,23 @@ export default function FormulasSandboxPage() {
       key: "is_active",
       header: "Status",
       render: (f) => <StatusBadge status={f.is_active ? "ACTIVE" : "INACTIVE"} size="sm" />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      className: "text-right",
+      render: (f) => (
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            title={`Delete ${f.name}`}
+            onClick={() => setFormulaToDelete(f)}
+            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ),
     },
   ];
 
@@ -396,7 +437,26 @@ export default function FormulasSandboxPage() {
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <DataTable
               columns={columns}
-              data={formulasData?.items || []}
+              data={(formulasData?.items || (formulasData as any)?.formulas || []).map(
+                (f: any) => ({
+                  ...f,
+                  current_expression:
+                    f.current_expression ||
+                    f.current_version?.expression ||
+                    f.versions?.[0]?.expression ||
+                    "—",
+                  return_unit:
+                    f.return_unit ||
+                    f.current_version?.output_unit_symbol ||
+                    f.versions?.[0]?.output_unit_symbol ||
+                    "DIMENSIONLESS",
+                  current_version_number:
+                    f.current_version_number ||
+                    f.current_version?.version_number ||
+                    f.versions?.[0]?.version_number ||
+                    1,
+                })
+              )}
               isLoading={isLoading}
               emptyTitle="No formulas found"
               emptyDescription="No calculation formulas match your query."
@@ -517,6 +577,17 @@ export default function FormulasSandboxPage() {
             </div>
           </div>
         )}
+        {/* Delete Formula Confirmation Dialog */}
+        <ConfirmationDialog
+          isOpen={!!formulaToDelete}
+          onClose={() => setFormulaToDelete(null)}
+          onConfirm={handleDeleteFormula}
+          title="Delete Calculation Formula"
+          description={`Are you sure you want to permanently delete formula "${formulaToDelete?.name}" (${formulaToDelete?.code})? This action will permanently remove this formula and automatically unlink it wherever it is currently linked (such as in Master Tests and Datasheet templates).`}
+          confirmText="Delete Formula"
+          variant="danger"
+          isLoading={isDeleting}
+        />
       </DashboardShell>
     </SuperAdminGuard>
   );

@@ -14,6 +14,7 @@ from app.modules.users.dependencies import (
     get_current_authenticated_context,
 )
 from app.modules.users.section_schemas import (
+    AssignSectionManagerRequest,
     AssignSectionUsersRequest,
     AssignUserSectionsRequest,
     CreateSectionRequest,
@@ -145,6 +146,44 @@ async def update_section(
     ),
 ) -> SectionResponse:
     return await SectionService.update_section(
+        db=db,
+        tenant_id=context.membership.tenant_id,
+        section_id=section_id,
+        actor=context,
+        payload=payload,
+        ip=_get_client_ip(request),
+        ua=request.headers.get("user-agent"),
+    )
+
+
+@sections_router.post(
+    "/{section_id}/manager",
+    response_model=SectionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Assign Section Manager",
+    description="Assigns or unassigns the designated Section Manager for an operational section.",
+)
+@sections_router.put(
+    "/{section_id}/manager",
+    response_model=SectionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Update Section Manager",
+    description="Assigns or unassigns the designated Section Manager for an operational section.",
+)
+async def assign_section_manager(
+    section_id: uuid.UUID,
+    payload: AssignSectionManagerRequest,
+    request: Request,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SECTIONS.value,
+            PermissionAction.EDIT.value,
+        )
+    ),
+) -> SectionResponse:
+    return await SectionService.assign_section_manager(
         db=db,
         tenant_id=context.membership.tenant_id,
         section_id=section_id,

@@ -214,6 +214,9 @@ class FormulaResponse(BaseModel):
     is_active: bool
     current_version_id: uuid.UUID | None = None
     current_version: FormulaVersionResponse | None = None
+    current_expression: str | None = None
+    return_unit: str | None = None
+    current_version_number: int | None = None
     versions: list[FormulaVersionResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
@@ -225,6 +228,8 @@ class FormulaListResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     formulas: list[FormulaResponse]
+    items: list[FormulaResponse] = Field(default_factory=list)
     total: int
     page: int
     page_size: int
+    total_pages: int = 1

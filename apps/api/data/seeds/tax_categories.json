@@ -1,0 +1,16 @@
+[
+  {
+    "code": "GST_18",
+    "sac_code": "998346",
+    "name": "Technical Testing & Analysis Services (Standard 18%)",
+    "rate_percent": 18.0,
+    "description": "Standard GST rate applicable to commercial testing laboratory services."
+  },
+  {
+    "code": "GST_EXEMPT",
+    "sac_code": "998346",
+    "name": "Exempted / Government Research Analysis",
+    "rate_percent": 0.0,
+    "description": "Zero-rated analytical services for qualifying governmental bodies or research grants."
+  }
+]

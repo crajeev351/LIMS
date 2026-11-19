@@ -15,7 +15,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.infrastructure.db.rls import set_super_admin_context
-from app.modules.access_control.models import Role, UserRole
+from app.modules.access_control.models import Role, UserPermission, UserRole
 from app.modules.access_control.permission_engine import get_permission_engine
 from app.modules.common.enums import MembershipStatus
 from app.modules.users.dependencies import AuthenticatedContext
@@ -25,7 +25,9 @@ from app.modules.users.models import (
     LaboratorySection,
     PermissionVersion,
     User,
+    UserInvitation,
     UserSectionAssignment,
+    UserSecuritySettings,
     UserSession,
     UserTenantMembership,
 )
@@ -877,4 +879,151 @@ class UserService:
             status=membership.status,
             previous_status=prev_status,
             message="Employee account has been deactivated.",
+        )
+
+    # --------------------------------------------------------------------------
+    # 7. Permanently Delete Employee Account
+    # --------------------------------------------------------------------------
+    async def delete_user(
+        self,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        membership_id: uuid.UUID,
+        actor: AuthenticatedContext,
+        client_ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> UserStatusResponse:
+        """Permanently deletes an employee account with Last Admin Protection."""
+        await set_super_admin_context(db, True)
+
+        membership = (
+            await db.execute(
+                select(UserTenantMembership)
+                .options(selectinload(UserTenantMembership.profile))
+                .where(
+                    UserTenantMembership.id == membership_id,
+                    UserTenantMembership.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+        if not membership:
+            raise NotFoundError("Employee record not found.")
+
+        # Last Admin Protection
+        is_admin = (
+            await db.execute(
+                select(UserRole)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(
+                    UserRole.membership_id == membership.id,
+                    Role.code == "LAB_ADMIN",
+                )
+            )
+        ).scalar_one_or_none()
+
+        if is_admin:
+            other_admins = (
+                await db.execute(
+                    select(func.count(func.distinct(UserTenantMembership.id)))
+                    .join(UserRole, UserRole.membership_id == UserTenantMembership.id)
+                    .join(Role, Role.id == UserRole.role_id)
+                    .where(
+                        UserTenantMembership.tenant_id == tenant_id,
+                        UserTenantMembership.status == MembershipStatus.ACTIVE.value,
+                        UserTenantMembership.id != membership.id,
+                        Role.code == "LAB_ADMIN",
+                    )
+                )
+            ).scalar_one()
+
+            if other_admins == 0:
+                raise ConflictError("Cannot delete the sole active Laboratory Administrator.")
+
+        emp_name = membership.profile.full_name if membership.profile else "Employee"
+        profile_id = membership.profile.id if membership.profile else None
+        user_id = membership.user_id
+        prev_status = membership.status
+
+        # 1. Clear reporting hierarchy if this employee manages others
+        if profile_id:
+            await db.execute(
+                update(EmployeeProfile)
+                .where(EmployeeProfile.reporting_manager_id == profile_id)
+                .values(reporting_manager_id=None)
+            )
+            # 2. Clear section manager reference
+            await db.execute(
+                update(LaboratorySection)
+                .where(LaboratorySection.section_manager_id == profile_id)
+                .values(section_manager_id=None)
+            )
+
+        # 3. Clean up invitations for this membership
+        await db.execute(
+            delete(UserInvitation).where(UserInvitation.membership_id == membership.id)
+        )
+
+        # 4. Clean up sessions
+        await db.execute(delete(UserSession).where(UserSession.membership_id == membership.id))
+
+        # 5. Clean up roles
+        await db.execute(delete(UserRole).where(UserRole.membership_id == membership.id))
+
+        # 6. Clean up user permissions overrides
+        await db.execute(
+            delete(UserPermission).where(UserPermission.membership_id == membership.id)
+        )
+
+        # 7. Clean up section assignments
+        await db.execute(
+            delete(UserSectionAssignment).where(
+                UserSectionAssignment.membership_id == membership.id
+            )
+        )
+
+        # 8. Clean up security settings
+        await db.execute(
+            delete(UserSecuritySettings).where(UserSecuritySettings.membership_id == membership.id)
+        )
+
+        # 9. Clean up permission versions
+        await db.execute(
+            delete(PermissionVersion).where(PermissionVersion.membership_id == membership.id)
+        )
+
+        # 10. Delete profile and membership
+        if profile_id:
+            await db.execute(delete(EmployeeProfile).where(EmployeeProfile.id == profile_id))
+        await db.execute(
+            delete(UserTenantMembership).where(UserTenantMembership.id == membership.id)
+        )
+
+        # 12. Record audit log
+        actor_name = (
+            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
+        )
+        audit = AccessAuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=actor.user.id,
+            actor_name=actor_name,
+            target_membership_id=None,
+            target_user_name=emp_name,
+            event_type="USER_DELETED",
+            details={"deleted_employee_name": emp_name, "membership_id": str(membership_id)},
+            ip_address=client_ip,
+            user_agent=user_agent[:500] if user_agent else None,
+        )
+        db.add(audit)
+        await db.commit()
+
+        engine = get_permission_engine()
+        await engine.invalidate_cache(membership_id)
+
+        return UserStatusResponse(
+            membership_id=membership_id,
+            user_id=user_id,
+            status="DELETED",
+            previous_status=prev_status,
+            message=f"Employee {emp_name} has been permanently deleted.",
         )

@@ -4,8 +4,9 @@
   "private": true,
   "description": "Next.js Web Frontend for Imperium LIMS SaaS",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbo",
     "build": "next build",
+    "clean": "node -e \"fs.rmSync('.next', { recursive: true, force: true })\"",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

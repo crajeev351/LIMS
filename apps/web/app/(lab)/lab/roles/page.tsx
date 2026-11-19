@@ -48,13 +48,32 @@ export default function LabRolesPage() {
       ]);
       setRoles(rolesRes || []);
       setCatalog(catalogRes || []);
-      if (!selectedRole && rolesRes && rolesRes.length > 0) {
-        setSelectedRole(rolesRes[0] || null);
+      if (rolesRes && rolesRes.length > 0) {
+        const target = selectedRole
+          ? rolesRes.find((r) => r.id === selectedRole.id) || rolesRes[0]
+          : rolesRes[0];
+        if (target) {
+          selectRole(target);
+        }
       }
     } catch (err: any) {
       toastError(err.message || "Failed to load roles catalogue.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const selectRole = async (role: LabRoleItem) => {
+    setSelectedRole(role);
+    if (!role.permissions || role.permissions.length === 0) {
+      try {
+        const detail = await api.getLabRole(role.id);
+        if (detail) {
+          setSelectedRole(detail);
+        }
+      } catch (err) {
+        // Fallback to role as is
+      }
     }
   };
 
@@ -228,7 +247,7 @@ export default function LabRolesPage() {
                     return (
                       <div
                         key={role.id}
-                        onClick={() => setSelectedRole(role)}
+                        onClick={() => selectRole(role)}
                         className={`p-4 cursor-pointer transition-colors ${
                           isSelected
                             ? "bg-indigo-50/70 border-l-4 border-indigo-600"

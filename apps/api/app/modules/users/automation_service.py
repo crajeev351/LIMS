@@ -190,11 +190,11 @@ class UserAutomationService:
                 policy_cache[s.tenant_id] = policy.session_idle_timeout_minutes if policy else 60
 
             timeout_minutes = policy_cache[s.tenant_id]
-            idle_cutoff = now - timedelta(minutes=timeout_minutes)
-
-            if s.last_activity_at < idle_cutoff:
-                s.is_active = False
-                items_affected += 1
+            if timeout_minutes and timeout_minutes > 0:
+                idle_cutoff = now - timedelta(minutes=timeout_minutes)
+                if s.last_activity_at < idle_cutoff:
+                    s.is_active = False
+                    items_affected += 1
 
         await session.commit()
         logger.info(

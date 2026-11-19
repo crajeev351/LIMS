@@ -173,6 +173,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${API_PORT:-8001}:8000"
+    volumes:
+      - ./apps/api/app:/app/app
+      - ./apps/api/scripts:/app/scripts
     env_file:
       - .env
     environment:
@@ -239,6 +242,9 @@ services:
         "default,reports,notifications,billing,ai,scheduled",
         "--concurrency=2",
       ]
+    volumes:
+      - ./apps/api/app:/app/app
+      - ./apps/api/scripts:/app/scripts
     user: "10001:10001"
     env_file:
       - .env
@@ -295,6 +301,9 @@ services:
         "--loglevel=info",
         "--schedule=/tmp/celerybeat-schedule",
       ]
+    volumes:
+      - ./apps/api/app:/app/app
+      - ./apps/api/scripts:/app/scripts
     user: "10001:10001"
     env_file:
       - .env

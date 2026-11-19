@@ -77,32 +77,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto flex items-start gap-3 p-4 rounded-xl border bg-white/95 backdrop-blur-xl shadow-lg transition-all duration-300 animate-in slide-in-from-top-2",
-              toast.type === "success" && "border-emerald-200 text-emerald-950",
-              toast.type === "error" && "border-rose-200 text-rose-950",
-              toast.type === "warning" && "border-amber-200 text-amber-950",
-              toast.type === "info" && "border-blue-200 text-blue-950"
+              "pointer-events-auto flex items-start gap-3 p-4 rounded-xl border bg-white shadow-lg transition-all duration-300 animate-in slide-in-from-top-2",
+              toast.type === "success" && "border-[#10B981]/30",
+              toast.type === "error" && "border-[#EF4444]/30",
+              toast.type === "warning" && "border-[#FDC603]/40",
+              toast.type === "info" && "border-[#003EED]/30"
             )}
             role="status"
           >
             <div className="shrink-0 mt-0.5">
-              {toast.type === "success" && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
-              {toast.type === "error" && <AlertCircle className="w-5 h-5 text-rose-600" />}
-              {toast.type === "warning" && <AlertTriangle className="w-5 h-5 text-amber-600" />}
-              {toast.type === "info" && <Info className="w-5 h-5 text-blue-600" />}
+              {toast.type === "success" && <CheckCircle2 className="w-5 h-5 text-[#10B981]" />}
+              {toast.type === "error" && <AlertCircle className="w-5 h-5 text-[#EF4444]" />}
+              {toast.type === "warning" && <AlertTriangle className="w-5 h-5 text-[#FDC603]" />}
+              {toast.type === "info" && <Info className="w-5 h-5 text-[#003EED]" />}
             </div>
 
             <div className="flex-1 min-w-0">
-              <h5 className="text-sm font-semibold tracking-tight text-slate-900">{toast.title}</h5>
+              <h5 className="text-sm font-semibold tracking-tight text-[#0E0E0F]">{toast.title}</h5>
               {toast.message && (
-                <p className="mt-0.5 text-xs text-slate-600 line-clamp-3">{toast.message}</p>
+                <p className="mt-0.5 text-xs text-[#8794A2] line-clamp-3">{toast.message}</p>
               )}
             </div>
 
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="shrink-0 text-slate-400 hover:text-slate-600 transition -mr-1 -mt-1 p-1 rounded-lg hover:bg-slate-100"
+              className="shrink-0 text-[#8794A2] hover:text-[#0E0E0F] transition -mr-1 -mt-1 p-1 rounded-lg hover:bg-[#EDF0F3]"
               aria-label="Dismiss toast"
             >
               <X className="w-4 h-4" />

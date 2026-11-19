@@ -3,16 +3,24 @@
 import time
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.modules.catalogues.models import MeasurementUnit
+from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.formulas.evaluator import SafeFormulaEvaluator
 from app.modules.formulas.exceptions import FormulaEngineError
-from app.modules.formulas.models import CalculationFormula, FormulaVersion
+from app.modules.formulas.models import (
+    CalculationFormula,
+    CalculationRecord,
+    FormulaApproval,
+    FormulaVersion,
+)
 from app.modules.formulas.parser import (
     extract_variables,
     serialize_ast,
@@ -67,6 +75,22 @@ class FormulaLifecycleService:
                 (v for v in versions if v.id == formula.current_version_id), None
             )
 
+        curr_expr = (
+            current_version.expression
+            if current_version
+            else (versions[0].expression if versions else None)
+        )
+        out_unit = (
+            current_version.output_unit_symbol
+            if current_version and current_version.output_unit_symbol
+            else (versions[0].output_unit_symbol if versions else None)
+        )
+        curr_ver_num = (
+            current_version.version_number
+            if current_version
+            else (versions[0].version_number if versions else 1)
+        )
+
         return FormulaResponse(
             id=formula.id,
             tenant_id=formula.tenant_id,
@@ -76,6 +100,9 @@ class FormulaLifecycleService:
             is_active=formula.is_active,
             current_version_id=formula.current_version_id,
             current_version=current_version,
+            current_expression=curr_expr,
+            return_unit=out_unit,
+            current_version_number=curr_ver_num,
             versions=versions,
             created_at=formula.created_at,
             updated_at=formula.updated_at,
@@ -87,6 +114,7 @@ class FormulaLifecycleService:
         db: AsyncSession,
         payload: CreateFormulaRequest,
         tenant_id: uuid.UUID | None = None,
+        user_id: uuid.UUID | None = None,
     ) -> FormulaResponse:
         """Creates a new calculation formula with initial Version 1 in DRAFT state."""
         code = payload.code.strip()
@@ -160,6 +188,30 @@ class FormulaLifecycleService:
         db.add(initial_version)
         await db.flush()
 
+        if user_id:
+            db.add(
+                FormulaApproval(
+                    formula_version_id=initial_version.id,
+                    stage="SUBMITTED",
+                    action_by_user_id=user_id,
+                    comments="Initial formula draft created",
+                )
+            )
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="CALCULATION_FORMULA",
+            entity_id=formula.id,
+            action="CREATE",
+            changed_by_user_id=user_id,
+            after_state={
+                "code": formula.code,
+                "name": formula.name,
+                "initial_version_id": str(initial_version.id),
+            },
+        )
+
         return await cls.get_formula(db, formula.id, tenant_id=tenant_id)
 
     @classmethod
@@ -205,11 +257,15 @@ class FormulaLifecycleService:
         stmt = stmt.offset(offset).limit(page_size)
 
         rows = (await db.execute(stmt)).scalars().all()
+        items = [cls._to_formula_response(f) for f in rows]
+        total_pages = max(1, (total_count + page_size - 1) // page_size)
         return FormulaListResponse(
-            formulas=[cls._to_formula_response(f) for f in rows],
+            formulas=items,
+            items=items,
             total=total_count,
             page=page,
             page_size=page_size,
+            total_pages=total_pages,
         )
 
     @classmethod
@@ -325,6 +381,7 @@ class FormulaLifecycleService:
         formula_id: uuid.UUID,
         payload: CreateDraftVersionRequest,
         tenant_id: uuid.UUID | None = None,
+        user_id: uuid.UUID | None = None,
     ) -> FormulaVersionResponse:
         """Bumps version number and creates a new DRAFT version for the formula."""
         f_stmt = (
@@ -373,6 +430,16 @@ class FormulaLifecycleService:
         db.add(new_version)
         await db.flush()
 
+        if user_id:
+            db.add(
+                FormulaApproval(
+                    formula_version_id=new_version.id,
+                    stage="SUBMITTED",
+                    action_by_user_id=user_id,
+                    comments=payload.change_summary or "New draft version created",
+                )
+            )
+
         v_stmt = (
             select(FormulaVersion)
             .options(selectinload(FormulaVersion.output_unit))
@@ -412,6 +479,19 @@ class FormulaLifecycleService:
         if not version:
             raise NotFoundError(f"Formula version with ID '{version_id}' not found.")
 
+        # Check segregation of duties: author who submitted cannot approve
+        if user_id:
+            sub_stmt = select(FormulaApproval).where(
+                FormulaApproval.formula_version_id == version.id,
+                FormulaApproval.stage == "SUBMITTED",
+            )
+            submission = (await db.execute(sub_stmt)).scalars().first()
+            if submission and submission.action_by_user_id == user_id:
+                raise ForbiddenError(
+                    "Segregation of duties violation: The author who submitted the formula version "
+                    "cannot approve or publish it."
+                )
+
         # Lock and publish
         version.status = FormulaVersionStatus.PUBLISHED.value
         version.is_locked = True
@@ -421,9 +501,71 @@ class FormulaLifecycleService:
             version.change_summary = change_summary.strip()
 
         formula.current_version_id = version.id
+
+        if user_id:
+            db.add(
+                FormulaApproval(
+                    formula_version_id=version.id,
+                    stage="PUBLISHED",
+                    action_by_user_id=user_id,
+                    comments=change_summary or "Version approved and published",
+                )
+            )
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="FORMULA_VERSION",
+            entity_id=version.id,
+            action="PUBLISH",
+            changed_by_user_id=user_id,
+            after_state={
+                "formula_code": formula.code,
+                "version_number": version.version_number,
+                "status": version.status,
+                "is_locked": version.is_locked,
+            },
+        )
+
         await db.flush()
 
         return cls._to_formula_response(formula)
+
+    @classmethod
+    async def record_calculation(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        formula_version_id: uuid.UUID,
+        inputs: dict[str, Any],
+        outputs: dict[str, Any],
+        calculated_by_user_id: uuid.UUID | None = None,
+        test_id: uuid.UUID | None = None,
+        sample_id: uuid.UUID | None = None,
+    ) -> CalculationRecord:
+        """Appends an immutable calculation snapshot ledger record adhering to ISO 17025."""
+
+        def _clean_json(obj: Any) -> Any:
+            if isinstance(obj, Decimal):
+                return str(obj)
+            if isinstance(obj, dict):
+                return {k: _clean_json(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [_clean_json(v) for v in obj]
+            return obj
+
+        record = CalculationRecord(
+            tenant_id=tenant_id,
+            formula_version_id=formula_version_id,
+            test_id=test_id,
+            sample_id=sample_id,
+            inputs=_clean_json(inputs),
+            outputs=_clean_json(outputs),
+            calculated_by_user_id=calculated_by_user_id,
+        )
+        db.add(record)
+        await db.flush()
+        return record
 
     @classmethod
     async def delete_draft_version(
@@ -447,6 +589,60 @@ class FormulaLifecycleService:
             )
 
         await db.delete(version)
+        await db.flush()
+
+    @classmethod
+    async def delete_formula(
+        cls,
+        db: AsyncSession,
+        formula_id: uuid.UUID,
+        tenant_id: uuid.UUID | None = None,
+    ) -> None:
+        """Deletes a calculation formula, its versions, and unlinks it wherever it is linked."""
+        stmt = select(CalculationFormula).where(CalculationFormula.id == formula_id)
+        if tenant_id is not None:
+            stmt = stmt.where(CalculationFormula.tenant_id == tenant_id)
+        else:
+            stmt = stmt.where(CalculationFormula.tenant_id.is_(None))
+        formula = (await db.execute(stmt)).scalar_one_or_none()
+        if not formula:
+            raise NotFoundError(f"Calculation formula with ID '{formula_id}' not found.")
+
+        # 1. Clear current_version_id to break circular foreign key dependency
+        formula.current_version_id = None
+        await db.flush()
+
+        # 2. Unlink from Master Tests (reflect wherever it is linked)
+        from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+        from app.modules.configuration.models import DatasheetTemplate
+
+        await db.execute(
+            update(MasterTest).where(MasterTest.formula_id == formula_id).values(formula_id=None)
+        )
+
+        # 3. Unlink from Laboratory Enabled Tests (reflect wherever it is linked)
+        await db.execute(
+            update(LaboratoryEnabledTest)
+            .where(LaboratoryEnabledTest.custom_formula_id == formula_id)
+            .values(custom_formula_id=None)
+        )
+
+        # 4. Unlink from Datasheet Templates
+        ds_stmt = select(DatasheetTemplate).where(
+            DatasheetTemplate.calculation_bindings.is_not(None)
+        )
+        ds_res = await db.execute(ds_stmt)
+        for ds in ds_res.scalars().all():
+            if ds.calculation_bindings and str(ds.calculation_bindings.get("formula_id")) == str(
+                formula_id
+            ):
+                ds.calculation_bindings = None
+
+        # 5. Delete all associated formula versions
+        await db.execute(delete(FormulaVersion).where(FormulaVersion.formula_id == formula_id))
+
+        # 6. Delete the formula itself
+        await db.delete(formula)
         await db.flush()
 
     @classmethod

@@ -163,6 +163,31 @@ async def update_standard(
     return StandardResponse.model_validate(standard)
 
 
+@standards_router.delete(
+    "/{standard_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete Testing Standard",
+)
+async def delete_standard(
+    standard_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.DELETE.value,
+        )
+    ),
+) -> None:
+    await StandardsService.delete_standard(
+        db=db,
+        standard_id=standard_id,
+        tenant_id=context.membership.tenant_id,
+        is_super_admin=False,
+    )
+    await db.commit()
+
+
 # ------------------------------------------------------------------------------
 # Methods Endpoints
 # ------------------------------------------------------------------------------
@@ -252,6 +277,31 @@ async def update_method(
     )
     await db.commit()
     return method
+
+
+@methods_router.delete(
+    "/{method_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete Testing Method",
+)
+async def delete_method(
+    method_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.DELETE.value,
+        )
+    ),
+) -> None:
+    await StandardsService.delete_method(
+        db=db,
+        method_id=method_id,
+        tenant_id=context.membership.tenant_id,
+        is_super_admin=False,
+    )
+    await db.commit()
 
 
 # ------------------------------------------------------------------------------
@@ -344,6 +394,25 @@ async def super_admin_update_standard(
     return StandardResponse.model_validate(standard)
 
 
+@super_admin_standards_router.delete(
+    "/{standard_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Super Admin: Delete Platform Standard",
+)
+async def super_admin_delete_standard(
+    standard_id: uuid.UUID,
+    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    await StandardsService.delete_standard(
+        db=db,
+        standard_id=standard_id,
+        tenant_id=None,
+        is_super_admin=True,
+    )
+    await db.commit()
+
+
 @super_admin_standards_router.get(
     "/{standard_id}/methods",
     response_model=list[MethodResponse],
@@ -427,3 +496,22 @@ async def super_admin_update_method(
     )
     await db.commit()
     return method
+
+
+@super_admin_methods_router.delete(
+    "/{method_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Super Admin: Delete Platform Method",
+)
+async def super_admin_delete_method(
+    method_id: uuid.UUID,
+    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    await StandardsService.delete_method(
+        db=db,
+        method_id=method_id,
+        tenant_id=None,
+        is_super_admin=True,
+    )
+    await db.commit()

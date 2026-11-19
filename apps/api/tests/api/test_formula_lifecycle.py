@@ -500,3 +500,74 @@ async def test_lab_visibility_and_custom_formula_creation(
     # 6. Lab B cannot view Lab A's custom formula (404 Not Found)
     res_get_b = await client.get(f"/api/v1/lab/formulas/{custom_id}", headers=headers_b)
     assert res_get_b.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_formula_and_unlink_reflect(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Verifies formula deletion cascades versions and unlinks from linked master tests."""
+    admin, sa_token = await setup_super_admin(db_session)
+    sa_headers = {"Authorization": f"Bearer {sa_token}"}
+
+    # 1. Create a platform formula
+    code = f"DEL_FORM_{uuid.uuid4().hex[:6].upper()}"
+    res_create = await client.post(
+        "/api/v1/super-admin/formulas",
+        json={
+            "code": code,
+            "name": "Delete Test Formula",
+            "expression": "(x * 10) / y",
+            "input_parameters": [
+                {"name": "x", "label": "X"},
+                {"name": "y", "label": "Y"},
+            ],
+            "rounding_places": 2,
+        },
+        headers=sa_headers,
+    )
+    assert res_create.status_code == 201
+    formula = res_create.json()
+    formula_id = formula["id"]
+
+    # 2. Link this formula to a master test
+    mt_code = f"MT_{uuid.uuid4().hex[:6].upper()}"
+    res_mt = await client.post(
+        "/api/v1/super-admin/master-tests",
+        json={
+            "code": mt_code,
+            "name": "Linked Test For Formula Deletion",
+            "discipline": "MECHANICAL",
+            "default_turnaround_days": 5,
+            "formula_id": formula_id,
+        },
+        headers=sa_headers,
+    )
+    assert res_mt.status_code == 201
+    mt_data = res_mt.json()
+    assert mt_data["formula_id"] == formula_id
+    assert mt_data["formula_code"] == code
+
+    # 3. Delete the formula via super-admin endpoint
+    res_del = await client.delete(
+        f"/api/v1/super-admin/formulas/{formula_id}",
+        headers=sa_headers,
+    )
+    assert res_del.status_code == 204
+
+    # 4. Verify formula is deleted (404)
+    res_get = await client.get(
+        f"/api/v1/super-admin/formulas/{formula_id}",
+        headers=sa_headers,
+    )
+    assert res_get.status_code == 404
+
+    # 5. Verify master test reflects that formula is unlinked (formula_id is None)
+    res_mt_after = await client.get(
+        f"/api/v1/super-admin/master-tests/{mt_data['id']}",
+        headers=sa_headers,
+    )
+    assert res_mt_after.status_code == 200
+    updated_mt = res_mt_after.json()
+    assert updated_mt["formula_id"] is None
+    assert updated_mt["formula_code"] is None

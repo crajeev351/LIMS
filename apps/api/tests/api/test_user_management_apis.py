@@ -630,6 +630,22 @@ async def test_deactivate_user_soft_deletion(client: AsyncClient, db_session: As
     ).scalar_one()
     assert mem_db.status == "DEACTIVATED"
 
+    # Permanently delete employee
+    del_res = await client.delete(
+        f"/api/v1/lab/users/{e['membership'].id}",
+        headers=admin_headers,
+    )
+    assert del_res.status_code == 200, del_res.text
+    assert del_res.json()["status"] == "DELETED"
+
+    # Verify deleted from DB
+    deleted_mem = (
+        await db_session.execute(
+            select(UserTenantMembership).where(UserTenantMembership.id == e["membership"].id)
+        )
+    ).scalar_one_or_none()
+    assert deleted_mem is None
+
 
 @pytest.mark.anyio
 async def test_last_admin_protection_prevents_deactivation_and_suspension(
@@ -659,7 +675,15 @@ async def test_last_admin_protection_prevents_deactivation_and_suspension(
     assert dea_res.status_code == 409
     assert "sole active laboratory administrator" in dea_res.text.lower()
 
-    # 3. Sole Admin cannot have admin role stripped away
+    # 3. Sole Admin cannot be deleted
+    del_admin_res = await client.delete(
+        f"/api/v1/lab/users/{admin_mem_id}",
+        headers=admin_headers,
+    )
+    assert del_admin_res.status_code == 409
+    assert "sole active laboratory administrator" in del_admin_res.text.lower()
+
+    # 4. Sole Admin cannot have admin role stripped away
     role_res = await client.put(
         f"/api/v1/lab/users/{admin_mem_id}",
         json={"role_ids": [str(top["tech_role"].id)]},  # Demoting to tech role

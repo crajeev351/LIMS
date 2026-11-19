@@ -37,6 +37,7 @@ from app.modules.laboratories.models import LabContact, Laboratory, LaboratoryTy
 from app.modules.laboratories.schemas import (
     LabContactResponse,
     LaboratoryCreateRequest,
+    LaboratoryEventResponse,
     LaboratoryListResponse,
     LaboratoryResponse,
     LaboratoryTypeCreateRequest,
@@ -51,6 +52,7 @@ from app.modules.laboratories.schemas import (
     compute_subscription_pricing,
 )
 from app.modules.licenses.models import EmailLog, LicenseKey, RefreshSession
+from app.modules.licenses.schemas import LicenseSummaryResponse
 from app.modules.notifications.email_service import get_email_service
 from app.modules.notifications.tasks import send_email_task
 from app.modules.platform.models import PlatformAdmin
@@ -136,6 +138,7 @@ class LaboratoryService:
         lab: Laboratory,
         subscription: Subscription | None = None,
         latest_transaction: SubscriptionTransaction | None = None,
+        include_details: bool = True,
     ) -> LaboratoryResponse:
         """Enriches and converts Laboratory model to standard API response."""
         # 1. Resolve Laboratory Type
@@ -218,6 +221,49 @@ class LaboratoryService:
         if latest_transaction:
             trans_resp = TransactionSummaryResponse.model_validate(latest_transaction)
 
+        # 5. Resolve Licenses, Transactions, and Events if detailed view
+        licenses_resp: list[LicenseSummaryResponse] = []
+        transactions_resp: list[TransactionSummaryResponse] = []
+        events_resp: list[LaboratoryEventResponse] = []
+
+        if include_details:
+            lic_query = (
+                select(LicenseKey)
+                .where(LicenseKey.laboratory_id == lab.id)
+                .order_by(LicenseKey.created_at.desc())
+            )
+            lic_result = await db.execute(lic_query)
+            licenses_resp = [
+                LicenseSummaryResponse.model_validate(l) for l in lic_result.scalars().all()
+            ]
+
+            trans_query = (
+                select(SubscriptionTransaction)
+                .where(SubscriptionTransaction.laboratory_id == lab.id)
+                .order_by(SubscriptionTransaction.created_at.desc())
+            )
+            trans_result = await db.execute(trans_query)
+            transactions_resp = [
+                TransactionSummaryResponse.model_validate(t) for t in trans_result.scalars().all()
+            ]
+
+            events_query = (
+                select(SubscriptionEvent)
+                .where(SubscriptionEvent.laboratory_id == lab.id)
+                .order_by(SubscriptionEvent.created_at.desc())
+            )
+            events_result = await db.execute(events_query)
+            events_resp = [
+                LaboratoryEventResponse(
+                    id=e.id,
+                    event_type=e.event_type,
+                    description=f"Status transitioned from {e.previous_status or 'INITIAL'} to {e.new_status}",
+                    actor_id=e.actor_id,
+                    created_at=e.created_at,
+                )
+                for e in events_result.scalars().all()
+            ]
+
         return LaboratoryResponse(
             id=lab.id,
             name=lab.name,
@@ -243,6 +289,9 @@ class LaboratoryService:
             primary_contact=primary_contact_resp,
             subscription=sub_resp,
             latest_transaction=trans_resp,
+            licenses=licenses_resp,
+            transactions=transactions_resp,
+            events=events_resp,
             created_at=lab.created_at,
             updated_at=lab.updated_at,
         )
@@ -649,7 +698,7 @@ class LaboratoryService:
 
         items = []
         for lab in labs:
-            item = await self._format_laboratory_response(db=db, lab=lab)
+            item = await self._format_laboratory_response(db=db, lab=lab, include_details=False)
             items.append(item)
 
         total_pages = math.ceil(total / page_size) if total > 0 else 1

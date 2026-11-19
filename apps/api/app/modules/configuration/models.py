@@ -1,12 +1,13 @@
 """SQLAlchemy 2.x Domain Models for Datasheet Templates, Report Templates, Numbering Sequences, and Lab Settings."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -259,6 +260,13 @@ class NumberingSequence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Active sequence configuration flag",
     )
+    section_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("laboratory_sections.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Optional laboratory section assignment for section-specific sequences",
+    )
 
     __table_args__ = (
         Index(
@@ -365,12 +373,227 @@ class LaboratoryOperationalSettings(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Extensible key-value laboratory configuration properties",
     )
+    report_lab_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Report-facing laboratory display name (distinct from registered legal name)",
+    )
+    report_address: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Report-facing laboratory physical testing facility address",
+    )
+    report_contact_email: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Report-facing official customer service/inquiry email address",
+    )
+    report_contact_phone: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Report-facing official facility telephone number",
+    )
+    equipment_restriction_mode: Mapped[str] = mapped_column(
+        String(30),
+        default="BLOCK",
+        server_default=text("'BLOCK'"),
+        nullable=False,
+        comment="Testing restriction enforcement on expired apparatus (BLOCK, REQUIRE_OVERRIDE, WARN)",
+    )
+    allow_custom_formula_overrides: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Whether platform permits laboratory-specific formula overrides",
+    )
 
     __table_args__ = (
         Index(
             "uq_lab_operational_settings_tenant_lab",
             "tenant_id",
             "laboratory_id",
+            unique=True,
+        ),
+    )
+
+
+class ConfigurationAuditLog(UUIDPrimaryKeyMixin, Base):
+    """Append-Only Configuration Audit Trail for Platform & Laboratory Technical Changes."""
+
+    __tablename__ = "configuration_audit_logs"
+
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+        comment="Tenant ID (NULL for platform-wide changes, UUID for laboratory-specific changes)",
+    )
+    entity_type: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        index=True,
+        comment="Target technical entity (MASTER_TEST, FORMULA, DATASHEET_TEMPLATE, REPORT_TEMPLATE, LAB_SETTINGS, SECTION, EQUIPMENT, PRICING, NUMBERING)",
+    )
+    entity_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+        comment="Unique identifier of modified entity",
+    )
+    action: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        comment="Lifecycle mutation action (CREATE, UPDATE, DEACTIVATE, ENABLE, DISABLE, APPROVE, PUBLISH)",
+    )
+    changed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who enacted the configuration revision",
+    )
+    before_state: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Entity state prior to mutation",
+    )
+    after_state: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Entity state after mutation",
+    )
+    change_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Mandatory engineering justification for configuration revision",
+    )
+    ip_address: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Client network IP address",
+    )
+    user_agent: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Client user agent header",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+        index=True,
+        comment="Immutable audit timestamp",
+    )
+
+    __table_args__ = (
+        Index("ix_config_audit_tenant_time", "tenant_id", "created_at"),
+        Index("ix_config_audit_entity", "entity_type", "entity_id"),
+    )
+
+
+class GlobalConfigurationVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Platform Master Configuration Release Snapshot (Level 1 Central Governance)."""
+
+    __tablename__ = "global_configuration_versions"
+
+    release_tag: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False,
+        comment="Platform release identifier (e.g. 'v1.0.0', '2026.1')",
+    )
+    version_number: Mapped[int] = mapped_column(
+        Integer,
+        unique=True,
+        nullable=False,
+        comment="Monotonic integer revision number",
+    )
+    manifest: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        comment="JSON manifest mapping entity IDs and published version hashes",
+    )
+    change_summary: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        comment="High-level release notes and change descriptions",
+    )
+    published_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Platform administrator who published the bundle",
+    )
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+        comment="Timestamp of release publication",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+        comment="Active operational release status",
+    )
+
+
+class VoidedNumberRecord(UUIDPrimaryKeyMixin, Base):
+    """Immutable Ledger of Cancelled or Voided Sequence Identifiers.
+
+    Guarantees under ISO 17025 audit compliance that voided numbers are never recycled or reused.
+    """
+
+    __tablename__ = "voided_number_records"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Tenant ID for strict RLS isolation",
+    )
+    entity_type: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        comment="Target business entity (SAMPLE, REPORT, INVOICE, JOB_CARD)",
+    )
+    allocated_number: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        comment="Specific allocated identifier code permanently retired",
+    )
+    voided_reason: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        comment="Mandatory reason for cancellation/voiding",
+    )
+    voided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Staff member who voided the record",
+    )
+    voided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+        comment="Timestamp when identifier was voided",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_voided_number_records_tenant_entity_num",
+            "tenant_id",
+            "entity_type",
+            "allocated_number",
             unique=True,
         ),
     )

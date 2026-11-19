@@ -1,7 +1,8 @@
 "use client";
 
-import { use, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertOctagon,
@@ -22,14 +23,13 @@ import { labNavItems } from "@/modules/lab/navigation";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
+import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
+import { ErrorState } from "@/components/ui/ErrorState";
 import type { CalibrationItem } from "@lims/shared-types";
 
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-export default function EquipmentDetailPage({ params }: PageProps) {
-  const { id } = use(params);
+export default function EquipmentDetailPage() {
+  const routeParams = useParams();
+  const id = String(routeParams?.id || "");
   const { laboratory, user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -51,14 +51,21 @@ export default function EquipmentDetailPage({ params }: PageProps) {
   const [overrideReason, setOverrideReason] = useState("");
 
   // Queries
-  const { data: instrument, refetch: refetchInst } = useQuery({
+  const {
+    data: instrument,
+    isLoading: isInstLoading,
+    error: instError,
+    refetch: refetchInst,
+  } = useQuery({
     queryKey: ["lab", "equipment", id],
     queryFn: () => api.getLabInstrument(id),
+    enabled: !!id,
   });
 
   const { data: readiness, refetch: refetchReadiness } = useQuery({
     queryKey: ["lab", "equipment", id, "readiness"],
     queryFn: () => api.getInstrumentReadiness(id),
+    enabled: !!id,
   });
 
   const {
@@ -68,7 +75,12 @@ export default function EquipmentDetailPage({ params }: PageProps) {
   } = useQuery({
     queryKey: ["lab", "equipment", id, "calibrations"],
     queryFn: () => api.getInstrumentCalibrations(id),
+    enabled: !!id,
   });
+
+  const isReadyForTesting = Boolean(
+    readiness?.is_ready_for_testing ?? (readiness as any)?.is_usable_for_testing
+  );
 
   const handleRecordCalibration = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,14 +171,14 @@ export default function EquipmentDetailPage({ params }: PageProps) {
       key: "due_date",
       header: "Valid Until",
       render: (c) => {
-        const isExp = new Date(c.due_date) < new Date();
+        const isExp = c.due_date ? new Date(c.due_date) < new Date() : false;
         return (
           <span
             className={`font-mono text-xs font-semibold ${
               isExp ? "text-red-700" : "text-emerald-700"
             }`}
           >
-            {c.due_date} ({c.days_until_expiry}d)
+            {c.due_date ? `${c.due_date} (${c.days_until_expiry ?? 0}d)` : "N/A"}
           </span>
         );
       },
@@ -239,156 +251,170 @@ export default function EquipmentDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* ISO 17025 Testing Readiness Card */}
-          {readiness && (
-            <div
-              className={`p-5 rounded-2xl border transition shadow-sm flex flex-col md:flex-row items-center justify-between gap-4 ${
-                readiness.is_ready_for_testing
-                  ? "bg-emerald-50/70 border-emerald-200"
-                  : "bg-red-50/70 border-red-200"
-              }`}
-            >
-              <div className="flex items-center gap-3">
+          {isInstLoading ? (
+            <div className="p-12 text-center flex flex-col items-center justify-center">
+              <LoadingSpinner size="lg" />
+              <p className="mt-3 text-xs text-slate-500">Loading equipment asset details...</p>
+            </div>
+          ) : instError || !instrument ? (
+            <ErrorState
+              title="Equipment Asset Not Found"
+              message="The requested equipment asset could not be loaded or may have been decommissioned."
+              onRetry={() => refetchInst()}
+            />
+          ) : (
+            <>
+              {/* ISO 17025 Testing Readiness Card */}
+              {readiness && (
                 <div
-                  className={`p-3 rounded-xl text-white ${
-                    readiness.is_ready_for_testing ? "bg-emerald-600" : "bg-red-600"
+                  className={`p-5 rounded-2xl border transition shadow-sm flex flex-col md:flex-row items-center justify-between gap-4 ${
+                    isReadyForTesting
+                      ? "bg-emerald-50/70 border-emerald-200"
+                      : "bg-red-50/70 border-red-200"
                   }`}
                 >
-                  {readiness.is_ready_for_testing ? (
-                    <ShieldCheck className="w-6 h-6" />
-                  ) : (
-                    <AlertOctagon className="w-6 h-6" />
-                  )}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      ISO/IEC 17025 Clause 6.4 Testing Readiness Status:
-                    </h3>
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded ${
-                        readiness.is_ready_for_testing
-                          ? "bg-emerald-200 text-emerald-900"
-                          : "bg-red-200 text-red-900"
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`p-3 rounded-xl text-white ${
+                        isReadyForTesting ? "bg-emerald-600" : "bg-red-600"
                       }`}
                     >
-                      {readiness.is_ready_for_testing ? "READY FOR TESTING" : "TESTING BLOCKED"}
+                      {isReadyForTesting ? (
+                        <ShieldCheck className="w-6 h-6" />
+                      ) : (
+                        <AlertOctagon className="w-6 h-6" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-bold text-slate-900">
+                          ISO/IEC 17025 Clause 6.4 Testing Readiness Status:
+                        </h3>
+                        <span
+                          className={`text-xs font-bold px-2 py-0.5 rounded ${
+                            isReadyForTesting
+                              ? "bg-emerald-200 text-emerald-900"
+                              : "bg-red-200 text-red-900"
+                          }`}
+                        >
+                          {isReadyForTesting ? "READY FOR TESTING" : "TESTING BLOCKED"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {isReadyForTesting
+                          ? "Metrological calibration is valid and verified. Instrument is authorized for specimen testing."
+                          : `Calibration status: ${readiness.calibration_status}. ${
+                              readiness.blocking_reasons?.join(" • ") ||
+                              "Requires certified calibration."
+                            }`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {!isReadyForTesting && (
+                    <button
+                      type="button"
+                      onClick={() => setIsOverrideModalOpen(true)}
+                      className="px-4 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition shadow-2xs flex items-center gap-1.5 shrink-0"
+                    >
+                      <ShieldAlert className="w-4 h-4 text-amber-700" />
+                      Quality Head Override
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Technical Specifications Grid */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                  <Cpu className="w-5 h-5 text-blue-600" />
+                  Technical & Metrological Specifications
+                </h3>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Manufacturer</span>
+                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                      {instrument.manufacturer || "—"}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {readiness.is_ready_for_testing
-                      ? "Metrological calibration is valid and verified. Instrument is authorized for specimen testing."
-                      : `Calibration status: ${readiness.calibration_status}. ${
-                          readiness.blocking_reasons.join(" • ") ||
-                          "Requires certified calibration."
-                        }`}
-                  </p>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Model Number</span>
+                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                      {instrument.model_number || "—"}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Serial Number</span>
+                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                      {instrument.serial_number || "—"}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Operating Section</span>
+                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                      {instrument.section_name || "General Lab"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Operational Range</span>
+                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                      {instrument.range_minimum != null && instrument.range_maximum != null
+                        ? `${instrument.range_minimum} – ${instrument.range_maximum} ${
+                            instrument.unit_symbol || ""
+                          }`
+                        : "Unbounded"}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Least Count / Resolution</span>
+                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                      {instrument.least_count != null ? instrument.least_count : "—"}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Commissioning Date</span>
+                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                      {instrument.installation_date || "—"}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span className="text-slate-500 block">Calibration Frequency</span>
+                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                      Every {instrument.calibration_frequency_days} Days
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {!readiness.is_ready_for_testing && (
-                <button
-                  type="button"
-                  onClick={() => setIsOverrideModalOpen(true)}
-                  className="px-4 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition shadow-2xs flex items-center gap-1.5 shrink-0"
-                >
-                  <ShieldAlert className="w-4 h-4 text-amber-700" />
-                  Quality Head Override
-                </button>
-              )}
-            </div>
+              {/* Calibration History Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <FileCheck2 className="w-5 h-5 text-blue-600" />
+                      Metrological Calibration History
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Records of external certifications, calibration certificates, and
+                      traceabilities.
+                    </p>
+                  </div>
+                </div>
+
+                <DataTable
+                  columns={calibColumns}
+                  data={calibrationsData?.items || []}
+                  isLoading={isCalibsLoading}
+                  emptyTitle="No calibration records found"
+                  emptyDescription="No calibration certificates have been recorded for this asset."
+                />
+              </div>
+            </>
           )}
-
-          {/* Technical Specifications Grid */}
-          {instrument && (
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-blue-600" />
-                Technical & Metrological Specifications
-              </h3>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Manufacturer</span>
-                  <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
-                    {instrument.manufacturer || "—"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Model Number</span>
-                  <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
-                    {instrument.model_number || "—"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Serial Number</span>
-                  <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
-                    {instrument.serial_number || "—"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Operating Section</span>
-                  <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
-                    {instrument.section_name || "General Lab"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Operational Range</span>
-                  <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
-                    {instrument.range_minimum !== null && instrument.range_maximum !== null
-                      ? `${instrument.range_minimum} – ${instrument.range_maximum} ${
-                          instrument.unit_symbol || ""
-                        }`
-                      : "Unbounded"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Least Count / Resolution</span>
-                  <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
-                    {instrument.least_count !== null ? instrument.least_count : "—"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Commissioning Date</span>
-                  <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
-                    {instrument.installation_date || "—"}
-                  </span>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-500 block">Calibration Frequency</span>
-                  <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
-                    Every {instrument.calibration_frequency_days} Days
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Calibration History Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <FileCheck2 className="w-5 h-5 text-blue-600" />
-                  Metrological Calibration History
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Records of external certifications, calibration certificates, and traceabilities.
-                </p>
-              </div>
-            </div>
-
-            <DataTable
-              columns={calibColumns}
-              data={calibrationsData?.items || []}
-              isLoading={isCalibsLoading}
-              emptyTitle="No calibration records found"
-              emptyDescription="No calibration certificates have been recorded for this asset."
-            />
-          </div>
         </div>
 
         {/* Record Calibration Modal */}

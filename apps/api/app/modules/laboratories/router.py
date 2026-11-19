@@ -270,6 +270,12 @@ async def reactivate_laboratory(
 # Administrative Lookup Endpoints
 # ------------------------------------------------------------------------------
 @lookups_router.get(
+    "/categories",
+    response_model=list[LaboratoryTypeResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Lookup Laboratory Categories",
+)
+@lookups_router.get(
     "/lab-types",
     response_model=list[LaboratoryTypeResponse],
     status_code=status.HTTP_200_OK,
@@ -297,6 +303,12 @@ async def lookup_subscription_plans(
     return await laboratory_service.list_subscription_plans(db=db, active_only=active_only)
 
 
+@lookups_router.get(
+    "/durations",
+    response_model=list[SubscriptionDurationOptionResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Lookup Subscription Duration Options",
+)
 @lookups_router.get(
     "/duration-options",
     response_model=list[SubscriptionDurationOptionResponse],

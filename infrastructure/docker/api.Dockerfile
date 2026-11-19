@@ -16,7 +16,7 @@ WORKDIR /app
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
 
 # Install locked production dependencies into /app/.venv
-RUN uv sync --frozen --no-install-project --no-dev
+RUN uv sync --no-install-project --no-dev
 
 # ------------------------------------------------------------------------------
 # Stage 2: Production Runner

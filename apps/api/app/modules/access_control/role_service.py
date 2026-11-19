@@ -61,7 +61,10 @@ class RoleService:
             filter_clause = (Role.tenant_id == tenant_id) | (Role.tenant_id.is_(None))
 
         roles_query = (
-            select(Role).where(filter_clause).order_by(Role.is_system_template.desc(), Role.name)
+            select(Role)
+            .where(filter_clause)
+            .options(selectinload(Role.role_permissions).selectinload(RolePermission.permission))
+            .order_by(Role.is_system_template.desc(), Role.name)
         )
         roles = (await db.execute(roles_query)).scalars().all()
 
@@ -99,7 +102,12 @@ class RoleService:
                 can_approve_work=r.can_approve_work,
                 can_access_sensitive=r.can_access_sensitive,
                 members_count=member_counts.get(r.id, 0),
-                permissions_count=perm_counts.get(r.id, 0),
+                permissions_count=perm_counts.get(r.id, len(r.role_permissions)),
+                permissions=[
+                    PermissionCatalogueItem.model_validate(rp.permission)
+                    for rp in r.role_permissions
+                    if rp.permission and rp.permission.is_active
+                ],
             )
             for r in roles
         ]

@@ -327,3 +327,55 @@ class InstrumentMaintenanceLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "Instrument",
         back_populates="maintenance_logs",
     )
+
+
+class EquipmentTestLink(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Mapping between Laboratory Instruments and Applicable Master Tests."""
+
+    __tablename__ = "equipment_test_links"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Tenant ID for strict RLS boundary isolation",
+    )
+    instrument_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("instruments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        comment="Target instrument reference",
+    )
+    master_test_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("master_tests.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Associated master test blueprint reference",
+    )
+    is_mandatory: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+        comment="Whether this instrument is mandatory for executing the test",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+        comment="Active link status flag",
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_equipment_test_links_tenant_inst_test",
+            "tenant_id",
+            "instrument_id",
+            "master_test_id",
+            unique=True,
+        ),
+    )

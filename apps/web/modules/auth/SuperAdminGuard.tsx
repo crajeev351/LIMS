@@ -11,13 +11,13 @@ export function SuperAdminGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push("/super-admin/login");
+      router.replace("/login");
     }
   }, [isLoading, isAuthenticated, router]);
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
         <LoadingSpinner size="lg" label="Authenticating Super Admin session..." />
       </div>
     );

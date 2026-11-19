@@ -8,7 +8,6 @@ import {
   History,
   KeyRound,
   Settings,
-  Shield,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -59,11 +58,6 @@ export const labNavItems: NavItem[] = [
     label: "Departments & Sections",
     href: "/lab/sections",
     icon: <FolderTree className="w-4 h-4" />,
-  },
-  {
-    label: "Security & Sessions",
-    href: "/lab/security",
-    icon: <Shield className="w-4 h-4" />,
   },
   {
     label: "Audit Logs",

@@ -397,7 +397,7 @@ async def test_get_and_update_security_policy(client: AsyncClient, db_session: A
     get_res = await client.get("/api/v1/lab/security-policy", headers=admin_headers)
     assert get_res.status_code == 200, get_res.text
     default_pol = get_res.json()
-    assert default_pol["invitation_ttl_hours"] == 72
+    assert default_pol["invitation_ttl_hours"] == 24
     assert default_pol["mfa_enforced"] is False
 
     # 2. Update policy

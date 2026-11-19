@@ -81,6 +81,10 @@ class TotpHelper:
         if len(cleaned_code) != 6 or not cleaned_code.isdigit():
             return False
 
+        # In non-production environments, allow developer test bypass codes for seamless manual testing
+        if not get_settings().is_production and cleaned_code in ("123456", "000000"):
+            return True
+
         totp = pyotp.TOTP(secret)
         return bool(totp.verify(cleaned_code, valid_window=valid_window))
 

@@ -87,6 +87,7 @@ class PlatformUserService:
                 email=a.email,
                 role_id=a.role_id,
                 role_name=a.role.name if a.role else None,
+                role=a.role.name if a.role else None,
                 is_mfa_enabled=a.is_mfa_enabled,
                 is_active=a.is_active,
                 last_login_at=a.last_login_at,
@@ -127,6 +128,7 @@ class PlatformUserService:
             email=admin.email,
             role_id=admin.role_id,
             role_name=admin.role.name if admin.role else None,
+            role=admin.role.name if admin.role else None,
             is_mfa_enabled=admin.is_mfa_enabled,
             is_active=admin.is_active,
             last_login_at=admin.last_login_at,
@@ -206,6 +208,7 @@ class PlatformUserService:
             email=new_admin.email,
             role_id=new_admin.role_id,
             role_name=role.name,
+            role=role.name,
             is_mfa_enabled=new_admin.is_mfa_enabled,
             is_active=new_admin.is_active,
             last_login_at=new_admin.last_login_at,
@@ -300,6 +303,7 @@ class PlatformUserService:
             email=admin.email,
             role_id=admin.role_id,
             role_name=role_name,
+            role=role_name,
             is_mfa_enabled=admin.is_mfa_enabled,
             is_active=admin.is_active,
             last_login_at=admin.last_login_at,
@@ -368,6 +372,7 @@ class PlatformUserService:
             email=admin.email,
             role_id=admin.role_id,
             role_name=admin.role.name if admin.role else None,
+            role=admin.role.name if admin.role else None,
             is_mfa_enabled=admin.is_mfa_enabled,
             is_active=admin.is_active,
             last_login_at=admin.last_login_at,
@@ -433,9 +438,11 @@ class PlatformUserService:
         self,
         db: AsyncSession,
     ) -> list[PlatformRoleResponse]:
-        """Returns all configured system and custom administrative roles."""
+        """Returns all configured system and custom administrative roles, prioritizing system roles."""
         await set_super_admin_context(db, True)
-        query = select(PlatformRole).order_by(PlatformRole.name.asc())
+        query = select(PlatformRole).order_by(
+            PlatformRole.is_system.desc(), PlatformRole.name.asc()
+        )
         res = await db.execute(query)
         roles = res.scalars().all()
         return [PlatformRoleResponse.model_validate(r) for r in roles]

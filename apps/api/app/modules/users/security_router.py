@@ -120,8 +120,8 @@ async def revoke_session(
 )
 async def revoke_all_sessions(
     membership_id: uuid.UUID,
-    payload: RevokeSessionsRequest,
     request: Request,
+    payload: RevokeSessionsRequest = RevokeSessionsRequest(),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -133,12 +133,13 @@ async def revoke_all_sessions(
 ) -> RevokeSessionsResponse:
     ip = _get_client_ip(request)
     ua = request.headers.get("user-agent")
+    keep = payload.resolve_keep_current() if payload else False
     return await SecurityGovernanceService.revoke_all_sessions(
         db=db,
         tenant_id=context.membership.tenant_id,
         membership_id=membership_id,
         actor=context,
-        keep_current=payload.keep_current,
+        keep_current=keep,
         client_ip=ip,
         user_agent=ua,
     )

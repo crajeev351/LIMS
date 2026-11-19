@@ -175,7 +175,10 @@ export default function AddLaboratoryPage() {
   const discountInput =
     manualDiscount > 0 ? manualDiscount : (baseTotal * durationDiscountPct) / 100;
   const subtotal = Math.max(0, baseTotal - discountInput);
-  const gstTax = subtotal * 0.18;
+  const taxRatePct = Number(
+    (selectedPlan as any)?.tax_rate_percent ?? (selectedPlan as any)?.tax_percentage ?? 0
+  );
+  const gstTax = (subtotal * taxRatePct) / 100;
   const grandTotal = subtotal + gstTax;
 
   const handleNextStep = async () => {

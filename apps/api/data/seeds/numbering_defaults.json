@@ -1,0 +1,82 @@
+[
+  {
+    "entity_type": "CUSTOMER",
+    "prefix": "CUST-",
+    "suffix": "",
+    "padding_length": 4,
+    "reset_frequency": "NEVER",
+    "description": "Unique Customer Account Number"
+  },
+  {
+    "entity_type": "INWARD",
+    "prefix": "INW-{YYYY}-",
+    "suffix": "",
+    "padding_length": 4,
+    "reset_frequency": "CALENDAR_YEAR",
+    "description": "Material Inward Register Reference"
+  },
+  {
+    "entity_type": "SAMPLE",
+    "prefix": "SMP/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Traceable Specimen / Container Identifier"
+  },
+  {
+    "entity_type": "JOB_CARD",
+    "prefix": "JC/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Technician Testing Job Assignment"
+  },
+  {
+    "entity_type": "WORKSHEET",
+    "prefix": "WS/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Raw Observation Record Sheet"
+  },
+  {
+    "entity_type": "REPORT",
+    "prefix": "RPT/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Official Accredited Test Certificate"
+  },
+  {
+    "entity_type": "INVOICE",
+    "prefix": "INV/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Commercial GST Inward Tax Invoice"
+  },
+  {
+    "entity_type": "RECEIPT",
+    "prefix": "RCT/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Customer Payment Reconciliation Receipt"
+  },
+  {
+    "entity_type": "EMPLOYEE",
+    "prefix": "EMP-",
+    "suffix": "",
+    "padding_length": 4,
+    "reset_frequency": "NEVER",
+    "description": "Staff Member Identifier"
+  },
+  {
+    "entity_type": "EQUIPMENT",
+    "prefix": "EQ-",
+    "suffix": "",
+    "padding_length": 4,
+    "reset_frequency": "NEVER",
+    "description": "Laboratory Testing Instrument Asset Tag"
+  }
+]

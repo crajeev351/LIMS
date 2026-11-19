@@ -635,6 +635,70 @@ class SubscriptionService:
             balance_due=summary.balance_due,
         )
 
+    async def unverify_payment(
+        self,
+        db: AsyncSession,
+        transaction_id: uuid.UUID,
+        admin: PlatformAdmin,
+        notes: str | None = None,
+    ) -> PaymentVerifyResponse:
+        """Transitions verified paid payment back to pending status."""
+        query = (
+            select(SubscriptionTransaction)
+            .options(
+                selectinload(SubscriptionTransaction.laboratory).selectinload(Laboratory.tenant),
+                selectinload(SubscriptionTransaction.subscription).selectinload(
+                    Subscription.transactions
+                ),
+            )
+            .where(SubscriptionTransaction.id == transaction_id)
+        )
+        res = await db.execute(query)
+        tx = res.scalar_one_or_none()
+        if not tx:
+            raise NotFoundError(f"Payment transaction '{transaction_id}' not found.")
+
+        old_status = tx.payment_status
+        tx.payment_status = PaymentStatus.PENDING.value
+        tx.payment_date = None
+        if notes:
+            receipt_key, _ = extract_receipt_key(tx.notes)
+            if receipt_key:
+                tx.notes = f"{notes} [receipt:{receipt_key}]"
+            else:
+                tx.notes = notes
+
+        # Audit Log
+        await record_audit_log(
+            session=db,
+            actor_type=ActorType.PLATFORM_ADMIN,
+            actor_id=admin.id,
+            action="PAYMENT_UNVERIFIED",
+            entity_type="SubscriptionTransaction",
+            entity_id=tx.id,
+            laboratory_id=tx.laboratory_id,
+            tenant_id=tx.subscription.tenant_id,
+            before_state={"payment_status": old_status},
+            after_state={
+                "payment_status": PaymentStatus.PENDING.value,
+                "payment_reference": tx.payment_reference,
+            },
+        )
+
+        sub = tx.subscription
+        summary = compute_derived_payment_status(sub.transactions, due_date=sub.activation_deadline)
+        await db.commit()
+
+        return PaymentVerifyResponse(
+            transaction_id=tx.id,
+            subscription_id=sub.id,
+            payment_status=tx.payment_status,
+            payment_reference=tx.payment_reference,
+            payment_date=datetime.now(UTC),
+            derived_payment_status=summary.derived_payment_status,
+            balance_due=summary.balance_due,
+        )
+
     async def list_payments(
         self,
         db: AsyncSession,
@@ -659,7 +723,20 @@ class SubscriptionService:
 
         filters = []
         if payment_status:
-            filters.append(SubscriptionTransaction.payment_status == payment_status)
+            if payment_status.upper() == "VERIFIED":
+                filters.append(
+                    SubscriptionTransaction.payment_status.in_(
+                        [PaymentStatus.PAID.value, "VERIFIED"]
+                    )
+                )
+            elif payment_status.upper() == "RECORDED":
+                filters.append(
+                    SubscriptionTransaction.payment_status.in_(
+                        [PaymentStatus.PENDING.value, "RECORDED"]
+                    )
+                )
+            else:
+                filters.append(SubscriptionTransaction.payment_status == payment_status)
         if payment_method:
             filters.append(SubscriptionTransaction.payment_method == payment_method)
         if transaction_type:

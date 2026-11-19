@@ -170,7 +170,7 @@ class UserStatusChangeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(
-        ...,
+        default="Administrative status change by Lab Admin",
         min_length=3,
         max_length=500,
         description="Auditable justification for the operational status change",

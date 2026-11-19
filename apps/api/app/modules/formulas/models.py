@@ -197,3 +197,140 @@ class FormulaVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
         ),
     )
+
+
+class FormulaApproval(UUIDPrimaryKeyMixin, Base):
+    """Formal Review, Verification, and Approval Audit Trail for Formula Versions."""
+
+    __tablename__ = "formula_approvals"
+
+    formula_version_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("formula_versions.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Target formula version under review",
+    )
+    stage: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        comment="Lifecycle stage (SUBMITTED, VERIFIED, APPROVED, REJECTED, PUBLISHED)",
+    )
+    action_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=True,
+        comment="Authorized technical reviewer or approver",
+    )
+    action_timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+        comment="Timestamp when stage transition was executed",
+    )
+    comments: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Review notes, verification findings, or rejection justification",
+    )
+    test_run_results: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Sandbox test execution inputs, outputs, and rounding proofs",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        Index("ix_formula_approvals_version_time", "formula_version_id", "action_timestamp"),
+    )
+
+
+class CalculationRecord(UUIDPrimaryKeyMixin, Base):
+    """Immutable Execution Ledger of Test Calculations.
+
+    Adheres to ISO 17025 by retaining the exact formula version, raw inputs,
+    computed outputs, and calculation timestamp.
+    """
+
+    __tablename__ = "calculation_records"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Tenant ID for strict RLS boundary isolation",
+    )
+    formula_version_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("formula_versions.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Exact immutable formula version utilized",
+    )
+    test_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+        comment="Associated test execution record",
+    )
+    sample_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+        comment="Associated physical sample / specimen",
+    )
+    inputs: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        comment="Raw input parameter values and units provided to calculation",
+    )
+    outputs: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        comment="Calculated values, precision, and canonical output unit",
+    )
+    calculated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Technician or system worker who triggered calculation",
+    )
+    calculated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+        index=True,
+        comment="Exact calculation execution timestamp",
+    )
+    rounding_places: Mapped[int] = mapped_column(
+        Integer,
+        default=2,
+        server_default=text("2"),
+        nullable=False,
+        comment="Decimal precision rounding applied to result",
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="SUCCESS",
+        server_default=text("'SUCCESS'"),
+        nullable=False,
+        comment="Calculation status (SUCCESS, ERROR)",
+    )
+    error_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Evaluation error details if status == 'ERROR'",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=text("clock_timestamp()"),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        Index("ix_calc_records_tenant_time", "tenant_id", "calculated_at"),
+        Index("ix_calc_records_formula", "formula_version_id"),
+    )

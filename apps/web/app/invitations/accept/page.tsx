@@ -7,6 +7,9 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  Info,
   KeyRound,
   Lock,
   User,
@@ -29,6 +32,9 @@ function AcceptInvitationContent() {
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [keepExistingPassword, setKeepExistingPassword] = useState(false);
   const [totpCode, setTotpCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAccepted, setIsAccepted] = useState(false);
@@ -45,6 +51,9 @@ function AcceptInvitationContent() {
         setIsLoading(true);
         const data = await api.inspectInvitation(token);
         setInvitation(data);
+        if (data.full_name) {
+          setFullName(data.full_name);
+        }
       } catch (err: any) {
         setError(err.message || "Invitation link is invalid, expired, or has already been used.");
       } finally {
@@ -54,21 +63,28 @@ function AcceptInvitationContent() {
     loadToken();
   }, [token]);
 
+  const shouldSetPassword = !invitation?.is_existing_user || !keepExistingPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
 
-    if (!invitation?.is_existing_user) {
-      if (!fullName.trim()) {
-        setError("Please enter your full legal name.");
+    if (!fullName.trim()) {
+      setError("Please enter your full legal name.");
+      return;
+    }
+
+    if (shouldSetPassword) {
+      if (!password) {
+        setError("Please enter a password for your account.");
         return;
       }
-      if (!password || password.length < 12) {
+      if (password.length < 12) {
         setError("Password must be at least 12 characters long.");
         return;
       }
       if (password !== confirmPassword) {
-        setError("Passwords do not match.");
+        setError("Passwords do not match. Please verify your confirmation password.");
         return;
       }
     }
@@ -79,7 +95,7 @@ function AcceptInvitationContent() {
       await api.acceptInvitation({
         token,
         full_name: fullName.trim() || undefined,
-        password: password || undefined,
+        password: shouldSetPassword ? password : undefined,
         totp_code: totpCode.trim() || undefined,
       });
 
@@ -146,10 +162,11 @@ function AcceptInvitationContent() {
             <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Invitation Accepted!</h2>
+            <h2 className="text-xl font-bold text-slate-900">Account Activated!</h2>
             <p className="text-sm text-slate-600">
               Welcome to <span className="font-semibold">{invitation?.laboratory_name}</span>. Your
-              account is activated. Redirecting you to sign in...
+              laboratory account and login password have been successfully configured. Redirecting
+              you to sign in...
             </p>
             <div className="pt-4">
               <Link
@@ -216,41 +233,80 @@ function AcceptInvitationContent() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {!invitation?.is_existing_user ? (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Your Full Legal Name <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Dr. Alex Johnson"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+            {/* Full Legal Name */}
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Your Full Legal Name <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Dr. Alex Johnson"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            {/* Existing User Hint & Option */}
+            {invitation?.is_existing_user && (
+              <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg text-xs text-indigo-900 space-y-2">
+                <div className="flex items-start gap-2">
+                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold">Registered User Identity:</span> This email
+                    already exists in the platform. You can set a password below to configure your
+                    login credentials, or keep your existing password.
                   </div>
                 </div>
+                <label className="flex items-center gap-2 pt-1 font-medium text-indigo-800 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={keepExistingPassword}
+                    onChange={(e) => setKeepExistingPassword(e.target.checked)}
+                    className="w-4 h-4 rounded text-indigo-600 border-indigo-300 focus:ring-indigo-500"
+                  />
+                  <span>I know my existing password and want to keep it</span>
+                </label>
+              </div>
+            )}
 
+            {/* Password Creation Step */}
+            {shouldSetPassword && (
+              <>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Create Password <span className="text-rose-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Create Login Password <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[11px] text-slate-400">Min. 12 characters</span>
+                  </div>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       required
-                      placeholder="At least 12 characters"
+                      placeholder="Enter a secure password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full pl-9 pr-10 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
-                  <PasswordStrengthMeter password={password} />
+                  <PasswordStrengthMeter
+                    password={password}
+                    confirmPassword={confirmPassword}
+                    showConfirmCheck={true}
+                  />
                 </div>
 
                 <div>
@@ -260,22 +316,30 @@ function AcceptInvitationContent() {
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                     <input
-                      type="password"
+                      type={showConfirmPassword ? "text" : "password"}
                       required
                       placeholder="Re-enter your password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full pl-9 pr-10 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
+                  {confirmPassword && password !== confirmPassword && (
+                    <p className="text-[11px] text-rose-500 mt-1">Passwords do not match</p>
+                  )}
                 </div>
               </>
-            ) : (
-              <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-700">
-                You already have an active Imperium identity account. Accepting this invitation will
-                link your existing account to{" "}
-                <span className="font-semibold">{invitation.laboratory_name}</span>.
-              </div>
             )}
 
             {invitation?.mfa_required && (
@@ -308,12 +372,14 @@ function AcceptInvitationContent() {
               {isSubmitting ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                  Activating Membership...
+                  Activating Account...
                 </>
               ) : (
                 <>
                   <UserCheck className="w-4 h-4" />
-                  Accept Invitation & Activate
+                  {shouldSetPassword
+                    ? "Set Password & Activate Account"
+                    : "Accept Invitation & Activate"}
                 </>
               )}
             </button>

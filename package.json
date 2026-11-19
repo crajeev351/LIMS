@@ -9,7 +9,12 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
+    "start": "cmd /c start.bat",
+    "dev": "cmd /c start.bat",
+    "dev:web": "pnpm --filter @lims/web dev",
+    "dev:api": "cd apps/api && .venv\\Scripts\\uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload",
     "lint": "pnpm -r --stream lint",
+    "clean": "pnpm --filter @lims/web clean",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "typecheck": "pnpm -r --stream typecheck"

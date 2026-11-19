@@ -60,6 +60,7 @@ from app.modules.licenses.models import EmailLog, OtpChallenge, RefreshSession
 from app.modules.licenses.otp_service import OtpService
 from app.modules.notifications.email_service import EmailService, get_email_service
 from app.modules.notifications.tasks import send_email_task
+from app.modules.platform.models import PlatformAdmin
 from app.modules.subscriptions.models import Subscription
 
 logger = logging.getLogger("app.lab.auth")
@@ -387,20 +388,29 @@ class LabAuthService:
 
         await set_super_admin_context(db, True)
         try:
-            query = select(LabUser).where(
+            # Check LabUser and PlatformAdmin directories
+            query_lab = select(LabUser).where(
                 LabUser.normalized_email == canonical_email,
                 LabUser.is_active.is_(True),
             )
-            user = (await db.execute(query)).scalar_one_or_none()
+            lab_user = (await db.execute(query_lab)).scalar_one_or_none()
 
-            if user:
+            query_admin = select(PlatformAdmin).where(
+                PlatformAdmin.email == canonical_email,
+                PlatformAdmin.is_active.is_(True),
+            )
+            admin_user = (await db.execute(query_admin)).scalar_one_or_none()
+
+            target_id = lab_user.id if lab_user else (admin_user.id if admin_user else None)
+
+            if target_id:
                 # Create OTP challenge with 15-minute TTL
                 raw_code, challenge = await self.otp_service.create_otp_challenge(
                     session=db,
                     email=canonical_email,
                     purpose=OtpPurpose.PASSWORD_RESET,
                     ip_address=client_ip,
-                    reference_id=user.id,
+                    reference_id=target_id,
                     user_agent=user_agent,
                     ttl_minutes=15,
                     max_attempts=3,
@@ -408,7 +418,7 @@ class LabAuthService:
 
                 # Render transactional password reset email
                 subject, html_body, text_body = self.email_service.render_password_reset_email(
-                    recipient_email=user.email,
+                    recipient_email=canonical_email,
                     otp_code=raw_code,
                     valid_minutes=15,
                 )
@@ -416,9 +426,9 @@ class LabAuthService:
                 # Create audit log in email_logs
                 email_log = EmailLog(
                     id=uuid.uuid4(),
-                    laboratory_id=user.laboratory_id,
-                    tenant_id=user.tenant_id,
-                    recipient_email=user.email,
+                    laboratory_id=lab_user.laboratory_id if lab_user else None,
+                    tenant_id=lab_user.tenant_id if lab_user else None,
+                    recipient_email=canonical_email,
                     template_name="PASSWORD_RESET",
                     subject=subject,
                     status=EmailLogStatus.QUEUED.value,
@@ -430,7 +440,7 @@ class LabAuthService:
                 # Dispatch background delivery worker
                 send_email_task.delay(
                     email_log_id_str=str(email_log.id),
-                    recipient_email=user.email,
+                    recipient_email=canonical_email,
                     subject=subject,
                     html_content=html_body,
                     text_content=text_body,
@@ -492,39 +502,59 @@ class LabAuthService:
                 await db.commit()
                 raise BadRequestError(err_msg or "Invalid verification code.")
 
-            # 4. Find user and update password hash
+            # 4. Find user(s) and update password hash
             user_query = select(LabUser).where(LabUser.normalized_email == canonical_email)
-            user = (await db.execute(user_query)).scalar_one_or_none()
+            lab_user = (await db.execute(user_query)).scalar_one_or_none()
 
-            if not user or not user.is_active:
+            admin_query = select(PlatformAdmin).where(PlatformAdmin.email == canonical_email)
+            admin_user = (await db.execute(admin_query)).scalar_one_or_none()
+
+            if (not lab_user or not lab_user.is_active) and (
+                not admin_user or not admin_user.is_active
+            ):
                 raise BadRequestError("Unable to reset password for this account.")
 
-            user.password_hash = self.hasher.hash(payload.new_password)
+            new_password_hash = self.hasher.hash(payload.new_password)
 
-            # 5. Revoke ALL active sessions for this user (Security Invariant)
-            await db.execute(
-                update(RefreshSession)
-                .where(
-                    RefreshSession.user_id == user.id,
-                    RefreshSession.is_revoked.is_(False),
+            if lab_user and lab_user.is_active:
+                lab_user.password_hash = new_password_hash
+                # Revoke active sessions for lab user
+                await db.execute(
+                    update(RefreshSession)
+                    .where(
+                        RefreshSession.user_id == lab_user.id,
+                        RefreshSession.is_revoked.is_(False),
+                    )
+                    .values(is_revoked=True)
                 )
-                .values(is_revoked=True)
-            )
 
-            # 6. Audit log
-            await record_audit_log(
-                session=db,
-                actor_type=ActorType.LAB_USER,
-                actor_id=user.id,
-                action="LAB_USER_PASSWORD_RESET",
-                entity_type="LabUser",
-                entity_id=str(user.id),
-                tenant_id=user.tenant_id,
-                laboratory_id=user.laboratory_id,
-                ip_address=client_ip,
-                user_agent=user_agent,
-                details={"email": user.email, "outcome": "SUCCESS"},
-            )
+                await record_audit_log(
+                    session=db,
+                    actor_type=ActorType.LAB_USER,
+                    actor_id=lab_user.id,
+                    action="LAB_USER_PASSWORD_RESET",
+                    entity_type="LabUser",
+                    entity_id=str(lab_user.id),
+                    tenant_id=lab_user.tenant_id,
+                    laboratory_id=lab_user.laboratory_id,
+                    ip_address=client_ip,
+                    user_agent=user_agent,
+                    details={"email": lab_user.email, "outcome": "SUCCESS"},
+                )
+
+            if admin_user and admin_user.is_active:
+                admin_user.password_hash = new_password_hash
+                await record_audit_log(
+                    session=db,
+                    actor_type=ActorType.PLATFORM_ADMIN,
+                    actor_id=admin_user.id,
+                    action="PLATFORM_ADMIN_PASSWORD_RESET",
+                    entity_type="PlatformAdmin",
+                    entity_id=str(admin_user.id),
+                    ip_address=client_ip,
+                    user_agent=user_agent,
+                    details={"email": admin_user.email, "outcome": "SUCCESS"},
+                )
 
             await db.commit()
 

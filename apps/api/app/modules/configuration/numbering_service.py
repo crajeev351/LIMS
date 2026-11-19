@@ -8,7 +8,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ValidationError
-from app.modules.configuration.models import NumberingSequence
+from app.modules.configuration.audit_service import ConfigurationAuditService
+from app.modules.configuration.models import NumberingSequence, VoidedNumberRecord
 from app.modules.configuration.numbering_schemas import (
     AllocatedBatchResponse,
     AllocatedNumberResponse,
@@ -198,6 +199,20 @@ class NumberingService:
         sequence.is_active = payload.is_active
 
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="NUMBERING",
+            entity_id=sequence.id,
+            action="CONFIGURE",
+            after_state={
+                "prefix": sequence.prefix,
+                "suffix": sequence.suffix,
+                "padding_length": sequence.padding_length,
+                "reset_frequency": sequence.reset_frequency,
+            },
+        )
 
         return cls._to_response(sequence)
 
@@ -401,3 +416,57 @@ class NumberingService:
 
         items = [cls._to_response(seq) for seq in sequences]
         return NumberingSequenceListResponse(items=items, total=len(items))
+
+    @classmethod
+    async def void_number(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        entity_type: str,
+        allocated_number: str,
+        reason: str,
+        user_id: uuid.UUID | None = None,
+    ) -> VoidedNumberRecord:
+        """Permanently marks an allocated sequence identifier as voided, ensuring it is never reused."""
+        normalized_entity = entity_type.strip().upper()
+        clean_num = allocated_number.strip()
+        clean_reason = reason.strip()
+        if not clean_reason:
+            raise ValidationError("A valid voiding reason must be provided.")
+
+        record = VoidedNumberRecord(
+            tenant_id=tenant_id,
+            entity_type=normalized_entity,
+            allocated_number=clean_num,
+            voided_reason=clean_reason,
+            voided_by_user_id=user_id,
+            voided_at=datetime.now(UTC),
+        )
+        db.add(record)
+        await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="NUMBERING",
+            entity_id=record.id,
+            action="VOID_NUMBER",
+            changed_by_user_id=user_id,
+            change_reason=clean_reason,
+            after_state={"entity_type": normalized_entity, "allocated_number": clean_num},
+        )
+        return record
+
+    @classmethod
+    async def list_voided_numbers(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        entity_type: str | None = None,
+    ) -> list[VoidedNumberRecord]:
+        """Lists all voided number audit entries for a tenant."""
+        stmt = select(VoidedNumberRecord).where(VoidedNumberRecord.tenant_id == tenant_id)
+        if entity_type:
+            stmt = stmt.where(VoidedNumberRecord.entity_type == entity_type.strip().upper())
+        stmt = stmt.order_by(VoidedNumberRecord.voided_at.desc())
+        return (await db.execute(stmt)).scalars().all()

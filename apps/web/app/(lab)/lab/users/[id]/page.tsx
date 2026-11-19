@@ -202,11 +202,30 @@ export default function LabUserDetailPage() {
       variant: "danger",
       action: async () => {
         try {
-          await api.revokeAllLabUserSessions(membershipId, { keep_current_session: false });
+          await api.revokeAllLabUserSessions(membershipId, { keep_current: false });
           toastSuccess("All Sessions Revoked", "Terminated all active employee logins.");
           setSessions([]);
         } catch (err: any) {
           toastError("Failed", err?.message || "Could not revoke sessions");
+        }
+      },
+    });
+  };
+
+  const handleDeleteEmployee = () => {
+    setDialogState({
+      isOpen: true,
+      title: "Delete Employee",
+      message: `Are you sure you want to permanently delete ${employee?.full_name}? All account associations, permissions, and session records will be removed. This action cannot be undone.`,
+      confirmText: "Delete Permanently",
+      variant: "danger",
+      action: async () => {
+        try {
+          await api.deleteLabUser(membershipId);
+          toastSuccess("Employee Deleted", `${employee?.full_name} has been deleted.`);
+          window.location.href = "/lab/users";
+        } catch (err: any) {
+          toastError("Delete Failed", err?.message || "Could not delete employee");
         }
       },
     });
@@ -309,6 +328,14 @@ export default function LabUserDetailPage() {
                 <Shield className="w-3.5 h-3.5" />
                 <span>Revoke All Sessions</span>
               </button>
+              <button
+                type="button"
+                onClick={handleDeleteEmployee}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Employee</span>
+              </button>
             </div>
           </div>
 
@@ -380,11 +407,17 @@ export default function LabUserDetailPage() {
                     </label>
                     <input
                       type="text"
+                      list="dept-options"
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      placeholder="e.g. Molecular Genetics"
+                      placeholder="e.g. Building Materials, Test"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
                     />
+                    <datalist id="dept-options">
+                      {sections.map((s) => (
+                        <option key={s.id} value={s.name} />
+                      ))}
+                    </datalist>
                   </div>
 
                   <div>

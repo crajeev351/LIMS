@@ -12,10 +12,15 @@ class DatasheetFieldType(StrEnum):
     """Allowed data input and observation types on a laboratory datasheet."""
 
     NUMBER = "NUMBER"
+    NUMERIC = "NUMERIC"
     TEXT = "TEXT"
     SELECT = "SELECT"
     BOOLEAN = "BOOLEAN"
     DATE = "DATE"
+    TIME = "TIME"
+    TABLE = "TABLE"
+    FILE = "FILE"
+    IMAGE = "IMAGE"
     CALCULATED = "CALCULATED"
 
 
@@ -73,6 +78,15 @@ class DatasheetParameterSchema(BaseModel):
     is_table_column: bool = Field(
         default=False,
         description="Whether this parameter renders as a column in a repeating observation grid",
+    )
+    table_id: str | None = Field(
+        default=None,
+        max_length=50,
+        description="Parent table parameter ID if this parameter belongs to an observation table",
+    )
+    table_columns: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Nested column schema definitions if field_type is TABLE",
     )
     order_index: int = Field(
         default=0,

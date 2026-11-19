@@ -44,7 +44,7 @@ export default function SuperAdminDashboardPage() {
       render: (item) => (
         <div className="flex items-center gap-2">
           <StatusBadge status={item.action} size="sm" />
-          <span className="font-semibold text-slate-900 text-xs">
+          <span className="font-semibold text-[#0E0E0F] text-xs">
             {item.action.replace(/_/g, " ")}
           </span>
         </div>
@@ -53,13 +53,13 @@ export default function SuperAdminDashboardPage() {
     {
       key: "description",
       header: "Description",
-      render: (item) => <span className="text-slate-600 text-xs">{item.description}</span>,
+      render: (item) => <span className="text-[#8794A2] text-xs">{item.description}</span>,
     },
     {
       key: "laboratory_name",
       header: "Laboratory",
       render: (item) => (
-        <span className="font-medium text-slate-800 text-xs">
+        <span className="font-medium text-[#0E0E0F] text-xs">
           {item.laboratory_name || "Platform-wide"}
         </span>
       ),
@@ -68,7 +68,7 @@ export default function SuperAdminDashboardPage() {
       key: "actor_type",
       header: "Actor",
       render: (item) => (
-        <span className="text-2xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="text-2xs font-semibold px-2 py-0.5 rounded bg-[#EDF0F3] text-[#8794A2] border border-[#EDF0F3]">
           {item.actor_type}
         </span>
       ),
@@ -77,7 +77,7 @@ export default function SuperAdminDashboardPage() {
       key: "created_at",
       header: "Timestamp",
       render: (item) => (
-        <span className="text-2xs text-slate-500 font-mono">
+        <span className="text-2xs text-[#8794A2] font-mono">
           {new Date(item.created_at).toLocaleString()}
         </span>
       ),
@@ -99,10 +99,10 @@ export default function SuperAdminDashboardPage() {
           {/* Welcome & Actions Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
                 Platform Operational Overview
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#8794A2] mt-0.5">
                 Real-time tenant health, licensing metrics, and recent administrative audit events
               </p>
             </div>
@@ -111,10 +111,12 @@ export default function SuperAdminDashboardPage() {
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EDF0F3] bg-white text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3] shadow-2xs transition-colors"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary-600" : ""}`}
+                  className={`w-3.5 h-3.5 ${
+                    isFetching ? "animate-spin text-[#003EED]" : "text-[#8794A2]"
+                  }`}
                 />
                 <span>Refresh Stats</span>
               </button>
@@ -141,37 +143,37 @@ export default function SuperAdminDashboardPage() {
               {/* Card 1: Total Laboratories */}
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[#8794A2] uppercase tracking-wider">
                     Total Laboratories
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200/80 text-primary-600 flex items-center justify-center shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[#003EED]/10 border border-[#003EED]/20 text-[#003EED] flex items-center justify-center shadow-xs">
                     <Building2 className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
+                  <span className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
                     {stats?.total_laboratories ?? 0}
                   </span>
                 </div>
-                <p className="mt-1 text-2xs text-slate-500">Registered clinical lab tenants</p>
+                <p className="mt-1 text-2xs text-[#8794A2]">Registered clinical lab tenants</p>
               </div>
 
               {/* Card 2: Active Licenses */}
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[#8794A2] uppercase tracking-wider">
                     Active Licenses
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[#003EED]/10 border border-[#003EED]/20 text-[#003EED] flex items-center justify-center shadow-xs">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
+                  <span className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
                     {stats?.active_licenses ?? 0}
                   </span>
                 </div>
-                <p className="mt-1 text-2xs text-emerald-600 font-medium">
+                <p className="mt-1 text-2xs text-[#003EED] font-medium">
                   Redeemed & authorized keys
                 </p>
               </div>
@@ -179,40 +181,40 @@ export default function SuperAdminDashboardPage() {
               {/* Card 3: Expiring Soon */}
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[#8794A2] uppercase tracking-wider">
                     Expiring Soon
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[#FDC603]/15 border border-[#FDC603]/30 text-[#B45309] flex items-center justify-center shadow-xs">
                     <CalendarClock className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
+                  <span className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
                     {stats?.expiring_soon ?? 0}
                   </span>
                 </div>
-                <p className="mt-1 text-2xs text-amber-700 font-medium">Within 30-day window</p>
+                <p className="mt-1 text-2xs text-[#B45309] font-medium">Within 30-day window</p>
               </div>
 
               {/* Card 4: Payments Pending */}
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[#8794A2] uppercase tracking-wider">
                     Payments Pending
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[#FDC603]/15 border border-[#FDC603]/30 text-[#B45309] flex items-center justify-center shadow-xs">
                     <CreditCard className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
+                  <span className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
                     ₹{stats?.outstanding_amount ?? "0.00"}
                   </span>
-                  <span className="text-xs font-semibold text-rose-600">
+                  <span className="text-xs font-semibold text-[#B45309]">
                     ({stats?.payments_pending_count ?? 0} unverified)
                   </span>
                 </div>
-                <p className="mt-1 text-2xs text-slate-500">
+                <p className="mt-1 text-2xs text-[#8794A2]">
                   Awaiting Super Admin ledger settlement
                 </p>
               </div>
@@ -222,12 +224,12 @@ export default function SuperAdminDashboardPage() {
           {/* Recent Platform Activity */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <Activity className="w-4 h-4 text-primary-600" />
+              <h3 className="text-sm font-bold text-[#0E0E0F] tracking-tight flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#003EED]" />
                 <span>Recent Platform Activity</span>
               </h3>
               {stats?.cached_at && (
-                <span className="text-2xs text-slate-400">
+                <span className="text-2xs text-[#8794A2]">
                   Cached at {new Date(stats.cached_at).toLocaleTimeString()}
                 </span>
               )}

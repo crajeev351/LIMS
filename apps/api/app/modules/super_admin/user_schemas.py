@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.common.email import normalize_email
 from app.core.security.password import validate_password_strength
@@ -16,20 +16,33 @@ class PlatformRoleResponse(BaseModel):
 
     id: uuid.UUID
     name: str
+    # `code` mirrors `name` for frontend compatibility (PlatformRoleItem.code).
+    code: str = ""
     description: str | None = None
     permissions: list[str]
     is_system: bool
     created_at: datetime
 
+    @model_validator(mode="after")
+    def populate_code(self) -> "PlatformRoleResponse":
+        """Populate code from name when not explicitly set."""
+        if not self.code:
+            self.code = self.name
+        return self
+
 
 class PlatformUserCreateRequest(BaseModel):
     """Payload to create or invite a new platform administrator."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
     full_name: str = Field(..., min_length=2, max_length=100, description="Full name")
     email: str = Field(..., description="Administrator email address")
     role_id: uuid.UUID = Field(..., description="Foreign key referencing platform_roles")
+    phone: str | None = Field(
+        default=None,
+        description="Optional administrator contact number.",
+    )
     password: str | None = Field(
         default=None,
         description="Initial password satisfying policy; if omitted, a secure temporary password is generated.",
@@ -53,7 +66,7 @@ class PlatformUserCreateRequest(BaseModel):
 class PlatformUserUpdateRequest(BaseModel):
     """Payload to update an existing platform administrator."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
     full_name: str | None = Field(None, min_length=2, max_length=100)
     role_id: uuid.UUID | None = None
@@ -70,6 +83,8 @@ class PlatformUserResponse(BaseModel):
     email: str
     role_id: uuid.UUID
     role_name: str | None = None
+    # `role` is an alias for role_name, included for frontend compatibility.
+    role: str | None = None
     is_mfa_enabled: bool
     is_active: bool
     last_login_at: datetime | None = None

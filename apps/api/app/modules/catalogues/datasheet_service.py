@@ -17,6 +17,7 @@ from app.modules.catalogues.datasheet_schemas import (
     UpdateDatasheetTemplateRequest,
 )
 from app.modules.catalogues.models import MasterTest
+from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.formulas.models import CalculationFormula
 
@@ -165,6 +166,15 @@ class DatasheetService:
         db.add(template)
         await db.flush()
 
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="DATASHEET_TEMPLATE",
+            entity_id=template.id,
+            action="CREATE",
+            after_state={"code": template.code, "version": template.version, "name": template.name},
+        )
+
         return await cls.get_template(db, template.id, tenant_id=tenant_id)
 
     @classmethod
@@ -312,6 +322,15 @@ class DatasheetService:
             template.is_active = payload.is_active
 
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="DATASHEET_TEMPLATE",
+            entity_id=template.id,
+            action="UPDATE",
+            after_state={"code": template.code, "version": template.version, "name": template.name},
+        )
         return await cls.get_template(db, template.id, tenant_id=tenant_id)
 
     @classmethod
@@ -337,6 +356,15 @@ class DatasheetService:
 
         template.is_published = True
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="DATASHEET_TEMPLATE",
+            entity_id=template.id,
+            action="PUBLISH",
+            after_state={"code": template.code, "version": template.version, "is_published": True},
+        )
 
         return await cls.get_template(db, template.id, tenant_id=tenant_id)
 
@@ -390,6 +418,19 @@ class DatasheetService:
         )
         db.add(new_template)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="DATASHEET_TEMPLATE",
+            entity_id=new_template.id,
+            action="CREATE_VERSION",
+            after_state={
+                "code": new_template.code,
+                "version": new_template.version,
+                "name": new_template.name,
+            },
+        )
 
         return await cls.get_template(db, new_template.id, tenant_id=tenant_id)
 

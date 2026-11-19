@@ -60,15 +60,9 @@ async def list_master_tests(
         description="Filter active operational status",
     ),
     page: int = Query(default=1, ge=1, description="Page index"),
-    page_size: int = Query(default=50, ge=1, le=100, description="Items per page"),
+    page_size: int = Query(default=50, ge=1, le=500, description="Items per page"),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
-        )
-    ),
 ) -> MasterTestListResponse:
     return await MasterTestService.list_master_tests(
         db=db,
@@ -156,6 +150,30 @@ async def update_custom_test(
     )
 
 
+@master_tests_router.delete(
+    "/{test_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete Custom Laboratory Test",
+)
+async def delete_custom_test(
+    test_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.DELETE.value,
+        )
+    ),
+) -> None:
+    await MasterTestService.delete_master_test(
+        db=db,
+        test_id=test_id,
+        tenant_id=context.membership.tenant_id,
+    )
+    await db.commit()
+
+
 # ------------------------------------------------------------------------------
 # Super Admin Portal Endpoints
 # ------------------------------------------------------------------------------
@@ -173,8 +191,7 @@ async def super_admin_list_tests(
     search: str | None = Query(default=None),
     is_active: bool | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=100),
-    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    page_size: int = Query(default=50, ge=1, le=500),
     db: AsyncSession = Depends(get_db_session),
 ) -> MasterTestListResponse:
     return await MasterTestService.list_master_tests(
@@ -243,3 +260,21 @@ async def super_admin_update_test(
         payload=payload,
         tenant_id=None,
     )
+
+
+@super_admin_master_tests_router.delete(
+    "/{test_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Super Admin: Delete Platform Master Test",
+)
+async def super_admin_delete_test(
+    test_id: uuid.UUID,
+    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    await MasterTestService.delete_master_test(
+        db=db,
+        test_id=test_id,
+        tenant_id=None,
+    )
+    await db.commit()

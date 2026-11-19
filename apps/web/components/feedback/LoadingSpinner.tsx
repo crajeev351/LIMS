@@ -17,7 +17,7 @@ export function LoadingSpinner({ className, size = "md" }: LoadingSpinnerProps) 
       role="status"
       aria-label="Loading"
       className={cn(
-        "inline-block rounded-full border-solid border-primary-600 border-t-transparent animate-spin",
+        "inline-block rounded-full border-solid border-[#003EED] border-t-transparent animate-spin",
         sizeClasses,
         className
       )}

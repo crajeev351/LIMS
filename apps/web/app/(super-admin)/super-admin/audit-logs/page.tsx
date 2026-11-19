@@ -48,7 +48,7 @@ export default function AuditLogsPage() {
 
   const getActionBadgeColor = (action: string) => {
     if (action.includes("DELETE") || action.includes("SUSPEND") || action.includes("REVOKE")) {
-      return "bg-red-50 text-red-700 border-red-200";
+      return "bg-[#EF4444]/10 text-[#EF4444] border-[#EF4444]/30";
     }
     if (
       action.includes("CREATE") ||
@@ -56,12 +56,12 @@ export default function AuditLogsPage() {
       action.includes("RENEW") ||
       action.includes("VERIFY")
     ) {
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-[#10B981]/10 text-[#047857] border-[#10B981]/30";
     }
     if (action.includes("UPDATE") || action.includes("ADJUST")) {
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "bg-[#FDC603]/15 text-[#92400E] border-[#FDC603]/40";
     }
-    return "bg-slate-100 text-slate-700 border-slate-200";
+    return "bg-[#EDF0F3] text-[#0E0E0F] border-[#EDF0F3]";
   };
 
   const columns: Column<AuditLogItem>[] = [
@@ -70,8 +70,8 @@ export default function AuditLogsPage() {
       header: "Timestamp",
       sortable: true,
       render: (log) => (
-        <div className="text-xs text-slate-600 flex items-center gap-1.5 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
+        <div className="text-xs text-[#8794A2] flex items-center gap-1.5 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-[#8794A2]" />
           {new Date(log.created_at).toLocaleDateString("en-IN", {
             day: "2-digit",
             month: "short",
@@ -102,11 +102,11 @@ export default function AuditLogsPage() {
       header: "Actor (Initiator)",
       render: (log) => (
         <div>
-          <div className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
-            <User className="w-3 h-3 text-slate-400" />
+          <div className="font-semibold text-[#0E0E0F] text-xs flex items-center gap-1.5">
+            <User className="w-3 h-3 text-[#8794A2]" />
             <span>{log.actor_email || "System Service"}</span>
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">
+          <div className="text-[11px] text-[#8794A2] mt-0.5">
             Type: {log.actor_type || "SYSTEM"}
           </div>
         </div>
@@ -117,8 +117,8 @@ export default function AuditLogsPage() {
       header: "Target Entity",
       render: (log) => (
         <div>
-          <div className="font-semibold text-slate-800 text-xs">{log.entity_type}</div>
-          <div className="font-mono text-[11px] text-slate-400 mt-0.5">
+          <div className="font-semibold text-[#0E0E0F] text-xs">{log.entity_type}</div>
+          <div className="font-mono text-[11px] text-[#8794A2] mt-0.5">
             ID: {log.entity_id?.slice(0, 10)}...
           </div>
         </div>
@@ -128,15 +128,15 @@ export default function AuditLogsPage() {
       key: "laboratory_name",
       header: "Laboratory",
       render: (log) => (
-        <span className="text-xs text-slate-700">{log.laboratory_name || "Platform-level"}</span>
+        <span className="text-xs text-[#0E0E0F]">{log.laboratory_name || "Platform-level"}</span>
       ),
     },
     {
       key: "ip_address",
       header: "Network IP",
       render: (log) => (
-        <div className="text-xs font-mono text-slate-500 flex items-center gap-1">
-          <Globe className="w-3 h-3 text-slate-400" />
+        <div className="text-xs font-mono text-[#8794A2] flex items-center gap-1">
+          <Globe className="w-3 h-3 text-[#8794A2]" />
           <span>{log.ip_address || "127.0.0.1"}</span>
         </div>
       ),
@@ -147,9 +147,9 @@ export default function AuditLogsPage() {
       render: (log) => (
         <button
           onClick={() => setInspectTarget(log)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition border border-slate-200"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3] transition border border-[#EDF0F3]"
         >
-          <Code2 className="w-3.5 h-3.5 text-slate-500" />
+          <Code2 className="w-3.5 h-3.5 text-[#8794A2]" />
           <span>Inspect</span>
         </button>
       ),
@@ -172,14 +172,14 @@ export default function AuditLogsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#10B981]/15 text-[#047857] border border-[#10B981]/30">
                   Compliance & Tamper-Evident Trail
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
                 Security & Audit Logs
               </h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <p className="text-sm text-[#8794A2] mt-0.5">
                 Append-only forensic event trail recording all administrative mutations across
                 organizations.
               </p>
@@ -188,19 +188,19 @@ export default function AuditLogsPage() {
             <button
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-emerald-600" : ""}`}
+                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
               />
               Refresh Events
             </button>
           </div>
 
           {/* Filter Bar */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-200/80 bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#8794A2] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search actor email, action name, or entity ID..."
@@ -209,7 +209,7 @@ export default function AuditLogsPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-[#0E0E0F] placeholder-[#8794A2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED] transition"
               />
             </div>
 
@@ -223,8 +223,8 @@ export default function AuditLogsPage() {
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
                     entityFilter === entity
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#003EED] text-white shadow-xs"
+                      : "text-[#8794A2] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
                   }`}
                 >
                   {entity === "ALL" ? "All Entities" : entity}
@@ -240,7 +240,7 @@ export default function AuditLogsPage() {
                   setFromDate(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800"
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F]"
                 placeholder="From"
               />
               <input
@@ -250,14 +250,14 @@ export default function AuditLogsPage() {
                   setToDate(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800"
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F]"
                 placeholder="To"
               />
             </div>
           </div>
 
           {/* Table */}
-          <div className="glass-card rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm">
+          <div className="glass-card rounded-2xl border border-[#EDF0F3] bg-white overflow-hidden shadow-sm">
             <DataTable
               columns={columns}
               data={auditData?.items || []}
@@ -279,69 +279,69 @@ export default function AuditLogsPage() {
         {/* Inspector Modal */}
         {inspectTarget && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
-            <div className="glass-modal max-w-2xl w-full p-6 space-y-4 rounded-2xl shadow-2xl border border-slate-200/80 bg-white max-h-[85vh] flex flex-col">
-              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+            <div className="glass-modal max-w-2xl w-full p-6 space-y-4 rounded-2xl shadow-2xl border border-[#EDF0F3] bg-white max-h-[85vh] flex flex-col">
+              <div className="flex items-start justify-between gap-3 border-b border-[#EDF0F3] pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
-                    <Fingerprint className="w-5 h-5 text-emerald-600" />
+                  <div className="w-10 h-10 rounded-xl bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3] flex items-center justify-center shrink-0">
+                    <Fingerprint className="w-5 h-5 text-[#10B981]" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">Audit Event Details</h3>
-                    <p className="text-xs text-slate-500 font-mono mt-0.5">
+                    <h3 className="text-base font-bold text-[#0E0E0F]">Audit Event Details</h3>
+                    <p className="text-xs text-[#8794A2] font-mono mt-0.5">
                       Log ID: {inspectTarget.id}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setInspectTarget(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+                  className="p-1 rounded-lg text-[#8794A2] hover:text-[#8794A2] hover:bg-[#EDF0F3] transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-3 overflow-y-auto pr-1 text-xs">
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3]">
                   <div>
-                    <span className="text-slate-500">Action:</span>
-                    <p className="font-mono font-bold text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Action:</span>
+                    <p className="font-mono font-bold text-[#0E0E0F] mt-0.5">
                       {inspectTarget.action}
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Timestamp:</span>
-                    <p className="font-semibold text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Timestamp:</span>
+                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
                       {new Date(inspectTarget.created_at).toLocaleString("en-IN")}
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Actor:</span>
-                    <p className="font-semibold text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Actor:</span>
+                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
                       {inspectTarget.actor_email || "System"} ({inspectTarget.actor_type})
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Origin IP:</span>
-                    <p className="font-mono text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Origin IP:</span>
+                    <p className="font-mono text-[#0E0E0F] mt-0.5">
                       {inspectTarget.ip_address || "127.0.0.1"}
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Target Entity:</span>
-                    <p className="font-semibold text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Target Entity:</span>
+                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
                       {inspectTarget.entity_type} ({inspectTarget.entity_id})
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Laboratory:</span>
-                    <p className="font-semibold text-slate-900 mt-0.5">
+                    <span className="text-[#8794A2]">Laboratory:</span>
+                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
                       {inspectTarget.laboratory_name || "Platform-level"}
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <span className="block font-semibold text-slate-700 mb-1.5">
+                  <span className="block font-semibold text-[#0E0E0F] mb-1.5">
                     Mutation Payload & Structured Context
                   </span>
                   <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] leading-relaxed overflow-x-auto border border-slate-800">
@@ -350,11 +350,11 @@ export default function AuditLogsPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-3 border-t border-slate-100">
+              <div className="flex justify-end pt-3 border-t border-[#EDF0F3]">
                 <button
                   type="button"
                   onClick={() => setInspectTarget(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-[#EDF0F3] hover:bg-slate-200 transition"
                 >
                   Close
                 </button>

@@ -104,23 +104,23 @@ export default function LaboratoriesPage() {
       sortable: true,
       render: (lab) => (
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200">
+          <div className="w-9 h-9 rounded-xl bg-[#EDF0F3] text-[#003EED] flex items-center justify-center shrink-0 border border-[#EDF0F3]">
             <Building2 className="w-4 h-4" />
           </div>
           <div>
             <Link
               href={`/super-admin/laboratories/${lab.id}`}
-              className="text-xs font-bold text-slate-900 hover:text-emerald-600 transition block"
+              className="text-xs font-bold text-[#0E0E0F] hover:text-[#003EED] transition block"
             >
               {lab.name}
             </Link>
-            <span className="text-2xs text-slate-500 block">{lab.legal_name}</span>
+            <span className="text-2xs text-[#8794A2] block">{lab.legal_name}</span>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-2xs px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">
+              <span className="text-2xs px-1.5 py-0.2 rounded bg-[#EDF0F3] text-[#0E0E0F] font-medium border border-[#EDF0F3]">
                 {lab.lab_type?.name || "General Lab"}
               </span>
               {lab.gst_number && (
-                <span className="text-2xs font-mono text-slate-400">GST: {lab.gst_number}</span>
+                <span className="text-2xs font-mono text-[#8794A2]">GST: {lab.gst_number}</span>
               )}
             </div>
           </div>
@@ -132,14 +132,14 @@ export default function LaboratoriesPage() {
       header: "Location",
       sortable: true,
       render: (lab) => (
-        <div className="text-xs text-slate-700 space-y-0.5">
-          <div className="flex items-center gap-1 font-semibold text-slate-800">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
+        <div className="text-xs text-[#0E0E0F] space-y-0.5">
+          <div className="flex items-center gap-1 font-semibold text-[#0E0E0F]">
+            <MapPin className="w-3.5 h-3.5 text-[#8794A2]" />
             <span>
               {lab.city}, {lab.state}
             </span>
           </div>
-          <span className="text-2xs text-slate-500 block">PIN: {lab.pincode}</span>
+          <span className="text-2xs text-[#8794A2] block">PIN: {lab.pincode}</span>
         </div>
       ),
     },
@@ -147,13 +147,13 @@ export default function LaboratoriesPage() {
       key: "official_email",
       header: "Primary Contact",
       render: (lab) => (
-        <div className="text-xs text-slate-700 space-y-0.5">
-          <div className="flex items-center gap-1 font-medium text-slate-800">
-            <Mail className="w-3.5 h-3.5 text-slate-400" />
+        <div className="text-xs text-[#0E0E0F] space-y-0.5">
+          <div className="flex items-center gap-1 font-medium text-[#0E0E0F]">
+            <Mail className="w-3.5 h-3.5 text-[#8794A2]" />
             <span>{lab.primary_contact?.email || lab.official_email}</span>
           </div>
-          <div className="flex items-center gap-1 text-2xs text-slate-500">
-            <Phone className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-1 text-2xs text-[#8794A2]">
+            <Phone className="w-3 h-3 text-[#8794A2]" />
             <span>{lab.primary_contact?.phone || lab.contact_number}</span>
             {lab.primary_contact?.full_name && (
               <>
@@ -170,11 +170,11 @@ export default function LaboratoriesPage() {
       header: "Subscription Plan",
       render: (lab) => (
         <div className="text-xs space-y-1">
-          <span className="font-bold text-slate-900 block">
+          <span className="font-bold text-[#0E0E0F] block">
             {lab.subscription?.plan_name || "Diagnostic Standard"}
           </span>
-          <div className="flex items-center gap-1.5 text-2xs text-slate-500">
-            <Calendar className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-1.5 text-2xs text-[#8794A2]">
+            <Calendar className="w-3 h-3 text-[#8794A2]" />
             <span>
               {lab.subscription?.end_date
                 ? `Expires: ${new Date(lab.subscription.end_date).toLocaleDateString()}`
@@ -198,14 +198,14 @@ export default function LaboratoriesPage() {
           <Link
             href={`/super-admin/laboratories/${lab.id}`}
             title="Inspect Laboratory Details"
-            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-emerald-600 hover:bg-slate-50 transition shadow-2xs"
+            className="p-1.5 rounded-lg border border-[#EDF0F3] bg-white text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3]/40 transition shadow-2xs"
           >
             <Eye className="w-3.5 h-3.5" />
           </Link>
           <Link
             href={`/super-admin/laboratories/${lab.id}/edit`}
             title="Edit Laboratory Profile"
-            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-emerald-600 hover:bg-slate-50 transition shadow-2xs"
+            className="p-1.5 rounded-lg border border-[#EDF0F3] bg-white text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3]/40 transition shadow-2xs"
           >
             <FileEdit className="w-3.5 h-3.5" />
           </Link>
@@ -221,7 +221,7 @@ export default function LaboratoriesPage() {
                   action: "suspend",
                 })
               }
-              className="p-1.5 rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 transition shadow-2xs"
+              className="p-1.5 rounded-lg border border-[#EF4444]/30 bg-white text-[#EF4444] hover:bg-[#EF4444]/10 transition shadow-2xs"
             >
               <PowerOff className="w-3.5 h-3.5" />
             </button>
@@ -236,7 +236,7 @@ export default function LaboratoriesPage() {
                   action: "reactivate",
                 })
               }
-              className="p-1.5 rounded-lg border border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50 transition shadow-2xs"
+              className="p-1.5 rounded-lg border border-[#10B981]/30 bg-white text-[#10B981] hover:bg-[#10B981]/10 transition shadow-2xs"
             >
               <CheckCircle className="w-3.5 h-3.5" />
             </button>
@@ -261,10 +261,10 @@ export default function LaboratoriesPage() {
           {/* Header & New Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
                 Registered Diagnostic Laboratories
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-[#8794A2] mt-1">
                 Centralized registry of clinical laboratories, commercial licenses, tenant states,
                 and tenant administrative access.
               </p>
@@ -275,17 +275,17 @@ export default function LaboratoriesPage() {
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-2xs transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] hover:bg-[#EDF0F3]/40 shadow-2xs transition disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-emerald-600" : ""}`}
+                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
                 />
                 <span>Refresh</span>
               </button>
 
               <Link
                 href="/super-admin/laboratories/new"
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-[#003EED] text-white hover:bg-[#0033C7] shadow-sm transition"
               >
                 <span>Add Laboratory</span>
               </Link>
@@ -293,9 +293,9 @@ export default function LaboratoriesPage() {
           </div>
 
           {/* Filtering & Live Search Controls */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-200/80 bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#8794A2] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search by lab name, legal entity, city or email..."
@@ -304,7 +304,7 @@ export default function LaboratoriesPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-[#0E0E0F] placeholder-[#8794A2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED] transition"
               />
             </div>
 
@@ -326,8 +326,8 @@ export default function LaboratoriesPage() {
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
                     statusFilter === tab.value
-                      ? "bg-slate-900 text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                      ? "bg-[#003EED] text-white shadow-xs"
+                      : "text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3]"
                   }`}
                 >
                   {tab.label}

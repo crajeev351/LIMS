@@ -25,29 +25,29 @@ export function evaluatePasswordCriteria(password: string = "") {
   if (hasSpecial) passedCount++;
 
   let label = "Very Weak";
-  let color = "bg-rose-500";
-  let textColor = "text-rose-600";
+  let color = "bg-[#EF4444]";
+  let textColor = "text-[#EF4444]";
   let width = "w-1/5";
 
   if (passedCount >= 5 && hasNoWhitespace) {
     label = "Very Strong";
-    color = "bg-teal-600";
-    textColor = "text-teal-700";
+    color = "bg-[#10B981]";
+    textColor = "text-[#047857]";
     width = "w-full";
   } else if (passedCount === 4) {
     label = "Strong";
-    color = "bg-emerald-500";
-    textColor = "text-emerald-700";
+    color = "bg-[#10B981]";
+    textColor = "text-[#047857]";
     width = "w-4/5";
   } else if (passedCount === 3) {
     label = "Fair";
-    color = "bg-amber-500";
-    textColor = "text-amber-700";
+    color = "bg-[#FDC603]";
+    textColor = "text-[#92400E]";
     width = "w-3/5";
   } else if (passedCount === 2) {
     label = "Moderate";
-    color = "bg-orange-500";
-    textColor = "text-orange-600";
+    color = "bg-[#FDC603]";
+    textColor = "text-[#92400E]";
     width = "w-2/5";
   }
 
@@ -84,10 +84,10 @@ export function PasswordStrengthMeter({
       {/* Visual Strength Bar */}
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-2xs">
-          <span className="font-medium text-slate-500">Security Strength</span>
+          <span className="font-medium text-[#8794A2]">Security Strength</span>
           <span className={`font-bold ${criteria.textColor}`}>{criteria.label}</span>
         </div>
-        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-1 p-0.5">
+        <div className="h-1.5 w-full bg-[#EDF0F3] rounded-full overflow-hidden flex gap-1 p-0.5">
           <div
             className={`h-full rounded-full transition-all duration-300 ${criteria.color} ${criteria.width}`}
           />
@@ -95,58 +95,58 @@ export function PasswordStrengthMeter({
       </div>
 
       {/* Rules Checklist */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-2xs text-slate-600">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-2xs text-[#8794A2]">
         <div className="flex items-center gap-1.5">
           {criteria.hasMinLength ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
           ) : (
-            <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
           )}
-          <span className={criteria.hasMinLength ? "text-slate-800 font-medium" : "text-slate-400"}>
+          <span className={criteria.hasMinLength ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
             At least 12 characters
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {criteria.hasUppercase ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
           ) : (
-            <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
           )}
-          <span className={criteria.hasUppercase ? "text-slate-800 font-medium" : "text-slate-400"}>
+          <span className={criteria.hasUppercase ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
             Uppercase letter (A-Z)
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {criteria.hasLowercase ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
           ) : (
-            <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
           )}
-          <span className={criteria.hasLowercase ? "text-slate-800 font-medium" : "text-slate-400"}>
+          <span className={criteria.hasLowercase ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
             Lowercase letter (a-z)
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {criteria.hasDigit ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
           ) : (
-            <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
           )}
-          <span className={criteria.hasDigit ? "text-slate-800 font-medium" : "text-slate-400"}>
+          <span className={criteria.hasDigit ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
             Numeric digit (0-9)
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {criteria.hasSpecial ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
           ) : (
-            <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
           )}
-          <span className={criteria.hasSpecial ? "text-slate-800 font-medium" : "text-slate-400"}>
+          <span className={criteria.hasSpecial ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
             Special symbol (!@#$%^&*)
           </span>
         </div>
@@ -154,11 +154,11 @@ export function PasswordStrengthMeter({
         {showConfirmCheck && confirmPassword !== undefined && (
           <div className="flex items-center gap-1.5">
             {passwordsMatch ? (
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
             ) : (
-              <X className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <X className="w-3.5 h-3.5 text-[#8794A2]/40 shrink-0" />
             )}
-            <span className={passwordsMatch ? "text-slate-800 font-medium" : "text-slate-400"}>
+            <span className={passwordsMatch ? "text-[#0E0E0F] font-medium" : "text-[#8794A2]"}>
               Passwords match
             </span>
           </div>

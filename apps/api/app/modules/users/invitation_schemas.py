@@ -110,6 +110,7 @@ class InspectInvitationResponse(BaseModel):
 
     invitation_id: uuid.UUID
     email: str
+    full_name: str | None = None
     laboratory_name: str
     designation: str | None = None
     role_names: list[str] = Field(default_factory=list)
@@ -123,7 +124,7 @@ class InspectInvitationResponse(BaseModel):
 class AcceptInvitationRequest(BaseModel):
     """Payload to redeem an invitation and activate laboratory membership."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     token: str = Field(
         ...,
@@ -141,7 +142,7 @@ class AcceptInvitationRequest(BaseModel):
         default=None,
         min_length=12,
         max_length=128,
-        description="Password meeting security policy (required if new user; ignored for existing user)",
+        description="Password meeting security policy",
     )
     totp_code: str | None = Field(
         default=None,

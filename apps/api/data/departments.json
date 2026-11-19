@@ -1,0 +1,50 @@
+[
+  {
+    "code": "BUILDING_MATERIALS",
+    "name": "Building Materials",
+    "description": "Mechanical and physical testing of cement, concrete, aggregates, bricks, and tiles",
+    "is_active": true
+  },
+  {
+    "code": "SOIL_TESTING",
+    "name": "Soil Testing",
+    "description": "Geotechnical and soil mechanics testing including CBR, shear, and grain size analysis",
+    "is_active": true
+  },
+  {
+    "code": "WATER_CHEMICAL",
+    "name": "Water Chemical",
+    "description": "Chemical analysis of drinking, effluent, construction, and packaged water samples",
+    "is_active": true
+  },
+  {
+    "code": "METAL_CHEMICAL",
+    "name": "Metal Chemical",
+    "description": "Spectrometry, metallurgy, and elemental chemical composition",
+    "is_active": true
+  },
+  {
+    "code": "NDT",
+    "name": "NDT",
+    "description": "Non-Destructive Testing (Ultrasonic, rebound hammer, dye penetrant)",
+    "is_active": true
+  },
+  {
+    "code": "CHEMICAL_ENV",
+    "name": "Chemical & Environmental Analysis Division",
+    "description": "Environmental, air quality, effluent, and heavy metals trace analysis",
+    "is_active": true
+  },
+  {
+    "code": "CIVIL_BM_DIVISION",
+    "name": "Civil & Building Materials Testing Division",
+    "description": "Structural construction materials, cube compression, core cutting, tensile rebar",
+    "is_active": true
+  },
+  {
+    "code": "T-101",
+    "name": "Test",
+    "description": null,
+    "is_active": true
+  }
+]

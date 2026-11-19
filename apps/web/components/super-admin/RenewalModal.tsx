@@ -37,10 +37,13 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
 
   useEffect(() => {
     if (durations.length > 0 && !selectedDurationId) {
-      const defaultDuration = durations.find((d) => d.duration_months === 12) || durations[0];
+      const defaultDuration =
+        durations.find((d) => (d.months ?? d.duration_months) === 12) || durations[0];
       if (defaultDuration) {
         setSelectedDurationId(defaultDuration.id);
-        setDiscountPercent(defaultDuration.discount_percent || "0");
+        setDiscountPercent(
+          String(defaultDuration.discount_percent ?? defaultDuration.discount_percentage ?? "0")
+        );
       }
     }
   }, [durations, selectedDurationId]);
@@ -63,7 +66,9 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
   const now = new Date();
   const effectiveBaseDate = currentExpiry > now ? currentExpiry : now;
   const projectedEndDate = new Date(effectiveBaseDate);
-  const addMonths = selectedDuration ? selectedDuration.duration_months : 12;
+  const addMonths = selectedDuration
+    ? Number(selectedDuration.months ?? selectedDuration.duration_months ?? 12)
+    : 12;
   projectedEndDate.setMonth(projectedEndDate.getMonth() + addMonths);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -120,17 +125,17 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
-      <div className="glass-modal max-w-xl w-full p-6 sm:p-7 space-y-5 rounded-2xl shadow-2xl border border-slate-200/80 bg-white max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E0E0F]/40 backdrop-blur-sm animate-in fade-in">
+      <div className="glass-modal max-w-xl w-full p-6 sm:p-7 space-y-5 rounded-2xl shadow-2xl border border-[#EDF0F3] bg-white max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#EDF0F3] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#003EED]/10 text-[#003EED] border border-[#003EED]/20 flex items-center justify-center shrink-0">
               <RefreshCw className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Renew Laboratory Subscription</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-base font-bold text-[#0E0E0F]">Renew Laboratory Subscription</h3>
+              <p className="text-xs text-[#8794A2] mt-0.5">
                 {subscription.laboratory_name || "Laboratory"} • Plan:{" "}
                 {subscription.plan_name || "Standard Enterprise"}
               </p>
@@ -138,29 +143,29 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-1 rounded-lg text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {formError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-xs text-[#EF4444] flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
             <span>{formError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Expiration Calculation Preview Card */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <div className="flex justify-between items-center text-slate-600">
+          <div className="p-3.5 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] space-y-2">
+            <div className="flex justify-between items-center text-[#8794A2]">
               <span>Current Status:</span>
-              <span className="font-semibold text-slate-900">{subscription.status}</span>
+              <span className="font-semibold text-[#0E0E0F]">{subscription.status}</span>
             </div>
-            <div className="flex justify-between items-center text-slate-600">
+            <div className="flex justify-between items-center text-[#8794A2]">
               <span>Current Expiry Date:</span>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-[#0E0E0F]">
                 {subscription.end_date
                   ? new Date(subscription.end_date).toLocaleDateString("en-IN", {
                       day: "2-digit",
@@ -170,9 +175,9 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
                   : "N/A"}
               </span>
             </div>
-            <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-emerald-800 bg-emerald-50/60 p-2 rounded-lg">
+            <div className="pt-2 border-t border-[#EDF0F3] flex justify-between items-center text-[#047857] bg-[#10B981]/10 p-2 rounded-lg">
               <span className="font-medium">Projected New Expiry:</span>
-              <span className="font-bold text-emerald-700 text-sm">
+              <span className="font-bold text-[#047857] text-sm">
                 {projectedEndDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
                   month: "short",
@@ -184,7 +189,7 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
 
           {/* Duration Selector */}
           <div>
-            <label className="block font-semibold text-slate-700 mb-1.5">
+            <label className="block font-semibold text-[#0E0E0F] mb-1.5">
               Renewal Duration Tier *
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -198,14 +203,15 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
                   }}
                   className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
                     selectedDurationId === d.id
-                      ? "border-emerald-500 bg-emerald-50/50 text-slate-900 ring-2 ring-emerald-500/20"
-                      : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                      ? "border-[#003EED] bg-[#003EED]/5 text-[#0E0E0F] ring-2 ring-[#003EED]/20"
+                      : "border-[#EDF0F3] bg-white hover:bg-[#EDF0F3] text-[#0E0E0F]"
                   }`}
                 >
                   <span className="font-bold">{d.name}</span>
-                  <span className="text-[11px] text-slate-500">
-                    {d.duration_months} Months
-                    {parseFloat(d.discount_percent) > 0 && ` (${d.discount_percent}% off)`}
+                  <span className="text-[11px] text-[#8794A2]">
+                    {d.months ?? d.duration_months ?? 1} Months
+                    {parseFloat(String(d.discount_percent ?? d.discount_percentage ?? "0")) > 0 &&
+                      ` (${d.discount_percent ?? d.discount_percentage}% off)`}
                   </span>
                 </button>
               ))}
@@ -215,50 +221,50 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
           {/* Pricing & GST Calculation Breakdown */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Base Fee (₹)</label>
+              <label className="block font-semibold text-[#0E0E0F] mb-1">Base Fee (₹)</label>
               <input
                 type="number"
                 step="0.01"
                 value={baseAmount}
                 onChange={(e) => setBaseAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Discount (%)</label>
+              <label className="block font-semibold text-[#0E0E0F] mb-1">Discount (%)</label>
               <input
                 type="number"
                 step="0.1"
                 value={discountPercent}
                 onChange={(e) => setDiscountPercent(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
               />
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 space-y-1">
+          <div className="p-3 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] text-[#8794A2] space-y-1">
             <div className="flex justify-between">
               <span>Taxable Amount:</span>
-              <span className="font-medium text-slate-900">₹{taxableNum.toFixed(2)}</span>
+              <span className="font-medium text-[#0E0E0F]">₹{taxableNum.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span>18% GST:</span>
-              <span className="font-medium text-slate-900">₹{gstNum.toFixed(2)}</span>
+              <span className="font-medium text-[#0E0E0F]">₹{gstNum.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
+            <div className="flex justify-between font-bold text-[#0E0E0F] pt-1 border-t border-[#EDF0F3]">
               <span>Total Payable Amount:</span>
-              <span className="text-emerald-700 text-sm">₹{totalNum.toFixed(2)}</span>
+              <span className="text-[#003EED] text-sm font-bold">₹{totalNum.toFixed(2)}</span>
             </div>
           </div>
 
           {/* Payment Method & UTR Reference */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Payment Channel *</label>
+              <label className="block font-semibold text-[#0E0E0F] mb-1">Payment Channel *</label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
               >
                 <option value="BANK_TRANSFER">NEFT / RTGS / IMPS</option>
                 <option value="UPI">UPI Transaction</option>
@@ -267,7 +273,7 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-[#0E0E0F] mb-1">
                 Payment Ref / UTR {creditTermsOverride ? "(Optional)" : "*"}
               </label>
               <input
@@ -275,31 +281,31 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
                 placeholder="e.g. UTR12345678"
                 value={paymentReference}
                 onChange={(e) => setPaymentReference(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
               />
             </div>
           </div>
 
           {/* Credit Terms Override Section */}
-          <div className="pt-2 border-t border-slate-100">
-            <label className="flex items-center gap-2 cursor-pointer font-semibold text-slate-800">
+          <div className="pt-2 border-t border-[#EDF0F3]">
+            <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#0E0E0F]">
               <input
                 type="checkbox"
                 checked={creditTermsOverride}
                 onChange={(e) => setCreditTermsOverride(e.target.checked)}
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="rounded border-[#EDF0F3] text-[#003EED] focus:ring-[#003EED] accent-[#003EED]"
               />
               <span>Grant Credit Terms Override (Allow renewal before payment receipt)</span>
             </label>
 
             {creditTermsOverride && (
-              <div className="mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-                <div className="flex items-center gap-2 text-amber-800 font-semibold text-xs">
-                  <ShieldAlert className="w-4 h-4" />
+              <div className="mt-3 p-3 rounded-xl bg-[#FDC603]/10 border border-[#FDC603]/40 space-y-2">
+                <div className="flex items-center gap-2 text-[#92400E] font-semibold text-xs">
+                  <ShieldAlert className="w-4 h-4 text-[#D97706]" />
                   <span>Audited Privilege Override</span>
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#0E0E0F] mb-1">
                     Formal Override Reason *
                   </label>
                   <input
@@ -307,18 +313,18 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
                     placeholder="e.g. 30-day corporate credit agreement approved by finance"
                     value={overrideReason}
                     onChange={(e) => setOverrideReason(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3 py-1.5 rounded-lg border border-[#FDC603]/60 bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-[#0E0E0F] mb-1">
                     Credit Validity Deadline
                   </label>
                   <input
                     type="date"
                     value={overrideValidUntil}
                     onChange={(e) => setOverrideValidUntil(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3 py-1.5 rounded-lg border border-[#FDC603]/60 bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20"
                   />
                 </div>
               </div>
@@ -326,19 +332,19 @@ export function RenewalModal({ isOpen, onClose, subscription, onSuccess }: Renew
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#EDF0F3]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3] transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition disabled:opacity-50 flex items-center gap-2"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50 flex items-center gap-2"
             >
               {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
               <span>Authorize & Process Renewal</span>

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "BLOCK",
+    "name": "Hard Lockout (Strict ISO 17025)",
+    "description": "Completely prevents test scheduling, data entry, and report approval on expired or out-of-service equipment."
+  },
+  {
+    "id": "REQUIRE_OVERRIDE",
+    "name": "Quality Head Authorization Required",
+    "description": "Blocks routine technician execution; requires documented Quality Head or Technical Manager authorization."
+  },
+  {
+    "id": "WARN",
+    "name": "Advisory Warning Banners",
+    "description": "Displays warning notices across testing interfaces without hard execution blocking."
+  }
+]

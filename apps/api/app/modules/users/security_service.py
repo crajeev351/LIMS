@@ -269,11 +269,11 @@ class SecurityGovernanceService:
                 tenant_id=tenant_id,
                 laboratory_id=laboratory_id,
                 mfa_enforced=False,
-                mfa_enforced_roles=[],
+                mfa_enforced_roles=["LAB_ADMIN"],
                 approval_required_for_new_users=False,
-                invitation_ttl_hours=72,
+                invitation_ttl_hours=24,
                 max_active_sessions_per_user=5,
-                session_idle_timeout_minutes=60,
+                session_idle_timeout_minutes=0,
                 updated_at=None,
             )
 
@@ -320,13 +320,19 @@ class SecurityGovernanceService:
                 mfa_enforced=payload.mfa_enforced if payload.mfa_enforced is not None else False,
                 mfa_enforced_roles=payload.mfa_enforced_roles
                 if payload.mfa_enforced_roles is not None
-                else [],
+                else ["LAB_ADMIN"],
                 approval_required_for_new_users=payload.approval_required_for_new_users
                 if payload.approval_required_for_new_users is not None
                 else False,
-                invitation_ttl_hours=payload.invitation_ttl_hours or 72,
-                max_active_sessions_per_user=payload.max_active_sessions_per_user or 5,
-                session_idle_timeout_minutes=payload.session_idle_timeout_minutes or 60,
+                invitation_ttl_hours=payload.invitation_ttl_hours
+                if payload.invitation_ttl_hours is not None
+                else 24,
+                max_active_sessions_per_user=payload.max_active_sessions_per_user
+                if payload.max_active_sessions_per_user is not None
+                else 5,
+                session_idle_timeout_minutes=payload.session_idle_timeout_minutes
+                if payload.session_idle_timeout_minutes is not None
+                else 0,
                 created_by_user_id=actor.user.id,
                 updated_by_user_id=actor.user.id,
             )

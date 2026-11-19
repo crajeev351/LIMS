@@ -10,6 +10,7 @@ from app.infrastructure.db.engine import get_db_session
 from app.modules.access_control.dependencies import require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.configuration.settings_schemas import (
+    ConfigurationOptionsResponse,
     FullLaboratorySettingsResponse,
     LaboratoryOperationalSettingsResponse,
     LaboratoryProfileResponse,
@@ -25,6 +26,25 @@ from app.modules.users.dependencies import (
 )
 
 settings_router = APIRouter(prefix="/lab/settings", tags=["Laboratory Configuration & Settings"])
+
+
+@settings_router.get(
+    "/options",
+    response_model=ConfigurationOptionsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get Laboratory Configuration Metadata and Dropdown Options",
+)
+async def get_configuration_options(
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.VIEW.value,
+        )
+    ),
+) -> ConfigurationOptionsResponse:
+    """Provides dynamic dropdown options for timezones, formats, currencies, modes, and numbering defaults."""
+    return SettingsService.get_configuration_options()
 
 
 @settings_router.get(
@@ -99,6 +119,7 @@ async def update_profile(
         tenant_id=context.membership.tenant_id,
         laboratory_id=context.membership.laboratory_id,
         payload=payload,
+        user_id=context.user.id,
     )
 
 
@@ -107,6 +128,12 @@ async def update_profile(
     response_model=LaboratoryOperationalSettingsResponse,
     status_code=status.HTTP_200_OK,
     summary="Get Laboratory Operational Settings",
+)
+@settings_router.get(
+    "/operations",
+    response_model=LaboratoryOperationalSettingsResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
 )
 async def get_operational_settings(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
@@ -132,6 +159,12 @@ async def get_operational_settings(
     status_code=status.HTTP_200_OK,
     summary="Update Laboratory Operational Settings",
 )
+@settings_router.put(
+    "/operations",
+    response_model=LaboratoryOperationalSettingsResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
 async def update_operational_settings(
     payload: UpdateLaboratoryOperationalSettingsRequest,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
@@ -149,6 +182,7 @@ async def update_operational_settings(
         tenant_id=context.membership.tenant_id,
         laboratory_id=context.membership.laboratory_id,
         payload=payload,
+        user_id=context.user.id,
     )
 
 

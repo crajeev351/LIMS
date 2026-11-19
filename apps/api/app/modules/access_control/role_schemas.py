@@ -24,6 +24,7 @@ class RoleResponse(BaseModel):
     can_access_sensitive: bool
     members_count: int = 0
     permissions_count: int = 0
+    permissions: list[PermissionCatalogueItem] = Field(default_factory=list)
 
 
 class RoleListResponse(BaseModel):
@@ -36,7 +37,7 @@ class RoleListResponse(BaseModel):
 class RoleDetailResponse(RoleResponse):
     """Detailed role representation including its active permission catalogue."""
 
-    permissions: list[PermissionCatalogueItem] = Field(default_factory=list)
+    pass
 
 
 class CreateRoleRequest(BaseModel):

@@ -1,0 +1,42 @@
+[
+  {
+    "code": "IS 516 (Part 1/Sec 1): 2021",
+    "name": "Hardened Concrete - Methods of Test: Compressive, Flexural and Split Tensile Strength",
+    "organization": "BIS",
+    "year": "2021",
+    "status": "CURRENT",
+    "description": "Standard test methods for determination of compressive and tensile strength of concrete specimens."
+  },
+  {
+    "code": "ASTM C39/C39M-21",
+    "name": "Standard Test Method for Compressive Strength of Cylindrical Concrete Specimens",
+    "organization": "ASTM",
+    "year": "2021",
+    "status": "CURRENT",
+    "description": "Determination of compressive strength of cylindrical concrete specimens such as molded cylinders and drilled cores."
+  },
+  {
+    "code": "ISO 6892-1: 2019",
+    "name": "Metallic materials — Tensile testing — Part 1: Method of test at room temperature",
+    "organization": "ISO",
+    "year": "2019",
+    "status": "CURRENT",
+    "description": "Specifies the method for tensile testing of metallic materials and defines the mechanical properties."
+  },
+  {
+    "code": "IS 2720 (Part 4): 1985",
+    "name": "Methods of Test for Soils: Grain Size Analysis",
+    "organization": "BIS",
+    "year": "1985",
+    "status": "CURRENT",
+    "description": "Grain size distribution analysis for soil mechanics and geotechnical engineering."
+  },
+  {
+    "code": "IS 3025 (Part 11): 1983",
+    "name": "Methods of Sampling and Test (Physical and Chemical) for Water and Wastewater: pH Value",
+    "organization": "BIS",
+    "year": "1983",
+    "status": "CURRENT",
+    "description": "Electrometric determination of pH value in water and environmental wastewater."
+  }
+]

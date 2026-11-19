@@ -3,7 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ChevronRight, FlaskConical, Lock, Mail, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  FlaskConical,
+  Lock,
+  Mail,
+  ShieldAlert,
+} from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { LicenseKeyInput } from "@/components/lab/LicenseKeyInput";
@@ -206,274 +214,291 @@ export default function LabActivationPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 font-sans">
-      <div className="max-w-lg w-full rounded-2xl border border-slate-200/80 bg-white/95 p-8 shadow-xl backdrop-blur-xl space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-clinical-teal to-teal-700 text-white flex items-center justify-center shadow-md shadow-teal-500/20">
-            <FlaskConical className="w-6 h-6" />
-          </div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-2xs font-bold bg-teal-50 text-teal-800 border border-teal-200 uppercase tracking-wider">
-            Laboratory Portal
-          </span>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Activate Your Laboratory
-          </h2>
-          <p className="text-xs text-slate-500">
-            Secure single-use license verification and account setup
-          </p>
-        </div>
-
-        {/* Progress Step Indicator */}
-        {currentStep !== "SUCCESS" && (
-          <div className="flex items-center justify-center gap-2 pt-1 pb-2 text-2xs font-semibold text-slate-500">
-            <span
-              className={`px-2.5 py-1 rounded-full border transition ${
-                currentStep === "CREDENTIALS"
-                  ? "bg-teal-50 text-teal-800 border-teal-300 shadow-2xs font-bold"
-                  : "bg-slate-100 text-slate-400 border-slate-200"
-              }`}
-            >
-              1. License Key
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-            <span
-              className={`px-2.5 py-1 rounded-full border transition ${
-                currentStep === "VERIFY_OTP"
-                  ? "bg-teal-50 text-teal-800 border-teal-300 shadow-2xs font-bold"
-                  : "bg-slate-100 text-slate-400 border-slate-200"
-              }`}
-            >
-              2. Email OTP
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-            <span
-              className={`px-2.5 py-1 rounded-full border transition ${
-                currentStep === "CREATE_PASSWORD"
-                  ? "bg-teal-50 text-teal-800 border-teal-300 shadow-2xs font-bold"
-                  : "bg-slate-100 text-slate-400 border-slate-200"
-              }`}
-            >
-              3. Set Password
-            </span>
-          </div>
-        )}
-
-        {/* Generic Error Alert */}
-        {genericError && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 flex items-start gap-2.5 text-xs text-rose-800">
-            <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{genericError}</span>
-          </div>
-        )}
-
-        {/* STEP 1: License Credentials Form */}
-        {currentStep === "CREDENTIALS" && (
-          <form onSubmit={handleValidateCredentials} className="space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="registered_admin_email"
-                className="block text-xs font-semibold text-slate-700 tracking-wide"
-              >
-                Registered Administrator Email
-              </label>
-              <div className="relative rounded-xl shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  id="registered_admin_email"
-                  type="email"
-                  required
-                  placeholder="director@pathologylab.in"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isSubmitting}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-300 focus:outline-hidden focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition disabled:bg-slate-50"
-                />
-              </div>
-              <p className="text-2xs text-slate-400">
-                Must match the official registered email on file for your laboratory
-              </p>
-            </div>
-
-            <LicenseKeyInput value={licenseKey} onChange={setLicenseKey} disabled={isSubmitting} />
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-teal-700 hover:bg-teal-800 shadow-sm transition disabled:opacity-50"
-            >
-              {isSubmitting ? "Validating License..." : "Validate & Proceed"}
-            </button>
-          </form>
-        )}
-
-        {/* STEP 2: Verify OTP Form */}
-        {currentStep === "VERIFY_OTP" && (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="p-3 rounded-xl border border-teal-100 bg-teal-50/60 text-xs text-teal-900 space-y-1">
-              <div className="font-semibold text-teal-950">
-                {laboratoryName || "Diagnostic Laboratory"}
-              </div>
-              <div className="text-2xs text-teal-700">
-                A verification code has been dispatched to{" "}
-                <span className="font-mono font-bold text-teal-900">
-                  {maskEmail(registeredEmail)}
-                </span>
-                . The registered email address is locked for this session.
-              </div>
-            </div>
-
-            <OtpInput
-              value={otpCode}
-              onChange={setOtpCode}
-              onResendOtp={handleResendOtp}
-              disabled={isSubmitting}
-            />
-
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentStep("CREDENTIALS");
-                  setActivationToken(null);
-                  setOtpCode("");
-                }}
-                disabled={isSubmitting}
-                className="w-1/3 px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition text-center"
-              >
-                Back
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || otpCode.length !== 6}
-                className="w-2/3 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-teal-700 hover:bg-teal-800 shadow-sm transition disabled:opacity-50"
-              >
-                {isSubmitting ? "Verifying Code..." : "Verify & Continue"}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* STEP 3: Create Password Form */}
-        {currentStep === "CREATE_PASSWORD" && (
-          <form onSubmit={handleCompleteActivation} className="space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new_admin_password"
-                className="block text-xs font-semibold text-slate-700 tracking-wide"
-              >
-                Create Administrator Password
-              </label>
-              <div className="relative rounded-xl shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  id="new_admin_password"
-                  type="password"
-                  required
-                  placeholder="••••••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isSubmitting}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-300 focus:outline-hidden focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition disabled:bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="confirm_admin_password"
-                className="block text-xs font-semibold text-slate-700 tracking-wide"
-              >
-                Confirm Administrator Password
-              </label>
-              <div className="relative rounded-xl shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  id="confirm_admin_password"
-                  type="password"
-                  required
-                  placeholder="••••••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  disabled={isSubmitting}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-300 focus:outline-hidden focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition disabled:bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <PasswordStrengthMeter
-              password={password}
-              confirmPassword={confirmPassword}
-              showConfirmCheck={true}
-            />
-
-            <button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                !evaluatePasswordCriteria(password).isValid ||
-                password !== confirmPassword
-              }
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-teal-700 hover:bg-teal-800 shadow-sm transition disabled:opacity-50"
-            >
-              {isSubmitting ? "Finalizing Activation..." : "Complete Activation & Launch"}
-            </button>
-          </form>
-        )}
-
-        {/* STEP 4: Success Screen */}
-        {currentStep === "SUCCESS" && (
-          <div className="text-center space-y-5 py-4">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm">
-              <CheckCircle2 className="w-9 h-9" />
-            </div>
-
-            <div className="space-y-2">
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-2xs font-bold bg-emerald-100/80 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
-                Activation Complete
-              </span>
-              <h3 className="text-2xl font-bold text-slate-900 tracking-tight">
-                {laboratoryName || "Diagnostic Facility Activated"}
-              </h3>
-              <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
-                Your primary administrator credentials have been successfully established. Your
-                activation license is now redeemed and your diagnostic environment is active.
-              </p>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => router.push("/lab/login")}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-teal-700 hover:bg-teal-800 shadow-sm transition"
-              >
-                Proceed to Laboratory Login
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Footer Navigation */}
-        <div className="pt-2 text-center text-2xs text-slate-400 border-t border-slate-100 flex items-center justify-between">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[#EDF0F3]/40 font-sans">
+      <div className="max-w-lg w-full space-y-4">
+        {/* Back Link to Gateway */}
+        <div>
           <Link
             href="/lab/login"
-            className="text-teal-700 hover:text-teal-800 font-semibold transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F] transition"
           >
-            Already activated? Sign In
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Laboratory Login</span>
           </Link>
-          <span className="text-slate-300">|</span>
-          <Link
-            href="/lab/forgot-password"
-            className="text-slate-500 hover:text-slate-800 transition"
-          >
-            Forgot Password?
-          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-[#EDF0F3] bg-white p-8 shadow-xl space-y-6">
+          {/* Brand Header */}
+          <div className="text-center space-y-2">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-[#003EED] text-white flex items-center justify-center shadow-xs">
+              <FlaskConical className="w-6 h-6" />
+            </div>
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3] uppercase tracking-wider">
+              Laboratory Portal
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
+              Activate Your Laboratory
+            </h2>
+            <p className="text-xs text-[#8794A2]">
+              Secure single-use license verification and account setup
+            </p>
+          </div>
+
+          {/* Progress Step Indicator */}
+          {currentStep !== "SUCCESS" && (
+            <div className="flex items-center justify-center gap-2 pt-1 pb-2 text-2xs font-semibold text-[#8794A2]">
+              <span
+                className={`px-2.5 py-1 rounded-full border transition ${
+                  currentStep === "CREDENTIALS"
+                    ? "bg-[#003EED]/10 text-[#003EED] border-[#003EED]/30 shadow-2xs font-bold"
+                    : "bg-[#EDF0F3] text-[#8794A2] border-[#EDF0F3]"
+                }`}
+              >
+                1. License Key
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#8794A2]/50" />
+              <span
+                className={`px-2.5 py-1 rounded-full border transition ${
+                  currentStep === "VERIFY_OTP"
+                    ? "bg-[#003EED]/10 text-[#003EED] border-[#003EED]/30 shadow-2xs font-bold"
+                    : "bg-[#EDF0F3] text-[#8794A2] border-[#EDF0F3]"
+                }`}
+              >
+                2. Email OTP
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#8794A2]/50" />
+              <span
+                className={`px-2.5 py-1 rounded-full border transition ${
+                  currentStep === "CREATE_PASSWORD"
+                    ? "bg-[#003EED]/10 text-[#003EED] border-[#003EED]/30 shadow-2xs font-bold"
+                    : "bg-[#EDF0F3] text-[#8794A2] border-[#EDF0F3]"
+                }`}
+              >
+                3. Set Password
+              </span>
+            </div>
+          )}
+
+          {/* Generic Error Alert */}
+          {genericError && (
+            <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#EF4444]">
+              <ShieldAlert className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{genericError}</span>
+            </div>
+          )}
+
+          {/* STEP 1: License Credentials Form */}
+          {currentStep === "CREDENTIALS" && (
+            <form onSubmit={handleValidateCredentials} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="registered_admin_email"
+                  className="block text-xs font-semibold text-[#0E0E0F] tracking-wide"
+                >
+                  Registered Administrator Email
+                </label>
+                <div className="relative rounded-xl shadow-2xs">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8794A2]">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <input
+                    id="registered_admin_email"
+                    type="email"
+                    required
+                    placeholder="director@pathologylab.in"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isSubmitting}
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EDF0F3] rounded-xl text-sm text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-hidden focus:border-[#003EED] focus:ring-2 focus:ring-[#003EED]/10 transition disabled:bg-[#EDF0F3]/40"
+                  />
+                </div>
+                <p className="text-2xs text-[#8794A2]">
+                  Must match the official registered email on file for your laboratory
+                </p>
+              </div>
+
+              <LicenseKeyInput
+                value={licenseKey}
+                onChange={setLicenseKey}
+                disabled={isSubmitting}
+              />
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition disabled:opacity-50"
+              >
+                {isSubmitting ? "Validating License..." : "Validate & Proceed"}
+              </button>
+            </form>
+          )}
+
+          {/* STEP 2: Verify OTP Form */}
+          {currentStep === "VERIFY_OTP" && (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="p-3 rounded-xl border border-teal-100 bg-teal-50/60 text-xs text-teal-900 space-y-1">
+                <div className="font-semibold text-teal-950">
+                  {laboratoryName || "Diagnostic Laboratory"}
+                </div>
+                <div className="text-2xs text-[#003EED]">
+                  A verification code has been dispatched to{" "}
+                  <span className="font-mono font-bold text-teal-900">
+                    {maskEmail(registeredEmail)}
+                  </span>
+                  . The registered email address is locked for this session.
+                </div>
+              </div>
+
+              <OtpInput
+                value={otpCode}
+                onChange={setOtpCode}
+                onResendOtp={handleResendOtp}
+                disabled={isSubmitting}
+              />
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentStep("CREDENTIALS");
+                    setActivationToken(null);
+                    setOtpCode("");
+                  }}
+                  disabled={isSubmitting}
+                  className="w-1/3 px-4 py-2.5 rounded-xl font-semibold text-sm text-[#8794A2] bg-[#EDF0F3] hover:bg-slate-200 transition text-center"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || otpCode.length !== 6}
+                  className="w-2/3 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition disabled:opacity-50"
+                >
+                  {isSubmitting ? "Verifying Code..." : "Verify & Continue"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* STEP 3: Create Password Form */}
+          {currentStep === "CREATE_PASSWORD" && (
+            <form onSubmit={handleCompleteActivation} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new_admin_password"
+                  className="block text-xs font-semibold text-[#0E0E0F] tracking-wide"
+                >
+                  Create Administrator Password
+                </label>
+                <div className="relative rounded-xl shadow-2xs">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8794A2]">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    id="new_admin_password"
+                    type="password"
+                    required
+                    placeholder="••••••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isSubmitting}
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EDF0F3] rounded-xl text-sm text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-hidden focus:border-[#003EED] focus:ring-2 focus:ring-[#003EED]/10 transition disabled:bg-[#EDF0F3]/40"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="confirm_admin_password"
+                  className="block text-xs font-semibold text-[#0E0E0F] tracking-wide"
+                >
+                  Confirm Administrator Password
+                </label>
+                <div className="relative rounded-xl shadow-2xs">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8794A2]">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    id="confirm_admin_password"
+                    type="password"
+                    required
+                    placeholder="••••••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={isSubmitting}
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EDF0F3] rounded-xl text-sm text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-hidden focus:border-[#003EED] focus:ring-2 focus:ring-[#003EED]/10 transition disabled:bg-[#EDF0F3]/40"
+                  />
+                </div>
+              </div>
+
+              <PasswordStrengthMeter
+                password={password}
+                confirmPassword={confirmPassword}
+                showConfirmCheck={true}
+              />
+
+              <button
+                type="submit"
+                disabled={
+                  isSubmitting ||
+                  !evaluatePasswordCriteria(password).isValid ||
+                  password !== confirmPassword
+                }
+                className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition disabled:opacity-50"
+              >
+                {isSubmitting ? "Finalizing Activation..." : "Complete Activation & Launch"}
+              </button>
+            </form>
+          )}
+
+          {/* STEP 4: Success Screen */}
+          {currentStep === "SUCCESS" && (
+            <div className="text-center space-y-5 py-4">
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/30 flex items-center justify-center text-[#10B981] shadow-sm">
+                <CheckCircle2 className="w-9 h-9" />
+              </div>
+
+              <div className="space-y-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-2xs font-bold bg-[#10B981]/15/80 text-[#047857] border border-[#10B981]/30 uppercase tracking-wider">
+                  Activation Complete
+                </span>
+                <h3 className="text-2xl font-bold text-[#0E0E0F] tracking-tight">
+                  {laboratoryName || "Diagnostic Facility Activated"}
+                </h3>
+                <p className="text-xs text-[#8794A2] max-w-sm mx-auto leading-relaxed">
+                  Your primary administrator credentials have been successfully established. Your
+                  activation license is now redeemed and your diagnostic environment is active.
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => router.push("/lab/login")}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition"
+                >
+                  Proceed to Laboratory Login
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Footer Navigation */}
+          <div className="pt-2 text-center text-2xs text-[#8794A2] border-t border-[#EDF0F3] flex items-center justify-between">
+            <Link
+              href="/lab/login"
+              className="text-[#003EED] hover:text-[#0033C7] font-semibold transition"
+            >
+              Already activated? Sign In
+            </Link>
+            <span className="text-slate-300">|</span>
+            <Link
+              href="/lab/forgot-password"
+              className="text-[#8794A2] hover:text-[#0E0E0F] transition"
+            >
+              Forgot Password?
+            </Link>
+          </div>
         </div>
       </div>
     </div>

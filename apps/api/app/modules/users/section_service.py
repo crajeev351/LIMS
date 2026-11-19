@@ -3,7 +3,7 @@
 import logging
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,6 +15,7 @@ from app.core.exceptions import (
 from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.access_control.models import Role, UserRole
 from app.modules.access_control.permission_engine import get_permission_engine
+from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.users.dependencies import AuthenticatedContext
 from app.modules.users.models import (
     AccessAuditLog,
@@ -25,6 +26,7 @@ from app.modules.users.models import (
     UserTenantMembership,
 )
 from app.modules.users.section_schemas import (
+    AssignSectionManagerRequest,
     AssignSectionUsersRequest,
     AssignUserSectionsRequest,
     CreateSectionRequest,
@@ -70,7 +72,20 @@ ELIGIBLE_MANAGER_ROLE_CODES = {
     "TECHNICAL_MANAGER",
     "QUALITY_MANAGER",
     "SR_TECH_OFFICER",
+    "SECTION_HEAD",
+    "LAB_DIRECTOR",
+    "LAB_OWNER",
 }
+
+
+def _get_actor_name(actor: AuthenticatedContext) -> str:
+    if (
+        hasattr(actor.membership, "__dict__")
+        and "profile" in actor.membership.__dict__
+        and actor.membership.profile
+    ):
+        return actor.membership.profile.full_name
+    return actor.user.email if actor.user and actor.user.email else "SYSTEM"
 
 
 class SectionService:
@@ -89,7 +104,21 @@ class SectionService:
         """Seeds standard default testing sections for a newly onboarded or activated laboratory."""
         await set_super_admin_context(db, True)
         sections: list[LaboratorySection] = []
-        for name, code, desc in DEFAULT_SECTIONS:
+        try:
+            from app.modules.super_admin.master_settings_router import _load_departments
+
+            active_depts = _load_departments()
+            dept_tuples = [
+                (d["name"], d["code"], d.get("description", ""))
+                for d in active_depts
+                if d.get("is_active", True)
+            ]
+            if not dept_tuples:
+                dept_tuples = DEFAULT_SECTIONS
+        except Exception:
+            dept_tuples = DEFAULT_SECTIONS
+
+        for name, code, desc in dept_tuples:
             existing = (
                 await db.execute(
                     select(LaboratorySection).where(
@@ -125,6 +154,62 @@ class SectionService:
     ) -> list[SectionResponse]:
         """Lists laboratory sections with manager info and member counts."""
         await set_super_admin_context(db, True)
+
+        # Auto-sync active platform master departments into operational sections for this tenant
+        try:
+            from app.modules.laboratories.models import Tenant
+            from app.modules.super_admin.master_settings_router import _load_departments
+
+            active_depts = _load_departments()
+            if active_depts:
+                tenant_row = (
+                    await db.execute(select(Tenant).where(Tenant.id == tenant_id))
+                ).scalar_one_or_none()
+                lab_id = tenant_row.laboratory_id if tenant_row else None
+
+                if lab_id:
+                    existing_secs = (
+                        (
+                            await db.execute(
+                                select(LaboratorySection).where(
+                                    LaboratorySection.tenant_id == tenant_id
+                                )
+                            )
+                        )
+                        .scalars()
+                        .all()
+                    )
+                    existing_codes = {s.code.upper() for s in existing_secs}
+                    existing_names = {s.name.lower() for s in existing_secs}
+
+                    added_any = False
+                    for dept in active_depts:
+                        d_code = dept.get("code", "").upper().strip()
+                        d_name = dept.get("name", "").strip()
+                        is_active = dept.get("is_active", True)
+                        if (
+                            is_active
+                            and d_code
+                            and d_code not in existing_codes
+                            and d_name.lower() not in existing_names
+                        ):
+                            new_sec = LaboratorySection(
+                                tenant_id=tenant_id,
+                                laboratory_id=lab_id,
+                                name=d_name,
+                                code=d_code,
+                                description=dept.get("description") or "",
+                                is_active=True,
+                                access_rules={},
+                            )
+                            db.add(new_sec)
+                            existing_codes.add(d_code)
+                            existing_names.add(d_name.lower())
+                            added_any = True
+                    if added_any:
+                        await db.flush()
+        except Exception as e:
+            logger.warning("Error auto-syncing master departments for tenant %s: %s", tenant_id, e)
 
         query = select(LaboratorySection).where(LaboratorySection.tenant_id == tenant_id)
         if not include_inactive:
@@ -166,6 +251,7 @@ class SectionService:
                 name=s.name,
                 code=s.code,
                 description=s.description,
+                numbering_prefix=s.numbering_prefix,
                 section_manager_id=s.section_manager_id,
                 section_manager_name=mgr_map.get(s.section_manager_id)
                 if s.section_manager_id
@@ -221,6 +307,7 @@ class SectionService:
             name=section.name,
             code=section.code,
             description=section.description,
+            numbering_prefix=section.numbering_prefix,
             section_manager_id=section.section_manager_id,
             section_manager_name=mgr_name,
             is_active=section.is_active,
@@ -246,7 +333,10 @@ class SectionService:
                 select(EmployeeProfile)
                 .options(selectinload(EmployeeProfile.membership))
                 .where(
-                    EmployeeProfile.id == manager_profile_id,
+                    or_(
+                        EmployeeProfile.id == manager_profile_id,
+                        EmployeeProfile.membership_id == manager_profile_id,
+                    ),
                     EmployeeProfile.tenant_id == tenant_id,
                 )
             )
@@ -318,19 +408,22 @@ class SectionService:
 
         # 2. Section Manager Validation
         mgr_profile: EmployeeProfile | None = None
-        if payload.section_manager_id:
+        target_mgr_id = payload.section_manager_id or payload.manager_membership_id
+        if target_mgr_id:
             mgr_profile = await SectionService._validate_section_manager(
-                db, tenant_id, payload.section_manager_id
+                db, tenant_id, target_mgr_id
             )
 
         # 3. Create Section
+        prefix = payload.numbering_prefix.strip().upper() if payload.numbering_prefix else None
         section = LaboratorySection(
             tenant_id=tenant_id,
             laboratory_id=laboratory_id,
             name=payload.name,
             code=payload.code,
             description=payload.description,
-            section_manager_id=payload.section_manager_id,
+            numbering_prefix=prefix,
+            section_manager_id=mgr_profile.id if mgr_profile else None,
             is_active=True,
             access_rules=payload.access_rules.model_dump() if payload.access_rules else {},
             created_by_user_id=actor.user.id,
@@ -340,9 +433,7 @@ class SectionService:
         await db.flush()
 
         # 4. Audit
-        actor_name = (
-            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
-        )
+        actor_name = _get_actor_name(actor)
         audit = AccessAuditLog(
             tenant_id=tenant_id,
             actor_user_id=actor.user.id,
@@ -353,6 +444,7 @@ class SectionService:
                 "section_id": str(section.id),
                 "name": section.name,
                 "code": section.code,
+                "numbering_prefix": section.numbering_prefix,
                 "section_manager_id": str(section.section_manager_id)
                 if section.section_manager_id
                 else None,
@@ -361,6 +453,24 @@ class SectionService:
             user_agent=ua[:500] if ua else None,
         )
         db.add(audit)
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="LABORATORY_SECTION",
+            entity_id=section.id,
+            action="CREATE",
+            changed_by_user_id=actor.user.id,
+            after_state={
+                "name": section.name,
+                "code": section.code,
+                "numbering_prefix": section.numbering_prefix,
+                "is_active": section.is_active,
+            },
+            ip_address=ip,
+            user_agent=ua,
+        )
+
         await db.commit()
 
         return SectionResponse(
@@ -370,6 +480,7 @@ class SectionService:
             name=section.name,
             code=section.code,
             description=section.description,
+            numbering_prefix=section.numbering_prefix,
             section_manager_id=section.section_manager_id,
             section_manager_name=mgr_profile.full_name if mgr_profile else None,
             is_active=section.is_active,
@@ -404,6 +515,16 @@ class SectionService:
         if not section:
             raise NotFoundError("Laboratory section not found.")
 
+        before_state = {
+            "name": section.name,
+            "description": section.description,
+            "numbering_prefix": section.numbering_prefix,
+            "section_manager_id": str(section.section_manager_id)
+            if section.section_manager_id
+            else None,
+            "is_active": section.is_active,
+        }
+
         # 1. Uniqueness check if name updated
         if payload.name and payload.name != section.name:
             dup = (
@@ -424,22 +545,31 @@ class SectionService:
         if payload.description is not None:
             section.description = payload.description
 
+        if payload.numbering_prefix is not None:
+            section.numbering_prefix = (
+                payload.numbering_prefix.strip().upper() if payload.numbering_prefix else None
+            )
+
         # 2. Section Manager update & validation
         mgr_profile: EmployeeProfile | None = None
-        if payload.section_manager_id is not None:
-            if payload.section_manager_id != section.section_manager_id:
-                mgr_profile = await SectionService._validate_section_manager(
-                    db, tenant_id, payload.section_manager_id
-                )
-                section.section_manager_id = payload.section_manager_id
-            else:
-                mgr_profile = (
-                    await db.execute(
-                        select(EmployeeProfile).where(
-                            EmployeeProfile.id == section.section_manager_id
-                        )
-                    )
-                ).scalar_one_or_none()
+        target_mgr_id = (
+            payload.section_manager_id
+            if payload.section_manager_id is not None
+            else payload.manager_membership_id
+        )
+        if target_mgr_id is not None:
+            mgr_profile = await SectionService._validate_section_manager(
+                db, tenant_id, target_mgr_id
+            )
+            section.section_manager_id = mgr_profile.id
+        elif (
+            hasattr(payload, "section_manager_id")
+            and payload.section_manager_id is None
+            and hasattr(payload, "manager_membership_id")
+            and payload.manager_membership_id is None
+            and "section_manager_id" in payload.model_fields_set
+        ):
+            section.section_manager_id = None
 
         # 3. Status
         if payload.is_active is not None:
@@ -463,9 +593,7 @@ class SectionService:
         ).scalar() or 0
 
         # Audit
-        actor_name = (
-            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
-        )
+        actor_name = _get_actor_name(actor)
         audit = AccessAuditLog(
             tenant_id=tenant_id,
             actor_user_id=actor.user.id,
@@ -476,9 +604,120 @@ class SectionService:
                 "section_id": str(section.id),
                 "name": section.name,
                 "is_active": section.is_active,
+                "numbering_prefix": section.numbering_prefix,
                 "section_manager_id": str(section.section_manager_id)
                 if section.section_manager_id
                 else None,
+            },
+            ip_address=ip,
+            user_agent=ua[:500] if ua else None,
+        )
+        db.add(audit)
+
+        after_state = {
+            "name": section.name,
+            "description": section.description,
+            "numbering_prefix": section.numbering_prefix,
+            "section_manager_id": str(section.section_manager_id)
+            if section.section_manager_id
+            else None,
+            "is_active": section.is_active,
+        }
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="LABORATORY_SECTION",
+            entity_id=section.id,
+            action="UPDATE",
+            changed_by_user_id=actor.user.id,
+            before_state=before_state,
+            after_state=after_state,
+            ip_address=ip,
+            user_agent=ua,
+        )
+
+        await db.commit()
+
+        return SectionResponse(
+            id=section.id,
+            tenant_id=section.tenant_id,
+            laboratory_id=section.laboratory_id,
+            name=section.name,
+            code=section.code,
+            description=section.description,
+            numbering_prefix=section.numbering_prefix,
+            section_manager_id=section.section_manager_id,
+            section_manager_name=mgr_profile.full_name if mgr_profile else None,
+            is_active=section.is_active,
+            access_rules=section.access_rules or {},
+            assigned_user_count=assigned_cnt,
+            created_at=section.created_at,
+            updated_at=section.updated_at,
+        )
+
+    @staticmethod
+    async def assign_section_manager(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        section_id: uuid.UUID,
+        actor: AuthenticatedContext,
+        payload: AssignSectionManagerRequest,
+        ip: str | None = None,
+        ua: str | None = None,
+    ) -> SectionResponse:
+        """Assigns or clears the designated Section Manager for an operational section."""
+        await set_super_admin_context(db, True)
+
+        section = (
+            await db.execute(
+                select(LaboratorySection).where(
+                    LaboratorySection.id == section_id,
+                    LaboratorySection.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+        if not section:
+            raise NotFoundError(f"Section '{section_id}' not found.")
+
+        target_mgr_id = payload.manager_membership_id or payload.section_manager_id
+        mgr_profile: EmployeeProfile | None = None
+
+        if target_mgr_id is not None:
+            mgr_profile = await SectionService._validate_section_manager(
+                db, tenant_id, target_mgr_id
+            )
+            section.section_manager_id = mgr_profile.id
+        else:
+            section.section_manager_id = None
+
+        section.updated_by_user_id = actor.user.id
+        await db.flush()
+
+        assigned_cnt = (
+            await db.execute(
+                select(func.count(UserSectionAssignment.id)).where(
+                    UserSectionAssignment.tenant_id == tenant_id,
+                    UserSectionAssignment.section_id == section.id,
+                )
+            )
+        ).scalar() or 0
+
+        actor_name = _get_actor_name(actor)
+        audit = AccessAuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=actor.user.id,
+            actor_name=actor_name,
+            target_user_name=section.name,
+            event_type="SECTION_MANAGER_ASSIGNED",
+            details={
+                "section_id": str(section.id),
+                "name": section.name,
+                "section_manager_id": str(section.section_manager_id)
+                if section.section_manager_id
+                else None,
+                "section_manager_name": mgr_profile.full_name if mgr_profile else None,
             },
             ip_address=ip,
             user_agent=ua[:500] if ua else None,
@@ -493,6 +732,7 @@ class SectionService:
             name=section.name,
             code=section.code,
             description=section.description,
+            numbering_prefix=section.numbering_prefix,
             section_manager_id=section.section_manager_id,
             section_manager_name=mgr_profile.full_name if mgr_profile else None,
             is_active=section.is_active,
@@ -531,9 +771,7 @@ class SectionService:
         await db.flush()
 
         # Audit
-        actor_name = (
-            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
-        )
+        actor_name = _get_actor_name(actor)
         audit = AccessAuditLog(
             tenant_id=tenant_id,
             actor_user_id=actor.user.id,
@@ -558,6 +796,7 @@ class SectionService:
             name=section.name,
             code=section.code,
             description=section.description,
+            numbering_prefix=section.numbering_prefix,
             section_manager_id=section.section_manager_id,
             is_active=section.is_active,
             access_rules=section.access_rules or {},
@@ -748,9 +987,7 @@ class SectionService:
                 await engine.invalidate_cache(mid)
 
         # Audit
-        actor_name = (
-            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
-        )
+        actor_name = _get_actor_name(actor)
         audit = AccessAuditLog(
             tenant_id=tenant_id,
             actor_user_id=actor.user.id,
@@ -957,9 +1194,7 @@ class SectionService:
             await engine.invalidate_cache(mem.id)
 
         # Audit
-        actor_name = (
-            actor.membership.profile.full_name if actor.membership.profile else actor.user.email
-        )
+        actor_name = _get_actor_name(actor)
         target_name = (
             mem.profile.full_name if mem.profile else (mem.user.email if mem.user else "Employee")
         )

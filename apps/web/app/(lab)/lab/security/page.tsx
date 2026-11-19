@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, RefreshCw, Save, Shield, UserCheck } from "lucide-react";
+import { CheckCircle2, Clock, Lock, RefreshCw, ShieldCheck, UserCheck } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -12,29 +12,16 @@ import type { LabSecurityPolicyItem } from "@lims/shared-types";
 
 export default function LabSecurityPage() {
   const { laboratory, user, logout, isAuthenticated, isLoading: isAuthLoading } = useLabAuth();
-  const { success: toastSuccess, error: toastError } = useToast();
+  const { error: toastError } = useToast();
 
   const [policy, setPolicy] = useState<LabSecurityPolicyItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Form Fields
-  const [sessionIdleTimeout, setSessionIdleTimeout] = useState<number>(60);
-  const [maxActiveSessions, setMaxActiveSessions] = useState<number>(3);
-  const [invitationTtlHours, setInvitationTtlHours] = useState<number>(168);
-  const [mfaEnforced, setMfaEnforced] = useState<boolean>(false);
-  const [approvalRequired, setApprovalRequired] = useState<boolean>(false);
 
   const loadPolicy = async () => {
     try {
       setIsLoading(true);
       const res = await api.getLabSecurityPolicy();
       setPolicy(res);
-      setSessionIdleTimeout(res.session_idle_timeout_minutes);
-      setMaxActiveSessions(res.max_active_sessions_per_user);
-      setInvitationTtlHours(res.invitation_ttl_hours);
-      setMfaEnforced(res.mfa_enforced);
-      setApprovalRequired(res.approval_required_for_new_users);
     } catch (err: any) {
       toastError(err.message || "Failed to load laboratory security policy.");
     } finally {
@@ -47,27 +34,6 @@ export default function LabSecurityPage() {
       loadPolicy();
     }
   }, [isAuthLoading, isAuthenticated]);
-
-  const handleSavePolicy = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setIsSaving(true);
-      const updated = await api.updateLabSecurityPolicy({
-        session_idle_timeout_minutes: sessionIdleTimeout,
-        max_active_sessions_per_user: maxActiveSessions,
-        invitation_ttl_hours: invitationTtlHours,
-        mfa_enforced: mfaEnforced,
-        approval_required_for_new_users: approvalRequired,
-      });
-
-      setPolicy(updated);
-      toastSuccess("Security policy configuration updated successfully.");
-    } catch (err: any) {
-      toastError(err.message || "Failed to update security policy.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   return (
     <LabGuard>
@@ -83,9 +49,15 @@ export default function LabSecurityPage() {
         <div className="max-w-4xl mx-auto space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Facility Security Governance</h2>
-              <p className="text-sm text-slate-500">
-                Enforce stringent clinical and testing compliance across all tenant staff accounts.
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900">Facility Security Governance</h2>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Lock className="w-3 h-3" /> Hardcoded System Policy
+                </span>
+              </div>
+              <p className="text-sm text-slate-500 mt-1">
+                Security parameters and session controls are hardcoded and centrally governed under
+                NABL ISO/IEC 17025 compliance.
               </p>
             </div>
             <button
@@ -98,12 +70,24 @@ export default function LabSecurityPage() {
             </button>
           </div>
 
+          <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-900 text-xs flex items-start gap-3">
+            <Lock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <span className="font-semibold block">Centrally Enforced Governance</span>
+              <p className="text-blue-700 leading-relaxed">
+                All laboratory security configurations (session lifecycle, concurrent device logins,
+                administrator MFA, and invitation token validity) are locked and enforced by
+                enterprise policy. Manual overrides are disabled.
+              </p>
+            </div>
+          </div>
+
           {isLoading ? (
             <div className="py-24 text-center text-sm text-slate-500">
               Loading security policy parameters...
             </div>
           ) : (
-            <form onSubmit={handleSavePolicy} className="space-y-6">
+            <div className="space-y-6">
               {/* Session Control Card */}
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
                 <div className="border-b border-slate-100 pb-4">
@@ -117,45 +101,38 @@ export default function LabSecurityPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Session Idle Timeout
-                    </label>
-                    <select
-                      value={sessionIdleTimeout}
-                      onChange={(e) => setSessionIdleTimeout(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-                    >
-                      <option value={15}>15 Minutes (High Compliance / Clinical)</option>
-                      <option value={30}>30 Minutes</option>
-                      <option value={60}>60 Minutes (Standard)</option>
-                      <option value={120}>2 Hours</option>
-                      <option value={240}>4 Hours</option>
-                      <option value={480}>8 Hours (Full Shift)</option>
-                    </select>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Inactive user browser sessions will be automatically evicted after this
-                      threshold.
+                  <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Session Idle Timeout
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
+                        <Lock className="w-3 h-3 text-slate-500" /> Hardcoded
+                      </span>
+                    </div>
+                    <div className="text-base font-bold text-slate-900 mt-1">
+                      Never (Persistent Session)
+                    </div>
+                    <p className="text-xs text-slate-500 mt-2">
+                      User browser sessions remain active continuously without automatic idle
+                      eviction.
                     </p>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Maximum Concurrent Sessions Per Staff Member
-                    </label>
-                    <select
-                      value={maxActiveSessions}
-                      onChange={(e) => setMaxActiveSessions(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-                    >
-                      <option value={1}>1 Session (Strict Single-Device Only)</option>
-                      <option value={2}>2 Sessions</option>
-                      <option value={3}>3 Sessions (Recommended: Workstation + Tablet)</option>
-                      <option value={5}>5 Sessions</option>
-                      <option value={10}>10 Sessions (Unrestricted)</option>
-                    </select>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Logging in from a new device evicts the oldest session when limit is reached.
+                  <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Maximum Concurrent Sessions
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
+                        <Lock className="w-3 h-3 text-slate-500" /> Hardcoded
+                      </span>
+                    </div>
+                    <div className="text-base font-bold text-slate-900 mt-1">
+                      5 Sessions Per Staff Member
+                    </div>
+                    <p className="text-xs text-slate-500 mt-2">
+                      Logging in from a 6th device automatically evicts the oldest active session.
                     </p>
                   </div>
                 </div>
@@ -165,7 +142,7 @@ export default function LabSecurityPage() {
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
                 <div className="border-b border-slate-100 pb-4">
                   <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-indigo-600" />
+                    <ShieldCheck className="w-5 h-5 text-indigo-600" />
                     Multi-Factor Authentication (MFA) Enforcement
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
@@ -174,25 +151,29 @@ export default function LabSecurityPage() {
                   </p>
                 </div>
 
-                <div className="flex items-start justify-between p-4 rounded-lg border border-slate-200 bg-slate-50/50">
+                <div className="p-4 rounded-lg border border-indigo-100 bg-indigo-50/40 flex items-start justify-between">
                   <div className="space-y-1 pr-6">
-                    <span className="text-sm font-medium text-slate-900 block">
-                      Enforce MFA for All Laboratory Personnel
-                    </span>
-                    <p className="text-xs text-slate-500">
-                      When enabled, all employees must configure a TOTP authenticator before
-                      accessing test datasheets and clinical reports.
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900 block">
+                        Administrator Multi-Factor Authentication
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Enforced
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                      MFA setup is hardcoded and mandatory for all Laboratory Administrator logins (
+                      <code className="px-1 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-[11px]">
+                        LAB_ADMIN
+                      </code>
+                      ).
                     </p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={mfaEnforced}
-                      onChange={(e) => setMfaEnforced(e.target.checked)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                  </label>
+                  <div className="shrink-0 pt-1">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-indigo-200 text-indigo-700 shadow-xs">
+                      <Lock className="w-3.5 h-3.5" /> Locked
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -208,75 +189,54 @@ export default function LabSecurityPage() {
                   </p>
                 </div>
 
-                <div className="space-y-5">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Default Invitation Validity (TTL)
-                    </label>
-                    <select
-                      value={invitationTtlHours}
-                      onChange={(e) => setInvitationTtlHours(Number(e.target.value))}
-                      className="w-full md:w-1/2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-                    >
-                      <option value={24}>24 Hours (1 Day)</option>
-                      <option value={72}>72 Hours (3 Days)</option>
-                      <option value={168}>168 Hours (7 Days)</option>
-                      <option value={336}>336 Hours (14 Days)</option>
-                      <option value={720}>720 Hours (30 Days)</option>
-                    </select>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Invitations that are not accepted within this window automatically expire.
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Default Invitation Validity (TTL)
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
+                        <Lock className="w-3 h-3 text-slate-500" /> Hardcoded
+                      </span>
+                    </div>
+                    <div className="text-base font-bold text-slate-900 mt-1">24 Hours (1 Day)</div>
+                    <p className="text-xs text-slate-500 mt-2">
+                      Invitations that are not accepted within 24 hours automatically expire.
                     </p>
                   </div>
 
-                  <div className="flex items-start justify-between p-4 rounded-lg border border-slate-200 bg-slate-50/50">
-                    <div className="space-y-1 pr-6">
-                      <span className="text-sm font-medium text-slate-900 block">
-                        Require Lab Admin Approval for Newly Accepted Accounts
+                  <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        New Account Activation Gate
                       </span>
-                      <p className="text-xs text-slate-500">
-                        When activated, invited staff who accept their link will be placed into
-                        PENDING_APPROVAL status until a Lab Admin confirms their identity.
-                      </p>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Enforced
+                      </span>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={approvalRequired}
-                        onChange={(e) => setApprovalRequired(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                    </label>
+                    <div className="text-base font-bold text-slate-900 mt-1">
+                      Lab Admin Approval Required
+                    </div>
+                    <p className="text-xs text-slate-500 mt-2">
+                      Invited staff who accept their link remain in pending verification until
+                      confirmed by a Lab Admin.
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* Submit & Status Bar */}
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-400">
+              {/* Status Bar */}
+              <div className="flex items-center justify-between pt-2 text-xs text-slate-400">
+                <span>
                   {policy?.updated_at &&
-                    `Last updated: ${new Date(policy.updated_at).toLocaleString()}`}
+                    `Last synchronized: ${new Date(policy.updated_at).toLocaleString()}`}
                 </span>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50"
-                >
-                  {isSaving ? (
-                    <>
-                      <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                      Saving Policy...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Save Security Policy
-                    </>
-                  )}
-                </button>
+                <span className="flex items-center gap-1 text-slate-500">
+                  <Lock className="w-3.5 h-3.5" /> All security settings are hardcoded and
+                  tamper-proof.
+                </span>
               </div>
-            </form>
+            </div>
           )}
         </div>
       </DashboardShell>

@@ -1,22 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Edit2,
-  FolderTree,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  UserCheck,
-  Users,
-  X,
-} from "lucide-react";
+import { FolderTree, RefreshCw, Search, UserCheck, Users, X } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { labNavItems } from "@/modules/lab/navigation";
-import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/services/api";
 import type { LabSectionItem, LabUserListItem } from "@lims/shared-types";
@@ -30,21 +19,12 @@ export default function LabSectionsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Modals
-  const [isSectionModalOpen, setIsSectionModalOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<LabSectionItem | null>(null);
-  const [sectionToDelete, setSectionToDelete] = useState<LabSectionItem | null>(null);
+  // Assign Manager Modal State
   const [isAssignManagerModalOpen, setIsAssignManagerModalOpen] = useState(false);
   const [selectedSectionForManager, setSelectedSectionForManager] = useState<LabSectionItem | null>(
     null
   );
   const [newManagerMembershipId, setNewManagerMembershipId] = useState<string>("");
-
-  // Form State
-  const [formName, setFormName] = useState("");
-  const [formCode, setFormCode] = useState("");
-  const [formDescription, setFormDescription] = useState("");
-  const [formManagerId, setFormManagerId] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
 
   const loadData = async () => {
@@ -69,63 +49,10 @@ export default function LabSectionsPage() {
     }
   }, [isAuthLoading, isAuthenticated]);
 
-  const openCreateModal = () => {
-    setEditingSection(null);
-    setFormName("");
-    setFormCode("");
-    setFormDescription("");
-    setFormManagerId("");
-    setIsSectionModalOpen(true);
-  };
-
-  const openEditModal = (sec: LabSectionItem) => {
-    setEditingSection(sec);
-    setFormName(sec.name);
-    setFormCode(sec.code);
-    setFormDescription(sec.description || "");
-    setFormManagerId(sec.manager_membership_id || "");
-    setIsSectionModalOpen(true);
-  };
-
   const openAssignManager = (sec: LabSectionItem) => {
     setSelectedSectionForManager(sec);
-    setNewManagerMembershipId(sec.manager_membership_id || "");
+    setNewManagerMembershipId(sec.manager_membership_id || sec.section_manager_id || "");
     setIsAssignManagerModalOpen(true);
-  };
-
-  const handleSaveSection = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formName.trim() || !formCode.trim()) {
-      toastError("Section name and code are required.");
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      if (editingSection) {
-        await api.updateLabSection(editingSection.id, {
-          name: formName.trim(),
-          code: formCode.trim().toUpperCase(),
-          description: formDescription.trim() || undefined,
-          manager_membership_id: formManagerId || undefined,
-        });
-        toastSuccess(`Section '${formName}' updated successfully.`);
-      } else {
-        await api.createLabSection({
-          name: formName.trim(),
-          code: formCode.trim().toUpperCase(),
-          description: formDescription.trim() || undefined,
-          manager_membership_id: formManagerId || undefined,
-        });
-        toastSuccess(`Section '${formName}' created successfully.`);
-      }
-      setIsSectionModalOpen(false);
-      await loadData();
-    } catch (err: any) {
-      toastError(err.message || "Failed to save section.");
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   const handleAssignManager = async (e: React.FormEvent) => {
@@ -147,24 +74,14 @@ export default function LabSectionsPage() {
     }
   };
 
-  const handleDeleteSection = async () => {
-    if (!sectionToDelete) return;
-    try {
-      await api.deleteLabSection(sectionToDelete.id);
-      toastSuccess(`Section '${sectionToDelete.name}' deleted.`);
-      setSectionToDelete(null);
-      await loadData();
-    } catch (err: any) {
-      toastError(err.message || "Failed to delete section.");
-    }
-  };
-
-  const filteredSections = sections.filter(
-    (s) =>
+  const filteredSections = sections.filter((s) => {
+    const mgrName = s.manager_name || s.section_manager_name || "";
+    return (
       s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (s.manager_name && s.manager_name.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+      mgrName.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  });
 
   return (
     <LabGuard>
@@ -200,13 +117,6 @@ export default function LabSectionsPage() {
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               </button>
-              <button
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                Add Testing Section
-              </button>
             </div>
           </div>
 
@@ -221,17 +131,10 @@ export default function LabSectionsPage() {
               <h3 className="text-base font-semibold text-slate-900">
                 No Testing Sections Configured
               </h3>
-              <p className="text-sm text-slate-500 max-w-md mx-auto mt-1 mb-4">
-                Define the physical or analytical testing sections in your facility (e.g.
-                Microbiology, Heavy Metals, Chemical Testing) to scope test assignments.
+              <p className="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                Testing departments and sections are provisioned and configured centrally by Super
+                Admin in Master Settings.
               </p>
-              <button
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                Add First Section
-              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -253,23 +156,6 @@ export default function LabSectionsPage() {
                           {section.description || "No description specified."}
                         </p>
                       </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => openEditModal(section)}
-                          className="p-1.5 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 transition-colors"
-                          title="Edit Section"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setSectionToDelete(section)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-slate-100 transition-colors"
-                          title="Delete Section"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
                     </div>
 
                     <div className="mt-5 space-y-3 pt-4 border-t border-slate-100">
@@ -277,11 +163,11 @@ export default function LabSectionsPage() {
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
                           Section Manager
                         </span>
-                        {section.manager_name ? (
+                        {section.manager_name || section.section_manager_name ? (
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium text-slate-800 flex items-center gap-1.5">
                               <UserCheck className="w-4 h-4 text-emerald-600" />
-                              {section.manager_name}
+                              {section.manager_name || section.section_manager_name}
                             </span>
                             <button
                               onClick={() => openAssignManager(section)}
@@ -309,7 +195,10 @@ export default function LabSectionsPage() {
                         </span>
                         <div className="flex items-center gap-2 text-sm text-slate-700">
                           <Users className="w-4 h-4 text-slate-400" />
-                          <span>{section.member_count ?? 0} members assigned</span>
+                          <span>
+                            {(section.member_count ?? section.assigned_user_count) || 0} members
+                            assigned
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -330,103 +219,6 @@ export default function LabSectionsPage() {
             </div>
           )}
         </div>
-
-        {/* Modal: Create / Edit Section */}
-        {isSectionModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-base font-semibold text-slate-900">
-                  {editingSection ? "Edit Testing Section" : "Add Testing Section"}
-                </h3>
-                <button
-                  onClick={() => setIsSectionModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSaveSection} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Section Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Microbiology & Pathogens"
-                    value={formName}
-                    onChange={(e) => setFormName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Section Code <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. MICRO"
-                    value={formCode}
-                    onChange={(e) => setFormCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Description
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Scope of analytical testing or operational wing..."
-                    value={formDescription}
-                    onChange={(e) => setFormDescription(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Section Manager
-                  </label>
-                  <select
-                    value={formManagerId}
-                    onChange={(e) => setFormManagerId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
-                  >
-                    <option value="">No Manager Assigned</option>
-                    {users.map((u) => (
-                      <option key={u.membership_id} value={u.membership_id}>
-                        {u.full_name} ({u.email})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="pt-2 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsSectionModalOpen(false)}
-                    className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {isSaving ? "Saving..." : editingSection ? "Update Section" : "Create Section"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
 
         {/* Modal: Quick Assign Manager */}
         {isAssignManagerModalOpen && selectedSectionForManager && (
@@ -455,12 +247,20 @@ export default function LabSectionsPage() {
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                   >
                     <option value="">No Manager (Unassigned)</option>
-                    {users.map((u) => (
-                      <option key={u.membership_id} value={u.membership_id}>
-                        {u.full_name} ({u.email})
-                      </option>
-                    ))}
+                    {users.map((u) => {
+                      const rolesList = u.roles?.map((r) => r.name).join(", ");
+                      return (
+                        <option key={u.membership_id} value={u.membership_id}>
+                          {u.full_name} {rolesList ? `— [${rolesList}]` : ""} ({u.email})
+                        </option>
+                      );
+                    })}
                   </select>
+                  <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                    Under ISO/IEC 17025 Clause 6.2, designated Section Managers must hold a
+                    supervisory or technical sign-off role (e.g. Section Head, Technical Manager,
+                    Quality Manager, Senior Testing Technician, or Lab Administrator).
+                  </p>
                 </div>
 
                 <div className="pt-2 flex items-center justify-end gap-3">
@@ -483,18 +283,6 @@ export default function LabSectionsPage() {
             </div>
           </div>
         )}
-
-        {/* Delete Confirmation */}
-        <ConfirmationDialog
-          isOpen={!!sectionToDelete}
-          title="Delete Testing Section"
-          description={`Are you sure you want to delete section '${sectionToDelete?.name}'? Assigned staff members will have their section association unlinked.`}
-          confirmText="Delete Section"
-          cancelText="Cancel"
-          variant="danger"
-          onConfirm={handleDeleteSection}
-          onClose={() => setSectionToDelete(null)}
-        />
       </DashboardShell>
     </LabGuard>
   );

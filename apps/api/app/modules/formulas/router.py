@@ -277,6 +277,29 @@ async def delete_draft_version(
     )
 
 
+@formulas_router.delete(
+    "/{formula_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete Laboratory Formula",
+)
+async def delete_formula(
+    formula_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.DELETE.value,
+        )
+    ),
+) -> None:
+    await FormulaLifecycleService.delete_formula(
+        db=db,
+        formula_id=formula_id,
+        tenant_id=context.membership.tenant_id,
+    )
+
+
 # ------------------------------------------------------------------------------
 # Super Admin Portal Endpoints
 # ------------------------------------------------------------------------------
@@ -468,5 +491,22 @@ async def super_admin_delete_draft(
         db=db,
         formula_id=formula_id,
         version_id=version_id,
+        tenant_id=None,
+    )
+
+
+@super_admin_formulas_router.delete(
+    "/{formula_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Super Admin: Delete Platform Formula",
+)
+async def super_admin_delete_formula(
+    formula_id: uuid.UUID,
+    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    await FormulaLifecycleService.delete_formula(
+        db=db,
+        formula_id=formula_id,
         tenant_id=None,
     )

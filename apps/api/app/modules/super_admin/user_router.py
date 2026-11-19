@@ -118,7 +118,7 @@ async def update_platform_user(
 
 
 @platform_users_router.post(
-    "/{user_id}/force-mfa",
+    "/{user_id}/force-mfa-reset",
     response_model=PlatformUserResponse,
     status_code=status.HTTP_200_OK,
     summary="Force MFA Enrollment for Administrator",

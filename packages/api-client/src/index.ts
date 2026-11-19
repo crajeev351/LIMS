@@ -672,6 +672,13 @@ export class ApiClient {
     return this.post(`/api/v1/super-admin/payments/${paymentId}/verify`, payload || {});
   }
 
+  public async unverifyPayment(
+    paymentId: string,
+    payload?: { notes?: string }
+  ): Promise<{ message: string; payment_id: string; status: string }> {
+    return this.post(`/api/v1/super-admin/payments/${paymentId}/unverify`, payload || {});
+  }
+
   public async adjustPayment(
     paymentId: string,
     payload: {
@@ -881,6 +888,76 @@ export class ApiClient {
     );
   }
 
+  // Master Disciplines
+  public async getDisciplines(params?: {
+    active_only?: boolean;
+  }): Promise<import("@lims/shared-types").MasterDisciplineItem[]> {
+    return this.get<import("@lims/shared-types").MasterDisciplineItem[]>(
+      "/api/v1/super-admin/master-settings/disciplines",
+      { params }
+    );
+  }
+
+  public async createDiscipline(
+    payload: import("@lims/shared-types").MasterDisciplineInput
+  ): Promise<import("@lims/shared-types").MasterDisciplineItem> {
+    return this.post<import("@lims/shared-types").MasterDisciplineItem>(
+      "/api/v1/super-admin/master-settings/disciplines",
+      payload
+    );
+  }
+
+  public async updateDiscipline(
+    code: string,
+    payload: import("@lims/shared-types").MasterDisciplineInput
+  ): Promise<import("@lims/shared-types").MasterDisciplineItem> {
+    return this.put<import("@lims/shared-types").MasterDisciplineItem>(
+      `/api/v1/super-admin/master-settings/disciplines/${encodeURIComponent(code)}`,
+      payload
+    );
+  }
+
+  public async deleteDiscipline(code: string): Promise<void> {
+    return this.delete<void>(
+      `/api/v1/super-admin/master-settings/disciplines/${encodeURIComponent(code)}`
+    );
+  }
+
+  // Master Testing Departments / Sections
+  public async getMasterDepartments(params?: {
+    active_only?: boolean;
+  }): Promise<import("@lims/shared-types").MasterDepartmentItem[]> {
+    return this.get<import("@lims/shared-types").MasterDepartmentItem[]>(
+      "/api/v1/super-admin/master-settings/departments",
+      { params }
+    );
+  }
+
+  public async createMasterDepartment(
+    payload: import("@lims/shared-types").MasterDepartmentInput
+  ): Promise<import("@lims/shared-types").MasterDepartmentItem> {
+    return this.post<import("@lims/shared-types").MasterDepartmentItem>(
+      "/api/v1/super-admin/master-settings/departments",
+      payload
+    );
+  }
+
+  public async updateMasterDepartment(
+    code: string,
+    payload: import("@lims/shared-types").MasterDepartmentInput
+  ): Promise<import("@lims/shared-types").MasterDepartmentItem> {
+    return this.put<import("@lims/shared-types").MasterDepartmentItem>(
+      `/api/v1/super-admin/master-settings/departments/${encodeURIComponent(code)}`,
+      payload
+    );
+  }
+
+  public async deleteMasterDepartment(code: string): Promise<void> {
+    return this.delete<void>(
+      `/api/v1/super-admin/master-settings/departments/${encodeURIComponent(code)}`
+    );
+  }
+
   public async getPublicDemoOptions(): Promise<import("@lims/shared-types").MasterDemoOptions> {
     return this.get<import("@lims/shared-types").MasterDemoOptions>("/api/v1/demo-booking/options");
   }
@@ -1018,11 +1095,20 @@ export class ApiClient {
   }
 
   public async deactivateLabUser(
-    membershipId: string
+    membershipId: string,
+    payload?: { reason?: string }
   ): Promise<{ message: string; membership_id: string; status: string }> {
     return this.post<{ message: string; membership_id: string; status: string }>(
       `/api/v1/lab/users/${membershipId}/deactivate`,
-      {}
+      payload?.reason ? payload : { reason: "Administrative deactivation by Lab Admin" }
+    );
+  }
+
+  public async deleteLabUser(
+    membershipId: string
+  ): Promise<{ message: string; membership_id: string; status: string }> {
+    return this.delete<{ message: string; membership_id: string; status: string }>(
+      `/api/v1/lab/users/${membershipId}`
     );
   }
 
@@ -1240,9 +1326,9 @@ export class ApiClient {
 
   public async revokeAllLabUserSessions(
     membershipId: string,
-    payload?: { keep_current_session?: boolean }
-  ): Promise<{ message: string }> {
-    return this.post<{ message: string }>(
+    payload?: { keep_current?: boolean; keep_current_session?: boolean }
+  ): Promise<{ message: string; revoked_count?: number }> {
+    return this.post<{ message: string; revoked_count?: number }>(
       `/api/v1/lab/users/${membershipId}/revoke-sessions`,
       payload || {}
     );
@@ -1316,6 +1402,20 @@ export class ApiClient {
     );
   }
 
+  public async updateSuperAdminMasterTest(
+    id: string,
+    payload: import("@lims/shared-types").UpdateMasterTestInput
+  ): Promise<import("@lims/shared-types").MasterTestItem> {
+    return this.put<import("@lims/shared-types").MasterTestItem>(
+      `/api/v1/super-admin/master-tests/${id}`,
+      payload
+    );
+  }
+
+  public async deleteSuperAdminMasterTest(id: string): Promise<void> {
+    return this.delete<void>(`/api/v1/super-admin/master-tests/${id}`);
+  }
+
   public async getSuperAdminStandards(params?: {
     organization?: string;
     status?: string;
@@ -1335,6 +1435,20 @@ export class ApiClient {
       "/api/v1/super-admin/standards",
       payload
     );
+  }
+
+  public async updateSuperAdminStandard(
+    id: string,
+    payload: import("@lims/shared-types").UpdateStandardInput
+  ): Promise<import("@lims/shared-types").TestStandardItem> {
+    return this.put<import("@lims/shared-types").TestStandardItem>(
+      `/api/v1/super-admin/standards/${id}`,
+      payload
+    );
+  }
+
+  public async deleteSuperAdminStandard(id: string): Promise<void> {
+    return this.delete<void>(`/api/v1/super-admin/standards/${id}`);
   }
 
   public async getSuperAdminStandard(
@@ -1362,6 +1476,20 @@ export class ApiClient {
       `/api/v1/super-admin/standards/${standardId}/methods`,
       payload
     );
+  }
+
+  public async updateSuperAdminMethod(
+    id: string,
+    payload: import("@lims/shared-types").UpdateMethodInput
+  ): Promise<import("@lims/shared-types").TestMethodItem> {
+    return this.put<import("@lims/shared-types").TestMethodItem>(
+      `/api/v1/super-admin/methods/${id}`,
+      payload
+    );
+  }
+
+  public async deleteSuperAdminMethod(id: string): Promise<void> {
+    return this.delete<void>(`/api/v1/super-admin/methods/${id}`);
   }
 
   public async getSuperAdminUnits(params?: {
@@ -1411,6 +1539,10 @@ export class ApiClient {
       "/api/v1/super-admin/formulas",
       payload
     );
+  }
+
+  public async deleteSuperAdminFormula(formulaId: string): Promise<void> {
+    return this.delete<void>(`/api/v1/super-admin/formulas/${formulaId}`);
   }
 
   public async executeFormulaSandbox(
@@ -1473,6 +1605,10 @@ export class ApiClient {
       "/api/v1/lab/settings/operations",
       payload
     );
+  }
+
+  public async getLabConfigurationOptions(): Promise<any> {
+    return this.get<any>("/api/v1/lab/settings/options");
   }
 
   public async getNumberingSequences(): Promise<
@@ -1586,6 +1722,20 @@ export class ApiClient {
   }): Promise<import("@lims/shared-types").ExpiringInstrumentsListResponse> {
     return this.get<import("@lims/shared-types").ExpiringInstrumentsListResponse>(
       "/api/v1/lab/equipment/calibrations/expiring",
+      { params }
+    );
+  }
+
+  public async getLabMasterTests(params?: {
+    discipline?: string;
+    sub_discipline?: string;
+    search?: string;
+    is_active?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").MasterTestListResponse> {
+    return this.get<import("@lims/shared-types").MasterTestListResponse>(
+      "/api/v1/lab/master-tests",
       { params }
     );
   }

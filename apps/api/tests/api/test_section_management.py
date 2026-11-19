@@ -738,3 +738,58 @@ async def test_cross_tenant_section_isolation(client: AsyncClient, db_session: A
         headers={"Authorization": f"Bearer {token_a}"},
     )
     assert resp_del.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_assign_section_manager_endpoint(
+    client: AsyncClient,
+    db_session: AsyncSession,
+):
+    """Verifies POST /lab/sections/{id}/manager endpoint with eligible role and unassignment."""
+    lab, tenant, admin_user, admin_membership, token = await setup_test_lab(db_session, "MGRPOST")
+
+    await set_super_admin_context(db_session, True)
+    sec = (
+        await db_session.execute(
+            select(LaboratorySection).where(LaboratorySection.tenant_id == tenant.id).limit(1)
+        )
+    ).scalar_one()
+
+    # 1. Ineligible staff
+    _, inelig_mem, _, _ = await create_employee_in_lab(
+        db_session, tenant.id, lab.id, "Tech Junior", role_code="TECHNICIAN", can_approve=False
+    )
+
+    # 2. Eligible manager
+    _, elig_mem, elig_prof, _ = await create_employee_in_lab(
+        db_session, tenant.id, lab.id, "Dr Lead", role_code="TECHNICAL_MANAGER", can_approve=True
+    )
+
+    # Attempting to assign ineligible member fails with 400
+    inelig_resp = await client.post(
+        f"/api/v1/lab/sections/{sec.id}/manager",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"manager_membership_id": str(inelig_mem.id)},
+    )
+    assert inelig_resp.status_code == 400
+    assert "eligible supervisory/technical role" in inelig_resp.text
+
+    # Assigning eligible manager succeeds with 200
+    ok_resp = await client.post(
+        f"/api/v1/lab/sections/{sec.id}/manager",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"manager_membership_id": str(elig_mem.id)},
+    )
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["section_manager_id"] == str(elig_prof.id)
+    assert ok_resp.json()["section_manager_name"] == "Dr Lead"
+
+    # Unassigning manager succeeds with 200
+    unassign_resp = await client.post(
+        f"/api/v1/lab/sections/{sec.id}/manager",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"manager_membership_id": None},
+    )
+    assert unassign_resp.status_code == 200
+    assert unassign_resp.json()["section_manager_id"] is None
+    assert unassign_resp.json()["section_manager_name"] is None

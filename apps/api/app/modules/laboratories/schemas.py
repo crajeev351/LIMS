@@ -13,10 +13,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 from app.common.email import normalize_email
 from app.modules.common.enums import PaymentMethod, PaymentStatus
+from app.modules.licenses.schemas import LicenseSummaryResponse
 
 # ------------------------------------------------------------------------------
 # Regex Patterns for Indian Regulatory & Geographic Identifiers
@@ -427,6 +428,18 @@ class TransactionSummaryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class LaboratoryEventResponse(BaseModel):
+    """Lifecycle and audit event recorded for this laboratory facility."""
+
+    id: uuid.UUID
+    event_type: str
+    description: str | None = None
+    actor_id: uuid.UUID | None = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class LaboratoryResponse(BaseModel):
     """Standard laboratory response schema."""
 
@@ -454,6 +467,9 @@ class LaboratoryResponse(BaseModel):
     primary_contact: LabContactResponse | None = None
     subscription: SubscriptionSummaryResponse | None = None
     latest_transaction: TransactionSummaryResponse | None = None
+    licenses: list[LicenseSummaryResponse] = Field(default_factory=list)
+    transactions: list[TransactionSummaryResponse] = Field(default_factory=list)
+    events: list[LaboratoryEventResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
@@ -490,6 +506,18 @@ class SubscriptionDurationOptionResponse(BaseModel):
     discount_percentage: Decimal
     sort_order: int
     is_active: bool
+
+    @computed_field
+    @property
+    def duration_months(self) -> int | None:
+        """Compatibility alias for duration_months."""
+        return self.months
+
+    @computed_field
+    @property
+    def discount_percent(self) -> str:
+        """Compatibility alias for discount_percent."""
+        return str(self.discount_percentage)
 
     model_config = ConfigDict(from_attributes=True)
 

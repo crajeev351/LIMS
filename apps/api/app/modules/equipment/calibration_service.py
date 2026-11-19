@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.infrastructure.storage.service import get_storage_service
+from app.modules.configuration.audit_service import ConfigurationAuditService
+from app.modules.configuration.models import LaboratoryOperationalSettings
 from app.modules.equipment.calibration_schemas import (
     CalibrationListResponse,
     CalibrationResponse,
@@ -154,6 +156,19 @@ class CalibrationService:
 
         await db.flush()
 
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="EQUIPMENT",
+            entity_id=instrument.id,
+            action="CALIBRATE",
+            after_state={
+                "certificate_number": normalized_cert,
+                "due_date": str(effective_due_date),
+                "calibrated_by_agency": payload.calibrated_by_agency,
+            },
+        )
+
         return cls._to_calibration_response(calibration)
 
     @classmethod
@@ -272,6 +287,20 @@ class CalibrationService:
 
         await db.flush()
 
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="EQUIPMENT",
+            entity_id=instrument_id,
+            action="CALIBRATION_OVERRIDE",
+            changed_by_user_id=user_id,
+            change_reason=payload.override_reason.strip(),
+            after_state={
+                "calibration_id": str(calibration.id),
+                "status": CalibrationStatus.OVERRIDDEN.value,
+            },
+        )
+
         # Query approver profile name
         approver = (
             await db.execute(
@@ -325,7 +354,14 @@ class CalibrationService:
         )
 
         blocking_reasons: list[str] = []
+        warnings: list[str] = []
         today = date.today()
+
+        # Query laboratory operational setting for restriction mode
+        setting_stmt = select(LaboratoryOperationalSettings.equipment_restriction_mode).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+        restriction_mode = (await db.execute(setting_stmt)).scalar_one_or_none() or "BLOCK"
 
         # Operational status check
         if instrument.status != "ACTIVE":
@@ -338,25 +374,39 @@ class CalibrationService:
             cal_status = "UNCALIBRATED"
             days_left = None
             cal_due = None
-            blocking_reasons.append(
-                "Instrument has no accredited calibration record on file. "
-                "Testing is prohibited under ISO 17025 clause 6.4."
-            )
+            if restriction_mode == "WARN":
+                warnings.append("Instrument has no accredited calibration record on file.")
+            else:
+                blocking_reasons.append(
+                    "Instrument has no accredited calibration record on file. "
+                    "Testing is prohibited under ISO 17025 clause 6.4."
+                )
         else:
             cal_due = latest_cal.due_date
             days_left = (cal_due - today).days
 
             if latest_cal.status == CalibrationStatus.OVERRIDDEN.value:
                 cal_status = CalibrationStatus.OVERRIDDEN.value
+                if restriction_mode == "BLOCK":
+                    blocking_reasons.append(
+                        f"Instrument calibration expired on {cal_due} ({abs(days_left)} days overdue). "
+                        "Laboratory policy strictly blocks testing on expired equipment even if override is present."
+                    )
             elif cal_due < today:
                 cal_status = CalibrationStatus.EXPIRED.value
                 if latest_cal.status != CalibrationStatus.EXPIRED.value:
                     latest_cal.status = CalibrationStatus.EXPIRED.value
                     await db.flush()
-                blocking_reasons.append(
-                    f"Instrument calibration expired on {cal_due} ({abs(days_left)} days overdue). "
-                    "Testing is strictly prohibited under ISO 17025 clause 6.4 unless authorized with Quality Head override."
-                )
+
+                if restriction_mode == "WARN":
+                    warnings.append(
+                        f"Instrument calibration expired on {cal_due} ({abs(days_left)} days overdue)."
+                    )
+                else:
+                    blocking_reasons.append(
+                        f"Instrument calibration expired on {cal_due} ({abs(days_left)} days overdue). "
+                        "Testing is strictly prohibited under ISO 17025 clause 6.4 unless authorized with Quality Head override."
+                    )
             else:
                 cal_status = CalibrationStatus.VALID.value
 
@@ -372,6 +422,8 @@ class CalibrationService:
             days_until_expiry=days_left,
             is_usable_for_testing=is_usable,
             blocking_reasons=blocking_reasons,
+            warnings=warnings,
+            restriction_mode=restriction_mode,
         )
 
     @classmethod

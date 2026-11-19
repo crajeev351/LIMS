@@ -640,6 +640,34 @@ export interface MasterDemoOptions {
   volumes: string[];
 }
 
+export interface MasterDisciplineItem {
+  code: string;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+}
+
+export interface MasterDisciplineInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
+export interface MasterDepartmentItem {
+  code: string;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+}
+
+export interface MasterDepartmentInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // Module 2: Laboratory User Management, Roles, Permissions & Access Control
 // ---------------------------------------------------------------------------
@@ -759,7 +787,10 @@ export interface LabSectionItem {
   is_active: boolean;
   manager_membership_id?: string | null;
   manager_name?: string | null;
+  section_manager_id?: string | null;
+  section_manager_name?: string | null;
   member_count?: number;
+  assigned_user_count?: number;
   created_at: string;
 }
 
@@ -819,6 +850,7 @@ export interface LabInvitationCreateInput {
 export interface InspectInvitationResponse {
   invitation_id: string;
   email: string;
+  full_name?: string | null;
   laboratory_name: string;
   designation?: string | null;
   role_names: string[];
@@ -915,12 +947,16 @@ export interface MasterTestItem {
   name: string;
   discipline: string;
   sub_discipline?: string | null;
+  department?: string | null;
   description?: string | null;
   default_standard_code?: string | null;
   default_turnaround_days: number;
   nabl_accredited: boolean;
   is_system: boolean;
   is_active: boolean;
+  formula_id?: string | null;
+  formula_code?: string | null;
+  formula_name?: string | null;
   parameter_count?: number;
   created_at: string;
   updated_at: string;
@@ -928,6 +964,7 @@ export interface MasterTestItem {
 
 export interface MasterTestListResponse {
   items: MasterTestItem[];
+  tests?: MasterTestItem[];
   total: number;
   page: number;
   page_size: number;
@@ -939,10 +976,32 @@ export interface CreateMasterTestInput {
   name: string;
   discipline: string;
   sub_discipline?: string;
+  department?: string;
   description?: string;
   default_standard_code?: string;
   default_turnaround_days?: number;
   nabl_accredited?: boolean;
+  formula_id?: string | null;
+}
+
+export interface UpdateMasterTestInput {
+  code?: string;
+  name?: string;
+  discipline?: string;
+  sub_discipline?: string | null;
+  department?: string | null;
+  description?: string | null;
+  default_standard_code?: string | null;
+  default_turnaround_days?: number;
+  turnaround_time_hours?: number;
+  nabl_accredited?: boolean;
+  sample_retention_days?: number;
+  minimum_sample_quantity?: string | null;
+  formula_id?: string | null;
+  standard_id?: string | null;
+  method_id?: string | null;
+  default_unit_id?: string | null;
+  is_active?: boolean;
 }
 
 export interface TestMethodItem {
@@ -987,6 +1046,17 @@ export interface CreateStandardInput {
   description?: string;
 }
 
+export interface UpdateStandardInput {
+  code?: string;
+  name?: string;
+  organization?: string;
+  year?: string | null;
+  status?: string;
+  effective_date?: string | null;
+  description?: string | null;
+  is_active?: boolean;
+}
+
 export interface CreateMethodInput {
   code: string;
   name: string;
@@ -994,6 +1064,15 @@ export interface CreateMethodInput {
   description?: string;
   apparatus_required?: string;
   sample_preparation?: string;
+}
+
+export interface UpdateMethodInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  apparatus_required?: string | null;
+  sample_preparation?: string | null;
+  is_active?: boolean;
 }
 
 export interface MeasurementUnitItem {
@@ -1163,6 +1242,7 @@ export interface LaboratoryOperationalSettingsItem {
   time_format: string;
   currency_code: string;
   financial_year_start_month: number;
+  equipment_restriction_mode?: string | null;
   nabl_accreditation_number?: string | null;
   nabl_valid_until?: string | null;
   report_header_html?: string | null;
@@ -1201,6 +1281,7 @@ export interface UpdateLaboratoryOperationalSettingsInput {
   time_format?: string;
   currency_code?: string;
   financial_year_start_month?: number;
+  equipment_restriction_mode?: string;
   nabl_accreditation_number?: string;
   nabl_valid_until?: string;
   report_header_html?: string;

@@ -21,6 +21,7 @@ from app.modules.catalogues.lab_test_schemas import (
     UpdatePricingRuleRequest,
 )
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, TestPricingRule
+from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.users.models import LaboratorySection
 
 
@@ -130,6 +131,19 @@ class LabTestService:
         )
         db.add(enabled_test)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="LABORATORY_ENABLED_TEST",
+            entity_id=enabled_test.id,
+            action="CREATE",
+            after_state={
+                "master_test_id": str(enabled_test.master_test_id),
+                "standard_price": str(enabled_test.standard_price),
+                "is_enabled": enabled_test.is_enabled,
+            },
+        )
 
         # Re-fetch with relationship
         return await cls.get_enabled_test(db, tenant_id, enabled_test.id)
@@ -292,6 +306,17 @@ class LabTestService:
 
         item.is_enabled = False
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="LABORATORY_ENABLED_TEST",
+            entity_id=item.id,
+            action="UPDATE",
+            before_state={"is_enabled": True},
+            after_state={"is_enabled": False},
+        )
+
         return cls._to_enabled_response(item)
 
     # --------------------------------------------------------------------------
@@ -333,6 +358,20 @@ class LabTestService:
         )
         db.add(rule)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="PRICING",
+            entity_id=rule.id,
+            action="CREATE",
+            after_state={
+                "enabled_test_id": str(enabled_test_id),
+                "customer_id": str(payload.customer_id) if payload.customer_id else None,
+                "rate": str(payload.rate),
+            },
+        )
+
         return cls._to_rule_response(rule)
 
     @classmethod
@@ -399,6 +438,19 @@ class LabTestService:
             rule.is_active = payload.is_active
 
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="PRICING",
+            entity_id=rule.id,
+            action="UPDATE",
+            after_state={
+                "rate": str(rule.rate),
+                "is_active": rule.is_active,
+            },
+        )
+
         return cls._to_rule_response(rule)
 
     @classmethod
@@ -419,6 +471,15 @@ class LabTestService:
 
         await db.delete(rule)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="PRICING",
+            entity_id=rule_id,
+            action="DELETE",
+            after_state={"rule_id": str(rule_id)},
+        )
 
     # --------------------------------------------------------------------------
     # Dynamic Price Resolution & Quotation Engine

@@ -17,6 +17,7 @@ from app.modules.catalogues.report_template_schemas import (
     UpdateReportTemplateRequest,
     normalize_and_validate_quality_fields,
 )
+from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.configuration.models import ReportTemplate
 
 
@@ -94,6 +95,16 @@ class ReportTemplateService:
         )
         db.add(template)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="REPORT_TEMPLATE",
+            entity_id=template.id,
+            action="CREATE",
+            after_state={"code": template.code, "version": template.version, "name": template.name},
+        )
+
         return cls._to_response(template)
 
     @classmethod
@@ -247,6 +258,20 @@ class ReportTemplateService:
         )
         db.add(new_template)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=current.tenant_id,
+            entity_type="REPORT_TEMPLATE",
+            entity_id=new_template.id,
+            action="CREATE_VERSION",
+            after_state={
+                "code": new_template.code,
+                "version": new_template.version,
+                "name": new_template.name,
+            },
+        )
+
         return cls._to_response(new_template)
 
     @classmethod
@@ -292,6 +317,20 @@ class ReportTemplateService:
         )
         db.add(forked)
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="REPORT_TEMPLATE",
+            entity_id=forked.id,
+            action="FORK",
+            after_state={
+                "code": forked.code,
+                "version": forked.version,
+                "forked_from": str(master.id),
+            },
+        )
+
         return cls._to_response(forked)
 
     @classmethod
@@ -349,6 +388,16 @@ class ReportTemplateService:
             template.is_active = payload.is_active
 
         await db.flush()
+
+        await ConfigurationAuditService.log_change(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type="REPORT_TEMPLATE",
+            entity_id=template.id,
+            action="UPDATE",
+            after_state={"code": template.code, "version": template.version, "name": template.name},
+        )
+
         return cls._to_response(template)
 
     @classmethod

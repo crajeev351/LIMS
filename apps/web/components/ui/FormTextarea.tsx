@@ -19,9 +19,9 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-xs font-semibold text-slate-700 uppercase tracking-wider"
+            className="block text-xs font-semibold text-[#0E0E0F] uppercase tracking-wider"
           >
-            {label} {props.required && <span className="text-rose-500">*</span>}
+            {label} {props.required && <span className="text-[#EF4444]">*</span>}
           </label>
         )}
         <textarea
@@ -29,23 +29,23 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
           ref={ref}
           rows={rows}
           className={cn(
-            "w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors shadow-2xs",
+            "w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-[#0E0E0F] placeholder:text-[#8794A2] transition-colors shadow-2xs",
             "focus:outline-none focus:ring-2",
             error
-              ? "border-rose-300 focus:border-rose-500 focus:ring-rose-500/20 text-rose-900"
-              : "border-slate-200 focus:border-primary-500 focus:ring-primary-500/20",
-            props.disabled && "bg-slate-50 text-slate-400 cursor-not-allowed",
+              ? "border-[#EF4444] focus:border-[#EF4444] focus:ring-[#EF4444]/20 text-[#EF4444]"
+              : "border-[#EDF0F3] focus:border-[#003EED] focus:ring-[#003EED]/20",
+            props.disabled && "bg-[#EDF0F3] text-[#8794A2] cursor-not-allowed",
             className
           )}
           {...props}
         />
         {error ? (
-          <div className="flex items-center gap-1 text-xs text-rose-600 font-medium">
+          <div className="flex items-center gap-1 text-xs text-[#EF4444] font-medium">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         ) : helperText ? (
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <p className="text-xs text-[#8794A2]">{helperText}</p>
         ) : null}
       </div>
     );

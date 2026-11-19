@@ -84,13 +84,13 @@ export function DataTable<T extends Record<string, any>>({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {onSearchChange !== undefined || !isSearchControlled ? (
           <div className="relative max-w-sm w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8794A2]" />
             <input
               type="text"
               value={currentSearch}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full rounded-lg border border-slate-200 bg-white/90 pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-2xs backdrop-blur-sm"
+              className="w-full rounded-lg border border-[#EDF0F3] bg-white pl-9 pr-3 py-1.5 text-xs text-[#0E0E0F] placeholder:text-[#8794A2] focus:border-[#003EED] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 shadow-2xs"
             />
           </div>
         ) : (
@@ -100,11 +100,11 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* Main Table Container */}
-      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5">
+      <div className="overflow-hidden rounded-xl border border-[#EDF0F3] bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-semibold uppercase tracking-wider text-2xs">
+              <tr className="border-b border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] font-semibold uppercase tracking-wider text-2xs">
                 {columns.map((col) => {
                   const isSorted = sortColumn === col.key;
                   return (
@@ -113,7 +113,7 @@ export function DataTable<T extends Record<string, any>>({
                       onClick={() => handleHeaderClick(col)}
                       className={cn(
                         "py-3.5 px-4 select-none",
-                        col.sortable && "cursor-pointer hover:bg-slate-100/80 transition-colors",
+                        col.sortable && "cursor-pointer hover:bg-[#EDF0F3]/80 transition-colors",
                         col.align === "right" && "text-right",
                         col.align === "center" && "text-center",
                         col.className
@@ -128,15 +128,15 @@ export function DataTable<T extends Record<string, any>>({
                       >
                         <span>{col.header}</span>
                         {col.sortable && (
-                          <span className="text-slate-400">
+                          <span className="text-[#8794A2]">
                             {isSorted ? (
                               sortDirection === "asc" ? (
-                                <ArrowUp className="w-3.5 h-3.5 text-primary-600" />
+                                <ArrowUp className="w-3.5 h-3.5 text-[#003EED]" />
                               ) : (
-                                <ArrowDown className="w-3.5 h-3.5 text-primary-600" />
+                                <ArrowDown className="w-3.5 h-3.5 text-[#003EED]" />
                               )
                             ) : (
-                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                              <ArrowUpDown className="w-3 h-3 text-[#8794A2]" />
                             )}
                           </span>
                         )}
@@ -146,7 +146,7 @@ export function DataTable<T extends Record<string, any>>({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="divide-y divide-[#EDF0F3] text-[#0E0E0F]">
               {isLoading ? (
                 Array.from({ length: pageSize > 5 ? 5 : pageSize }).map((_, idx) => (
                   <SkeletonTableRow key={idx} columns={columns.length} />
@@ -159,12 +159,15 @@ export function DataTable<T extends Record<string, any>>({
                 </tr>
               ) : (
                 data.map((row, rowIdx) => (
-                  <tr key={row.id || rowIdx} className="hover:bg-slate-50/70 transition-colors">
+                  <tr
+                    key={row.id || rowIdx}
+                    className="hover:bg-[#003EED]/[0.03] transition-colors"
+                  >
                     {columns.map((col) => (
                       <td
                         key={col.key}
                         className={cn(
-                          "py-3.5 px-4 text-slate-900",
+                          "py-3.5 px-4 text-[#0E0E0F]",
                           col.align === "right" && "text-right",
                           col.align === "center" && "text-center",
                           col.className
@@ -182,24 +185,24 @@ export function DataTable<T extends Record<string, any>>({
 
         {/* Pagination Footer */}
         {totalPages > 1 && onPageChange && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/60 text-xs text-slate-600">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#EDF0F3] bg-[#EDF0F3]/30 text-xs text-[#0E0E0F]">
             <div>
               {totalItems !== undefined ? (
                 <span>
                   Showing{" "}
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-[#0E0E0F]">
                     {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}
                   </span>{" "}
                   to{" "}
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-[#0E0E0F]">
                     {Math.min(totalItems, currentPage * pageSize)}
                   </span>{" "}
-                  of <span className="font-semibold text-slate-900">{totalItems}</span> entries
+                  of <span className="font-semibold text-[#0E0E0F]">{totalItems}</span> entries
                 </span>
               ) : (
                 <span>
-                  Page <span className="font-semibold text-slate-900">{currentPage}</span> of{" "}
-                  <span className="font-semibold text-slate-900">{totalPages}</span>
+                  Page <span className="font-semibold text-[#0E0E0F]">{currentPage}</span> of{" "}
+                  <span className="font-semibold text-[#0E0E0F]">{totalPages}</span>
                 </span>
               )}
             </div>

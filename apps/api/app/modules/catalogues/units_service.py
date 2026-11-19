@@ -15,6 +15,7 @@ from app.modules.catalogues.units_schemas import (
     CreateMeasurementUnitRequest,
     UpdateMeasurementUnitRequest,
 )
+from app.modules.configuration.audit_service import ConfigurationAuditService
 
 
 class MeasurementUnitService:
@@ -125,6 +126,15 @@ class MeasurementUnitService:
         )
         db.add(unit)
         await db.flush()
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="MEASUREMENT_UNIT",
+            entity_id=unit.id,
+            action="CREATE",
+            tenant_id=tenant_id,
+            after_state={"symbol": unit.symbol, "name": unit.name, "dimension": unit.dimension},
+            change_reason="Measurement unit created",
+        )
         return unit
 
     @classmethod
@@ -142,6 +152,12 @@ class MeasurementUnitService:
         if unit.is_system and not is_super_admin:
             raise ConflictError("Platform system measurement units are read-only blueprints.")
 
+        before = {
+            "name": unit.name,
+            "conversion_factor": str(unit.conversion_factor_to_base),
+            "is_active": unit.is_active,
+        }
+
         if payload.name is not None:
             unit.name = payload.name
         if payload.conversion_factor_to_base is not None:
@@ -152,6 +168,21 @@ class MeasurementUnitService:
             unit.is_active = payload.is_active
 
         await db.flush()
+        after = {
+            "name": unit.name,
+            "conversion_factor": str(unit.conversion_factor_to_base),
+            "is_active": unit.is_active,
+        }
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="MEASUREMENT_UNIT",
+            entity_id=unit.id,
+            action="UPDATE",
+            tenant_id=tenant_id,
+            before_state=before,
+            after_state=after,
+            change_reason="Measurement unit updated",
+        )
         return unit
 
     @staticmethod

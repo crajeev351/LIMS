@@ -54,19 +54,19 @@ export function DashboardShell({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 font-sans">
-      {/* 1. Desktop Frosted Glass Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 glass-sidebar shrink-0 z-30">
+    <div className="min-h-screen flex bg-[#EDF0F3]/40 text-[#0E0E0F] font-sans">
+      {/* 1. Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#EDF0F3] shrink-0 z-30">
         {/* Brand Header */}
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-200/80 bg-white/50">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-600 to-primary-700 text-white flex items-center justify-center shadow-xs">
+        <div className="h-16 px-6 flex items-center gap-3 border-b border-[#EDF0F3] bg-white">
+          <div className="w-9 h-9 rounded-xl bg-[#003EED] text-white flex items-center justify-center shadow-xs">
             <Activity className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-900">
+            <h1 className="text-sm font-bold tracking-tight text-[#0E0E0F]">
               {env.NEXT_PUBLIC_APP_NAME}
             </h1>
-            <span className="text-2xs font-semibold uppercase tracking-wider text-primary-600">
+            <span className="text-2xs font-bold uppercase tracking-wider text-[#003EED]">
               {portalTitle}
             </span>
           </div>
@@ -83,14 +83,19 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
+                  "group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
                   isActive
-                    ? "bg-primary-50/90 text-primary-700 border border-primary-200/80 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+                    ? "bg-[#003EED] text-white shadow-xs"
+                    : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <span className={cn(isActive ? "text-primary-600" : "text-slate-400")}>
+                  <span
+                    className={cn(
+                      "transition-colors",
+                      isActive ? "text-white" : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                    )}
+                  >
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
@@ -100,8 +105,8 @@ export function DashboardShell({
                     className={cn(
                       "px-2 py-0.5 rounded-full text-2xs font-bold",
                       isActive
-                        ? "bg-primary-200/80 text-primary-800"
-                        : "bg-slate-100 text-slate-600 border border-slate-200"
+                        ? "bg-white/20 text-white"
+                        : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
                     )}
                   >
                     {item.badge}
@@ -113,15 +118,15 @@ export function DashboardShell({
         </nav>
 
         {/* User Profile & Logout Bottom Bar */}
-        <div className="p-3 border-t border-slate-200/80 bg-white/40">
-          <div className="p-2 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-between shadow-2xs">
+        <div className="p-3 border-t border-[#EDF0F3] bg-white">
+          <div className="p-2 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#EDF0F3] text-[#0E0E0F] font-bold text-xs flex items-center justify-center border border-[#EDF0F3] shrink-0">
                 {userInitials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-900 truncate">{userFullName}</p>
-                <p className="text-2xs text-slate-500 truncate" title={userEmail}>
+                <p className="text-xs font-semibold text-[#0E0E0F] truncate">{userFullName}</p>
+                <p className="text-2xs text-[#8794A2] truncate" title={userEmail}>
                   {userRole} • {userEmail}
                 </p>
               </div>
@@ -130,7 +135,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
                 title="Log out"
                 aria-label="Log out"
               >
@@ -145,19 +150,19 @@ export function DashboardShell({
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0E0E0F]/40 backdrop-blur-xs"
             onClick={() => setIsMobileMenuOpen(false)}
           />
           <div className="relative w-72 max-w-[80vw] bg-white h-full flex flex-col p-4 shadow-2xl z-10">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-              <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
-                <Activity className="w-5 h-5 text-primary-600" />
+            <div className="flex items-center justify-between pb-4 border-b border-[#EDF0F3]">
+              <div className="flex items-center gap-2 font-bold text-sm text-[#0E0E0F]">
+                <Activity className="w-5 h-5 text-[#003EED]" />
                 <span>{portalTitle}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -168,7 +173,7 @@ export function DashboardShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]"
                 >
                   {item.icon}
                   <span>{item.label}</span>
@@ -179,7 +184,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={onLogout}
-                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100"
+                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Log Out</span>
@@ -198,21 +203,21 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+              className="md:hidden p-2 rounded-lg text-[#8794A2] hover:bg-[#EDF0F3]"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Breadcrumb Trail */}
-            <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-              <span className="text-slate-400 font-semibold">{portalTitle}</span>
+            <nav className="flex items-center gap-1.5 text-xs text-[#8794A2] font-medium">
+              <span className="text-[#8794A2] font-semibold">{portalTitle}</span>
               {breadcrumbs.map((bc, idx) => (
                 <div key={bc.href} className="flex items-center gap-1.5">
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#8794A2]/50" />
                   <span
                     className={cn(
-                      idx === breadcrumbs.length - 1 ? "text-slate-900 font-bold" : "text-slate-500"
+                      idx === breadcrumbs.length - 1 ? "text-[#0E0E0F] font-bold" : "text-[#8794A2]"
                     )}
                   >
                     {bc.label}
@@ -224,21 +229,12 @@ export function DashboardShell({
 
           {/* Topbar Right Badges */}
           <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "hidden sm:inline-flex text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
-                env.NEXT_PUBLIC_APP_ENV === "production"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : env.NEXT_PUBLIC_APP_ENV === "staging"
-                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                    : "bg-blue-50 text-blue-700 border-blue-200"
-              )}
-            >
+            <span className="hidden sm:inline-flex text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] shadow-2xs">
               {env.NEXT_PUBLIC_APP_ENV}
             </span>
 
-            <div className="hidden sm:flex items-center gap-1.5 text-2xs font-medium text-slate-500 bg-white/70 border border-slate-200/80 px-2.5 py-1 rounded-full shadow-2xs">
-              <Shield className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="hidden sm:flex items-center gap-1.5 text-2xs font-medium text-[#0E0E0F] bg-white border border-[#EDF0F3] px-2.5 py-1 rounded-full shadow-2xs">
+              <Shield className="w-3.5 h-3.5 text-[#10B981]" />
               <span>TLS / HIPAA Compliant</span>
             </div>
           </div>

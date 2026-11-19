@@ -37,12 +37,21 @@ class SessionListResponse(BaseModel):
 class RevokeSessionsRequest(BaseModel):
     """Payload to revoke active employee sessions."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     keep_current: bool = Field(
         default=False,
         description="If true, leaves the requesting actor's current session active",
     )
+    keep_current_session: bool | None = Field(
+        default=None,
+        description="Alias for keep_current",
+    )
+
+    def resolve_keep_current(self) -> bool:
+        if self.keep_current_session is not None:
+            return self.keep_current_session
+        return self.keep_current
 
 
 class RevokeSessionsResponse(BaseModel):
@@ -63,11 +72,11 @@ class SecurityPolicyResponse(BaseModel):
     tenant_id: uuid.UUID
     laboratory_id: uuid.UUID
     mfa_enforced: bool = False
-    mfa_enforced_roles: list[str] = Field(default_factory=list)
-    approval_required_for_new_users: bool = False
-    invitation_ttl_hours: int = 72
+    mfa_enforced_roles: list[str] = Field(default_factory=lambda: ["LAB_ADMIN"])
+    approval_required_for_new_users: bool = True
+    invitation_ttl_hours: int = 24
     max_active_sessions_per_user: int = 5
-    session_idle_timeout_minutes: int = 60
+    session_idle_timeout_minutes: int = 0
     updated_at: datetime | None = None
 
 
@@ -102,9 +111,9 @@ class UpdateSecurityPolicyRequest(BaseModel):
     )
     session_idle_timeout_minutes: int | None = Field(
         default=None,
-        ge=5,
+        ge=0,
         le=1440,
-        description="Inactivity timeout in minutes before requiring re-authentication",
+        description="Inactivity timeout in minutes before requiring re-authentication (0 = never)",
     )
 
 

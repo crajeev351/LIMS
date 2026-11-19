@@ -77,47 +77,47 @@ export function PaymentAdjustmentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
-      <div className="glass-modal max-w-lg w-full p-6 sm:p-7 space-y-5 rounded-2xl shadow-2xl border border-slate-200/80 bg-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E0E0F]/40 backdrop-blur-sm animate-in fade-in">
+      <div className="glass-modal max-w-lg w-full p-6 sm:p-7 space-y-5 rounded-2xl shadow-2xl border border-[#EDF0F3] bg-white">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#EDF0F3] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-[#FDC603]/15 text-[#92400E] border border-[#FDC603]/40 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5 text-[#D97706]" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Adjust Financial Transaction</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-base font-bold text-[#0E0E0F]">Adjust Financial Transaction</h3>
+              <p className="text-xs text-[#8794A2] mt-0.5">
                 Txn #{payment.id.slice(0, 8)} • Current Total: ₹{currentTotal.toFixed(2)}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-1 rounded-lg text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-xs text-[#EF4444] flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-amber-800 space-y-1">
+          <div className="p-3 rounded-xl bg-[#FDC603]/10 border border-[#FDC603]/40 text-[#92400E] space-y-1">
             <p className="font-semibold text-xs">High-Privilege Financial Action</p>
-            <p className="text-[11px] leading-relaxed text-amber-700">
+            <p className="text-[11px] leading-relaxed text-[#92400E]">
               This action creates an immutable ledger correction entry and requires secondary
               credential authorization.
             </p>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label className="block font-semibold text-[#0E0E0F] mb-1">
               Adjustment Amount (₹) *
             </label>
             <input
@@ -126,18 +126,18 @@ export function PaymentAdjustmentModal({
               placeholder="e.g. -500.00 for credit, 1000.00 for debit"
               value={adjustmentAmount}
               onChange={(e) => setAdjustmentAmount(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
             />
             {adjustmentAmount && (
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-[#8794A2] mt-1">
                 Projected New Total:{" "}
-                <span className="font-bold text-slate-900">₹{projectedTotal.toFixed(2)}</span>
+                <span className="font-bold text-[#0E0E0F]">₹{projectedTotal.toFixed(2)}</span>
               </p>
             )}
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
+            <label className="block font-semibold text-[#0E0E0F] mb-1">
               Audit Justification Reason *
             </label>
             <textarea
@@ -145,13 +145,13 @@ export function PaymentAdjustmentModal({
               placeholder="Provide an explanation for the transaction revision..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
+            <label className="block font-semibold text-[#0E0E0F] mb-1 flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-[#8794A2]" />
               <span>Step-Up Password Confirmation *</span>
             </label>
             <input
@@ -159,23 +159,23 @@ export function PaymentAdjustmentModal({
               placeholder="Enter your Super Admin password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#EDF0F3]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3] transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition disabled:opacity-50 flex items-center gap-2"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50 flex items-center gap-2"
             >
               {isSubmitting ? "Processing..." : "Authorize Adjustment"}
             </button>

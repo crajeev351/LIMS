@@ -54,6 +54,11 @@ export const superAdminNavItems: NavItem[] = [
     icon: <CreditCard className="w-4 h-4" />,
   },
   {
+    label: "Formulas Sandbox",
+    href: "/super-admin/formulas",
+    icon: <Calculator className="w-4 h-4" />,
+  },
+  {
     label: "Master Tests",
     href: "/super-admin/master-tests",
     icon: <FlaskConical className="w-4 h-4" />,
@@ -64,19 +69,14 @@ export const superAdminNavItems: NavItem[] = [
     icon: <BookOpen className="w-4 h-4" />,
   },
   {
-    label: "Units & Conversions",
-    href: "/super-admin/units",
-    icon: <Scale className="w-4 h-4" />,
-  },
-  {
-    label: "Formulas Sandbox",
-    href: "/super-admin/formulas",
-    icon: <Calculator className="w-4 h-4" />,
-  },
-  {
     label: "Templates",
     href: "/super-admin/templates",
     icon: <FileText className="w-4 h-4" />,
+  },
+  {
+    label: "Units & Conversions",
+    href: "/super-admin/units",
+    icon: <Scale className="w-4 h-4" />,
   },
   {
     label: "Demo Leads",

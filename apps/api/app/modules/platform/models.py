@@ -194,3 +194,84 @@ class AuditLog(UUIDPrimaryKeyMixin, Base):
         Index("ix_audit_logs_tenant_created", "tenant_id", "created_at"),
         Index("ix_audit_logs_lab_created", "laboratory_id", "created_at"),
     )
+
+
+class DemoBookingLead(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Prospective client inquiries requesting a live 1-on-1 walkthrough."""
+
+    __tablename__ = "demo_booking_leads"
+
+    full_name: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        comment="Applicant full name",
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True,
+        comment="Official work email address",
+    )
+    phone: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        comment="Phone / WhatsApp number",
+    )
+    lab_name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+        comment="Diagnostic laboratory / medical institution name",
+    )
+    role_designation: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        comment="Professional role or designation within the lab",
+    )
+    daily_test_volume: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        comment="Estimated daily test volume or patient scale",
+    )
+    preferred_date: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Preferred demo appointment date",
+    )
+    preferred_time_slot: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Preferred demo time slot",
+    )
+    specific_needs: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+        comment="Specific questions, integrations, or clinical requirements",
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="NEW",
+        server_default=text("'NEW'"),
+        nullable=False,
+        index=True,
+        comment="Lead status: NEW, CONTACTED, SCHEDULED, CONVERTED, ARCHIVED",
+    )
+    ip_address: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Client device IP address captured on submission",
+    )
+    screen_resolution: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Client display screen resolution (e.g. 1920x1080)",
+    )
+    device_type: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        comment="Inferred client hardware device type (Mobile Phone, Laptop, PC / Desktop)",
+    )
+    user_agent: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        comment="Client browser user agent string",
+    )

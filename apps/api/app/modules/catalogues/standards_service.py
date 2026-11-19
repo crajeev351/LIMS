@@ -17,6 +17,7 @@ from app.modules.catalogues.standards_schemas import (
     UpdateMethodRequest,
     UpdateStandardRequest,
 )
+from app.modules.configuration.audit_service import ConfigurationAuditService
 
 
 class StandardsService:
@@ -180,6 +181,19 @@ class StandardsService:
         )
         db.add(standard)
         await db.flush()
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_STANDARD",
+            entity_id=standard.id,
+            action="CREATE",
+            tenant_id=tenant_id,
+            after_state={
+                "code": standard.code,
+                "name": standard.name,
+                "organization": standard.organization,
+            },
+            change_reason="Test standard created",
+        )
         return standard
 
     @classmethod
@@ -208,6 +222,12 @@ class StandardsService:
         # Platform master standard check
         if standard.tenant_id is None and not is_super_admin:
             raise ConflictError("Platform master standards can only be modified by Super Admin.")
+
+        before = {
+            "name": standard.name,
+            "status": standard.status,
+            "is_active": standard.is_active,
+        }
 
         if payload.superseded_by_id:
             if payload.superseded_by_id == standard_id:
@@ -243,6 +263,21 @@ class StandardsService:
             standard.is_active = payload.is_active
 
         await db.flush()
+        after = {
+            "name": standard.name,
+            "status": standard.status,
+            "is_active": standard.is_active,
+        }
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_STANDARD",
+            entity_id=standard.id,
+            action="UPDATE",
+            tenant_id=tenant_id,
+            before_state=before,
+            after_state=after,
+            change_reason="Test standard updated",
+        )
         return standard
 
     # --------------------------------------------------------------------------
@@ -392,6 +427,19 @@ class StandardsService:
         )
         db.add(method)
         await db.flush()
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_METHOD",
+            entity_id=method.id,
+            action="CREATE",
+            tenant_id=tenant_id,
+            after_state={
+                "code": method.code,
+                "name": method.name,
+                "standard_id": str(method.standard_id),
+            },
+            change_reason="Test method created",
+        )
 
         return MethodResponse(
             id=method.id,
@@ -439,6 +487,11 @@ class StandardsService:
         if method.tenant_id is None and not is_super_admin:
             raise ConflictError("Platform master test methods can only be modified by Super Admin.")
 
+        before = {
+            "name": method.name,
+            "is_active": method.is_active,
+        }
+
         if payload.name is not None:
             method.name = payload.name
         if payload.description is not None:
@@ -451,6 +504,20 @@ class StandardsService:
             method.is_active = payload.is_active
 
         await db.flush()
+        after = {
+            "name": method.name,
+            "is_active": method.is_active,
+        }
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_METHOD",
+            entity_id=method.id,
+            action="UPDATE",
+            tenant_id=tenant_id,
+            before_state=before,
+            after_state=after,
+            change_reason="Test method updated",
+        )
 
         return MethodResponse(
             id=method.id,
@@ -466,3 +533,97 @@ class StandardsService:
             created_at=method.created_at,
             updated_at=method.updated_at,
         )
+
+    @staticmethod
+    async def delete_standard(
+        db: AsyncSession,
+        standard_id: uuid.UUID,
+        tenant_id: uuid.UUID | None = None,
+        is_super_admin: bool = False,
+    ) -> None:
+        """Deletes a testing standard if not referenced by active master tests."""
+        stmt = select(TestStandard).where(TestStandard.id == standard_id)
+        if tenant_id is not None:
+            stmt = stmt.where(TestStandard.tenant_id == tenant_id)
+        std = (await db.execute(stmt)).scalar_one_or_none()
+        if not std:
+            raise NotFoundError(f"Test standard with ID '{standard_id}' not found.")
+
+        if std.tenant_id is None and not is_super_admin:
+            raise ConflictError("Platform master standards can only be deleted by Super Admin.")
+
+        # Check if any master tests reference this standard
+        from app.modules.catalogues.models import MasterTest
+
+        mt_stmt = select(MasterTest).where(MasterTest.standard_id == standard_id)
+        mt = (await db.execute(mt_stmt)).first()
+        if mt:
+            raise ConflictError(
+                "Cannot delete standard because it is referenced by master test blueprints. Unlink or reassign those tests first."
+            )
+
+        # Delete or cascade methods under this standard
+        methods_stmt = select(TestMethod).where(TestMethod.standard_id == standard_id)
+        methods = (await db.execute(methods_stmt)).scalars().all()
+        for m in methods:
+            m_mt_stmt = select(MasterTest).where(MasterTest.method_id == m.id)
+            if (await db.execute(m_mt_stmt)).first():
+                raise ConflictError(
+                    f"Cannot delete standard because method '{m.code}' is referenced by master test blueprints."
+                )
+            await db.delete(m)
+
+        before = {"code": std.code, "name": std.name, "organization": std.organization}
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_STANDARD",
+            entity_id=std.id,
+            action="DELETE",
+            tenant_id=tenant_id,
+            before_state=before,
+            after_state=None,
+        )
+
+        await db.delete(std)
+        await db.flush()
+
+    @staticmethod
+    async def delete_method(
+        db: AsyncSession,
+        method_id: uuid.UUID,
+        tenant_id: uuid.UUID | None = None,
+        is_super_admin: bool = False,
+    ) -> None:
+        """Deletes an approved testing method procedure."""
+        stmt = select(TestMethod).where(TestMethod.id == method_id)
+        if tenant_id is not None:
+            stmt = stmt.where(TestMethod.tenant_id == tenant_id)
+        method = (await db.execute(stmt)).scalar_one_or_none()
+        if not method:
+            raise NotFoundError(f"Testing method with ID '{method_id}' not found.")
+
+        if method.tenant_id is None and not is_super_admin:
+            raise ConflictError("Platform master methods can only be deleted by Super Admin.")
+
+        # Check if referenced by any master test
+        from app.modules.catalogues.models import MasterTest
+
+        mt_stmt = select(MasterTest).where(MasterTest.method_id == method_id)
+        if (await db.execute(mt_stmt)).first():
+            raise ConflictError(
+                "Cannot delete method because it is referenced by one or more master tests."
+            )
+
+        before = {"code": method.code, "name": method.name}
+        await ConfigurationAuditService.log_change(
+            db=db,
+            entity_type="TEST_METHOD",
+            entity_id=method.id,
+            action="DELETE",
+            tenant_id=tenant_id,
+            before_state=before,
+            after_state=None,
+        )
+
+        await db.delete(method)
+        await db.flush()

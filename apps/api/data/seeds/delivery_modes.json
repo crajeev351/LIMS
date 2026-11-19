@@ -1,0 +1,44 @@
+[
+  {
+    "code": "HAND_DELIVERY",
+    "display_name": "Hand Delivery",
+    "requires_courier_details": false,
+    "description": "Brought in person by client or site engineer",
+    "is_active": true
+  },
+  {
+    "code": "COURIER",
+    "display_name": "Courier / Postal",
+    "requires_courier_details": true,
+    "description": "Shipped via domestic or international courier service",
+    "is_active": true
+  },
+  {
+    "code": "TRANSPORT",
+    "display_name": "Commercial Logistics / Transport",
+    "requires_courier_details": true,
+    "description": "Delivered via freight truck or commercial hauler",
+    "is_active": true
+  },
+  {
+    "code": "CUSTOMER_REP",
+    "display_name": "Customer Representative",
+    "requires_courier_details": false,
+    "description": "Delivered by designated corporate field representative",
+    "is_active": true
+  },
+  {
+    "code": "LAB_SAMPLING",
+    "display_name": "Lab Field Sampling Team",
+    "requires_courier_details": false,
+    "description": "Collected directly at site by laboratory field samplers",
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other Mode",
+    "requires_courier_details": false,
+    "description": "Other specialized delivery arrangement",
+    "is_active": true
+  }
+]

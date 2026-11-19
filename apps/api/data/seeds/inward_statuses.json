@@ -1,0 +1,66 @@
+[
+  {
+    "code": "DRAFT",
+    "display_name": "Draft Inward",
+    "badge_color": "gray",
+    "is_terminal": false,
+    "sort_order": 1,
+    "description": "Inward entry initiated by desk staff, incomplete or pending submission"
+  },
+  {
+    "code": "RECEIVED",
+    "display_name": "Received at Desk",
+    "badge_color": "blue",
+    "is_terminal": false,
+    "sort_order": 2,
+    "description": "Physical packages received at reception counter, pending technical review"
+  },
+  {
+    "code": "UNDER_REVIEW",
+    "display_name": "Under Technical Review",
+    "badge_color": "yellow",
+    "is_terminal": false,
+    "sort_order": 3,
+    "description": "Sample integrity, testing scope, and condition being evaluated"
+  },
+  {
+    "code": "ACCEPTED",
+    "display_name": "Accepted Fully",
+    "badge_color": "green",
+    "is_terminal": false,
+    "sort_order": 4,
+    "description": "All samples verified and cleared for laboratory testing scheduling"
+  },
+  {
+    "code": "PARTIALLY_ACCEPTED",
+    "display_name": "Partially Accepted",
+    "badge_color": "purple",
+    "is_terminal": false,
+    "sort_order": 5,
+    "description": "Certain samples cleared for testing; rejected samples quarantined"
+  },
+  {
+    "code": "REJECTED",
+    "display_name": "Rejected",
+    "badge_color": "red",
+    "is_terminal": true,
+    "sort_order": 6,
+    "description": "Consignment rejected due to critical non-conformance or integrity breach"
+  },
+  {
+    "code": "ON_HOLD",
+    "display_name": "On Hold",
+    "badge_color": "amber",
+    "is_terminal": false,
+    "sort_order": 7,
+    "description": "Awaiting customer clarification, payment advance, or amended DC"
+  },
+  {
+    "code": "CANCELLED",
+    "display_name": "Cancelled",
+    "badge_color": "slate",
+    "is_terminal": true,
+    "sort_order": 8,
+    "description": "Inward cancelled prior to testing processing"
+  }
+]

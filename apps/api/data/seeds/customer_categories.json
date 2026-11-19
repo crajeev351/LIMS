@@ -1,0 +1,30 @@
+[
+  {
+    "code": "TIER_1_CORPORATE",
+    "display_name": "Tier 1 Corporate",
+    "discount_rate_default": 10.0,
+    "description": "High-volume corporate contracts with standard discounting",
+    "is_active": true
+  },
+  {
+    "code": "REGULAR_CLIENT",
+    "display_name": "Regular Client",
+    "discount_rate_default": 0.0,
+    "description": "Standard recurring customer account",
+    "is_active": true
+  },
+  {
+    "code": "GOVERNMENT_PSU",
+    "display_name": "Government / PSU",
+    "discount_rate_default": 5.0,
+    "description": "Tender and government rate-contract accounts",
+    "is_active": true
+  },
+  {
+    "code": "RETAIL_WALK_IN",
+    "display_name": "Retail / Walk-in",
+    "discount_rate_default": 0.0,
+    "description": "One-off or sporadic testing customer",
+    "is_active": true
+  }
+]

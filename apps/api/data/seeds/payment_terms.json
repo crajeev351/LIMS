@@ -1,0 +1,37 @@
+[
+  {
+    "code": "ADVANCE",
+    "display_name": "Advance / Immediate Payment",
+    "credit_days": 0,
+    "description": "Payment due prior to sample processing or reporting",
+    "is_active": true
+  },
+  {
+    "code": "NET_15",
+    "display_name": "Net 15 Days",
+    "credit_days": 15,
+    "description": "Payment due 15 calendar days from invoice issue",
+    "is_active": true
+  },
+  {
+    "code": "NET_30",
+    "display_name": "Net 30 Days",
+    "credit_days": 30,
+    "description": "Standard commercial credit term of 30 days",
+    "is_active": true
+  },
+  {
+    "code": "NET_45",
+    "display_name": "Net 45 Days",
+    "credit_days": 45,
+    "description": "Extended credit term of 45 days",
+    "is_active": true
+  },
+  {
+    "code": "NET_60",
+    "display_name": "Net 60 Days",
+    "credit_days": 60,
+    "description": "Corporate / Government credit term of 60 days",
+    "is_active": true
+  }
+]

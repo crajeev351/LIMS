@@ -1,0 +1,65 @@
+[
+  {
+    "code": "INSUFFICIENT_QUANTITY",
+    "display_name": "Insufficient Sample Quantity",
+    "severity": "CRITICAL",
+    "description": "Provided specimen volume is inadequate to perform requested tests according to standard protocols",
+    "is_active": true
+  },
+  {
+    "code": "DAMAGED_SAMPLE",
+    "display_name": "Damaged / Broken Sample",
+    "severity": "CRITICAL",
+    "description": "Specimen is broken, ruptured, or physically compromised during transit",
+    "is_active": true
+  },
+  {
+    "code": "IMPROPER_PACKAGING",
+    "display_name": "Improper Packaging / Contamination Risk",
+    "severity": "HIGH",
+    "description": "Container is unsealed, leaking, or prone to environmental cross-contamination",
+    "is_active": true
+  },
+  {
+    "code": "MISSING_IDENTIFICATION",
+    "display_name": "Missing Identification / Label",
+    "severity": "HIGH",
+    "description": "Specimen lacks physical markings, customer tags, or traceable inward documentation",
+    "is_active": true
+  },
+  {
+    "code": "INCORRECT_DETAILS",
+    "display_name": "Incorrect Sample Details / Discrepancy",
+    "severity": "MEDIUM",
+    "description": "Physical material characteristics differ from forwarding letter / DC description",
+    "is_active": true
+  },
+  {
+    "code": "CUSTOMER_MISMATCH",
+    "display_name": "Customer / Account Mismatch",
+    "severity": "HIGH",
+    "description": "Forwarding documentation names an unregistered or differing billing entity",
+    "is_active": true
+  },
+  {
+    "code": "SEAL_BROKEN",
+    "display_name": "Security Seal Broken or Tampered",
+    "severity": "CRITICAL",
+    "description": "Tamper-evident seal arrived open, torn, or unverified",
+    "is_active": true
+  },
+  {
+    "code": "TEMPERATURE_OUT_OF_RANGE",
+    "display_name": "Receipt Temperature Out of Specification",
+    "severity": "CRITICAL",
+    "description": "Perishable or cold-chain sample received outside mandatory temperature threshold",
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other Rejection Reason",
+    "severity": "MEDIUM",
+    "description": "Other technical reason documented in inward review remarks",
+    "is_active": true
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "code": "AVAILABLE_FOR_TESTING",
+    "display_name": "Available for Testing",
+    "badge_color": "emerald",
+    "sort_order": 1,
+    "description": "Sample is in holding location and ready for job card / analyst assignment"
+  },
+  {
+    "code": "IN_TESTING",
+    "display_name": "In Testing",
+    "badge_color": "blue",
+    "sort_order": 2,
+    "description": "Sample has active worksheets or is currently undergoing testing operations"
+  },
+  {
+    "code": "TESTED_RETAINED",
+    "display_name": "Tested / Retained",
+    "badge_color": "indigo",
+    "sort_order": 3,
+    "description": "Testing concluded; specimen placed in retention storage until expiry"
+  },
+  {
+    "code": "CONSUMED_DISPOSED",
+    "display_name": "Consumed / Disposed",
+    "badge_color": "gray",
+    "sort_order": 4,
+    "description": "Specimen was destroyed during destructive testing or disposed after retention expiry"
+  },
+  {
+    "code": "RETURNED_TO_CUSTOMER",
+    "display_name": "Returned to Customer",
+    "badge_color": "teal",
+    "sort_order": 5,
+    "description": "Non-destructive or surplus specimen returned to customer with gate pass"
+  }
+]

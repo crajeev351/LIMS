@@ -1,0 +1,56 @@
+[
+  {
+    "code": "CONCRETE_CEMENT",
+    "display_name": "Concrete & Cementitious Materials",
+    "description": "Concrete cubes, cylinders, cement, fly ash, mortar, and grouts",
+    "is_active": true
+  },
+  {
+    "code": "SOIL_ROCK",
+    "display_name": "Soil, Rock & Geotechnical",
+    "description": "Undisturbed core samples, disturbed soil bags, gravel, and rock cores",
+    "is_active": true
+  },
+  {
+    "code": "WATER_EFFLUENT",
+    "display_name": "Water, Wastewater & Environmental",
+    "description": "Potable water, groundwater, industrial effluent, and sewage",
+    "is_active": true
+  },
+  {
+    "code": "METALS_ALLOYS",
+    "display_name": "Metals, Rebars & Structural Alloys",
+    "description": "TMT bars, structural steel plates, fasteners, and weld coupons",
+    "is_active": true
+  },
+  {
+    "code": "AGGREGATES",
+    "display_name": "Coarse & Fine Aggregates",
+    "description": "Crushed rock, natural sand, manufactured sand, and ballast",
+    "is_active": true
+  },
+  {
+    "code": "BITUMEN_ASPHALT",
+    "display_name": "Bitumen & Asphalt Mixes",
+    "description": "Paving grade bitumen, emulsion, modified bitumen, and dense bituminous macadam",
+    "is_active": true
+  },
+  {
+    "code": "NDT_SPECIMENS",
+    "display_name": "NDT & Specialized Specimens",
+    "description": "In-situ specimens, calibration blocks, and non-destructive testing artifacts",
+    "is_active": true
+  },
+  {
+    "code": "CHEMICALS_REAGENTS",
+    "display_name": "Chemicals, Admixtures & Polymers",
+    "description": "Superplasticizers, curing compounds, coatings, and water repellents",
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other Miscellaneous Materials",
+    "description": "Ceramic tiles, bricks, timber, and specialized building components",
+    "is_active": true
+  }
+]

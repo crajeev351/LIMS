@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class NumberingEntityType(StrEnum):
     """Canonical entities requiring concurrency-safe sequential identifiers."""
 
+    CUSTOMER = "CUSTOMER"
+    INWARD = "INWARD"
     SAMPLE = "SAMPLE"
     JOB_CARD = "JOB_CARD"
     WORKSHEET = "WORKSHEET"

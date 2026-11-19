@@ -1,0 +1,30 @@
+[
+  {
+    "code": "INDIVIDUAL",
+    "display_name": "Individual",
+    "description": "Retail private individual or walk-in customer",
+    "is_system": true,
+    "is_active": true
+  },
+  {
+    "code": "COMPANY",
+    "display_name": "Company / Corporate",
+    "description": "Commercial private or public enterprise",
+    "is_system": true,
+    "is_active": true
+  },
+  {
+    "code": "GOVERNMENT",
+    "display_name": "Government / PSU",
+    "description": "Government body, ministry, or public sector undertaking",
+    "is_system": true,
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other",
+    "description": "Educational institution, NGO, or specialized entity",
+    "is_system": true,
+    "is_active": true
+  }
+]

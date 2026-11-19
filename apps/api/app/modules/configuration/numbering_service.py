@@ -89,6 +89,8 @@ class NumberingService:
     """Atomic, concurrency-safe sequence generator using PostgreSQL SELECT ... FOR UPDATE."""
 
     DEFAULT_PREFIXES: dict[str, str] = {
+        NumberingEntityType.CUSTOMER.value: "CUST-",
+        NumberingEntityType.INWARD.value: "INW-{YYYY}-",
         NumberingEntityType.SAMPLE.value: "SMP/{FY}/",
         NumberingEntityType.JOB_CARD.value: "JOB/{FY}/",
         NumberingEntityType.WORKSHEET.value: "WS/{FY}/",

@@ -42,6 +42,7 @@ from app.modules.catalogues.units_router import super_admin_units_router, units_
 from app.modules.common.unified_auth_router import unified_auth_router
 from app.modules.configuration.numbering_router import numbering_router
 from app.modules.configuration.settings_router import settings_router
+from app.modules.customers.router import customer_router
 from app.modules.equipment.calibration_router import calibration_router
 from app.modules.equipment.router import equipment_router
 from app.modules.formulas.router import formulas_router, super_admin_formulas_router
@@ -178,6 +179,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.include_router(settings_router, prefix=current_settings.api_v1_prefix)
     application.include_router(numbering_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(customer_router, prefix=current_settings.api_v1_prefix)
     application.include_router(equipment_router, prefix=current_settings.api_v1_prefix)
     application.include_router(calibration_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)

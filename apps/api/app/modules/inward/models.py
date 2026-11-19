@@ -94,9 +94,7 @@ class DeliveryModeMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
     )
 
-    __table_args__ = (
-        Index("ix_delivery_modes_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_delivery_modes_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class RejectionReasonMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -136,9 +134,7 @@ class RejectionReasonMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
     )
 
-    __table_args__ = (
-        Index("ix_rejection_reasons_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_rejection_reasons_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class InwardStatusMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -181,9 +177,7 @@ class InwardStatusMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
 
-    __table_args__ = (
-        Index("ix_inward_statuses_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_inward_statuses_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class SampleOperationalStatusMaster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -280,9 +274,7 @@ class StorageLocation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
     )
 
-    __table_args__ = (
-        Index("ix_storage_locations_tenant_code", "tenant_id", "code", unique=True),
-    )
+    __table_args__ = (Index("ix_storage_locations_tenant_code", "tenant_id", "code", unique=True),)
 
 
 class InwardEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -765,7 +757,9 @@ class InwardAcceptanceRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("'v1.0'"),
     )
 
-    inward_entry: Mapped["InwardEntry"] = relationship("InwardEntry", back_populates="acceptance_records")
+    inward_entry: Mapped["InwardEntry"] = relationship(
+        "InwardEntry", back_populates="acceptance_records"
+    )
 
 
 class SampleAttachment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -905,7 +899,9 @@ class InwardStatusHistory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
 
-    inward_entry: Mapped["InwardEntry"] = relationship("InwardEntry", back_populates="status_history")
+    inward_entry: Mapped["InwardEntry"] = relationship(
+        "InwardEntry", back_populates="status_history"
+    )
 
 
 class InwardAmendment(UUIDPrimaryKeyMixin, TimestampMixin, Base):

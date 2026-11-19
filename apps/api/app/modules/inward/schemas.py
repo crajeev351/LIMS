@@ -1,0 +1,296 @@
+"""Pydantic v2 Request & Response Schemas for Material Inward & Sample Governance."""
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+# =========================================================================
+# Metadata & Master Lookups
+# =========================================================================
+class DeliveryModeResponse(BaseModel):
+    """Dynamic Delivery Mode lookup response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    requires_courier_details: bool
+    description: str | None = None
+    is_active: bool
+
+
+class MaterialCategoryResponse(BaseModel):
+    """Dynamic Material Category lookup response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    description: str | None = None
+    is_active: bool
+
+
+class InwardStatusResponse(BaseModel):
+    """Dynamic Inward Status lookup response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    badge_color: str
+    is_terminal: bool
+    sort_order: int
+    description: str | None = None
+
+
+class SampleOperationalStatusResponse(BaseModel):
+    """Dynamic Sample Operational Status lookup response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    badge_color: str
+    sort_order: int
+    description: str | None = None
+
+
+# =========================================================================
+# Tier 4: Requested Tests
+# =========================================================================
+class InwardRequestedTestCreate(BaseModel):
+    """Creation payload for a test parameter requested on a physical sample."""
+
+    lab_test_id: uuid.UUID = Field(..., description="UUID of LaboratoryEnabledTest catalogue entry")
+    test_standard_id: uuid.UUID | None = Field(default=None, description="Optional bound standard")
+    test_method_id: uuid.UUID | None = Field(default=None, description="Optional bound method")
+    priority: str = Field(default="REGULAR", description="REGULAR, URGENT, TAT_CRITICAL")
+    assigned_section_id: uuid.UUID | None = Field(
+        default=None, description="Optional section assignment"
+    )
+    quoted_price: Decimal = Field(
+        default=Decimal("0.00"), description="Contractual or catalogue price snapshot"
+    )
+
+
+class InwardRequestedTestResponse(BaseModel):
+    """Serialized requested test details."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    sample_id: uuid.UUID
+    lab_test_id: uuid.UUID
+    test_name: str | None = None
+    test_code: str | None = None
+    test_standard_id: uuid.UUID | None = None
+    test_method_id: uuid.UUID | None = None
+    status: str
+    priority: str
+    quoted_price: Decimal
+    assigned_section_id: uuid.UUID | None = None
+    created_at: datetime
+
+
+# =========================================================================
+# Tier 3: Physical Samples & Identifiers
+# =========================================================================
+class SampleIdentifierResponse(BaseModel):
+    """Opaque barcode / QR token details."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    qr_token: str
+    barcode_value: str
+    label_type: str
+
+
+class SampleCreate(BaseModel):
+    """Creation payload for a physical sample broken down from a material line item."""
+
+    sample_sub_index: int = Field(default=1, ge=1, description="1-based index within the item")
+    sample_description: str | None = Field(default=None, max_length=255)
+    storage_location_id: uuid.UUID | None = Field(default=None)
+    retention_period_days: int = Field(default=30, ge=0)
+    requested_tests: list[InwardRequestedTestCreate] = Field(default_factory=list)
+
+
+class SampleResponse(BaseModel):
+    """Serialized physical sample entity."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    inward_entry_id: uuid.UUID
+    inward_item_id: uuid.UUID
+    sample_number: str
+    sample_sub_index: int
+    storage_location_id: uuid.UUID | None = None
+    operational_status: str
+    retention_period_days: int
+    retention_expiry_date: date | None = None
+    is_acceptance_approved: bool
+    rejection_reason_id: uuid.UUID | None = None
+    rejection_remarks: str | None = None
+    identifier: SampleIdentifierResponse | None = None
+    requested_tests: list[InwardRequestedTestResponse] = Field(default_factory=list)
+    created_at: datetime
+
+
+# =========================================================================
+# Tier 2: Inward Material Items
+# =========================================================================
+class InwardItemCreate(BaseModel):
+    """Creation payload for a material line item within an inward consignment."""
+
+    item_index: int = Field(default=1, ge=1, description="1-based index within inward entry")
+    material_category_id: uuid.UUID | None = Field(default=None)
+    sample_name: str = Field(..., min_length=2, max_length=255, description="Material/Sample name")
+    grade_or_specification: str | None = Field(default=None, max_length=150)
+    batch_number: str | None = Field(default=None, max_length=100)
+    lot_number: str | None = Field(default=None, max_length=100)
+    heat_number: str | None = Field(default=None, max_length=100)
+    sampling_date: datetime | None = Field(default=None)
+    sampling_location: str | None = Field(default=None, max_length=255)
+    sampled_by: str | None = Field(default=None, max_length=150)
+    quantity: Decimal = Field(default=Decimal("1.000"), ge=Decimal("0.001"))
+    unit_id: uuid.UUID | None = Field(default=None)
+    samples: list[SampleCreate] = Field(
+        default_factory=list,
+        description="Physical specimens breakdown. If empty, 1 sample is created by default.",
+    )
+
+
+class InwardItemResponse(BaseModel):
+    """Serialized material item line."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    inward_entry_id: uuid.UUID
+    item_index: int
+    material_category_id: uuid.UUID | None = None
+    material_category_name: str | None = None
+    sample_name: str
+    grade_or_specification: str | None = None
+    batch_number: str | None = None
+    lot_number: str | None = None
+    heat_number: str | None = None
+    sampling_date: datetime | None = None
+    sampling_location: str | None = None
+    sampled_by: str | None = None
+    quantity: Decimal
+    unit_id: uuid.UUID | None = None
+    samples: list[SampleResponse] = Field(default_factory=list)
+    created_at: datetime
+
+
+# =========================================================================
+# Tier 1: Inward Consignment Entry
+# =========================================================================
+class InwardEntryCreateRequest(BaseModel):
+    """Master request payload to record a multi-line material inward consignment."""
+
+    customer_id: uuid.UUID = Field(..., description="Associated customer entity")
+    customer_contact_id: uuid.UUID | None = Field(default=None)
+    received_date: datetime | None = Field(
+        default=None, description="Defaults to current UTC timestamp"
+    )
+    delivery_mode: str = Field(default="HAND_DELIVERY", max_length=50)
+    courier_name: str | None = Field(default=None, max_length=150)
+    tracking_number: str | None = Field(default=None, max_length=100)
+    carrier_vehicle_no: str | None = Field(default=None, max_length=50)
+    customer_ref_number: str | None = Field(default=None, max_length=100)
+    customer_ref_date: date | None = Field(default=None)
+    sample_condition_on_receipt: str | None = Field(default=None, max_length=100)
+    temperature_celsius: Decimal | None = Field(default=None)
+    seal_intact: bool = Field(default=True)
+    special_instructions: str | None = Field(default=None)
+    status: str = Field(default="RECEIVED", description="Initial status: DRAFT or RECEIVED")
+    items: list[InwardItemCreate] = Field(
+        ..., min_length=1, description="At least one material item is required"
+    )
+
+
+class InwardStatusHistoryResponse(BaseModel):
+    """Audit record for inward state transition."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    previous_status: str
+    new_status: str
+    changed_by_id: uuid.UUID | None = None
+    reason: str | None = None
+    created_at: datetime
+
+
+class InwardEntryResponse(BaseModel):
+    """Comprehensive serialized inward consignment."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    inward_number: str
+    customer_id: uuid.UUID
+    customer_name: str | None = None
+    customer_code: str | None = None
+    customer_contact_id: uuid.UUID | None = None
+    received_date: datetime
+    received_by_id: uuid.UUID
+    delivery_mode: str
+    courier_name: str | None = None
+    tracking_number: str | None = None
+    carrier_vehicle_no: str | None = None
+    customer_ref_number: str | None = None
+    customer_ref_date: date | None = None
+    sample_condition_on_receipt: str | None = None
+    temperature_celsius: Decimal | None = None
+    seal_intact: bool
+    special_instructions: str | None = None
+    status: str
+    total_items_count: int
+    total_samples_count: int
+    is_downstream_locked: bool
+    created_at: datetime
+    updated_at: datetime | None = None
+    items: list[InwardItemResponse] = Field(default_factory=list)
+    status_history: list[InwardStatusHistoryResponse] = Field(default_factory=list)
+
+
+class InwardEntryListItem(BaseModel):
+    """Compact summary item for inward register and list views."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    inward_number: str
+    customer_id: uuid.UUID
+    customer_name: str | None = None
+    customer_code: str | None = None
+    received_date: datetime
+    delivery_mode: str
+    status: str
+    total_items_count: int
+    total_samples_count: int
+    is_downstream_locked: bool
+    customer_ref_number: str | None = None
+    created_at: datetime
+
+
+class InwardEntryListResponse(BaseModel):
+    """Paginated inward consignment register response."""
+
+    items: list[InwardEntryListItem]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int

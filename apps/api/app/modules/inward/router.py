@@ -1,0 +1,169 @@
+"""FastAPI Router for Laboratory Material Inward, Sample Registration, and Metadata Lookups."""
+
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.common.deps import (
+    get_current_tenant_id,
+    get_current_user_id,
+    get_db,
+)
+from app.modules.inward.schemas import (
+    DeliveryModeResponse,
+    InwardEntryCreateRequest,
+    InwardEntryListResponse,
+    InwardEntryResponse,
+    InwardStatusResponse,
+    MaterialCategoryResponse,
+    SampleOperationalStatusResponse,
+)
+from app.modules.inward.service import InwardService
+
+router = APIRouter(prefix="/lab/inward", tags=["Material Inward & Sample Custody"])
+
+
+# =============================================================================
+# Master Metadata Lookups (Rule 2 Dynamic Options)
+# =============================================================================
+@router.get(
+    "/metadata/delivery-modes",
+    response_model=list[DeliveryModeResponse],
+    summary="List active delivery/transit modes",
+)
+async def get_delivery_modes(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[DeliveryModeResponse]:
+    """Retrieves tenant-accessible delivery and shipment transit modes."""
+    return await InwardService.list_delivery_modes(db, tenant_id)
+
+
+@router.get(
+    "/metadata/material-categories",
+    response_model=list[MaterialCategoryResponse],
+    summary="List active material & specimen categories",
+)
+async def get_material_categories(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[MaterialCategoryResponse]:
+    """Retrieves tenant-accessible material and specimen categories."""
+    return await InwardService.list_material_categories(db, tenant_id)
+
+
+@router.get(
+    "/metadata/inward-statuses",
+    response_model=list[InwardStatusResponse],
+    summary="List configured inward consignment lifecycle states",
+)
+async def get_inward_statuses(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[InwardStatusResponse]:
+    """Retrieves configured inward consignment statuses."""
+    return await InwardService.list_inward_statuses(db, tenant_id)
+
+
+@router.get(
+    "/metadata/operational-statuses",
+    response_model=list[SampleOperationalStatusResponse],
+    summary="List decoupled physical sample operational states",
+)
+async def get_operational_statuses(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[SampleOperationalStatusResponse]:
+    """Retrieves decoupled physical sample custody and testing operational states."""
+    return await InwardService.list_operational_statuses(db, tenant_id)
+
+
+# =============================================================================
+# Inward Consignment Core Endpoints
+# =============================================================================
+@router.post(
+    "",
+    response_model=InwardEntryResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register new multi-line material inward consignment",
+)
+async def create_inward_entry(
+    req: InwardEntryCreateRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> InwardEntryResponse:
+    """Creates a 4-tier material inward consignment:
+
+    1. Inward Entry (consignment metadata, receipt verification)
+    2. Inward Items (material lines, batch numbers)
+    3. Physical Samples (atomic numbering e.g. INW-2026-0001-01, QR tokens)
+    4. Requested Tests (bound to laboratory enabled test catalogue)
+    """
+    ip_address = request.client.host if request.client else None
+    try:
+        return await InwardService.create_inward_entry(
+            db=db,
+            tenant_id=tenant_id,
+            req=req,
+            actor_id=actor_id,
+            ip_address=ip_address,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.get(
+    "",
+    response_model=InwardEntryListResponse,
+    summary="List inward consignments with search & status filters",
+)
+async def list_inward_entries(
+    status_filter: str | None = Query(default=None, alias="status"),
+    customer_id: uuid.UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> InwardEntryListResponse:
+    """Lists inward register records with customer details and pagination."""
+    return await InwardService.list_inward_entries(
+        db=db,
+        tenant_id=tenant_id,
+        status=status_filter,
+        customer_id=customer_id,
+        date_from=date_from,
+        date_to=date_to,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/{inward_id}",
+    response_model=InwardEntryResponse,
+    summary="Get inward consignment by ID with complete 4-tier hierarchy",
+)
+async def get_inward_entry(
+    inward_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> InwardEntryResponse:
+    """Retrieves full inward consignment record with all items, samples, and requested tests."""
+    try:
+        return await InwardService.get_inward_entry(db, tenant_id, inward_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e

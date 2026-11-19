@@ -62,6 +62,19 @@ class SampleOperationalStatusResponse(BaseModel):
     description: str | None = None
 
 
+class RejectionReasonResponse(BaseModel):
+    """Dynamic Rejection Reason lookup response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    display_name: str
+    severity: str
+    description: str | None = None
+    is_active: bool
+
+
 # =========================================================================
 # Tier 4: Requested Tests
 # =========================================================================
@@ -312,3 +325,58 @@ class SampleOperationalStatusTransitionRequest(BaseModel):
         ..., max_length=50, description="Target SampleOperationalStatusMaster code"
     )
     reason: str | None = Field(default=None, max_length=500, description="Audit justification")
+
+
+# =========================================================================
+# Part 5.6: Quality Acceptance & Rejection Protocols
+# =========================================================================
+class SampleRejectionDetail(BaseModel):
+    """Specification of rejection for an individual specimen container."""
+
+    sample_id: uuid.UUID
+    rejection_reason_id: uuid.UUID
+    rejection_remarks: str | None = Field(default=None, max_length=500)
+
+
+class InwardAcceptanceDecisionRequest(BaseModel):
+    """Formal quality review decision protocol on an inward consignment."""
+
+    decision: str = Field(..., description="ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED")
+    remarks: str | None = Field(default=None, max_length=1000)
+    rejections: list[SampleRejectionDetail] = Field(
+        default_factory=list,
+        description="Mandatory for REJECTED or PARTIALLY_ACCEPTED decisions",
+    )
+
+
+class InwardAcceptanceRecordResponse(BaseModel):
+    """Serialized quality acceptance review record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    inward_entry_id: uuid.UUID
+    reviewed_by_id: uuid.UUID
+    decision: str
+    decision_date: datetime
+    remarks: str | None = None
+    discrepancy_details: dict | None = None
+    acceptance_protocol_version: str
+    created_at: datetime
+
+
+class SampleAttachmentResponse(BaseModel):
+    """Serialized photographic evidence or delivery documentation attachment."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    inward_entry_id: uuid.UUID
+    sample_id: uuid.UUID | None = None
+    file_name: str
+    file_key: str
+    file_size_bytes: int
+    mime_type: str
+    attachment_category: str
+    uploaded_by_id: uuid.UUID | None = None
+    created_at: datetime

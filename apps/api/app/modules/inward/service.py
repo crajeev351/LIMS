@@ -10,24 +10,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.infrastructure.db.rls import set_tenant_context
+from app.infrastructure.storage import get_storage_service
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.configuration.numbering_service import NumberingService
 from app.modules.customers.models import Customer, CustomerContact
 from app.modules.inward.models import (
     DeliveryModeMaster,
+    InwardAcceptanceRecord,
     InwardEntry,
     InwardItem,
     InwardRequestedTest,
     InwardStatusHistory,
     InwardStatusMaster,
     MaterialCategory,
+    RejectionReasonMaster,
     Sample,
+    SampleAttachment,
     SampleIdentifier,
     SampleOperationalStatusMaster,
 )
 from app.modules.inward.schemas import (
     DeliveryModeResponse,
+    InwardAcceptanceDecisionRequest,
+    InwardAcceptanceRecordResponse,
     InwardEntryCreateRequest,
     InwardEntryListItem,
     InwardEntryListResponse,
@@ -37,6 +43,8 @@ from app.modules.inward.schemas import (
     InwardStatusHistoryResponse,
     InwardStatusResponse,
     MaterialCategoryResponse,
+    RejectionReasonResponse,
+    SampleAttachmentResponse,
     SampleCreate,
     SampleIdentifierResponse,
     SampleOperationalStatusResponse,
@@ -127,6 +135,26 @@ class InwardService:
         )
         res = await db.execute(stmt)
         return [SampleOperationalStatusResponse.model_validate(r) for r in res.scalars().all()]
+
+    @classmethod
+    async def list_rejection_reasons(
+        cls, db: AsyncSession, tenant_id: uuid.UUID
+    ) -> list[RejectionReasonResponse]:
+        """Lists active specimen rejection criteria available to the tenant."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(RejectionReasonMaster)
+            .where(
+                RejectionReasonMaster.is_active.is_(True),
+                or_(
+                    RejectionReasonMaster.tenant_id.is_(None),
+                    RejectionReasonMaster.tenant_id == tenant_id,
+                ),
+            )
+            .order_by(RejectionReasonMaster.display_name)
+        )
+        res = await db.execute(stmt)
+        return [RejectionReasonResponse.model_validate(r) for r in res.scalars().all()]
 
     # =========================================================================
     # Consignment Creation (4-Tier Hierarchy & Atomic Allocation)
@@ -906,3 +934,215 @@ class InwardService:
             requested_tests=tests_resp,
             created_at=sample.created_at,
         )
+
+    # =========================================================================
+    # Part 5.6: Quality Acceptance / Rejection & Photo Attachments
+    # =========================================================================
+    @classmethod
+    async def record_acceptance_decision(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        req: InwardAcceptanceDecisionRequest,
+        actor_id: uuid.UUID,
+    ) -> InwardAcceptanceRecordResponse:
+        """Formal quality review decision: ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED."""
+        await set_tenant_context(db, tenant_id)
+        decision_val = req.decision.upper().strip()
+        if decision_val not in ("ACCEPTED", "PARTIALLY_ACCEPTED", "REJECTED"):
+            raise ValueError(
+                f"Invalid acceptance decision '{req.decision}'. Allowed decisions: ['ACCEPTED', 'PARTIALLY_ACCEPTED', 'REJECTED']"
+            )
+
+        stmt = (
+            select(InwardEntry)
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+            .options(
+                selectinload(InwardEntry.items).selectinload(InwardItem.samples),
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        entry = res.scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        if entry.status in ("CANCELLED", "REJECTED"):
+            raise ValueError(
+                f"Consignment is currently '{entry.status}'; cannot record acceptance review."
+            )
+
+        all_samples = [s for it in entry.items for s in it.samples]
+        sample_map = {s.id: s for s in all_samples}
+
+        if decision_val == "PARTIALLY_ACCEPTED":
+            if not req.rejections:
+                raise ValueError(
+                    "PARTIALLY_ACCEPTED decision mandates at least one rejected sample."
+                )
+            if len(req.rejections) >= len(all_samples):
+                raise ValueError(
+                    "All samples cannot be rejected under PARTIALLY_ACCEPTED; use REJECTED decision instead."
+                )
+
+        if decision_val == "REJECTED" and not req.rejections and not req.remarks:
+            raise ValueError("REJECTED decision mandates rejection remarks or rejection details.")
+
+        # Validate rejection reasons and sample IDs
+        if req.rejections:
+            for rej in req.rejections:
+                if rej.sample_id not in sample_map:
+                    raise ValueError(
+                        f"Sample with ID '{rej.sample_id}' does not belong to inward consignment."
+                    )
+
+            rej_reason_ids = {r.rejection_reason_id for r in req.rejections}
+            rej_stmt = select(RejectionReasonMaster.id).where(
+                RejectionReasonMaster.id.in_(rej_reason_ids),
+                RejectionReasonMaster.is_active.is_(True),
+                or_(
+                    RejectionReasonMaster.tenant_id.is_(None),
+                    RejectionReasonMaster.tenant_id == tenant_id,
+                ),
+            )
+            valid_reasons = set((await db.execute(rej_stmt)).scalars().all())
+            missing_reasons = rej_reason_ids - valid_reasons
+            if missing_reasons:
+                raise ValueError(f"Invalid rejection reason ID(s): {missing_reasons}")
+
+        rejected_sample_ids = {r.sample_id for r in req.rejections}
+        rejection_dict = {r.sample_id: r for r in req.rejections}
+
+        # Apply acceptance/rejection to individual physical samples
+        for s in all_samples:
+            if decision_val == "ACCEPTED":
+                s.is_acceptance_approved = True
+                s.rejection_reason_id = None
+                s.rejection_remarks = None
+            elif decision_val == "REJECTED":
+                s.is_acceptance_approved = False
+                if s.id in rejection_dict:
+                    s.rejection_reason_id = rejection_dict[s.id].rejection_reason_id
+                    s.rejection_remarks = rejection_dict[s.id].rejection_remarks
+                elif req.rejections:
+                    s.rejection_reason_id = req.rejections[0].rejection_reason_id
+                    s.rejection_remarks = req.rejections[0].rejection_remarks or req.remarks
+            elif decision_val == "PARTIALLY_ACCEPTED":
+                if s.id in rejected_sample_ids:
+                    s.is_acceptance_approved = False
+                    s.rejection_reason_id = rejection_dict[s.id].rejection_reason_id
+                    s.rejection_remarks = rejection_dict[s.id].rejection_remarks
+                else:
+                    s.is_acceptance_approved = True
+                    s.rejection_reason_id = None
+                    s.rejection_remarks = None
+
+        prev_status = entry.status
+        entry.status = decision_val
+
+        # Insert InwardAcceptanceRecord
+        record = InwardAcceptanceRecord(
+            tenant_id=tenant_id,
+            inward_entry_id=entry.id,
+            reviewed_by_id=actor_id,
+            decision=decision_val,
+            decision_date=datetime.now(UTC),
+            remarks=req.remarks.strip() if req.remarks else None,
+            discrepancy_details={
+                "rejections_count": len(req.rejections),
+                "rejections": [r.model_dump(mode="json") for r in req.rejections],
+            }
+            if req.rejections
+            else None,
+            acceptance_protocol_version="v1.0",
+        )
+        db.add(record)
+
+        # Log status transition
+        hist = InwardStatusHistory(
+            tenant_id=tenant_id,
+            inward_entry_id=entry.id,
+            previous_status=prev_status,
+            new_status=decision_val,
+            changed_by_id=actor_id,
+            reason=req.remarks.strip() if req.remarks else f"Formal quality review: {decision_val}",
+        )
+        db.add(hist)
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        return InwardAcceptanceRecordResponse.model_validate(record)
+
+    @classmethod
+    async def upload_attachment(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        file_bytes: bytes,
+        filename: str,
+        attachment_category: str = "SAMPLE_PHOTO_RECEIPT",
+        sample_id: uuid.UUID | None = None,
+        actor_id: uuid.UUID | None = None,
+    ) -> SampleAttachmentResponse:
+        """Stores evidence photo or consignment document in object storage."""
+        await set_tenant_context(db, tenant_id)
+        inw_res = await db.execute(
+            select(InwardEntry).where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+        )
+        if not inw_res.scalar_one_or_none():
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        storage = get_storage_service()
+        meta = await storage.upload_file(
+            data=file_bytes,
+            tenant_id=str(tenant_id),
+            category="inward",
+            filename=filename,
+        )
+
+        attachment = SampleAttachment(
+            tenant_id=tenant_id,
+            inward_entry_id=inward_id,
+            sample_id=sample_id,
+            file_name=filename,
+            file_key=meta.object_key,
+            file_size_bytes=meta.size_bytes,
+            mime_type=meta.content_type,
+            attachment_category=attachment_category,
+            uploaded_by_id=actor_id,
+        )
+        db.add(attachment)
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        return SampleAttachmentResponse.model_validate(attachment)
+
+    @classmethod
+    async def list_attachments(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+    ) -> list[SampleAttachmentResponse]:
+        """Lists photographic evidence and documentation attached to an inward consignment."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(SampleAttachment)
+            .where(
+                SampleAttachment.tenant_id == tenant_id,
+                SampleAttachment.inward_entry_id == inward_id,
+            )
+            .order_by(SampleAttachment.created_at.desc())
+        )
+        res = await db.execute(stmt)
+        return [SampleAttachmentResponse.model_validate(a) for a in res.scalars().all()]

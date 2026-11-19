@@ -3,7 +3,17 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.deps import (
@@ -13,6 +23,8 @@ from app.common.deps import (
 )
 from app.modules.inward.schemas import (
     DeliveryModeResponse,
+    InwardAcceptanceDecisionRequest,
+    InwardAcceptanceRecordResponse,
     InwardEntryCreateRequest,
     InwardEntryListResponse,
     InwardEntryResponse,
@@ -20,6 +32,8 @@ from app.modules.inward.schemas import (
     InwardStatusResponse,
     InwardStatusTransitionRequest,
     MaterialCategoryResponse,
+    RejectionReasonResponse,
+    SampleAttachmentResponse,
     SampleOperationalStatusResponse,
     SampleOperationalStatusTransitionRequest,
     SampleResponse,
@@ -82,6 +96,19 @@ async def get_operational_statuses(
 ) -> list[SampleOperationalStatusResponse]:
     """Retrieves decoupled physical sample custody and testing operational states."""
     return await InwardService.list_operational_statuses(db, tenant_id)
+
+
+@router.get(
+    "/metadata/rejection-reasons",
+    response_model=list[RejectionReasonResponse],
+    summary="List active specimen rejection criteria",
+)
+async def get_rejection_reasons(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[RejectionReasonResponse]:
+    """Retrieves tenant-accessible rejection reasons and quality criteria."""
+    return await InwardService.list_rejection_reasons(db, tenant_id)
 
 
 # =============================================================================
@@ -173,6 +200,9 @@ async def get_inward_entry(
         ) from e
 
 
+# =============================================================================
+# Lifecycle State Transitions & Audit History
+# =============================================================================
 @router.patch(
     "/{inward_id}/status",
     response_model=InwardEntryResponse,
@@ -247,3 +277,87 @@ async def transition_sample_operational_status(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         ) from e
+
+
+# =============================================================================
+# Quality Review Acceptance Protocols & Attachments
+# =============================================================================
+@router.post(
+    "/{inward_id}/acceptance",
+    response_model=InwardAcceptanceRecordResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Record formal quality review acceptance/rejection decision",
+)
+async def record_acceptance_decision(
+    inward_id: uuid.UUID,
+    req: InwardAcceptanceDecisionRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> InwardAcceptanceRecordResponse:
+    """Executes formal quality review: ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED.
+
+    Updates specimen container acceptance flags, attaches rejection reasons, and transitions consignment state.
+    """
+    try:
+        return await InwardService.record_acceptance_decision(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            req=req,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.post(
+    "/{inward_id}/attachments",
+    response_model=SampleAttachmentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload photographic proof or delivery attachment",
+)
+async def upload_inward_attachment(
+    inward_id: uuid.UUID,
+    file: UploadFile = File(...),
+    attachment_category: str = Form(default="SAMPLE_PHOTO_RECEIPT"),
+    sample_id: uuid.UUID | None = Form(default=None),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+) -> SampleAttachmentResponse:
+    """Uploads photo evidence (e.g. damaged container, broken seal, gate pass) to S3."""
+    file_bytes = await file.read()
+    try:
+        return await InwardService.upload_attachment(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            file_bytes=file_bytes,
+            filename=file.filename or "attachment.jpg",
+            attachment_category=attachment_category,
+            sample_id=sample_id,
+            actor_id=actor_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.get(
+    "/{inward_id}/attachments",
+    response_model=list[SampleAttachmentResponse],
+    summary="List photographic evidence and documentation attachments",
+)
+async def list_inward_attachments(
+    inward_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[SampleAttachmentResponse]:
+    """Retrieves all photos and documents attached to an inward consignment."""
+    return await InwardService.list_attachments(db, tenant_id, inward_id)

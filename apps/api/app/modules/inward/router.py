@@ -11,6 +11,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
     status,
 )
@@ -27,9 +28,12 @@ from app.modules.inward.schemas import (
     InwardAcceptanceRecordResponse,
     InwardBatchLabelPrintRequest,
     InwardBatchLabelPrintResponse,
+    InwardDetailResponse,
     InwardEntryCreateRequest,
     InwardEntryListResponse,
     InwardEntryResponse,
+    InwardRegisterResponse,
+    InwardSearchResultItem,
     InwardStatusHistoryResponse,
     InwardStatusResponse,
     InwardStatusTransitionRequest,
@@ -43,11 +47,13 @@ from app.modules.inward.schemas import (
     SampleOperationalStatusResponse,
     SampleOperationalStatusTransitionRequest,
     SampleResponse,
+    SampleSearchResultItem,
     SampleTokenResolutionResponse,
 )
 from app.modules.inward.service import InwardService
 
 router = APIRouter(prefix="/lab/inward", tags=["Material Inward & Sample Custody"])
+inward_register_router = APIRouter(prefix="/lab", tags=["Inward Register & Search"])
 
 
 # =============================================================================
@@ -239,6 +245,129 @@ async def get_sample_labels_history(
 
 
 # =============================================================================
+# Inward Register & Search Endpoints (Part 5.8)
+# =============================================================================
+@router.get(
+    "/register",
+    response_model=InwardRegisterResponse,
+    summary="Centralized Laboratory Inward Register",
+)
+async def get_inward_register(
+    status: str | None = Query(
+        default=None, description="Comma-separated status list or single status"
+    ),
+    customer_id: uuid.UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    delivery_mode: str | None = Query(default=None),
+    received_by_id: uuid.UUID | None = Query(default=None),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> InwardRegisterResponse:
+    """Centralized inward register with multi-criteria filtering and summary aggregations."""
+    return await InwardService.get_inward_register(
+        db=db,
+        tenant_id=tenant_id,
+        status=status,
+        customer_id=customer_id,
+        date_from=date_from,
+        date_to=date_to,
+        delivery_mode=delivery_mode,
+        received_by_id=received_by_id,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/register/export",
+    summary="Export Inward Register (CSV with formula injection protection)",
+)
+async def export_inward_register(
+    status: str | None = Query(default=None),
+    customer_id: uuid.UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    delivery_mode: str | None = Query(default=None),
+    received_by_id: uuid.UUID | None = Query(default=None),
+    search: str | None = Query(default=None),
+    export_format: str = Query(default="csv"),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> Response:
+    """Exports inward register with CSV formula injection sanitization and sensitive masking."""
+    content, media_type, filename = await InwardService.export_inward_register(
+        db=db,
+        tenant_id=tenant_id,
+        status=status,
+        customer_id=customer_id,
+        date_from=date_from,
+        date_to=date_to,
+        delivery_mode=delivery_mode,
+        received_by_id=received_by_id,
+        search=search,
+        export_format=export_format,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get(
+    "/search",
+    response_model=list[InwardSearchResultItem],
+    summary="Fast universal search across inward consignments",
+)
+async def search_inward(
+    q: str = Query(
+        ..., min_length=1, description="Search keyword, barcode, tracking no, or mobile"
+    ),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[InwardSearchResultItem]:
+    """Rapid cross-attribute search matching inward numbers, tracking, customer, or blind index mobile."""
+    return await InwardService.search_inward(
+        db=db,
+        tenant_id=tenant_id,
+        query_str=q,
+        limit=limit,
+    )
+
+
+@router.get(
+    "/samples/search",
+    response_model=list[SampleSearchResultItem],
+    summary="Universal physical specimen search by barcode, name, grade, or test",
+)
+async def search_samples(
+    q: str = Query(
+        ..., min_length=1, description="Sample ID, barcode value, name, or requested test"
+    ),
+    operational_status: str | None = Query(default=None),
+    inward_id: uuid.UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[SampleSearchResultItem]:
+    """Physical specimen lookup matching barcodes, tokens, batch numbers, or requested tests."""
+    return await InwardService.search_samples(
+        db=db,
+        tenant_id=tenant_id,
+        query_str=q,
+        operational_status=operational_status,
+        inward_id=inward_id,
+        limit=limit,
+    )
+
+
+# =============================================================================
 # Inward Consignment Core Endpoints
 # =============================================================================
 @router.post(
@@ -320,6 +449,26 @@ async def get_inward_entry(
     """Retrieves full inward consignment record with all items, samples, and requested tests."""
     try:
         return await InwardService.get_inward_entry(db, tenant_id, inward_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
+
+
+@router.get(
+    "/{inward_id}/detail",
+    response_model=InwardDetailResponse,
+    summary="Comprehensive 10-dimension Inward Detail View",
+)
+async def get_inward_detail(
+    inward_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> InwardDetailResponse:
+    """Retrieves full 10-dimension inward detail record aggregating customer, receiving, items, samples, tests, acceptance, attachments, labels, and audit history."""
+    try:
+        return await InwardService.get_inward_detail(db, tenant_id, inward_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -518,3 +667,126 @@ async def batch_print_inward_labels(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         ) from e
+
+
+# =============================================================================
+# Register & Search Root Endpoints (Literal Spec Paths from PDF Section 13)
+# =============================================================================
+@inward_register_router.get(
+    "/inward-register",
+    response_model=InwardRegisterResponse,
+    summary="Centralized Laboratory Inward Register (Spec Path)",
+)
+async def spec_get_inward_register(
+    status: str | None = Query(
+        default=None, description="Comma-separated status list or single status"
+    ),
+    customer_id: uuid.UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    delivery_mode: str | None = Query(default=None),
+    received_by_id: uuid.UUID | None = Query(default=None),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> InwardRegisterResponse:
+    """Centralized inward register with multi-criteria filtering and summary aggregations."""
+    return await InwardService.get_inward_register(
+        db=db,
+        tenant_id=tenant_id,
+        status=status,
+        customer_id=customer_id,
+        date_from=date_from,
+        date_to=date_to,
+        delivery_mode=delivery_mode,
+        received_by_id=received_by_id,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@inward_register_router.get(
+    "/inward-register/export",
+    summary="Export Inward Register (Spec Path)",
+)
+async def spec_export_inward_register(
+    status: str | None = Query(default=None),
+    customer_id: uuid.UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    delivery_mode: str | None = Query(default=None),
+    received_by_id: uuid.UUID | None = Query(default=None),
+    search: str | None = Query(default=None),
+    export_format: str = Query(default="csv"),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> Response:
+    """Exports inward register with CSV formula injection sanitization and sensitive masking."""
+    content, media_type, filename = await InwardService.export_inward_register(
+        db=db,
+        tenant_id=tenant_id,
+        status=status,
+        customer_id=customer_id,
+        date_from=date_from,
+        date_to=date_to,
+        delivery_mode=delivery_mode,
+        received_by_id=received_by_id,
+        search=search,
+        export_format=export_format,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@inward_register_router.get(
+    "/inward-search",
+    response_model=list[InwardSearchResultItem],
+    summary="Fast universal search across inward consignments (Spec Path)",
+)
+async def spec_search_inward(
+    q: str = Query(
+        ..., min_length=1, description="Search keyword, barcode, tracking no, or mobile"
+    ),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[InwardSearchResultItem]:
+    """Rapid cross-attribute search matching inward numbers, tracking, customer, or blind index mobile."""
+    return await InwardService.search_inward(
+        db=db,
+        tenant_id=tenant_id,
+        query_str=q,
+        limit=limit,
+    )
+
+
+@inward_register_router.get(
+    "/sample-search",
+    response_model=list[SampleSearchResultItem],
+    summary="Universal physical specimen search by barcode, name, grade, or test (Spec Path)",
+)
+async def spec_search_samples(
+    q: str = Query(
+        ..., min_length=1, description="Sample ID, barcode value, name, or requested test"
+    ),
+    operational_status: str | None = Query(default=None),
+    inward_id: uuid.UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[SampleSearchResultItem]:
+    """Physical specimen lookup matching barcodes, tokens, batch numbers, or requested tests."""
+    return await InwardService.search_samples(
+        db=db,
+        tenant_id=tenant_id,
+        query_str=q,
+        operational_status=operational_status,
+        inward_id=inward_id,
+        limit=limit,
+    )

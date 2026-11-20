@@ -405,7 +405,7 @@ export default function MasterTestsPage() {
       key: "actions",
       header: "Actions",
       align: "right",
-      className: "w-24 shrink-0 text-right",
+      className: "w-36 min-w-[140px] shrink-0 text-right",
       render: (test) => (
         <div className="flex items-center justify-end gap-1.5">
           <button
@@ -414,10 +414,11 @@ export default function MasterTestsPage() {
               e.stopPropagation();
               openEditModal(test);
             }}
-            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition shadow-2xs"
             title="Edit Master Test"
           >
-            <Edit className="w-4 h-4" />
+            <Edit className="w-3.5 h-3.5 text-blue-600" />
+            <span>Edit</span>
           </button>
           <button
             type="button"
@@ -425,10 +426,11 @@ export default function MasterTestsPage() {
               e.stopPropagation();
               openDeleteDialog(test);
             }}
-            className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition shadow-2xs"
             title="Delete Master Test"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+            <span>Delete</span>
           </button>
         </div>
       ),

@@ -244,7 +244,7 @@ Upon receiving user **"go"**, implementation will proceed sequentially across fo
 5. **Part 5.5**: Inward & Sample Status Decoupled State Machines (`module5/part-5.5-status-machines`)
 6. **Part 5.6**: Material Acceptance, Rejection, Quantity Reconciliation, Photo Evidence (`module5/part-5.6-acceptance`)
 7. **Part 5.7**: Opaque QR Token Generation, Thermal & A4 Label Printing, Reprint Audit (`module5/part-5.7-labels-qr`)
-8. **Part 5.8**: Inward Register, Multi-Criteria Search, Detail Views, Export Pipeline (`module5/part-5.8-register-search`)
+8. **Part 5.8**: Inward Register, Multi-Criteria Search, Detail Views, Export Pipeline (`module5/part-5.8-register-search`) — **COMPLETED** (7/7 tests passing, CSV export with formula injection defense, 10-dimension detail view, sticky pinned actions column fix across all tables)
 9. **Part 5.9**: Role & Permission Engine Integration with `Assigned` Section Scopes (`module5/part-5.9-permissions`)
 10. **Part 5.10**: Downstream-Use Protection, Controlled Inward Amendments, Security Review (`module5/part-5.10-security`)
 11. **Part 5.12**: Frontend Consoles (Customer 9 views, Inward 12 views, Tablet Counter UX) (`module5/part-5.12-frontend`)

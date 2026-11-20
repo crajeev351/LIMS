@@ -104,9 +104,9 @@ export function DataTable<T extends Record<string, any>>({
       {/* Main Table Container */}
       <div className="overflow-hidden rounded-xl border border-[#EDF0F3] bg-white shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="min-w-full text-left border-separate border-spacing-0 text-xs">
             <thead>
-              <tr className="border-b border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] font-semibold uppercase tracking-wider text-2xs">
+              <tr className="bg-[#EDF0F3] text-[#0E0E0F] font-semibold uppercase tracking-wider text-2xs">
                 {columns.map((col) => {
                   const isSorted = sortColumn === col.key;
                   const isActionsCol = col.key === "actions";
@@ -115,7 +115,7 @@ export function DataTable<T extends Record<string, any>>({
                       key={col.key}
                       onClick={() => handleHeaderClick(col)}
                       className={cn(
-                        "py-3.5 px-4 select-none",
+                        "py-3.5 px-4 select-none border-b border-[#EDF0F3]",
                         col.sortable && "cursor-pointer hover:bg-[#EDF0F3]/80 transition-colors",
                         col.align === "right" && "text-right",
                         col.align === "center" && "text-center",
@@ -182,7 +182,7 @@ export function DataTable<T extends Record<string, any>>({
                         <td
                           key={col.key}
                           className={cn(
-                            "py-3.5 px-4 text-[#0E0E0F]",
+                            "py-3.5 px-4 text-[#0E0E0F] border-b border-[#EDF0F3]",
                             col.align === "right" && "text-right",
                             col.align === "center" && "text-center",
                             isActionsCol &&

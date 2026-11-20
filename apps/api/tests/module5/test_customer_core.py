@@ -23,7 +23,6 @@ from sqlalchemy.pool import NullPool
 from app.core.config import get_settings
 from app.infrastructure.db.rls import set_super_admin_context, set_tenant_context
 from app.modules.customers.crypto import CustomerCrypto
-from app.modules.customers.models import Customer, CustomerActivityLog
 from app.modules.customers.schemas import (
     CustomerAddressCreate,
     CustomerContactCreate,
@@ -225,11 +224,17 @@ async def test_customer_creation_atomic_numbering_and_storage(db_session: AsyncS
     # Verify database level storage is encrypted
     await set_tenant_context(db_session, tenant.id)
     raw_row = (
-        await db_session.execute(
-            text("SELECT encrypted_gstin, gstin_bidx, encrypted_pan FROM customers WHERE id = :id"),
-            {"id": created.id},
+        (
+            await db_session.execute(
+                text(
+                    "SELECT encrypted_gstin, gstin_bidx, encrypted_pan FROM customers WHERE id = :id"
+                ),
+                {"id": created.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
 
     # Raw DB values must NEVER be plaintext
     assert raw_row["encrypted_gstin"] != "27AABCS1429B1ZB"
@@ -238,11 +243,15 @@ async def test_customer_creation_atomic_numbering_and_storage(db_session: AsyncS
 
     # Verify CustomerActivityLog recorded
     activity = (
-        await db_session.execute(
-            text("SELECT action, details FROM customer_activity_logs WHERE customer_id = :id"),
-            {"id": created.id},
+        (
+            await db_session.execute(
+                text("SELECT action, details FROM customer_activity_logs WHERE customer_id = :id"),
+                {"id": created.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     assert activity["action"] == "CREATED"
 
 
@@ -333,7 +342,9 @@ async def test_duplicate_scoring_and_override_workflow(db_session: AsyncSession)
     assert "DUPLICATE_JUSTIFICATION_REQUIRED" in str(exc_just.value)
 
     # 7. Override WITH justification MUST succeed and record justification in activity log
-    dup_create_req.override_justification = "Separate division billing contract approved by Finance Head."
+    dup_create_req.override_justification = (
+        "Separate division billing contract approved by Finance Head."
+    )
     overridden_cust = await CustomerService.create_customer(
         db=db_session,
         tenant_id=tenant.id,
@@ -344,11 +355,15 @@ async def test_duplicate_scoring_and_override_workflow(db_session: AsyncSession)
 
     await set_tenant_context(db_session, tenant.id)
     log_row = (
-        await db_session.execute(
-            text("SELECT details FROM customer_activity_logs WHERE customer_id = :id"),
-            {"id": overridden_cust.id},
+        (
+            await db_session.execute(
+                text("SELECT details FROM customer_activity_logs WHERE customer_id = :id"),
+                {"id": overridden_cust.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     assert log_row["details"]["duplicate_override"] is True
     assert log_row["details"]["override_justification"] == dup_create_req.override_justification
 

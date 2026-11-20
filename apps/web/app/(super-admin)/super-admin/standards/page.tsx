@@ -192,6 +192,18 @@ export default function StandardsAndMethodsPage() {
     }
   };
 
+  const openAddMethodModal = (s: TestStandardItem) => {
+    setMethodForm({
+      standard_id: s.id,
+      code: "",
+      name: "",
+      apparatus_required: "",
+      sample_preparation: "",
+      description: "",
+    });
+    setIsMethodModalOpen(true);
+  };
+
   const openEditStandardModal = (s: TestStandardItem) => {
     setSelectedStandard(s);
     setEditStdForm({
@@ -376,19 +388,32 @@ export default function StandardsAndMethodsPage() {
       key: "actions",
       header: "Actions",
       align: "right",
-      className: "w-24 shrink-0 text-right",
+      className: "w-52 min-w-[210px] shrink-0 text-right",
       render: (s) => (
         <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              openAddMethodModal(s);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md transition shadow-2xs"
+            title="Add Procedure/Method under this standard"
+          >
+            <Plus className="w-3.5 h-3.5 text-emerald-600" />
+            <span>+ Method</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
               openEditStandardModal(s);
             }}
-            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition shadow-2xs"
             title="Edit Standard"
           >
-            <Edit className="w-4 h-4" />
+            <Edit className="w-3.5 h-3.5 text-blue-600" />
+            <span>Edit</span>
           </button>
           <button
             type="button"
@@ -396,10 +421,11 @@ export default function StandardsAndMethodsPage() {
               e.stopPropagation();
               openDeleteStandardDialog(s);
             }}
-            className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition shadow-2xs"
             title="Delete Standard"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+            <span>Delete</span>
           </button>
         </div>
       ),
@@ -453,7 +479,7 @@ export default function StandardsAndMethodsPage() {
       key: "actions",
       header: "Actions",
       align: "right",
-      className: "w-24 shrink-0 text-right",
+      className: "w-36 min-w-[140px] shrink-0 text-right",
       render: (m) => (
         <div className="flex items-center justify-end gap-1.5">
           <button
@@ -462,10 +488,11 @@ export default function StandardsAndMethodsPage() {
               e.stopPropagation();
               openEditMethodModal(m);
             }}
-            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition shadow-2xs"
             title="Edit Method"
           >
-            <Edit className="w-4 h-4" />
+            <Edit className="w-3.5 h-3.5 text-blue-600" />
+            <span>Edit</span>
           </button>
           <button
             type="button"
@@ -473,10 +500,11 @@ export default function StandardsAndMethodsPage() {
               e.stopPropagation();
               openDeleteMethodDialog(m);
             }}
-            className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition shadow-2xs"
             title="Delete Method"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+            <span>Delete</span>
           </button>
         </div>
       ),

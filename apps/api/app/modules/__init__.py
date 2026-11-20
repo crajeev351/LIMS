@@ -52,6 +52,15 @@ from app.modules.customers.models import (
     CustomerTypeMaster,
     PaymentTermMaster,
 )
+from app.modules.equipment.models import (
+    Instrument,
+    InstrumentCalibration,
+    InstrumentMaintenanceLog,
+)
+from app.modules.formulas.models import (
+    CalculationFormula,
+    FormulaVersion,
+)
 from app.modules.inward.models import (
     DeliveryModeMaster,
     InwardAcceptanceRecord,
@@ -69,15 +78,6 @@ from app.modules.inward.models import (
     SampleLabel,
     SampleOperationalStatusMaster,
     StorageLocation,
-)
-from app.modules.equipment.models import (
-    Instrument,
-    InstrumentCalibration,
-    InstrumentMaintenanceLog,
-)
-from app.modules.formulas.models import (
-    CalculationFormula,
-    FormulaVersion,
 )
 from app.modules.laboratories.models import (
     LabContact,

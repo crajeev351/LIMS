@@ -24,23 +24,13 @@ from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, Mea
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.customers.models import (
     Customer,
-    CustomerCategoryMaster,
-    CustomerContact,
-    CustomerTypeMaster,
-    PaymentTermMaster,
 )
 from app.modules.inward.models import (
-    DeliveryModeMaster,
     InwardEntry,
     InwardItem,
     InwardRequestedTest,
-    InwardStatusMaster,
-    MaterialCategory,
-    RejectionReasonMaster,
     Sample,
     SampleIdentifier,
-    SampleOperationalStatusMaster,
-    StorageLocation,
 )
 from app.modules.laboratories.models import Laboratory, LaboratoryType, Tenant
 from app.modules.users.models import User
@@ -275,7 +265,9 @@ async def test_four_tier_hierarchy_persists(db_session: AsyncSession) -> None:
         await db_session.execute(text("SELECT id FROM measurement_units LIMIT 1"))
     ).scalar_one_or_none()
     if not unit:
-        m_unit = MeasurementUnit(name="Millimeter", symbol="mm", dimension="Length", base_unit_symbol="m")
+        m_unit = MeasurementUnit(
+            name="Millimeter", symbol="mm", dimension="Length", base_unit_symbol="m"
+        )
         db_session.add(m_unit)
         await db_session.flush()
         unit_id = m_unit.id
@@ -385,29 +377,45 @@ async def test_four_tier_hierarchy_persists(db_session: AsyncSession) -> None:
 
     # Query back and verify hierarchy
     q_entry = (
-        await db_session.execute(
-            text("SELECT inward_number, customer_id, total_items_count FROM inward_entries WHERE id = :id"),
-            {"id": entry.id},
+        (
+            await db_session.execute(
+                text(
+                    "SELECT inward_number, customer_id, total_items_count FROM inward_entries WHERE id = :id"
+                ),
+                {"id": entry.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     assert q_entry["inward_number"] == entry.inward_number
     assert q_entry["customer_id"] == cust.id
 
     q_sample = (
-        await db_session.execute(
-            text("SELECT sample_number, operational_status FROM samples WHERE id = :id"),
-            {"id": sample.id},
+        (
+            await db_session.execute(
+                text("SELECT sample_number, operational_status FROM samples WHERE id = :id"),
+                {"id": sample.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     assert q_sample["sample_number"] == f"{entry.inward_number}-01"
     assert q_sample["operational_status"] == "AVAILABLE_FOR_TESTING"
 
     q_token = (
-        await db_session.execute(
-            text("SELECT qr_token, barcode_value FROM sample_identifiers WHERE sample_id = :sid"),
-            {"sid": sample.id},
+        (
+            await db_session.execute(
+                text(
+                    "SELECT qr_token, barcode_value FROM sample_identifiers WHERE sample_id = :sid"
+                ),
+                {"sid": sample.id},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     assert q_token["qr_token"].startswith("SMP-TOKEN:")
     assert q_token["barcode_value"] == sample.sample_number
 
@@ -462,4 +470,6 @@ async def test_rls_cross_tenant_isolation(db_session: AsyncSession) -> None:
             {"id": inward_a.id},
         )
     ).fetchall()
-    assert len(b_inwards) == 0, "Security breach: Tenant B was able to read Tenant A's inward entry!"
+    assert len(b_inwards) == 0, (
+        "Security breach: Tenant B was able to read Tenant A's inward entry!"
+    )

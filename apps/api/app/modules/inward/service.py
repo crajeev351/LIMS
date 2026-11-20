@@ -1,7 +1,11 @@
 """Domain Service Layer for Material Inward Consignments & Sample Traceability."""
 
+import codecs
+import csv
+import io
+import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from math import ceil
 
@@ -14,6 +18,7 @@ from app.infrastructure.storage import get_storage_service
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.configuration.numbering_service import NumberingService
+from app.modules.customers.crypto import CustomerCrypto
 from app.modules.customers.models import Customer, CustomerContact
 from app.modules.inward.labels import render_label_html
 from app.modules.inward.models import (
@@ -32,18 +37,25 @@ from app.modules.inward.models import (
     SampleIdentifier,
     SampleLabel,
     SampleOperationalStatusMaster,
+    StorageLocation,
 )
 from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
     InwardAcceptanceRecordResponse,
     InwardBatchLabelPrintResponse,
+    InwardDetailCustomerResponse,
+    InwardDetailReceivingResponse,
+    InwardDetailResponse,
     InwardEntryCreateRequest,
     InwardEntryListItem,
     InwardEntryListResponse,
     InwardEntryResponse,
     InwardItemResponse,
+    InwardRegisterResponse,
+    InwardRegisterRowResponse,
     InwardRequestedTestResponse,
+    InwardSearchResultItem,
     InwardStatusHistoryResponse,
     InwardStatusResponse,
     LabelFormatResponse,
@@ -55,8 +67,10 @@ from app.modules.inward.schemas import (
     SampleLabelResponse,
     SampleOperationalStatusResponse,
     SampleResponse,
+    SampleSearchResultItem,
     SampleTokenResolutionResponse,
 )
+from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
 
 
 class InwardService:
@@ -1625,4 +1639,638 @@ class InwardService:
             label_format=label_format.upper(),
             total_labels=len(labels_resp),
             labels=labels_resp,
+        )
+
+    # =========================================================================
+    # Part 5.8: Inward Register, Multi-Criteria Search & Comprehensive Detail
+    # =========================================================================
+
+    @classmethod
+    async def get_inward_register(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        status: str | None = None,
+        customer_id: uuid.UUID | None = None,
+        date_from: datetime | date | None = None,
+        date_to: datetime | date | None = None,
+        delivery_mode: str | None = None,
+        received_by_id: uuid.UUID | None = None,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> InwardRegisterResponse:
+        """Returns paginated laboratory inward register with multi-criteria filtering."""
+        await set_tenant_context(db, tenant_id)
+
+        conditions = [
+            InwardEntry.tenant_id == tenant_id,
+            InwardEntry.deleted_at.is_(None),
+        ]
+
+        if status:
+            statuses = [s.strip().upper() for s in status.split(",") if s.strip()]
+            if len(statuses) == 1:
+                conditions.append(InwardEntry.status == statuses[0])
+            elif len(statuses) > 1:
+                conditions.append(InwardEntry.status.in_(statuses))
+
+        if customer_id:
+            conditions.append(InwardEntry.customer_id == customer_id)
+
+        if delivery_mode:
+            conditions.append(InwardEntry.delivery_mode == delivery_mode.strip().upper())
+
+        if received_by_id:
+            conditions.append(InwardEntry.received_by_id == received_by_id)
+
+        if date_from:
+            if isinstance(date_from, date) and not isinstance(date_from, datetime):
+                date_from_dt = datetime.combine(date_from, datetime.min.time(), tzinfo=UTC)
+            else:
+                date_from_dt = date_from
+            conditions.append(InwardEntry.received_date >= date_from_dt)
+
+        if date_to:
+            if isinstance(date_to, date) and not isinstance(date_to, datetime):
+                date_to_dt = datetime.combine(date_to, datetime.max.time(), tzinfo=UTC)
+            else:
+                date_to_dt = date_to
+            conditions.append(InwardEntry.received_date <= date_to_dt)
+
+        if search:
+            s_clean = search.strip()
+            s_pattern = f"%{s_clean}%"
+            search_filters = [
+                InwardEntry.inward_number.ilike(s_pattern),
+                InwardEntry.customer_ref_number.ilike(s_pattern),
+                InwardEntry.tracking_number.ilike(s_pattern),
+                Customer.name.ilike(s_pattern),
+                Customer.customer_code.ilike(s_pattern),
+            ]
+
+            digits = re.sub(r"\D", "", s_clean)
+            if len(digits) >= 10:
+                bidx_mobile = CustomerCrypto.compute_blind_index(s_clean, "MOBILE")
+                if bidx_mobile:
+                    search_filters.append(Customer.mobile_bidx == bidx_mobile)
+
+            if len(s_clean) >= 10:
+                bidx_gstin = CustomerCrypto.compute_blind_index(s_clean, "GSTIN")
+                if bidx_gstin:
+                    search_filters.append(Customer.gstin_bidx == bidx_gstin)
+
+            conditions.append(or_(*search_filters))
+
+        count_stmt = (
+            select(func.count(InwardEntry.id))
+            .join(Customer, InwardEntry.customer_id == Customer.id)
+            .where(*conditions)
+        )
+        total_records = (await db.execute(count_stmt)).scalar_one()
+
+        offset = (page - 1) * page_size
+        stmt = (
+            select(
+                InwardEntry,
+                Customer.name.label("cust_name"),
+                Customer.customer_code.label("cust_code"),
+            )
+            .join(Customer, InwardEntry.customer_id == Customer.id)
+            .options(
+                selectinload(InwardEntry.items)
+                .selectinload(InwardItem.samples)
+                .selectinload(Sample.requested_tests),
+            )
+            .where(*conditions)
+            .order_by(desc(InwardEntry.received_date))
+            .offset(offset)
+            .limit(page_size)
+        )
+        rows = (await db.execute(stmt)).all()
+
+        user_ids = {entry.received_by_id for entry, _, _ in rows if entry.received_by_id}
+        user_name_map: dict[uuid.UUID, str] = {}
+        if user_ids:
+            u_stmt = (
+                select(User.id, EmployeeProfile.full_name)
+                .join(UserTenantMembership, UserTenantMembership.user_id == User.id)
+                .join(EmployeeProfile, EmployeeProfile.membership_id == UserTenantMembership.id)
+                .where(
+                    User.id.in_(user_ids),
+                    UserTenantMembership.tenant_id == tenant_id,
+                )
+            )
+            u_rows = (await db.execute(u_stmt)).all()
+            user_name_map = {r[0]: r[1] for r in u_rows}
+
+        all_lab_test_ids = {
+            rt.lab_test_id
+            for entry, _, _ in rows
+            for item in entry.items
+            for s in item.samples
+            for rt in s.requested_tests
+        }
+        test_name_map: dict[uuid.UUID, str] = {}
+        if all_lab_test_ids:
+            t_stmt = (
+                select(LaboratoryEnabledTest.id, MasterTest.name)
+                .join(MasterTest, LaboratoryEnabledTest.master_test_id == MasterTest.id)
+                .where(LaboratoryEnabledTest.id.in_(all_lab_test_ids))
+            )
+            t_rows = (await db.execute(t_stmt)).all()
+            test_name_map = {r[0]: r[1] for r in t_rows}
+
+        items_resp: list[InwardRegisterRowResponse] = []
+        for entry, cust_name, cust_code in rows:
+            mat_names = [it.sample_name for it in entry.items if it.sample_name]
+            materials_summary = ", ".join(mat_names) if mat_names else "No materials"
+
+            all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
+            rt_names = list(
+                dict.fromkeys(test_name_map.get(rt.lab_test_id, "Test") for rt in all_rts)
+            )
+            requested_tests_summary = ", ".join(rt_names[:5])
+            if len(rt_names) > 5:
+                requested_tests_summary += f" (+{len(rt_names) - 5} more)"
+
+            items_resp.append(
+                InwardRegisterRowResponse(
+                    inward_id=entry.id,
+                    inward_number=entry.inward_number,
+                    received_date=entry.received_date,
+                    status=entry.status,
+                    customer_id=entry.customer_id,
+                    customer_name=cust_name,
+                    customer_code=cust_code,
+                    materials_summary=materials_summary,
+                    total_items_count=entry.total_items_count,
+                    total_samples_count=entry.total_samples_count,
+                    requested_tests_count=len(all_rts),
+                    requested_tests_summary=requested_tests_summary or "None",
+                    received_by_name=user_name_map.get(entry.received_by_id, "Receiving Staff"),
+                    received_by_id=entry.received_by_id,
+                    delivery_mode=entry.delivery_mode,
+                    customer_ref_number=entry.customer_ref_number,
+                    customer_ref_date=entry.customer_ref_date,
+                    is_downstream_locked=entry.is_downstream_locked,
+                    created_at=entry.created_at,
+                    updated_at=entry.updated_at,
+                )
+            )
+
+        total_pages = ceil(total_records / page_size) if page_size > 0 else 1
+        return InwardRegisterResponse(
+            items=items_resp,
+            total=total_records,
+            page=page,
+            page_size=page_size,
+            total_pages=total_pages,
+        )
+
+    @classmethod
+    async def export_inward_register(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        status: str | None = None,
+        customer_id: uuid.UUID | None = None,
+        date_from: datetime | date | None = None,
+        date_to: datetime | date | None = None,
+        delivery_mode: str | None = None,
+        received_by_id: uuid.UUID | None = None,
+        search: str | None = None,
+        export_format: str = "csv",
+    ) -> tuple[bytes, str, str]:
+        """Exports the inward register with CSV formula injection sanitization."""
+        register = await cls.get_inward_register(
+            db=db,
+            tenant_id=tenant_id,
+            status=status,
+            customer_id=customer_id,
+            date_from=date_from,
+            date_to=date_to,
+            delivery_mode=delivery_mode,
+            received_by_id=received_by_id,
+            search=search,
+            page=1,
+            page_size=10000,
+        )
+
+        def sanitize(val: object) -> str:
+            if val is None:
+                return ""
+            s = str(val)
+            if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+                return f"'{s}"
+            return s
+
+        headers = [
+            "Inward Number",
+            "Received Date",
+            "Status",
+            "Customer Name",
+            "Customer Code",
+            "Materials Summary",
+            "Total Items",
+            "Total Samples",
+            "Requested Tests Count",
+            "Requested Tests",
+            "Received By",
+            "Delivery Mode",
+            "Customer Ref No",
+            "Downstream Locked",
+        ]
+
+        buf = io.StringIO(newline="")
+        writer = csv.writer(buf, quoting=csv.QUOTE_MINIMAL)
+        writer.writerow(headers)
+
+        for row in register.items:
+            writer.writerow(
+                [
+                    sanitize(row.inward_number),
+                    sanitize(row.received_date.strftime("%Y-%m-%d %H:%M:%S")),
+                    sanitize(row.status),
+                    sanitize(row.customer_name),
+                    sanitize(row.customer_code),
+                    sanitize(row.materials_summary),
+                    row.total_items_count,
+                    row.total_samples_count,
+                    row.requested_tests_count,
+                    sanitize(row.requested_tests_summary),
+                    sanitize(row.received_by_name),
+                    sanitize(row.delivery_mode),
+                    sanitize(row.customer_ref_number or ""),
+                    "YES" if row.is_downstream_locked else "NO",
+                ]
+            )
+
+        csv_content = codecs.BOM_UTF8 + buf.getvalue().encode("utf-8")
+        timestamp_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        filename = f"inward_register_{timestamp_str}.csv"
+        return csv_content, "text/csv; charset=utf-8", filename
+
+    @classmethod
+    async def search_inward(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        query_str: str,
+        limit: int = 20,
+    ) -> list[InwardSearchResultItem]:
+        """Rapid autocomplete and cross-attribute search across consignments."""
+        await set_tenant_context(db, tenant_id)
+        q = (query_str or "").strip()
+        if not q:
+            return []
+
+        q_pattern = f"%{q}%"
+        conditions = [
+            InwardEntry.tenant_id == tenant_id,
+            InwardEntry.deleted_at.is_(None),
+        ]
+
+        search_or = [
+            InwardEntry.inward_number.ilike(q_pattern),
+            InwardEntry.customer_ref_number.ilike(q_pattern),
+            InwardEntry.tracking_number.ilike(q_pattern),
+            Customer.name.ilike(q_pattern),
+            Customer.customer_code.ilike(q_pattern),
+        ]
+
+        digits = re.sub(r"\D", "", q)
+        if len(digits) >= 10:
+            bidx_mobile = CustomerCrypto.compute_blind_index(q, "MOBILE")
+            if bidx_mobile:
+                search_or.append(Customer.mobile_bidx == bidx_mobile)
+
+        if len(q) >= 10:
+            bidx_gstin = CustomerCrypto.compute_blind_index(q, "GSTIN")
+            if bidx_gstin:
+                search_or.append(Customer.gstin_bidx == bidx_gstin)
+
+        stmt = (
+            select(
+                InwardEntry,
+                Customer.name.label("cust_name"),
+                Customer.customer_code.label("cust_code"),
+                Customer.mobile_bidx.label("cust_mobile_bidx"),
+                Customer.gstin_bidx.label("cust_gstin_bidx"),
+            )
+            .join(Customer, InwardEntry.customer_id == Customer.id)
+            .options(
+                selectinload(InwardEntry.items),
+            )
+            .where(*conditions, or_(*search_or))
+            .order_by(desc(InwardEntry.received_date))
+            .limit(limit)
+        )
+        rows = (await db.execute(stmt)).all()
+
+        results: list[InwardSearchResultItem] = []
+        for entry, cust_name, cust_code, m_bidx, g_bidx in rows:
+            matched_field = "INWARD_NUMBER"
+            if q.lower() in (entry.inward_number or "").lower():
+                matched_field = "INWARD_NUMBER"
+            elif entry.customer_ref_number and q.lower() in entry.customer_ref_number.lower():
+                matched_field = "CUSTOMER_REF"
+            elif entry.tracking_number and q.lower() in entry.tracking_number.lower():
+                matched_field = "COURIER_TRACKING"
+            elif q.lower() in (cust_name or "").lower():
+                matched_field = "CUSTOMER_NAME"
+            elif q.lower() in (cust_code or "").lower():
+                matched_field = "CUSTOMER_CODE"
+            elif (
+                len(digits) >= 10
+                and m_bidx
+                and CustomerCrypto.compute_blind_index(q, "MOBILE") == m_bidx
+            ):
+                matched_field = "CUSTOMER_MOBILE"
+            elif (
+                len(q) >= 10 and g_bidx and CustomerCrypto.compute_blind_index(q, "GSTIN") == g_bidx
+            ):
+                matched_field = "CUSTOMER_GSTIN"
+
+            mat_summary = (
+                ", ".join(it.sample_name for it in entry.items if it.sample_name)
+                or "Material consignment"
+            )
+
+            results.append(
+                InwardSearchResultItem(
+                    inward_id=entry.id,
+                    inward_number=entry.inward_number,
+                    received_date=entry.received_date,
+                    status=entry.status,
+                    customer_id=entry.customer_id,
+                    customer_name=cust_name,
+                    customer_code=cust_code,
+                    matched_field=matched_field,
+                    total_samples_count=entry.total_samples_count,
+                    materials_summary=mat_summary,
+                    customer_ref_number=entry.customer_ref_number,
+                    tracking_number=entry.tracking_number,
+                )
+            )
+
+        return results
+
+    @classmethod
+    async def search_samples(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        query_str: str,
+        operational_status: str | None = None,
+        inward_id: uuid.UUID | None = None,
+        limit: int = 50,
+    ) -> list[SampleSearchResultItem]:
+        """Universal physical specimen search by barcode, name, grade, batch, or requested test."""
+        await set_tenant_context(db, tenant_id)
+        q = (query_str or "").strip()
+        if not q:
+            return []
+
+        q_pattern = f"%{q}%"
+        conditions = [
+            Sample.tenant_id == tenant_id,
+            Sample.deleted_at.is_(None),
+        ]
+
+        if operational_status:
+            conditions.append(Sample.operational_status == operational_status.strip().upper())
+
+        if inward_id:
+            conditions.append(Sample.inward_entry_id == inward_id)
+
+        search_or = [
+            Sample.sample_number.ilike(q_pattern),
+            SampleIdentifier.barcode_value.ilike(q_pattern),
+            SampleIdentifier.qr_token == q,
+            InwardItem.sample_name.ilike(q_pattern),
+            InwardItem.batch_number.ilike(q_pattern),
+            InwardItem.grade_or_specification.ilike(q_pattern),
+            InwardEntry.inward_number.ilike(q_pattern),
+            Customer.name.ilike(q_pattern),
+        ]
+
+        matching_lab_test_ids = (
+            (
+                await db.execute(
+                    select(LaboratoryEnabledTest.id)
+                    .join(MasterTest, LaboratoryEnabledTest.master_test_id == MasterTest.id)
+                    .where(
+                        LaboratoryEnabledTest.tenant_id == tenant_id,
+                        or_(
+                            MasterTest.name.ilike(q_pattern),
+                            MasterTest.code.ilike(q_pattern),
+                        ),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        if matching_lab_test_ids:
+            search_or.append(
+                Sample.id.in_(
+                    select(InwardRequestedTest.sample_id).where(
+                        InwardRequestedTest.lab_test_id.in_(matching_lab_test_ids)
+                    )
+                )
+            )
+
+        stmt = (
+            select(
+                Sample,
+                SampleIdentifier.barcode_value,
+                SampleIdentifier.qr_token,
+                InwardItem.sample_name,
+                InwardEntry.id.label("inw_id"),
+                InwardEntry.inward_number,
+                InwardEntry.sample_condition_on_receipt,
+                Customer.id.label("cust_id"),
+                Customer.name.label("cust_name"),
+                Customer.customer_code.label("cust_code"),
+                StorageLocation.name.label("storage_name"),
+                StorageLocation.code.label("storage_code"),
+            )
+            .join(InwardItem, Sample.inward_item_id == InwardItem.id)
+            .join(InwardEntry, Sample.inward_entry_id == InwardEntry.id)
+            .join(Customer, InwardEntry.customer_id == Customer.id)
+            .outerjoin(SampleIdentifier, Sample.id == SampleIdentifier.sample_id)
+            .outerjoin(StorageLocation, Sample.storage_location_id == StorageLocation.id)
+            .options(selectinload(Sample.requested_tests))
+            .where(*conditions, or_(*search_or))
+            .order_by(desc(Sample.created_at))
+            .limit(limit)
+        )
+        rows = (await db.execute(stmt)).all()
+
+        all_test_ids = {rt.lab_test_id for r in rows for rt in r[0].requested_tests}
+        test_names_map: dict[uuid.UUID, str] = {}
+        if all_test_ids:
+            t_rows = (
+                await db.execute(
+                    select(LaboratoryEnabledTest.id, MasterTest.name)
+                    .join(MasterTest, LaboratoryEnabledTest.master_test_id == MasterTest.id)
+                    .where(LaboratoryEnabledTest.id.in_(all_test_ids))
+                )
+            ).all()
+            test_names_map = {r[0]: r[1] for r in t_rows}
+
+        results: list[SampleSearchResultItem] = []
+        for (
+            s_obj,
+            b_val,
+            qr_tok,
+            s_name,
+            inw_id,
+            inw_num,
+            cond,
+            c_id,
+            c_name,
+            c_code,
+            stor_name,
+            stor_code,
+        ) in rows:
+            t_names = [test_names_map.get(rt.lab_test_id, "Test") for rt in s_obj.requested_tests]
+            results.append(
+                SampleSearchResultItem(
+                    sample_id=s_obj.id,
+                    inward_id=inw_id,
+                    inward_number=inw_num,
+                    sample_number=s_obj.sample_number,
+                    qr_token=qr_tok,
+                    barcode_value=b_val or s_obj.sample_number,
+                    sample_name=s_name,
+                    customer_id=c_id,
+                    customer_name=c_name,
+                    customer_code=c_code,
+                    operational_status=s_obj.operational_status,
+                    condition_on_receipt=cond,
+                    storage_location_name=stor_name,
+                    storage_location_code=stor_code,
+                    retention_expiry_date=s_obj.retention_expiry_date,
+                    requested_tests=t_names,
+                    created_at=s_obj.created_at,
+                )
+            )
+
+        return results
+
+    @classmethod
+    async def get_inward_detail(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+    ) -> InwardDetailResponse:
+        """Aggregates all 10 dimensions for the complete Inward Detail page (PDF Section 10)."""
+        await set_tenant_context(db, tenant_id)
+
+        inw_resp = await cls.get_inward_entry(db, tenant_id, inward_id)
+
+        cust_stmt = select(Customer).where(
+            Customer.tenant_id == tenant_id,
+            Customer.id == inw_resp.customer_id,
+        )
+        cust = (await db.execute(cust_stmt)).scalar_one_or_none()
+        if not cust:
+            raise ValueError(f"Customer associated with inward '{inward_id}' was not found.")
+
+        gstin_plain = CustomerCrypto.decrypt_field(cust.encrypted_gstin)
+        pan_plain = CustomerCrypto.decrypt_field(cust.encrypted_pan)
+        email_plain = CustomerCrypto.decrypt_field(cust.encrypted_email)
+        mobile_plain = CustomerCrypto.decrypt_field(cust.encrypted_mobile)
+
+        cust_detail = InwardDetailCustomerResponse(
+            id=cust.id,
+            name=cust.name,
+            customer_code=cust.customer_code,
+            customer_type=cust.customer_type,
+            category=cust.category,
+            masked_gstin=CustomerCrypto.mask_field(gstin_plain, "GSTIN"),
+            masked_pan=CustomerCrypto.mask_field(pan_plain, "PAN"),
+            masked_email=CustomerCrypto.mask_field(email_plain, "EMAIL"),
+            masked_mobile=CustomerCrypto.mask_field(mobile_plain, "MOBILE"),
+            billing_address=cust.billing_address,
+            city=cust.city,
+            state=cust.state,
+            postal_code=cust.postal_code,
+            country=cust.country,
+            is_active=cust.is_active,
+        )
+
+        user_name = "Receiving Staff"
+        if inw_resp.received_by_id:
+            u_stmt = (
+                select(EmployeeProfile.full_name)
+                .join(
+                    UserTenantMembership, EmployeeProfile.membership_id == UserTenantMembership.id
+                )
+                .where(
+                    UserTenantMembership.user_id == inw_resp.received_by_id,
+                    UserTenantMembership.tenant_id == tenant_id,
+                )
+            )
+            name_val = (await db.execute(u_stmt)).scalar_one_or_none()
+            if name_val:
+                user_name = name_val
+
+        receiving_info = InwardDetailReceivingResponse(
+            received_date=inw_resp.received_date,
+            received_by_id=inw_resp.received_by_id,
+            received_by_name=user_name,
+            delivery_mode=inw_resp.delivery_mode,
+            courier_name=inw_resp.courier_name,
+            tracking_number=inw_resp.tracking_number,
+            carrier_vehicle_no=inw_resp.carrier_vehicle_no,
+            customer_ref_number=inw_resp.customer_ref_number,
+            customer_ref_date=inw_resp.customer_ref_date,
+            sample_condition_on_receipt=inw_resp.sample_condition_on_receipt,
+            temperature_celsius=inw_resp.temperature_celsius,
+            seal_intact=inw_resp.seal_intact,
+            special_instructions=inw_resp.special_instructions,
+        )
+
+        acc_stmt = (
+            select(InwardAcceptanceRecord)
+            .where(
+                InwardAcceptanceRecord.tenant_id == tenant_id,
+                InwardAcceptanceRecord.inward_entry_id == inward_id,
+            )
+            .order_by(desc(InwardAcceptanceRecord.decision_date))
+        )
+        acc_records = (await db.execute(acc_stmt)).scalars().all()
+        acc_resp = [InwardAcceptanceRecordResponse.model_validate(r) for r in acc_records]
+
+        att_resp = await cls.list_attachments(db, tenant_id, inward_id)
+
+        all_sample_ids = [s.id for it in inw_resp.items for s in it.samples]
+        printed_labels: list[SampleLabelResponse] = []
+        if all_sample_ids:
+            for s_id in all_sample_ids:
+                s_lbls = await cls.list_sample_labels_history(db, tenant_id, s_id)
+                printed_labels.extend(s_lbls)
+
+        return InwardDetailResponse(
+            id=inw_resp.id,
+            tenant_id=inw_resp.tenant_id,
+            inward_number=inw_resp.inward_number,
+            status=inw_resp.status,
+            total_items_count=inw_resp.total_items_count,
+            total_samples_count=inw_resp.total_samples_count,
+            is_downstream_locked=inw_resp.is_downstream_locked,
+            created_at=inw_resp.created_at,
+            updated_at=inw_resp.updated_at,
+            customer=cust_detail,
+            receiving_info=receiving_info,
+            items=inw_resp.items,
+            acceptance_records=acc_resp,
+            attachments=att_resp,
+            printed_labels=printed_labels,
+            status_history=inw_resp.status_history,
         )

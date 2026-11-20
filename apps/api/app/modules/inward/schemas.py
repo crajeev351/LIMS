@@ -489,3 +489,142 @@ class InwardBatchLabelPrintResponse(BaseModel):
     label_format: str
     total_labels: int
     labels: list[SampleLabelResponse]
+
+
+# =========================================================================
+# Part 5.8: Inward Register, Multi-Criteria Search & Comprehensive Detail
+# =========================================================================
+class InwardRegisterRowResponse(BaseModel):
+    """Row item in the centralized laboratory inward register."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    inward_id: uuid.UUID
+    inward_number: str
+    received_date: datetime
+    status: str
+    customer_id: uuid.UUID
+    customer_name: str
+    customer_code: str
+    materials_summary: str
+    total_items_count: int
+    total_samples_count: int
+    requested_tests_count: int
+    requested_tests_summary: str
+    received_by_name: str
+    received_by_id: uuid.UUID
+    delivery_mode: str
+    customer_ref_number: str | None = None
+    customer_ref_date: date | None = None
+    is_downstream_locked: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class InwardRegisterResponse(BaseModel):
+    """Paginated response for the centralized inward register."""
+
+    items: list[InwardRegisterRowResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+
+
+class InwardSearchResultItem(BaseModel):
+    """Autocomplete and rapid search result for inward consignments."""
+
+    inward_id: uuid.UUID
+    inward_number: str
+    received_date: datetime
+    status: str
+    customer_id: uuid.UUID
+    customer_name: str
+    customer_code: str
+    matched_field: str
+    total_samples_count: int
+    materials_summary: str
+    customer_ref_number: str | None = None
+    tracking_number: str | None = None
+
+
+class SampleSearchResultItem(BaseModel):
+    """Specimen search result for physical sample barcode or attribute lookups."""
+
+    sample_id: uuid.UUID
+    inward_id: uuid.UUID
+    inward_number: str
+    sample_number: str
+    qr_token: str | None = None
+    barcode_value: str | None = None
+    sample_name: str
+    customer_id: uuid.UUID
+    customer_name: str
+    customer_code: str
+    operational_status: str
+    condition_on_receipt: str | None = None
+    storage_location_name: str | None = None
+    storage_location_code: str | None = None
+    retention_expiry_date: date | None = None
+    requested_tests: list[str] = Field(default_factory=list)
+    created_at: datetime
+
+
+class InwardDetailCustomerResponse(BaseModel):
+    """Customer profile dimension in inward detail view."""
+
+    id: uuid.UUID
+    name: str
+    customer_code: str
+    customer_type: str
+    category: str
+    masked_gstin: str | None = None
+    masked_pan: str | None = None
+    masked_email: str | None = None
+    masked_mobile: str | None = None
+    billing_address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    postal_code: str | None = None
+    country: str = "India"
+    is_active: bool
+
+
+class InwardDetailReceivingResponse(BaseModel):
+    """Receiving information dimension in inward detail view."""
+
+    received_date: datetime
+    received_by_id: uuid.UUID
+    received_by_name: str
+    delivery_mode: str
+    courier_name: str | None = None
+    tracking_number: str | None = None
+    carrier_vehicle_no: str | None = None
+    customer_ref_number: str | None = None
+    customer_ref_date: date | None = None
+    sample_condition_on_receipt: str | None = None
+    temperature_celsius: Decimal | None = None
+    seal_intact: bool
+    special_instructions: str | None = None
+
+
+class InwardDetailResponse(BaseModel):
+    """Comprehensive 10-dimension inward detail aggregation (PDF Section 10)."""
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    inward_number: str
+    status: str
+    total_items_count: int
+    total_samples_count: int
+    is_downstream_locked: bool
+    created_at: datetime
+    updated_at: datetime
+
+    customer: InwardDetailCustomerResponse
+    receiving_info: InwardDetailReceivingResponse
+    items: list[InwardItemResponse]
+    acceptance_records: list[InwardAcceptanceRecordResponse] = Field(default_factory=list)
+    attachments: list[SampleAttachmentResponse] = Field(default_factory=list)
+    printed_labels: list[SampleLabelResponse] = Field(default_factory=list)
+    status_history: list[InwardStatusHistoryResponse] = Field(default_factory=list)

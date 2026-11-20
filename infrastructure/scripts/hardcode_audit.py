@@ -57,6 +57,15 @@ AUDIT_PATTERNS = [
         "regex": re.compile(r"""(?<!\w)(?:["']₹["']|["']Rs\.?["'])(?!\w)"""),
         "allowed_in": [r"localization_options\.json", r"hardcode_audit\.py"],
     },
+    {
+        "id": "HARDCODED_REJECTION_REASONS",
+        "description": "Hardcoded rejection reason strings (must be dynamically read from RejectionReasonMaster)",
+        "regex": re.compile(
+            r"""["'](?:insufficient sample quantity|damaged sample|improper packaging|missing identification|incorrect sample details)["']""",
+            re.IGNORECASE,
+        ),
+        "allowed_in": [r"seeds[\\/]", r"models\.py", r"schemas\.py", r"test_"],
+    },
 ]
 
 

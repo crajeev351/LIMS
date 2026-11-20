@@ -1,7 +1,7 @@
 # Imperium LIMS — Master Configuration Catalogue
 
 **Standard:** Rule 2 Non-Negotiable — Zero Hardcoded Business Values
-**Scope:** Module 4 Configuration & Master Data Registry
+**Scope:** Module 4 Laboratory Configuration & Module 5 Customer & Material Inward Management
 
 This catalogue records every configurable value in the system, its storage mechanism, default seed source, and authorized administrative editing role.
 
@@ -38,9 +38,28 @@ This catalogue records every configurable value in the system, its storage mecha
 
 ---
 
-## 3. Metadata & Dynamic Lookup Endpoints
+## 3. Module 5: Customer & Inward Material Master Data
+
+| Configurable Domain                | Value / Schema Description                                                                                                    | Storage Mechanism                                                     | Default Seed File                                | Authorized Role                              |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- | :----------------------------------------------- | :------------------------------------------- |
+| **Customer Types**                 | Commercial entity classifications: `COMPANY`, `INDIVIDUAL`, `GOVERNMENT`, `CONSULTANT`, `OTHER`                               | Database: `customer_types`                                            | `apps/api/data/seeds/customer_types.json`        | Laboratory Administrator                     |
+| **Customer Categories**            | Business sectors: `BUILDER_DEVELOPER`, `CONTRACTOR`, `INFRASTRUCTURE`, `ACADEMIC`, `MANUFACTURER`                             | Database: `customer_categories`                                       | `apps/api/data/seeds/customer_categories.json`   | Laboratory Administrator                     |
+| **Material Categories**            | Sample grouping classifications: `CEMENT_CONCRETE`, `AGGREGATES`, `WATER_WASTEWATER`, `SOIL_ROCK`, `METALS_STEEL`             | Database: `material_categories`                                       | `apps/api/data/seeds/material_categories.json`   | Laboratory Administrator / Section Head      |
+| **Delivery Modes**                 | Consignment transit modes: `HAND_DELIVERY`, `COURIER`, `TRANSPORT`, `CLIENT_AGENT`, `OTHER` with tracking requirements        | Database: `delivery_mode_master`                                      | `apps/api/data/seeds/delivery_modes.json`        | Laboratory Administrator                     |
+| **Rejection Reasons**              | Standardized sample non-conformance reasons: `INSUFFICIENT_QUANTITY`, `DAMAGED_SAMPLE`, `IMPROPER_PACKAGING`, `MISSING_ID`    | Database: `rejection_reason_master`                                   | `apps/api/data/seeds/rejection_reasons.json`     | Laboratory Administrator / Quality Manager   |
+| **Inward Lifecycle Statuses**      | Consignment workflow stages: `DRAFT`, `RECEIVED`, `UNDER_REVIEW`, `ACCEPTED`, `PARTIALLY_ACCEPTED`, `REJECTED`, `CANCELLED`   | Database: `inward_status_master`                                      | `apps/api/data/seeds/inward_statuses.json`       | System Default / Tenant Configurable Display |
+| **Sample Operational Statuses**    | Per-specimen physical tracking placeholders: `AVAILABLE_FOR_TESTING`, `IN_TESTING`, `CONSUMED`, `RETAINED`, `DISPOSED`        | Database: `sample_operational_status_master`                          | `apps/api/data/seeds/sample_statuses.json`       | Laboratory Administrator / Quality Manager   |
+| **Label Templates**                | Barcode label dimensions and printer targets: `BARCODE_3X2`, `BARCODE_2X1`, `QR_COMPACT`, `ZEBRA_ZPL`                         | Database: `sample_label_templates`                                    | `apps/api/data/seeds/label_templates.json`       | Laboratory Administrator / IT Specialist     |
+| **Acceptance Governance Settings** | Tenant policy flags: `prevent_self_acceptance` (segregation of duties), `require_inward_acceptance_approval`                  | Database: `laboratory_operational_settings.custom_settings`           | Configured per tenant policy                     | Quality Manager / Lab Admin                  |
+| **Downstream-Use Security Freeze** | Testing stage gate: freezes direct edits once job cards or test datasheets are created, requiring formal controlled amendment | Database: `inward_entries.is_downstream_locked` & `inward_amendments` | Automated security rule with Segregation of Duty | Quality Reviewer / Section Manager           |
+
+---
+
+## 4. Metadata & Dynamic Lookup Endpoints
 
 To strictly honor **Rule 2**, frontend applications never hardcode options, statuses, categories, or tax rules. All dropdowns and select inputs fetch choices from these dynamic endpoints:
+
+### Core Lab Configuration
 
 - `GET /api/v1/lab/metadata/sections`: Operational laboratory sections.
 - `GET /api/v1/lab/metadata/units`: Configured measurement units and symbols.
@@ -48,4 +67,14 @@ To strictly honor **Rule 2**, frontend applications never hardcode options, stat
 - `GET /api/v1/lab/metadata/restriction-modes`: Permitted testing restriction modes (`BLOCK`, `REQUIRE_OVERRIDE`, `WARN`).
 - `GET /api/v1/lab/metadata/numbering-tokens`: Available token substitutions (`{FY}`, `{YYYY}`, `{SECTION}`, `{COUNTER}`).
 - `GET /api/v1/lab/metadata/tax-categories`: Configurable tax categories and rates.
-- `GET /api/v1/lab/settings/options`: Dynamic localization and operational options (timezones, date formats, time formats, currencies, fiscal year start months, numbering reset frequencies, supported tokens).
+- `GET /api/v1/lab/settings/options`: Dynamic localization and operational options.
+
+### Module 5 Customer & Inward Configuration
+
+- `GET /api/v1/lab/customers/metadata/types`: Dynamic customer type options.
+- `GET /api/v1/lab/customers/metadata/categories`: Dynamic customer sector categories.
+- `GET /api/v1/lab/inward/metadata/delivery-modes`: Dynamic consignment delivery modes.
+- `GET /api/v1/lab/inward/metadata/rejection-reasons`: Standard non-conformance rejection reasons.
+- `GET /api/v1/lab/inward/metadata/material-categories`: Laboratory material classifications.
+- `GET /api/v1/lab/inward/metadata/sample-statuses`: Specimen operational status options.
+- `GET /api/v1/lab/inward/metadata/label-templates`: Configured barcode and QR label formats.

@@ -87,9 +87,9 @@ export function CounterIntakeConsole() {
     async function loadMetadata() {
       try {
         const [delModes, testsRes, custRes]: any[] = await Promise.all([
-          api.get("/lab/inward/metadata/delivery-modes").catch(() => []),
-          api.get("/lab/catalogue/tests").catch(() => []),
-          api.get("/lab/customers?limit=100").catch(() => ({ items: [] })),
+          api.get("/api/v1/lab/inward/metadata/delivery-modes").catch(() => []),
+          api.get("/api/v1/lab/catalogue/tests").catch(() => []),
+          api.get("/api/v1/lab/customers?limit=100").catch(() => ({ items: [] })),
         ]);
         if (Array.isArray(delModes) && delModes.length > 0) {
           setDeliveryModes(delModes);
@@ -305,7 +305,7 @@ export function CounterIntakeConsole() {
         })),
       };
 
-      const res = (await api.post("/lab/inward", payload)) as any;
+      const res = (await api.post("/api/v1/lab/inward", payload)) as any;
       toastSuccess(
         `Inward registered: ${res.inward_number} (${res.total_samples_count} specimens logged)`
       );
@@ -317,7 +317,7 @@ export function CounterIntakeConsole() {
           const formData = new FormData();
           formData.append("file", p.file);
           formData.append("document_type", "SAMPLE_PHOTO");
-          await api.post(`/lab/inward/${res.id}/attachments`, formData).catch(() => {});
+          await api.post(`/api/v1/lab/inward/${res.id}/attachments`, formData).catch(() => {});
         }
       }
 

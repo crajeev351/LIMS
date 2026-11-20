@@ -1775,7 +1775,15 @@ export class ApiClient {
     path: string,
     params?: Record<string, string | number | boolean | undefined>
   ): URL {
-    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    let cleanPath = path.startsWith("/") ? path : `/${path}`;
+    if (
+      !cleanPath.startsWith("/api/v1") &&
+      !cleanPath.startsWith("/health") &&
+      !cleanPath.startsWith("/docs") &&
+      !cleanPath.startsWith("/openapi.json")
+    ) {
+      cleanPath = `/api/v1${cleanPath}`;
+    }
     const url = new URL(`${this.config.baseUrl}${cleanPath}`);
 
     if (params) {

@@ -38,7 +38,7 @@ export default function InwardDetailPage() {
   const loadDetail = async () => {
     try {
       setIsLoading(true);
-      const res = await api.get(`/lab/inward/${inwardId}/detail`);
+      const res = await api.get(`/api/v1/lab/inward/${inwardId}/detail`);
       setDetail(res);
     } catch (err: any) {
       toastError(err.message || "Failed to load inward detail.");
@@ -64,7 +64,7 @@ export default function InwardDetailPage() {
       if (amendedCustRef.trim()) changes.customer_ref_number = amendedCustRef.trim();
       if (amendedInstructions.trim()) changes.special_instructions = amendedInstructions.trim();
 
-      await api.post(`/lab/inward/${inwardId}/amendments`, {
+      await api.post(`/api/v1/lab/inward/${inwardId}/amendments`, {
         reason: amendmentReason.trim(),
         changes,
       });
@@ -84,7 +84,7 @@ export default function InwardDetailPage() {
     e.preventDefault();
     try {
       setIsSubmittingAcceptance(true);
-      await api.post(`/lab/inward/${inwardId}/acceptance`, {
+      await api.post(`/api/v1/lab/inward/${inwardId}/acceptance`, {
         decision,
         remarks: acceptanceRemarks.trim() || undefined,
       });

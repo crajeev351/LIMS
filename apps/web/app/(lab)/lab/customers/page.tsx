@@ -64,7 +64,7 @@ export default function LabCustomersPage() {
       if (searchQuery.trim()) params.set("search", searchQuery.trim());
       if (typeFilter) params.set("customer_type", typeFilter);
 
-      const res = (await api.get(`/lab/customers?${params.toString()}`)) as any;
+      const res = (await api.get(`/api/v1/lab/customers?${params.toString()}`)) as any;
       if (res?.items) {
         setCustomers(res.items);
         setTotalCount(res.total || res.items.length);
@@ -92,7 +92,7 @@ export default function LabCustomersPage() {
   const checkDuplicates = async () => {
     if (!name.trim() && !gstin.trim() && !mobile.trim()) return;
     try {
-      const res = (await api.post("/lab/customers/check-duplicate", {
+      const res = (await api.post("/api/v1/lab/customers/check-duplicate", {
         name: name.trim() || undefined,
         gstin: gstin.trim() || undefined,
         mobile: mobile.trim() || undefined,
@@ -129,7 +129,7 @@ export default function LabCustomersPage() {
         state: state.trim() || undefined,
       };
 
-      const res = (await api.post("/lab/customers", payload)) as any;
+      const res = (await api.post("/api/v1/lab/customers", payload)) as any;
       toastSuccess(`Customer created: ${res.name} (${res.customer_code})`);
       setIsModalOpen(false);
       resetForm();

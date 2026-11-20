@@ -51,7 +51,7 @@ export default function InwardRegisterPage() {
       if (statusFilter) params.set("status", statusFilter);
       if (searchQuery.trim()) params.set("search", searchQuery.trim());
 
-      const res = (await api.get(`/lab/inward/register?${params.toString()}`)) as any;
+      const res = (await api.get(`/api/v1/lab/inward/register?${params.toString()}`)) as any;
       if (res?.items) {
         setRegisterRows(res.items);
         setTotalCount(res.total || res.items.length);

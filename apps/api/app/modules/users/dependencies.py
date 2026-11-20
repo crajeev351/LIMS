@@ -27,6 +27,14 @@ class AuthenticatedContext(NamedTuple):
     membership: UserTenantMembership
     session_id: uuid.UUID | None
 
+    @property
+    def tenant_id(self) -> uuid.UUID:
+        return self.membership.tenant_id
+
+    @property
+    def user_id(self) -> uuid.UUID:
+        return self.user.id
+
 
 async def get_current_authenticated_context(
     request: Request,

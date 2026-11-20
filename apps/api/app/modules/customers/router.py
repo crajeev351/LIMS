@@ -91,6 +91,7 @@ async def check_duplicate(
     summary="List Customer Accounts",
 )
 async def list_customers(
+    request: Request,
     search: str | None = Query(default=None),
     status: str | None = Query(default=None),
     customer_type: str | None = Query(default=None),
@@ -106,6 +107,12 @@ async def list_customers(
 ) -> CustomerListResponse:
     """Lists customers with filtering, full-text / blind-index searching, and pagination."""
     await set_tenant_context(db, context.tenant_id)
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     return await CustomerService.list_customers(
         db=db,
         tenant_id=context.tenant_id,
@@ -116,6 +123,9 @@ async def list_customers(
         is_active=is_active,
         limit=limit,
         offset=offset,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=context.user_id,
     )
 
 
@@ -275,6 +285,7 @@ async def commit_import(
 )
 async def get_customer(
     customer_id: uuid.UUID,
+    request: Request,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -287,12 +298,21 @@ async def get_customer(
     can_view_sensitive = context.has_permission(
         "customers:view_sensitive"
     ) or context.has_permission("Customers:view:all")
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     try:
         return await CustomerService.get_customer(
             db=db,
             tenant_id=context.tenant_id,
             customer_id=customer_id,
             can_view_sensitive=can_view_sensitive,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
+            actor_id=context.user_id,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e

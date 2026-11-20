@@ -247,6 +247,20 @@ class StandardsService:
                 )
             standard.superseded_by_id = payload.superseded_by_id
 
+        if payload.code is not None and payload.code.strip() != standard.code:
+            code_clean = payload.code.strip()
+            chk = select(TestStandard).where(
+                TestStandard.code == code_clean,
+                TestStandard.id != standard.id,
+            )
+            if tenant_id is not None:
+                chk = chk.where(
+                    or_(TestStandard.tenant_id.is_(None), TestStandard.tenant_id == tenant_id)
+                )
+            if (await db.execute(chk)).scalars().first():
+                raise ConflictError(f"Standard with code '{code_clean}' already exists.")
+            standard.code = code_clean
+
         if payload.name is not None:
             standard.name = payload.name
         if payload.organization is not None:
@@ -491,6 +505,23 @@ class StandardsService:
             "name": method.name,
             "is_active": method.is_active,
         }
+
+        if payload.code is not None and payload.code.strip() != method.code:
+            code_clean = payload.code.strip()
+            chk = select(TestMethod).where(
+                TestMethod.standard_id == method.standard_id,
+                TestMethod.code == code_clean,
+                TestMethod.id != method.id,
+            )
+            if tenant_id is not None:
+                chk = chk.where(TestMethod.tenant_id == tenant_id)
+            else:
+                chk = chk.where(TestMethod.tenant_id.is_(None))
+            if (await db.execute(chk)).scalars().first():
+                raise ConflictError(
+                    f"Testing method with code '{code_clean}' already exists under this standard."
+                )
+            method.code = code_clean
 
         if payload.name is not None:
             method.name = payload.name

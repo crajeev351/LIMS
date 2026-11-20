@@ -65,8 +65,9 @@ class CreateStandardRequest(BaseModel):
 class UpdateStandardRequest(BaseModel):
     """Payload to update an existing standard."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
+    code: str | None = Field(default=None, min_length=2, max_length=100)
     name: str | None = Field(default=None, min_length=2, max_length=255)
     organization: str | None = Field(default=None, min_length=2, max_length=50)
     year: str | None = Field(default=None, max_length=20)
@@ -122,8 +123,9 @@ class CreateMethodRequest(BaseModel):
 class UpdateMethodRequest(BaseModel):
     """Payload to update an existing testing method."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
+    code: str | None = Field(default=None, min_length=2, max_length=100)
     name: str | None = Field(default=None, min_length=2, max_length=255)
     description: str | None = Field(default=None, max_length=2000)
     apparatus_required: str | None = Field(default=None, max_length=2000)

@@ -13,9 +13,11 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.exceptions import ForbiddenError
 from app.infrastructure.db.rls import set_tenant_context
 from app.infrastructure.storage import get_storage_service
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+from app.modules.configuration.models import LaboratoryOperationalSettings
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.configuration.numbering_service import NumberingService
 from app.modules.customers.crypto import CustomerCrypto
@@ -444,6 +446,9 @@ class InwardService:
         db: AsyncSession,
         tenant_id: uuid.UUID,
         inward_id: uuid.UUID,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> InwardEntryResponse:
         """Fetches complete multi-line inward entry with all items, samples, and requested tests."""
         await set_tenant_context(db, tenant_id)
@@ -468,6 +473,35 @@ class InwardService:
         entry = res.scalar_one_or_none()
         if not entry:
             raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        # Role & Scope IDOR Guard
+        if effective_scope == "own":
+            if actor_id and entry.received_by_id != actor_id:
+                raise ForbiddenError("You are not authorized to access this inward consignment.")
+        elif effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
+            matched = False
+            missing_sec_test_ids = set()
+            for rt in all_rts:
+                if rt.assigned_section_id and rt.assigned_section_id in section_uuids:
+                    matched = True
+                    break
+                elif rt.lab_test_id:
+                    missing_sec_test_ids.add(rt.lab_test_id)
+            if not matched and missing_sec_test_ids and section_uuids:
+                t_res = await db.execute(
+                    select(LaboratoryEnabledTest.id).where(
+                        LaboratoryEnabledTest.id.in_(missing_sec_test_ids),
+                        LaboratoryEnabledTest.section_id.in_(section_uuids),
+                    )
+                )
+                if t_res.first():
+                    matched = True
+            if not matched:
+                raise ForbiddenError(
+                    "You are not authorized to access inward consignments outside your assigned sections."
+                )
 
         # Load Customer name and code
         cust_row = (
@@ -642,6 +676,9 @@ class InwardService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> InwardEntryListResponse:
         """Returns paginated inward register list with filters and customer join."""
         await set_tenant_context(db, tenant_id)
@@ -650,6 +687,33 @@ class InwardService:
             InwardEntry.tenant_id == tenant_id,
             InwardEntry.deleted_at.is_(None),
         ]
+
+        if effective_scope == "own":
+            if actor_id:
+                conditions.append(InwardEntry.received_by_id == actor_id)
+        elif effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            if not section_uuids:
+                from sqlalchemy import false
+
+                conditions.append(false())
+            else:
+                subq = (
+                    select(InwardItem.inward_entry_id)
+                    .join(Sample, Sample.inward_item_id == InwardItem.id)
+                    .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        ),
+                    )
+                )
+                conditions.append(InwardEntry.id.in_(subq))
 
         if status:
             conditions.append(InwardEntry.status == status.upper())
@@ -878,7 +942,6 @@ class InwardService:
             .where(
                 Sample.tenant_id == tenant_id,
                 Sample.id == sample_id,
-                Sample.deleted_at.is_(None),
             )
             .options(
                 selectinload(Sample.identifier),
@@ -987,6 +1050,8 @@ class InwardService:
         inward_id: uuid.UUID,
         req: InwardAcceptanceDecisionRequest,
         actor_id: uuid.UUID,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
     ) -> InwardAcceptanceRecordResponse:
         """Formal quality review decision: ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED."""
         await set_tenant_context(db, tenant_id)
@@ -1004,7 +1069,9 @@ class InwardService:
                 InwardEntry.deleted_at.is_(None),
             )
             .options(
-                selectinload(InwardEntry.items).selectinload(InwardItem.samples),
+                selectinload(InwardEntry.items)
+                .selectinload(InwardItem.samples)
+                .selectinload(Sample.requested_tests),
             )
             .with_for_update()
         )
@@ -1012,6 +1079,43 @@ class InwardService:
         entry = res.scalar_one_or_none()
         if not entry:
             raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        # Check segregation of duties setting
+        setting_stmt = select(LaboratoryOperationalSettings).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+        settings = (await db.execute(setting_stmt)).scalar_one_or_none()
+        prevent_self_acceptance = False
+        if settings and settings.custom_settings:
+            prevent_self_acceptance = bool(
+                settings.custom_settings.get("prevent_self_acceptance", False)
+            )
+
+        if prevent_self_acceptance and entry.received_by_id == actor_id:
+            raise ForbiddenError(
+                "Segregation of duties: You cannot approve or reject an inward consignment that you received."
+            )
+
+        # Enforce Section Boundary for Assigned Scope
+        if effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
+            for rt in all_rts:
+                rt_sec = rt.assigned_section_id
+                if rt_sec is None and rt.lab_test_id:
+                    lt = (
+                        await db.execute(
+                            select(LaboratoryEnabledTest).where(
+                                LaboratoryEnabledTest.id == rt.lab_test_id
+                            )
+                        )
+                    ).scalar_one_or_none()
+                    if lt:
+                        rt_sec = lt.section_id
+                if rt_sec not in section_uuids:
+                    raise ForbiddenError(
+                        "Section boundary: You can only approve inward consignments containing tests within your assigned sections."
+                    )
 
         if entry.status in ("CANCELLED", "REJECTED"):
             raise ValueError(
@@ -1659,6 +1763,9 @@ class InwardService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> InwardRegisterResponse:
         """Returns paginated laboratory inward register with multi-criteria filtering."""
         await set_tenant_context(db, tenant_id)
@@ -1667,6 +1774,33 @@ class InwardService:
             InwardEntry.tenant_id == tenant_id,
             InwardEntry.deleted_at.is_(None),
         ]
+
+        if effective_scope == "own":
+            if actor_id:
+                conditions.append(InwardEntry.received_by_id == actor_id)
+        elif effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            if not section_uuids:
+                from sqlalchemy import false
+
+                conditions.append(false())
+            else:
+                subq = (
+                    select(InwardItem.inward_entry_id)
+                    .join(Sample, Sample.inward_item_id == InwardItem.id)
+                    .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        ),
+                    )
+                )
+                conditions.append(InwardEntry.id.in_(subq))
 
         if status:
             statuses = [s.strip().upper() for s in status.split(",") if s.strip()]
@@ -1841,6 +1975,9 @@ class InwardService:
         received_by_id: uuid.UUID | None = None,
         search: str | None = None,
         export_format: str = "csv",
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> tuple[bytes, str, str]:
         """Exports the inward register with CSV formula injection sanitization."""
         register = await cls.get_inward_register(
@@ -1855,6 +1992,9 @@ class InwardService:
             search=search,
             page=1,
             page_size=10000,
+            effective_scope=effective_scope,
+            assigned_section_ids=assigned_section_ids,
+            actor_id=actor_id,
         )
 
         def sanitize(val: object) -> str:
@@ -1918,6 +2058,9 @@ class InwardService:
         tenant_id: uuid.UUID,
         query_str: str,
         limit: int = 20,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> list[InwardSearchResultItem]:
         """Rapid autocomplete and cross-attribute search across consignments."""
         await set_tenant_context(db, tenant_id)
@@ -1930,6 +2073,33 @@ class InwardService:
             InwardEntry.tenant_id == tenant_id,
             InwardEntry.deleted_at.is_(None),
         ]
+
+        if effective_scope == "own":
+            if actor_id:
+                conditions.append(InwardEntry.received_by_id == actor_id)
+        elif effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            if not section_uuids:
+                from sqlalchemy import false
+
+                conditions.append(false())
+            else:
+                subq = (
+                    select(InwardItem.inward_entry_id)
+                    .join(Sample, Sample.inward_item_id == InwardItem.id)
+                    .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        ),
+                    )
+                )
+                conditions.append(InwardEntry.id.in_(subq))
 
         search_or = [
             InwardEntry.inward_number.ilike(q_pattern),
@@ -2025,6 +2195,9 @@ class InwardService:
         operational_status: str | None = None,
         inward_id: uuid.UUID | None = None,
         limit: int = 50,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> list[SampleSearchResultItem]:
         """Universal physical specimen search by barcode, name, grade, batch, or requested test."""
         await set_tenant_context(db, tenant_id)
@@ -2035,8 +2208,32 @@ class InwardService:
         q_pattern = f"%{q}%"
         conditions = [
             Sample.tenant_id == tenant_id,
-            Sample.deleted_at.is_(None),
         ]
+
+        if effective_scope == "own":
+            if actor_id:
+                conditions.append(InwardEntry.received_by_id == actor_id)
+        elif effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            if not section_uuids:
+                from sqlalchemy import false
+
+                conditions.append(false())
+            else:
+                sample_subq = (
+                    select(InwardRequestedTest.sample_id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        )
+                    )
+                )
+                conditions.append(Sample.id.in_(sample_subq))
 
         if operational_status:
             conditions.append(Sample.operational_status == operational_status.strip().upper())
@@ -2167,11 +2364,21 @@ class InwardService:
         db: AsyncSession,
         tenant_id: uuid.UUID,
         inward_id: uuid.UUID,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> InwardDetailResponse:
         """Aggregates all 10 dimensions for the complete Inward Detail page (PDF Section 10)."""
         await set_tenant_context(db, tenant_id)
 
-        inw_resp = await cls.get_inward_entry(db, tenant_id, inward_id)
+        inw_resp = await cls.get_inward_entry(
+            db,
+            tenant_id,
+            inward_id,
+            effective_scope=effective_scope,
+            assigned_section_ids=assigned_section_ids,
+            actor_id=actor_id,
+        )
 
         cust_stmt = select(Customer).where(
             Customer.tenant_id == tenant_id,

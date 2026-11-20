@@ -11,6 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.exceptions import ForbiddenError
 from app.infrastructure.db.rls import set_tenant_context
 from app.infrastructure.storage import get_storage_service
 from app.modules.configuration.numbering_schemas import NumberingEntityType
@@ -431,6 +432,9 @@ class CustomerService:
         tenant_id: uuid.UUID,
         customer_id: uuid.UUID,
         can_view_sensitive: bool = False,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> CustomerResponse:
         """Fetches customer detail with decrypted or masked sensitive attributes."""
         await set_tenant_context(db, tenant_id)
@@ -450,6 +454,46 @@ class CustomerService:
         customer = res.scalar_one_or_none()
         if not customer:
             raise ValueError(f"Customer with id '{customer_id}' not found.")
+
+        # Assigned Scope Security Check
+        if effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            is_mgr = actor_id is not None and customer.created_by_id == actor_id
+            has_inward_in_section = False
+            if section_uuids:
+                from app.modules.catalogues.models import LaboratoryEnabledTest
+                from app.modules.inward.models import (
+                    InwardEntry,
+                    InwardItem,
+                    InwardRequestedTest,
+                    Sample,
+                )
+
+                chk_stmt = (
+                    select(InwardEntry.id)
+                    .join(InwardItem, InwardItem.inward_entry_id == InwardEntry.id)
+                    .join(Sample, Sample.inward_item_id == InwardItem.id)
+                    .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        InwardEntry.customer_id == customer.id,
+                        InwardEntry.tenant_id == tenant_id,
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        ),
+                        InwardEntry.deleted_at.is_(None),
+                    )
+                )
+                if (await db.execute(chk_stmt)).first():
+                    has_inward_in_section = True
+            if not is_mgr and not has_inward_in_section:
+                raise ForbiddenError(
+                    "You are not authorized to view customer details outside your assigned sections."
+                )
 
         # Decrypt fields
         dec_gstin = CustomerCrypto.decrypt_field(customer.encrypted_gstin)
@@ -550,6 +594,9 @@ class CustomerService:
         is_active: bool | None = None,
         limit: int = 50,
         offset: int = 0,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        actor_id: uuid.UUID | None = None,
     ) -> CustomerListResponse:
         """Lists customers with filtering, search (including blind index exact lookup), and pagination."""
         await set_tenant_context(db, tenant_id)
@@ -557,6 +604,45 @@ class CustomerService:
             Customer.tenant_id == tenant_id,
             Customer.deleted_at.is_(None),
         )
+
+        if effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            from app.modules.catalogues.models import LaboratoryEnabledTest
+            from app.modules.inward.models import (
+                InwardEntry,
+                InwardItem,
+                InwardRequestedTest,
+                Sample,
+            )
+
+            cust_clauses = []
+            if actor_id:
+                cust_clauses.append(Customer.created_by_id == actor_id)
+            if section_uuids:
+                cust_subq = (
+                    select(InwardEntry.customer_id)
+                    .join(InwardItem, InwardItem.inward_entry_id == InwardEntry.id)
+                    .join(Sample, Sample.inward_item_id == InwardItem.id)
+                    .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+                    .outerjoin(
+                        LaboratoryEnabledTest,
+                        LaboratoryEnabledTest.id == InwardRequestedTest.lab_test_id,
+                    )
+                    .where(
+                        or_(
+                            InwardRequestedTest.assigned_section_id.in_(section_uuids),
+                            LaboratoryEnabledTest.section_id.in_(section_uuids),
+                        ),
+                        InwardEntry.deleted_at.is_(None),
+                    )
+                )
+                cust_clauses.append(Customer.id.in_(cust_subq))
+            if cust_clauses:
+                query = query.where(or_(*cust_clauses))
+            else:
+                from sqlalchemy import false
+
+                query = query.where(false())
 
         if status:
             query = query.where(Customer.status == status.upper())

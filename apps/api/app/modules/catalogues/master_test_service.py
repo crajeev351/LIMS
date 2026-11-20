@@ -424,6 +424,20 @@ class MasterTestService:
             else:
                 test.formula_id = None
 
+        if payload.code is not None and payload.code.strip().upper() != test.code:
+            code_clean = payload.code.strip().upper()
+            chk = select(MasterTest).where(
+                MasterTest.code == code_clean,
+                MasterTest.id != test.id,
+            )
+            if tenant_id is not None:
+                chk = chk.where(
+                    or_(MasterTest.tenant_id.is_(None), MasterTest.tenant_id == tenant_id)
+                )
+            if (await db.execute(chk)).scalar_one_or_none():
+                raise ConflictError(f"A master test with code '{code_clean}' already exists.")
+            test.code = code_clean
+
         if payload.name is not None:
             test.name = payload.name.strip()
         if payload.discipline is not None:

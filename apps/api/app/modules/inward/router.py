@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import (
     APIRouter,
@@ -22,6 +23,8 @@ from app.common.deps import (
     get_current_user_id,
     get_db,
 )
+from app.modules.access_control.dependencies import require_permission
+from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
@@ -325,19 +328,33 @@ async def export_inward_register(
     summary="Fast universal search across inward consignments",
 )
 async def search_inward(
+    request: Request,
     q: str = Query(
         ..., min_length=1, description="Search keyword, barcode, tracking no, or mobile"
     ),
     limit: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> list[InwardSearchResultItem]:
     """Rapid cross-attribute search matching inward numbers, tracking, customer, or blind index mobile."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     return await InwardService.search_inward(
         db=db,
         tenant_id=tenant_id,
         query_str=q,
         limit=limit,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=actor_id,
     )
 
 
@@ -347,6 +364,7 @@ async def search_inward(
     summary="Universal physical specimen search by barcode, name, grade, or test",
 )
 async def search_samples(
+    request: Request,
     q: str = Query(
         ..., min_length=1, description="Sample ID, barcode value, name, or requested test"
     ),
@@ -355,8 +373,18 @@ async def search_samples(
     limit: int = Query(default=50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> list[SampleSearchResultItem]:
     """Physical specimen lookup matching barcodes, tokens, batch numbers, or requested tests."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     return await InwardService.search_samples(
         db=db,
         tenant_id=tenant_id,
@@ -364,6 +392,9 @@ async def search_samples(
         operational_status=operational_status,
         inward_id=inward_id,
         limit=limit,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=actor_id,
     )
 
 
@@ -412,6 +443,7 @@ async def create_inward_entry(
     summary="List inward consignments with search & status filters",
 )
 async def list_inward_entries(
+    request: Request,
     status_filter: str | None = Query(default=None, alias="status"),
     customer_id: uuid.UUID | None = Query(default=None),
     date_from: datetime | None = Query(default=None),
@@ -421,8 +453,18 @@ async def list_inward_entries(
     page_size: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> InwardEntryListResponse:
     """Lists inward register records with customer details and pagination."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     return await InwardService.list_inward_entries(
         db=db,
         tenant_id=tenant_id,
@@ -433,6 +475,9 @@ async def list_inward_entries(
         search=search,
         page=page,
         page_size=page_size,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=actor_id,
     )
 
 
@@ -443,12 +488,30 @@ async def list_inward_entries(
 )
 async def get_inward_entry(
     inward_id: uuid.UUID,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> InwardEntryResponse:
     """Retrieves full inward consignment record with all items, samples, and requested tests."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     try:
-        return await InwardService.get_inward_entry(db, tenant_id, inward_id)
+        return await InwardService.get_inward_entry(
+            db,
+            tenant_id,
+            inward_id,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
+            actor_id=actor_id,
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -463,12 +526,30 @@ async def get_inward_entry(
 )
 async def get_inward_detail(
     inward_id: uuid.UUID,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> InwardDetailResponse:
     """Retrieves full 10-dimension inward detail record aggregating customer, receiving, items, samples, tests, acceptance, attachments, labels, and audit history."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     try:
-        return await InwardService.get_inward_detail(db, tenant_id, inward_id)
+        return await InwardService.get_inward_detail(
+            db,
+            tenant_id,
+            inward_id,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
+            actor_id=actor_id,
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -567,14 +648,24 @@ async def transition_sample_operational_status(
 async def record_acceptance_decision(
     inward_id: uuid.UUID,
     req: InwardAcceptanceDecisionRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
     actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.APPROVE.value)
+    ),
 ) -> InwardAcceptanceRecordResponse:
     """Executes formal quality review: ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED.
 
     Updates specimen container acceptance flags, attaches rejection reasons, and transitions consignment state.
     """
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     try:
         return await InwardService.record_acceptance_decision(
             db=db,
@@ -582,6 +673,8 @@ async def record_acceptance_decision(
             inward_id=inward_id,
             req=req,
             actor_id=actor_id,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
         )
     except ValueError as e:
         raise HTTPException(
@@ -678,6 +771,7 @@ async def batch_print_inward_labels(
     summary="Centralized Laboratory Inward Register (Spec Path)",
 )
 async def spec_get_inward_register(
+    request: Request,
     status: str | None = Query(
         default=None, description="Comma-separated status list or single status"
     ),
@@ -691,8 +785,18 @@ async def spec_get_inward_register(
     page_size: int = Query(default=20, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
 ) -> InwardRegisterResponse:
     """Centralized inward register with multi-criteria filtering and summary aggregations."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     return await InwardService.get_inward_register(
         db=db,
         tenant_id=tenant_id,
@@ -705,6 +809,9 @@ async def spec_get_inward_register(
         search=search,
         page=page,
         page_size=page_size,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=actor_id,
     )
 
 
@@ -713,6 +820,7 @@ async def spec_get_inward_register(
     summary="Export Inward Register (Spec Path)",
 )
 async def spec_export_inward_register(
+    request: Request,
     status: str | None = Query(default=None),
     customer_id: uuid.UUID | None = Query(default=None),
     date_from: datetime | None = Query(default=None),
@@ -723,8 +831,18 @@ async def spec_export_inward_register(
     export_format: str = Query(default="csv"),
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.EXPORT.value)
+    ),
 ) -> Response:
     """Exports inward register with CSV formula injection sanitization and sensitive masking."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
     content, media_type, filename = await InwardService.export_inward_register(
         db=db,
         tenant_id=tenant_id,
@@ -736,6 +854,9 @@ async def spec_export_inward_register(
         received_by_id=received_by_id,
         search=search,
         export_format=export_format,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+        actor_id=actor_id,
     )
     return Response(
         content=content,

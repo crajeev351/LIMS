@@ -13,7 +13,7 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import ForbiddenError
+from app.core.exceptions import ConflictError, ForbiddenError
 from app.infrastructure.db.rls import set_tenant_context
 from app.infrastructure.storage import get_storage_service
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
@@ -26,6 +26,7 @@ from app.modules.inward.labels import render_label_html
 from app.modules.inward.models import (
     DeliveryModeMaster,
     InwardAcceptanceRecord,
+    InwardAmendment,
     InwardEntry,
     InwardItem,
     InwardRequestedTest,
@@ -45,10 +46,15 @@ from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
     InwardAcceptanceRecordResponse,
+    InwardAmendmentCreateRequest,
+    InwardAmendmentListResponse,
+    InwardAmendmentResponse,
+    InwardAmendmentReviewRequest,
     InwardBatchLabelPrintResponse,
     InwardDetailCustomerResponse,
     InwardDetailReceivingResponse,
     InwardDetailResponse,
+    InwardDirectUpdateRequest,
     InwardEntryCreateRequest,
     InwardEntryListItem,
     InwardEntryListResponse,
@@ -2463,6 +2469,8 @@ class InwardService:
                 s_lbls = await cls.list_sample_labels_history(db, tenant_id, s_id)
                 printed_labels.extend(s_lbls)
 
+        amd_resp = await cls.list_amendments(db, tenant_id, inward_id)
+
         return InwardDetailResponse(
             id=inw_resp.id,
             tenant_id=inw_resp.tenant_id,
@@ -2480,4 +2488,399 @@ class InwardService:
             attachments=att_resp,
             printed_labels=printed_labels,
             status_history=inw_resp.status_history,
+            amendments=amd_resp.items,
+        )
+
+    # =========================================================================
+    # Part 5.10: Controlled Inward Amendments & Downstream-Use Protection
+    # =========================================================================
+
+    @classmethod
+    async def update_inward_entry(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        req: InwardDirectUpdateRequest,
+        actor_id: uuid.UUID,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+    ) -> InwardEntryResponse:
+        """Direct modification of inward consignment metadata. Rejects with 409 Conflict if locked downstream."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardEntry)
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        entry = res.scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        # Downstream protection gate (PDF Section 2.8 & 5)
+        if entry.is_downstream_locked:
+            raise ConflictError(
+                "Consignment is locked downstream. Direct modifications are forbidden. Controlled amendment request required."
+            )
+
+        if entry.status in ("CANCELLED", "REJECTED"):
+            raise ConflictError(f"Cannot update consignment with terminal status '{entry.status}'.")
+
+        # Section-level scope guard
+        if effective_scope in ("assigned", "section"):
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
+            matched = False
+            missing_sec_test_ids = set()
+            for rt in all_rts:
+                if rt.assigned_section_id and rt.assigned_section_id in section_uuids:
+                    matched = True
+                    break
+                elif rt.lab_test_id:
+                    missing_sec_test_ids.add(rt.lab_test_id)
+            if not matched and missing_sec_test_ids and section_uuids:
+                t_res = await db.execute(
+                    select(LaboratoryEnabledTest.id).where(
+                        LaboratoryEnabledTest.id.in_(missing_sec_test_ids),
+                        LaboratoryEnabledTest.section_id.in_(section_uuids),
+                    )
+                )
+                if t_res.first():
+                    matched = True
+            if not matched:
+                raise ForbiddenError(
+                    "You are not authorized to update inward consignments outside your assigned sections."
+                )
+
+        if req.customer_ref_number is not None:
+            entry.customer_ref_number = req.customer_ref_number.strip()
+        if req.customer_ref_date is not None:
+            entry.customer_ref_date = req.customer_ref_date
+        if req.carrier_vehicle_no is not None:
+            entry.carrier_vehicle_no = req.carrier_vehicle_no.strip()
+        if req.sample_condition_on_receipt is not None:
+            entry.sample_condition_on_receipt = req.sample_condition_on_receipt.strip()
+        if req.temperature_celsius is not None:
+            entry.temperature_celsius = req.temperature_celsius
+        if req.special_instructions is not None:
+            entry.special_instructions = req.special_instructions.strip()
+
+        await db.commit()
+        return await cls.get_inward_entry(db, tenant_id, inward_id)
+
+    @classmethod
+    async def set_downstream_lock(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        is_locked: bool = True,
+        actor_id: uuid.UUID | None = None,
+    ) -> InwardEntryResponse:
+        """Toggles the downstream-use freeze lock on an inward consignment."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardEntry)
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        entry = res.scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        entry.is_downstream_locked = is_locked
+        await db.commit()
+        return await cls.get_inward_entry(db, tenant_id, inward_id)
+
+    @classmethod
+    async def request_amendment(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        req: InwardAmendmentCreateRequest,
+        actor_id: uuid.UUID,
+    ) -> InwardAmendmentResponse:
+        """Submits a formal controlled amendment request for a downstream-locked consignment."""
+        await set_tenant_context(db, tenant_id)
+        stmt = select(InwardEntry).where(
+            InwardEntry.tenant_id == tenant_id,
+            InwardEntry.id == inward_id,
+            InwardEntry.deleted_at.is_(None),
+        )
+        res = await db.execute(stmt)
+        entry = res.scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        # Compute next sequential amendment revision number
+        max_num_stmt = select(func.coalesce(func.max(InwardAmendment.amendment_number), 0)).where(
+            InwardAmendment.tenant_id == tenant_id,
+            InwardAmendment.inward_entry_id == inward_id,
+        )
+        curr_max = (await db.execute(max_num_stmt)).scalar_one()
+        next_num = curr_max + 1
+
+        amendment = InwardAmendment(
+            tenant_id=tenant_id,
+            inward_entry_id=inward_id,
+            amendment_number=next_num,
+            reason=req.reason.strip(),
+            changes_summary=req.changes,
+            requested_by_id=actor_id,
+            status="PENDING",
+        )
+        db.add(amendment)
+
+        # Log status history entry
+        hist = InwardStatusHistory(
+            tenant_id=tenant_id,
+            inward_entry_id=inward_id,
+            previous_status=entry.status,
+            new_status=entry.status,
+            changed_by_id=actor_id,
+            reason=f"Controlled amendment #{next_num} requested: {req.reason.strip()}",
+        )
+        db.add(hist)
+
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+        await db.refresh(amendment)
+
+        return InwardAmendmentResponse(
+            id=amendment.id,
+            tenant_id=amendment.tenant_id,
+            inward_entry_id=amendment.inward_entry_id,
+            amendment_number=amendment.amendment_number,
+            reason=amendment.reason,
+            changes_summary=amendment.changes_summary,
+            requested_by_id=amendment.requested_by_id,
+            requested_at=amendment.requested_at,
+            approved_by_id=amendment.approved_by_id,
+            approved_at=amendment.approved_at,
+            status=amendment.status,
+            created_at=amendment.created_at,
+            updated_at=amendment.updated_at,
+        )
+
+    @classmethod
+    async def list_amendments(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+    ) -> InwardAmendmentListResponse:
+        """Lists all controlled amendment records for an inward consignment."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardAmendment)
+            .where(
+                InwardAmendment.tenant_id == tenant_id,
+                InwardAmendment.inward_entry_id == inward_id,
+            )
+            .order_by(InwardAmendment.amendment_number.asc())
+        )
+        res = await db.execute(stmt)
+        records = res.scalars().all()
+        return InwardAmendmentListResponse(
+            items=[
+                InwardAmendmentResponse(
+                    id=r.id,
+                    tenant_id=r.tenant_id,
+                    inward_entry_id=r.inward_entry_id,
+                    amendment_number=r.amendment_number,
+                    reason=r.reason,
+                    changes_summary=r.changes_summary,
+                    requested_by_id=r.requested_by_id,
+                    requested_at=r.requested_at,
+                    approved_by_id=r.approved_by_id,
+                    approved_at=r.approved_at,
+                    status=r.status,
+                    created_at=r.created_at,
+                    updated_at=r.updated_at,
+                )
+                for r in records
+            ],
+            total=len(records),
+        )
+
+    @classmethod
+    async def get_amendment(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        amendment_id: uuid.UUID,
+    ) -> InwardAmendmentResponse:
+        """Fetches details of a specific controlled amendment record."""
+        await set_tenant_context(db, tenant_id)
+        stmt = select(InwardAmendment).where(
+            InwardAmendment.tenant_id == tenant_id,
+            InwardAmendment.inward_entry_id == inward_id,
+            InwardAmendment.id == amendment_id,
+        )
+        res = await db.execute(stmt)
+        amendment = res.scalar_one_or_none()
+        if not amendment:
+            raise ValueError(f"Amendment with ID '{amendment_id}' was not found.")
+        return InwardAmendmentResponse(
+            id=amendment.id,
+            tenant_id=amendment.tenant_id,
+            inward_entry_id=amendment.inward_entry_id,
+            amendment_number=amendment.amendment_number,
+            reason=amendment.reason,
+            changes_summary=amendment.changes_summary,
+            requested_by_id=amendment.requested_by_id,
+            requested_at=amendment.requested_at,
+            approved_by_id=amendment.approved_by_id,
+            approved_at=amendment.approved_at,
+            status=amendment.status,
+            created_at=amendment.created_at,
+            updated_at=amendment.updated_at,
+        )
+
+    @classmethod
+    async def review_amendment(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        amendment_id: uuid.UUID,
+        req: InwardAmendmentReviewRequest,
+        actor_id: uuid.UUID,
+    ) -> InwardAmendmentResponse:
+        """Reviews and approves/rejects a controlled amendment with segregation of duties."""
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardAmendment)
+            .where(
+                InwardAmendment.tenant_id == tenant_id,
+                InwardAmendment.inward_entry_id == inward_id,
+                InwardAmendment.id == amendment_id,
+            )
+            .with_for_update()
+        )
+        res = await db.execute(stmt)
+        amendment = res.scalar_one_or_none()
+        if not amendment:
+            raise ValueError(f"Amendment with ID '{amendment_id}' was not found.")
+
+        if amendment.status != "PENDING":
+            raise ConflictError(
+                f"Amendment #{amendment.amendment_number} is already {amendment.status} and cannot be reviewed again."
+            )
+
+        # Segregation of duties: Quality reviewer cannot be the amendment requester
+        if amendment.requested_by_id == actor_id:
+            raise ForbiddenError(
+                "Segregation of duties: The user who requested the amendment cannot review or approve it."
+            )
+
+        now_utc = datetime.now(UTC)
+        decision = req.decision.upper()
+
+        if decision == "APPROVED":
+            amendment.status = "APPROVED"
+            amendment.approved_by_id = actor_id
+            amendment.approved_at = now_utc
+
+            # Apply changes to InwardEntry / InwardItem
+            entry_stmt = (
+                select(InwardEntry)
+                .where(InwardEntry.id == inward_id, InwardEntry.tenant_id == tenant_id)
+                .options(selectinload(InwardEntry.items))
+                .with_for_update()
+            )
+            entry_res = await db.execute(entry_stmt)
+            entry = entry_res.scalar_one()
+
+            changes = amendment.changes_summary or {}
+            for k, v in changes.items():
+                if k == "customer_ref_number" and v is not None:
+                    entry.customer_ref_number = str(v)
+                elif k == "customer_ref_date" and v is not None:
+                    entry.customer_ref_date = (
+                        date.fromisoformat(str(v)) if isinstance(v, str) else v
+                    )
+                elif k == "carrier_vehicle_no" and v is not None:
+                    entry.carrier_vehicle_no = str(v)
+                elif k == "special_instructions" and v is not None:
+                    entry.special_instructions = str(v)
+                elif k == "temperature_celsius" and v is not None:
+                    entry.temperature_celsius = Decimal(str(v))
+                elif k == "sample_condition_on_receipt" and v is not None:
+                    entry.sample_condition_on_receipt = str(v)
+                elif k == "items" and isinstance(v, list):
+                    item_map = {it.item_index: it for it in entry.items}
+                    for it_change in v:
+                        idx = it_change.get("item_index")
+                        if idx in item_map:
+                            item = item_map[idx]
+                            if "sample_name" in it_change:
+                                item.sample_name = str(it_change["sample_name"])
+                            if "grade_or_specification" in it_change:
+                                item.grade_or_specification = it_change["grade_or_specification"]
+                            if "batch_number" in it_change:
+                                item.batch_number = it_change["batch_number"]
+                            if "lot_number" in it_change:
+                                item.lot_number = it_change["lot_number"]
+                            if "heat_number" in it_change:
+                                item.heat_number = it_change["heat_number"]
+                            if "sampling_location" in it_change:
+                                item.sampling_location = it_change["sampling_location"]
+                            if "quantity" in it_change:
+                                item.quantity = Decimal(str(it_change["quantity"]))
+
+            hist = InwardStatusHistory(
+                tenant_id=tenant_id,
+                inward_entry_id=inward_id,
+                previous_status=entry.status,
+                new_status=entry.status,
+                changed_by_id=actor_id,
+                reason=f"Controlled amendment #{amendment.amendment_number} approved. Remarks: {req.remarks or 'Approved'}",
+            )
+            db.add(hist)
+        else:
+            amendment.status = "REJECTED"
+            amendment.approved_by_id = actor_id
+            amendment.approved_at = now_utc
+
+            hist = InwardStatusHistory(
+                tenant_id=tenant_id,
+                inward_entry_id=inward_id,
+                previous_status=amendment.status,
+                new_status=amendment.status,
+                changed_by_id=actor_id,
+                reason=f"Controlled amendment #{amendment.amendment_number} rejected. Remarks: {req.remarks or 'Rejected'}",
+            )
+            db.add(hist)
+
+        await db.commit()
+        await set_tenant_context(db, tenant_id)
+        await db.refresh(amendment)
+
+        return InwardAmendmentResponse(
+            id=amendment.id,
+            tenant_id=amendment.tenant_id,
+            inward_entry_id=amendment.inward_entry_id,
+            amendment_number=amendment.amendment_number,
+            reason=amendment.reason,
+            changes_summary=amendment.changes_summary,
+            requested_by_id=amendment.requested_by_id,
+            requested_at=amendment.requested_at,
+            approved_by_id=amendment.approved_by_id,
+            approved_at=amendment.approved_at,
+            status=amendment.status,
+            created_at=amendment.created_at,
+            updated_at=amendment.updated_at,
         )

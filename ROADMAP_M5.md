@@ -246,7 +246,7 @@ Upon receiving user **"go"**, implementation will proceed sequentially across fo
 7. **Part 5.7**: Opaque QR Token Generation, Thermal & A4 Label Printing, Reprint Audit (`module5/part-5.7-labels-qr`)
 8. **Part 5.8**: Inward Register, Multi-Criteria Search, Detail Views, Export Pipeline (`module5/part-5.8-register-search`) — **COMPLETED** (7/7 tests passing, CSV export with formula injection defense, 10-dimension detail view, sticky pinned actions column fix across all tables)
 9. **Part 5.9**: Role & Permission Engine Integration with `Assigned` Section Scopes (`module5/part-5.9-permissions`) — **COMPLETED** (6/6 tests passing, section-level authorization boundaries, segregation of duties preventing self-acceptance, customer scoping for Section Managers)
-10. **Part 5.10**: Downstream-Use Protection, Controlled Inward Amendments, Security Review (`module5/part-5.10-security`)
+10. **Part 5.10**: Downstream-Use Protection, Controlled Inward Amendments, Security Review (`module5/part-5.10-security`) — **COMPLETED** (6/6 tests passing, downstream-use freeze lock preventing direct edits with 409 Conflict, sequential amendment numbering, segregation of duties on amendment sign-off, AES-256-GCM verification)
 11. **Part 5.12**: Frontend Consoles (Customer 9 views, Inward 12 views, Tablet Counter UX) (`module5/part-5.12-frontend`)
 12. **Part 5.11**: Celery Automations, Customer Acknowledgements, Sanitized Notifications (`module5/part-5.11-automations`)
 13. **Part 5.13**: Comprehensive Acceptance Suite, CI Hardcode Audit, Final Sign-off (`module5/part-5.13-acceptance`)

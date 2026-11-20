@@ -29,9 +29,14 @@ from app.modules.inward.schemas import (
     DeliveryModeResponse,
     InwardAcceptanceDecisionRequest,
     InwardAcceptanceRecordResponse,
+    InwardAmendmentCreateRequest,
+    InwardAmendmentListResponse,
+    InwardAmendmentResponse,
+    InwardAmendmentReviewRequest,
     InwardBatchLabelPrintRequest,
     InwardBatchLabelPrintResponse,
     InwardDetailResponse,
+    InwardDirectUpdateRequest,
     InwardEntryCreateRequest,
     InwardEntryListResponse,
     InwardEntryResponse,
@@ -517,6 +522,169 @@ async def get_inward_entry(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         ) from e
+
+
+@router.put(
+    "/{inward_id}",
+    response_model=InwardEntryResponse,
+    summary="Direct update inward consignment metadata (blocked if downstream locked)",
+)
+async def update_inward_entry(
+    inward_id: uuid.UUID,
+    req: InwardDirectUpdateRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.EDIT.value)
+    ),
+) -> InwardEntryResponse:
+    """Updates consignment receiving attributes. Raises 409 Conflict if locked downstream."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
+    )
+    return await InwardService.update_inward_entry(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+        req=req,
+        actor_id=actor_id,
+        effective_scope=scope_str,
+        assigned_section_ids=assigned_secs,
+    )
+
+
+@router.post(
+    "/{inward_id}/downstream-lock",
+    response_model=InwardEntryResponse,
+    summary="Lock or unlock consignment against direct edits (downstream use gate)",
+)
+async def set_inward_downstream_lock(
+    inward_id: uuid.UUID,
+    is_locked: bool = Query(default=True),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.EDIT.value)
+    ),
+) -> InwardEntryResponse:
+    """Enforces downstream-use freeze gate once testing/invoicing has commenced."""
+    return await InwardService.set_downstream_lock(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+        is_locked=is_locked,
+        actor_id=actor_id,
+    )
+
+
+# =============================================================================
+# Part 5.10: Controlled Inward Amendments
+# =============================================================================
+
+
+@router.post(
+    "/{inward_id}/amendments",
+    response_model=InwardAmendmentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Submit a controlled amendment request for a locked consignment",
+)
+async def request_amendment(
+    inward_id: uuid.UUID,
+    req: InwardAmendmentCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.EDIT.value)
+    ),
+) -> InwardAmendmentResponse:
+    """Creates a new sequential controlled amendment record with status PENDING."""
+    return await InwardService.request_amendment(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+        req=req,
+        actor_id=actor_id,
+    )
+
+
+@router.get(
+    "/{inward_id}/amendments",
+    response_model=InwardAmendmentListResponse,
+    summary="List all controlled amendment records for an inward consignment",
+)
+async def list_amendments(
+    inward_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
+) -> InwardAmendmentListResponse:
+    """Returns chronological audit trail of all controlled amendments."""
+    return await InwardService.list_amendments(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+    )
+
+
+@router.get(
+    "/{inward_id}/amendments/{amendment_id}",
+    response_model=InwardAmendmentResponse,
+    summary="Get single controlled amendment record detail",
+)
+async def get_amendment(
+    inward_id: uuid.UUID,
+    amendment_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.VIEW.value)
+    ),
+) -> InwardAmendmentResponse:
+    """Returns single controlled amendment record."""
+    return await InwardService.get_amendment(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+        amendment_id=amendment_id,
+    )
+
+
+@router.post(
+    "/{inward_id}/amendments/{amendment_id}/review",
+    response_model=InwardAmendmentResponse,
+    summary="Review and approve/reject controlled amendment (Quality Sign-Off)",
+)
+async def review_amendment(
+    inward_id: uuid.UUID,
+    amendment_id: uuid.UUID,
+    req: InwardAmendmentReviewRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.APPROVE.value)
+    ),
+) -> InwardAmendmentResponse:
+    """Quality Head approval/rejection of amendment with segregation of duties."""
+    return await InwardService.review_amendment(
+        db=db,
+        tenant_id=tenant_id,
+        inward_id=inward_id,
+        amendment_id=amendment_id,
+        req=req,
+        actor_id=actor_id,
+    )
 
 
 @router.get(

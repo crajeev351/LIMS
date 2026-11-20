@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -628,3 +629,61 @@ class InwardDetailResponse(BaseModel):
     attachments: list[SampleAttachmentResponse] = Field(default_factory=list)
     printed_labels: list[SampleLabelResponse] = Field(default_factory=list)
     status_history: list[InwardStatusHistoryResponse] = Field(default_factory=list)
+    amendments: list["InwardAmendmentResponse"] = Field(default_factory=list)
+
+
+# =========================================================================
+# Part 5.10: Controlled Inward Amendments & Downstream Protection
+# =========================================================================
+
+
+class InwardDirectUpdateRequest(BaseModel):
+    """Direct update request for unlocked inward consignment."""
+
+    customer_ref_number: str | None = None
+    customer_ref_date: date | None = None
+    carrier_vehicle_no: str | None = None
+    sample_condition_on_receipt: str | None = None
+    temperature_celsius: Decimal | None = None
+    special_instructions: str | None = None
+
+
+class InwardAmendmentCreateRequest(BaseModel):
+    """Formal controlled amendment change request."""
+
+    reason: str = Field(
+        ..., min_length=5, max_length=1000, description="Justification for amendment"
+    )
+    changes: dict[str, Any] = Field(..., description="Key-value mapping of proposed field updates")
+
+
+class InwardAmendmentReviewRequest(BaseModel):
+    """Quality review decision for controlled amendment."""
+
+    decision: str = Field(..., pattern="^(APPROVED|REJECTED)$")
+    remarks: str | None = Field(default=None, max_length=1000)
+
+
+class InwardAmendmentResponse(BaseModel):
+    """Controlled amendment record response."""
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    inward_entry_id: uuid.UUID
+    amendment_number: int
+    reason: str
+    changes_summary: dict[str, Any]
+    requested_by_id: uuid.UUID
+    requested_at: datetime
+    approved_by_id: uuid.UUID | None = None
+    approved_at: datetime | None = None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class InwardAmendmentListResponse(BaseModel):
+    """List response for consignment amendments."""
+
+    items: list[InwardAmendmentResponse]
+    total: int

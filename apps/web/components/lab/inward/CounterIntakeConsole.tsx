@@ -1,0 +1,895 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Barcode,
+  Camera,
+  CheckCircle2,
+  FileCheck,
+  Package,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+} from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
+import { api } from "@/services/api";
+
+interface ItemRow {
+  item_index: number;
+  sample_name: string;
+  grade_or_specification: string;
+  batch_number: string;
+  lot_number: string;
+  heat_number: string;
+  sampling_location: string;
+  sampling_date: string;
+  quantity: number;
+  samples: Array<{
+    sample_sub_index: number;
+    tests: Array<{ lab_test_id: string; test_name?: string }>;
+  }>;
+}
+
+const LOCAL_STORAGE_DRAFT_KEY = "lims_inward_counter_draft";
+
+export function CounterIntakeConsole() {
+  const { success: toastSuccess, error: toastError, info: toastInfo } = useToast();
+
+  const [customers, setCustomers] = useState<
+    Array<{ id: string; name: string; customer_code: string }>
+  >([]);
+  const [deliveryModes, setDeliveryModes] = useState<
+    Array<{ code: string; display_name: string; requires_courier_details: boolean }>
+  >([]);
+  const [enabledTests, setEnabledTests] = useState<
+    Array<{ id: string; test_name: string; section_name?: string }>
+  >([]);
+
+  const [customerId, setCustomerId] = useState("");
+  const [deliveryMode, setDeliveryMode] = useState("HAND_DELIVERY");
+  const [courierName, setCourierName] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [carrierVehicleNo, setCarrierVehicleNo] = useState("");
+  const [customerRefNumber, setCustomerRefNumber] = useState("");
+  const [customerRefDate, setCustomerRefDate] = useState("");
+  const [sampleCondition, setSampleCondition] = useState("Good");
+  const [temperatureCelsius, setTemperatureCelsius] = useState("");
+  const [sealIntact, setSealIntact] = useState(true);
+  const [specialInstructions, setSpecialInstructions] = useState("");
+
+  const [items, setItems] = useState<ItemRow[]>([
+    {
+      item_index: 1,
+      sample_name: "",
+      grade_or_specification: "",
+      batch_number: "",
+      lot_number: "",
+      heat_number: "",
+      sampling_location: "",
+      sampling_date: "",
+      quantity: 1,
+      samples: [{ sample_sub_index: 1, tests: [] }],
+    },
+  ]);
+
+  const [capturedPhotos, setCapturedPhotos] = useState<
+    Array<{ name: string; previewUrl: string; file: File }>
+  >([]);
+  const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDraftRestored, setIsDraftRestored] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  // Load Metadata
+  useEffect(() => {
+    async function loadMetadata() {
+      try {
+        const [delModes, testsRes, custRes]: any[] = await Promise.all([
+          api.get("/lab/inward/metadata/delivery-modes").catch(() => []),
+          api.get("/lab/catalogue/tests").catch(() => []),
+          api.get("/lab/customers?limit=100").catch(() => ({ items: [] })),
+        ]);
+        if (Array.isArray(delModes) && delModes.length > 0) {
+          setDeliveryModes(delModes);
+        } else {
+          setDeliveryModes([
+            {
+              code: "HAND_DELIVERY",
+              display_name: "Hand Delivery",
+              requires_courier_details: false,
+            },
+            {
+              code: "COURIER",
+              display_name: "Courier / Speed Post",
+              requires_courier_details: true,
+            },
+            {
+              code: "TRANSPORT",
+              display_name: "Logistics Transport",
+              requires_courier_details: true,
+            },
+          ]);
+        }
+        if (Array.isArray(testsRes)) {
+          setEnabledTests(
+            testsRes.map((t: any) => ({
+              id: t.id,
+              test_name: t.test_name || t.name,
+              section_name: t.section_name,
+            }))
+          );
+        }
+        if (custRes?.items) {
+          setCustomers(custRes.items);
+        }
+      } catch (err: any) {
+        console.error("Metadata load error", err);
+      }
+    }
+    loadMetadata();
+
+    // Check for saved local draft
+    const saved = localStorage.getItem(LOCAL_STORAGE_DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.items && parsed.items.length > 0) {
+          setIsDraftRestored(true);
+        }
+      } catch {}
+    }
+  }, []);
+
+  // Autosave Draft every 10 seconds if fields are entered
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (customerId || items[0]?.sample_name || customerRefNumber) {
+        const draft = {
+          customerId,
+          deliveryMode,
+          courierName,
+          trackingNumber,
+          carrierVehicleNo,
+          customerRefNumber,
+          customerRefDate,
+          sampleCondition,
+          temperatureCelsius,
+          sealIntact,
+          specialInstructions,
+          items,
+          timestamp: new Date().toLocaleTimeString(),
+        };
+        localStorage.setItem(LOCAL_STORAGE_DRAFT_KEY, JSON.stringify(draft));
+        setLastSavedTime(draft.timestamp);
+      }
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [
+    customerId,
+    deliveryMode,
+    courierName,
+    trackingNumber,
+    carrierVehicleNo,
+    customerRefNumber,
+    customerRefDate,
+    sampleCondition,
+    temperatureCelsius,
+    sealIntact,
+    specialInstructions,
+    items,
+  ]);
+
+  const restoreDraft = () => {
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_DRAFT_KEY);
+      if (!saved) return;
+      const parsed = JSON.parse(saved);
+      if (parsed.customerId) setCustomerId(parsed.customerId);
+      if (parsed.deliveryMode) setDeliveryMode(parsed.deliveryMode);
+      if (parsed.courierName) setCourierName(parsed.courierName);
+      if (parsed.trackingNumber) setTrackingNumber(parsed.trackingNumber);
+      if (parsed.carrierVehicleNo) setCarrierVehicleNo(parsed.carrierVehicleNo);
+      if (parsed.customerRefNumber) setCustomerRefNumber(parsed.customerRefNumber);
+      if (parsed.customerRefDate) setCustomerRefDate(parsed.customerRefDate);
+      if (parsed.sampleCondition) setSampleCondition(parsed.sampleCondition);
+      if (parsed.temperatureCelsius) setTemperatureCelsius(parsed.temperatureCelsius);
+      if (parsed.sealIntact !== undefined) setSealIntact(parsed.sealIntact);
+      if (parsed.specialInstructions) setSpecialInstructions(parsed.specialInstructions);
+      if (parsed.items) setItems(parsed.items);
+      setIsDraftRestored(false);
+      toastSuccess("Counter draft restored successfully.");
+    } catch {
+      toastError("Failed to parse saved draft.");
+    }
+  };
+
+  const clearDraft = () => {
+    localStorage.removeItem(LOCAL_STORAGE_DRAFT_KEY);
+    setIsDraftRestored(false);
+    setLastSavedTime(null);
+    toastInfo("Draft cleared.");
+  };
+
+  const handlePhotoCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const newPhotos = Array.from(files).map((f) => ({
+      name: f.name,
+      previewUrl: URL.createObjectURL(f),
+      file: f,
+    }));
+    setCapturedPhotos((prev) => [...prev, ...newPhotos]);
+    toastSuccess(`${newPhotos.length} photo(s) captured from device camera.`);
+  };
+
+  const addItemRow = () => {
+    setItems((prev) => [
+      ...prev,
+      {
+        item_index: prev.length + 1,
+        sample_name: "",
+        grade_or_specification: "",
+        batch_number: "",
+        lot_number: "",
+        heat_number: "",
+        sampling_location: "",
+        sampling_date: "",
+        quantity: 1,
+        samples: [{ sample_sub_index: 1, tests: [] }],
+      },
+    ]);
+  };
+
+  const removeItemRow = (idx: number) => {
+    if (items.length <= 1) return;
+    setItems((prev) =>
+      prev.filter((_, i) => i !== idx).map((it, i) => ({ ...it, item_index: i + 1 }))
+    );
+  };
+
+  const addSubSample = (itemIdx: number) => {
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== itemIdx) return it;
+        return {
+          ...it,
+          quantity: it.quantity + 1,
+          samples: [...it.samples, { sample_sub_index: it.samples.length + 1, tests: [] }],
+        };
+      })
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customerId) {
+      toastError("Please select a commercial customer account.");
+      return;
+    }
+    const invalidItems = items.some((it) => !it.sample_name.trim());
+    if (invalidItems) {
+      toastError("Every material item requires a descriptive sample name.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const payload = {
+        customer_id: customerId,
+        delivery_mode: deliveryMode,
+        courier_name: courierName || null,
+        tracking_number: trackingNumber || null,
+        carrier_vehicle_no: carrierVehicleNo || null,
+        customer_ref_number: customerRefNumber || null,
+        customer_ref_date: customerRefDate || null,
+        sample_condition_on_receipt: sampleCondition || null,
+        temperature_celsius: temperatureCelsius ? parseFloat(temperatureCelsius) : null,
+        seal_intact: sealIntact,
+        special_instructions: specialInstructions || null,
+        items: items.map((it) => ({
+          item_index: it.item_index,
+          sample_name: it.sample_name.trim(),
+          grade_or_specification: it.grade_or_specification || null,
+          batch_number: it.batch_number || null,
+          lot_number: it.lot_number || null,
+          heat_number: it.heat_number || null,
+          sampling_location: it.sampling_location || null,
+          sampling_date: it.sampling_date || null,
+          quantity: it.quantity,
+          samples: it.samples.map((s) => ({
+            sample_sub_index: s.sample_sub_index,
+            requested_tests: s.tests.map((t) => ({ lab_test_id: t.lab_test_id })),
+          })),
+        })),
+      };
+
+      const res = (await api.post("/lab/inward", payload)) as any;
+      toastSuccess(
+        `Inward registered: ${res.inward_number} (${res.total_samples_count} specimens logged)`
+      );
+      localStorage.removeItem(LOCAL_STORAGE_DRAFT_KEY);
+
+      // Upload captured photos if any
+      if (capturedPhotos.length > 0 && res.id) {
+        for (const p of capturedPhotos) {
+          const formData = new FormData();
+          formData.append("file", p.file);
+          formData.append("document_type", "SAMPLE_PHOTO");
+          await api.post(`/lab/inward/${res.id}/attachments`, formData).catch(() => {});
+        }
+      }
+
+      // Redirect to inward detail
+      window.location.href = `/lab/inward/${res.id}`;
+    } catch (err: any) {
+      toastError(err.message || "Failed to register material inward consignment.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const selectedDeliveryObj = deliveryModes.find((dm) => dm.code === deliveryMode);
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 pb-24 max-w-5xl mx-auto">
+      {/* Draft Notification Banner */}
+      {isDraftRestored && (
+        <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-center justify-between shadow-sm">
+          <div className="flex items-center space-x-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
+            <p className="text-sm text-amber-800">
+              An unsubmitted counter intake draft was found in local storage.
+            </p>
+          </div>
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={restoreDraft}
+              className="px-3 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-lg hover:bg-amber-700 min-h-[44px] min-w-[44px]"
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="px-3 py-1.5 bg-white text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg hover:bg-slate-100 min-h-[44px] min-w-[44px]"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Header Card */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Package className="w-6 h-6 text-blue-600" />
+              Physical Material Inward Counter Intake
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Multi-line sample intake console optimized for high-volume receipt desk and counter
+              tablets.
+            </p>
+          </div>
+          {lastSavedTime && (
+            <div className="flex items-center space-x-1.5 text-xs text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 self-start md:self-auto">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Autosaved at {lastSavedTime}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Dimension 1: Customer & Delivery Details */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Customer Account *
+            </label>
+            <select
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[44px]"
+              required
+            >
+              <option value="">-- Select Customer Account --</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.customer_code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Delivery Mode *
+            </label>
+            <select
+              value={deliveryMode}
+              onChange={(e) => setDeliveryMode(e.target.value)}
+              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[44px]"
+            >
+              {deliveryModes.map((dm) => (
+                <option key={dm.code} value={dm.code}>
+                  {dm.display_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedDeliveryObj?.requires_courier_details && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Courier / Logistics Partner *
+                </label>
+                <input
+                  type="text"
+                  value={courierName}
+                  onChange={(e) => setCourierName(e.target.value)}
+                  placeholder="e.g. Blue Dart, DTDC, V-Trans"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Tracking / Consignment No *
+                </label>
+                <input
+                  type="text"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  placeholder="AWB / Waybill Number"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-mono min-h-[44px]"
+                  required
+                />
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Vehicle / Delivery Person No
+            </label>
+            <input
+              type="text"
+              value={carrierVehicleNo}
+              onChange={(e) => setCarrierVehicleNo(e.target.value)}
+              placeholder="e.g. KA-01-AB-1234"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Customer Reference No
+            </label>
+            <input
+              type="text"
+              value={customerRefNumber}
+              onChange={(e) => setCustomerRefNumber(e.target.value)}
+              placeholder="Challan / Letter Ref No"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Customer Ref Date
+            </label>
+            <input
+              type="date"
+              value={customerRefDate}
+              onChange={(e) => setCustomerRefDate(e.target.value)}
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+            />
+          </div>
+        </div>
+
+        {/* Receipt Health & Preservation Parameters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-100">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Condition on Receipt
+            </label>
+            <select
+              value={sampleCondition}
+              onChange={(e) => setSampleCondition(e.target.value)}
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+            >
+              <option value="Good">Intact / Good Condition</option>
+              <option value="Damaged">Damaged / Disturbed Container</option>
+              <option value="Leaking">Leaking / Moisture Loss</option>
+              <option value="Improper Packaging">Improper Packaging</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Temperature (°C)
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              value={temperatureCelsius}
+              onChange={(e) => setTemperatureCelsius(e.target.value)}
+              placeholder="e.g. 24.5"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div className="flex items-center space-x-3 pt-5">
+            <input
+              type="checkbox"
+              id="sealIntact"
+              checked={sealIntact}
+              onChange={(e) => setSealIntact(e.target.checked)}
+              className="w-5 h-5 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+            />
+            <label
+              htmlFor="sealIntact"
+              className="text-sm font-semibold text-slate-800 cursor-pointer"
+            >
+              Security Seal Intact
+            </label>
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+              Counter Special Instructions / Site Notes
+            </label>
+            <textarea
+              rows={2}
+              value={specialInstructions}
+              onChange={(e) => setSpecialInstructions(e.target.value)}
+              placeholder="Instructions from client letter (e.g. Test cubes at 7 days and 28 days)"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Dimension 2: Multi-Line Consignment Items & Specimens */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Barcode className="w-5 h-5 text-indigo-600" />
+            Consignment Line Items & Physical Specimens ({items.length} Lines)
+          </h2>
+          <button
+            type="button"
+            onClick={addItemRow}
+            className="flex items-center space-x-1.5 px-4 py-2 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-xl hover:bg-indigo-100 border border-indigo-200 min-h-[44px]"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Consignment Item</span>
+          </button>
+        </div>
+
+        {items.map((item, itemIdx) => (
+          <div
+            key={item.item_index}
+            className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 relative"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Item Line #{item.item_index}
+              </span>
+              {items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeItemRow(itemIdx)}
+                  className="text-red-500 hover:text-red-700 p-2 min-h-[44px] min-w-[44px]"
+                  title="Remove Item"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Sample Description / Material Name *
+                </label>
+                <input
+                  type="text"
+                  value={item.sample_name}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setItems((prev) =>
+                      prev.map((it, i) => (i === itemIdx ? { ...it, sample_name: val } : it))
+                    );
+                  }}
+                  placeholder="e.g. Concrete Cubes 150mm, Soil Sample Core"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Grade / Specification
+                </label>
+                <input
+                  type="text"
+                  value={item.grade_or_specification}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setItems((prev) =>
+                      prev.map((it, i) =>
+                        i === itemIdx ? { ...it, grade_or_specification: val } : it
+                      )
+                    );
+                  }}
+                  placeholder="e.g. M25, Fe 500D"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Batch / Lot / Identification
+                </label>
+                <input
+                  type="text"
+                  value={item.batch_number}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setItems((prev) =>
+                      prev.map((it, i) => (i === itemIdx ? { ...it, batch_number: val } : it))
+                    );
+                  }}
+                  placeholder="Batch # or Casting ID"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-mono min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Sampling Location / Source
+                </label>
+                <input
+                  type="text"
+                  value={item.sampling_location}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setItems((prev) =>
+                      prev.map((it, i) => (i === itemIdx ? { ...it, sampling_location: val } : it))
+                    );
+                  }}
+                  placeholder="e.g. Pier 14, RMC Plant 2"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Sampling / Casting Date
+                </label>
+                <input
+                  type="date"
+                  value={item.sampling_date}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setItems((prev) =>
+                      prev.map((it, i) => (i === itemIdx ? { ...it, sampling_date: val } : it))
+                    );
+                  }}
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Quantity / Specimens Count
+                </label>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="number"
+                    min="1"
+                    value={item.quantity}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 1;
+                      setItems((prev) =>
+                        prev.map((it, i) => (i === itemIdx ? { ...it, quantity: val } : it))
+                      );
+                    }}
+                    className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addSubSample(itemIdx)}
+                    className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl whitespace-nowrap min-h-[44px]"
+                  >
+                    + Container
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  Assign Requested Test
+                </label>
+                <select
+                  onChange={(e) => {
+                    const tId = e.target.value;
+                    if (!tId) return;
+                    const matchedTest = enabledTests.find((t) => t.id === tId);
+                    setItems((prev) =>
+                      prev.map((it, i) => {
+                        if (i !== itemIdx) return it;
+                        return {
+                          ...it,
+                          samples: it.samples.map((s) => ({
+                            ...s,
+                            tests: [
+                              ...s.tests,
+                              { lab_test_id: tId, test_name: matchedTest?.test_name },
+                            ],
+                          })),
+                        };
+                      })
+                    );
+                    e.target.value = "";
+                  }}
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                >
+                  <option value="">-- Add Test from Catalogue --</option>
+                  {enabledTests.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.test_name} {t.section_name ? `(${t.section_name})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Sub-sample badges and requested tests */}
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+              <span className="text-xs font-bold text-slate-600 uppercase">
+                Physical Traceable Specimens ({item.samples.length})
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {item.samples.map((s) => (
+                  <div
+                    key={s.sample_sub_index}
+                    className="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                    <span>Specimen #{s.sample_sub_index}</span>
+                    {s.tests.length > 0 && (
+                      <span className="text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]">
+                        {s.tests.map((t) => t.test_name || "Test").join(", ")}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Dimension 3: Camera Evidence & Photo Capture */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Camera className="w-5 h-5 text-teal-600" />
+              Counter Camera Capture & Visual Evidence
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Snap real-time photos of damaged samples, packing labels, or challan slips directly
+              from tablet camera.
+            </p>
+          </div>
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            multiple
+            onChange={handlePhotoCapture}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            className="flex items-center space-x-1.5 px-4 py-2.5 bg-teal-600 text-white text-xs font-bold rounded-xl hover:bg-teal-700 shadow-sm min-h-[44px]"
+          >
+            <Camera className="w-4 h-4" />
+            <span>Open Camera</span>
+          </button>
+        </div>
+
+        {capturedPhotos.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            {capturedPhotos.map((p, pIdx) => (
+              <div
+                key={pIdx}
+                className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50"
+              >
+                <img src={p.previewUrl} alt={p.name} className="w-full h-24 object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setCapturedPhotos((prev) => prev.filter((_, i) => i !== pIdx))}
+                  className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 opacity-90 hover:opacity-100 min-h-[32px] min-w-[32px] flex items-center justify-center"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+                <div className="p-1 text-[10px] text-slate-600 truncate">{p.name}</div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-6 text-slate-400 text-xs">
+            No photos captured. Tap &quot;Open Camera&quot; to attach sample inspection photos.
+          </div>
+        )}
+      </div>
+
+      {/* Sticky Bottom Action Bar for Mobile / Counter Consoles */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 p-4 shadow-lg z-30 flex items-center justify-between max-w-5xl mx-auto px-6">
+        <div className="flex items-center space-x-2">
+          <span className="text-xs text-slate-600 font-medium hidden sm:inline">
+            Counter Desk Console
+          </span>
+          {lastSavedTime && (
+            <span className="text-[11px] text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+              Draft saved
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center space-x-3">
+          <button
+            type="button"
+            onClick={() => {
+              const draft = {
+                customerId,
+                deliveryMode,
+                courierName,
+                trackingNumber,
+                carrierVehicleNo,
+                customerRefNumber,
+                customerRefDate,
+                sampleCondition,
+                temperatureCelsius,
+                sealIntact,
+                specialInstructions,
+                items,
+                timestamp: new Date().toLocaleTimeString(),
+              };
+              localStorage.setItem(LOCAL_STORAGE_DRAFT_KEY, JSON.stringify(draft));
+              setLastSavedTime(draft.timestamp);
+              toastSuccess("Counter draft explicitly saved.");
+            }}
+            className="flex items-center space-x-1.5 px-4 py-2.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-200 min-h-[44px] min-w-[44px]"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Draft</span>
+          </button>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex items-center space-x-2 px-6 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 disabled:opacity-50 shadow-md min-h-[44px] min-w-[44px]"
+          >
+            {isSubmitting ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileCheck className="w-4 h-4" />
+            )}
+            <span>Register Inward Consignment</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

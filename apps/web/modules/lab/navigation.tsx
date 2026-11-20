@@ -1,12 +1,15 @@
 import {
   Activity,
   BookOpen,
+  Building2,
   Cpu,
   FlaskConical,
   FolderTree,
   Gauge,
   History,
+  Inbox,
   KeyRound,
+  PackagePlus,
   Settings,
   UserPlus,
   Users,
@@ -18,6 +21,21 @@ export const labNavItems: NavItem[] = [
     label: "Dashboard",
     href: "/lab/dashboard",
     icon: <Activity className="w-4 h-4" />,
+  },
+  {
+    label: "Customer Directory",
+    href: "/lab/customers",
+    icon: <Building2 className="w-4 h-4" />,
+  },
+  {
+    label: "Material Inward Register",
+    href: "/lab/inward",
+    icon: <Inbox className="w-4 h-4" />,
+  },
+  {
+    label: "Counter Inward Intake",
+    href: "/lab/inward/new",
+    icon: <PackagePlus className="w-4 h-4" />,
   },
   {
     label: "Equipment & Instruments",

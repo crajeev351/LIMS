@@ -13,6 +13,7 @@ import {
   Save,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/services/api";
@@ -943,18 +944,67 @@ export function CounterIntakeConsole() {
                         if (i !== itemIdx) return it;
                         return {
                           ...it,
-                          samples: it.samples.map((s) => ({
-                            ...s,
-                            tests: [
-                              ...s.tests,
-                              { lab_test_id: selected.id, test_name: selected.test_name },
-                            ],
-                          })),
+                          samples: it.samples.map((s) => {
+                            if (s.tests.some((t) => t.lab_test_id === selected.id)) return s;
+                            return {
+                              ...s,
+                              tests: [
+                                ...s.tests,
+                                { lab_test_id: selected.id, test_name: selected.test_name },
+                              ],
+                            };
+                          }),
                         };
                       })
                     );
                   }}
                 />
+
+                {/* Display item-level assigned tests with quick removal */}
+                {Array.from(
+                  new Map(
+                    item.samples.flatMap((s) => s.tests).map((t) => [t.lab_test_id, t])
+                  ).values()
+                ).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Assigned Tests:
+                    </span>
+                    {Array.from(
+                      new Map(
+                        item.samples.flatMap((s) => s.tests).map((t) => [t.lab_test_id, t])
+                      ).values()
+                    ).map((t) => (
+                      <span
+                        key={t.lab_test_id}
+                        className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md text-xs font-medium"
+                      >
+                        <span>{t.test_name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setItems((prev) =>
+                              prev.map((it, i) => {
+                                if (i !== itemIdx) return it;
+                                return {
+                                  ...it,
+                                  samples: it.samples.map((s) => ({
+                                    ...s,
+                                    tests: s.tests.filter((x) => x.lab_test_id !== t.lab_test_id),
+                                  })),
+                                };
+                              })
+                            );
+                          }}
+                          className="text-blue-400 hover:text-red-600 transition-colors"
+                          title="Remove from all specimens"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -967,14 +1017,47 @@ export function CounterIntakeConsole() {
                 {item.samples.map((s) => (
                   <div
                     key={s.sample_sub_index}
-                    className="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 flex items-center gap-1.5 shadow-sm"
+                    className="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 flex flex-wrap items-center gap-1.5 shadow-sm"
                   >
                     <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                     <span>Specimen #{s.sample_sub_index}</span>
                     {s.tests.length > 0 && (
-                      <span className="text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]">
-                        {s.tests.map((t) => t.test_name || "Test").join(", ")}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1 ml-1">
+                        {s.tests.map((t) => (
+                          <span
+                            key={t.lab_test_id}
+                            className="inline-flex items-center gap-1 text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded text-[10px]"
+                          >
+                            <span>{t.test_name || "Test"}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setItems((prev) =>
+                                  prev.map((it, i) => {
+                                    if (i !== itemIdx) return it;
+                                    return {
+                                      ...it,
+                                      samples: it.samples.map((sub) => {
+                                        if (sub.sample_sub_index !== s.sample_sub_index) return sub;
+                                        return {
+                                          ...sub,
+                                          tests: sub.tests.filter(
+                                            (x) => x.lab_test_id !== t.lab_test_id
+                                          ),
+                                        };
+                                      }),
+                                    };
+                                  })
+                                );
+                              }}
+                              className="text-indigo-400 hover:text-red-500 transition-colors"
+                              title="Remove from this specimen"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 ))}

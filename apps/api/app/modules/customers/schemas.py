@@ -114,6 +114,9 @@ class CustomerAddressResponse(BaseModel):
 # =========================================================================
 class CustomerCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=255, description="Company / Client Name")
+    organization_name: str | None = Field(
+        default=None, max_length=255, description="Optional Organization / Entity Name"
+    )
     customer_type: str = Field(default="COMPANY", max_length=50)
     category: str = Field(default="REGULAR_CLIENT", max_length=50)
     payment_term_code: str | None = Field(default="NET_30", max_length=50)
@@ -144,6 +147,7 @@ class CustomerCreateRequest(BaseModel):
 
 class CustomerUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=255)
+    organization_name: str | None = Field(default=None, max_length=255)
     customer_type: str | None = Field(default=None, max_length=50)
     category: str | None = Field(default=None, max_length=50)
     payment_term_code: str | None = Field(default=None, max_length=50)
@@ -171,6 +175,7 @@ class CustomerResponse(BaseModel):
     tenant_id: uuid.UUID
     customer_code: str
     name: str
+    organization_name: str | None = None
     customer_type: str
     category: str
     credit_limit: Decimal
@@ -208,6 +213,7 @@ class CustomerListItemResponse(BaseModel):
     id: uuid.UUID
     customer_code: str
     name: str
+    organization_name: str | None = None
     customer_type: str
     category: str
     city: str | None = None

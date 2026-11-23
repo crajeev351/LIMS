@@ -324,6 +324,7 @@ class CustomerService:
             tenant_id=tenant_id,
             customer_code=customer_code,
             name=req.name.strip(),
+            organization_name=req.organization_name.strip() if req.organization_name else None,
             customer_type_id=customer_type_id,
             customer_type=req.customer_type.upper(),
             category_id=category_id,
@@ -556,6 +557,7 @@ class CustomerService:
             tenant_id=customer.tenant_id,
             customer_code=customer.customer_code,
             name=customer.name,
+            organization_name=customer.organization_name,
             customer_type=customer.customer_type,
             category=customer.category,
             credit_limit=customer.credit_limit,
@@ -662,6 +664,7 @@ class CustomerService:
 
             search_clauses = [
                 Customer.name.ilike(s),
+                Customer.organization_name.ilike(s),
                 Customer.customer_code.ilike(s),
                 Customer.city.ilike(s),
             ]
@@ -694,6 +697,7 @@ class CustomerService:
                     id=r.id,
                     customer_code=r.customer_code,
                     name=r.name,
+                    organization_name=r.organization_name,
                     customer_type=r.customer_type,
                     category=r.category,
                     city=r.city,
@@ -741,6 +745,10 @@ class CustomerService:
         if req.name is not None and req.name.strip() != customer.name:
             customer.name = req.name.strip()
             updated_fields["name"] = customer.name
+
+        if req.organization_name is not None:
+            customer.organization_name = req.organization_name.strip() or None
+            updated_fields["organization_name"] = customer.organization_name
 
         if req.customer_type is not None:
             customer.customer_type = req.customer_type.upper()

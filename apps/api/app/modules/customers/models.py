@@ -166,6 +166,12 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         comment="Company or individual legal/trade name",
     )
+    organization_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        index=True,
+        comment="Optional commercial corporate / organization name",
+    )
     customer_type_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("customer_types.id", ondelete="SET NULL"),

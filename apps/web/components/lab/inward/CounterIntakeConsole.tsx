@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Trash2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
@@ -32,6 +33,171 @@ interface ItemRow {
   }>;
 }
 
+export interface MasterTestOption {
+  id: string;
+  test_name: string;
+  test_code?: string;
+  section_name?: string;
+  standard_code?: string;
+}
+
+interface SearchableTestPickerProps {
+  tests: MasterTestOption[];
+  isLoading: boolean;
+  onRefresh: () => void;
+  onSelectTest: (test: MasterTestOption) => void;
+}
+
+function SearchableTestPicker({
+  tests,
+  isLoading,
+  onRefresh,
+  onSelectTest,
+}: SearchableTestPickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
+
+  const filteredTests = tests.filter((t) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      (t.test_name && t.test_name.toLowerCase().includes(q)) ||
+      (t.test_code && t.test_code.toLowerCase().includes(q)) ||
+      (t.standard_code && t.standard_code.toLowerCase().includes(q)) ||
+      (t.section_name && t.section_name.toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <div className="flex items-center justify-between mb-1">
+        <label className="block text-xs font-semibold text-slate-700 uppercase">
+          Assign Requested Test
+        </label>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRefresh();
+          }}
+          disabled={isLoading}
+          title="Sync with admin master tests catalogue"
+          className="flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`} />
+          <span>Sync Admin Tests</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full px-3 py-2.5 border rounded-xl text-sm min-h-[44px] flex items-center justify-between transition-all bg-white text-left ${
+          isOpen
+            ? "border-blue-500 ring-2 ring-blue-500/20 shadow-sm"
+            : "border-slate-300 hover:border-slate-400"
+        }`}
+      >
+        <span className="text-slate-500 truncate text-xs sm:text-sm">
+          -- Add Test from Catalogue --
+        </span>
+        <div className="flex items-center gap-1.5 text-slate-400 shrink-0">
+          <Search className="w-4 h-4" />
+          <Plus className="w-4 h-4" />
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 p-3 space-y-2 max-w-lg min-w-[300px]">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by test name, code, or standard..."
+              className="w-full pl-9 pr-12 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs px-1.5 py-0.5 rounded"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
+            <span>
+              {filteredTests.length} test{filteredTests.length === 1 ? "" : "s"} available
+            </span>
+            <span className="text-emerald-600 font-medium">Live Linked to Admin Tests</span>
+          </div>
+
+          <div className="max-h-56 overflow-y-auto space-y-1 divide-y divide-slate-100">
+            {filteredTests.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-400">
+                No master tests match &quot;{searchQuery}&quot;
+              </div>
+            ) : (
+              filteredTests.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTest(t);
+                    setSearchQuery("");
+                    setIsOpen(false);
+                  }}
+                  className="w-full text-left p-2 hover:bg-blue-50 rounded-lg transition-colors flex items-start justify-between gap-2 group"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 group-hover:text-blue-700 truncate">
+                      {t.test_name}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {t.test_code && (
+                        <span className="font-mono text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
+                          {t.test_code}
+                        </span>
+                      )}
+                      {t.standard_code && (
+                        <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 font-medium">
+                          {t.standard_code}
+                        </span>
+                      )}
+                      {t.section_name && (
+                        <span className="text-[10px] text-slate-500">{t.section_name}</span>
+                      )}
+                    </div>
+                  </div>
+                  <Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0 mt-0.5" />
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const LOCAL_STORAGE_DRAFT_KEY = "lims_inward_counter_draft";
 
 export function CounterIntakeConsole() {
@@ -43,9 +209,8 @@ export function CounterIntakeConsole() {
   const [deliveryModes, setDeliveryModes] = useState<
     Array<{ code: string; display_name: string; requires_courier_details: boolean }>
   >([]);
-  const [enabledTests, setEnabledTests] = useState<
-    Array<{ id: string; test_name: string; section_name?: string }>
-  >([]);
+  const [enabledTests, setEnabledTests] = useState<MasterTestOption[]>([]);
+  const [isLoadingTests, setIsLoadingTests] = useState(false);
 
   const [customerId, setCustomerId] = useState("");
   const [deliveryMode, setDeliveryMode] = useState("HAND_DELIVERY");
@@ -82,13 +247,62 @@ export function CounterIntakeConsole() {
   const [isDraftRestored, setIsDraftRestored] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
+  // Sync master tests from central catalogue
+  const syncMasterTests = async (showToast = false) => {
+    try {
+      setIsLoadingTests(true);
+      let rawList: any[] = [];
+      try {
+        const res: any = await api.get("/api/v1/lab/master-tests?page_size=300&is_active=true");
+        rawList = res?.items || res?.tests || (Array.isArray(res) ? res : []);
+      } catch {
+        try {
+          const res: any = await api.get(
+            "/api/v1/super-admin/master-tests?page_size=300&is_active=true"
+          );
+          rawList = res?.items || res?.tests || (Array.isArray(res) ? res : []);
+        } catch {
+          const res: any = await api.get("/api/v1/lab/catalogue/tests").catch(() => []);
+          rawList = Array.isArray(res) ? res : [];
+        }
+      }
+
+      if (Array.isArray(rawList) && rawList.length > 0) {
+        setEnabledTests(
+          rawList.map((t: any) => ({
+            id: t.id,
+            test_name: t.name || t.test_name || "Unnamed Test",
+            test_code: t.code || t.test_code || "",
+            section_name: t.department || t.discipline || t.section_name || "",
+            standard_code: t.default_standard_code || t.standard_code || "",
+          }))
+        );
+        if (showToast) {
+          toastSuccess(
+            "Master Tests Synced",
+            `Loaded ${rawList.length} tests from central catalogue.`
+          );
+        }
+      } else if (showToast) {
+        toastInfo("Sync Complete", "Catalogue refreshed (0 tests found).");
+      }
+    } catch (err: any) {
+      console.error("Master tests sync error", err);
+      if (showToast) {
+        toastError("Sync Failed", "Could not sync master tests catalogue.");
+      }
+    } finally {
+      setIsLoadingTests(false);
+    }
+  };
+
   // Load Metadata
   useEffect(() => {
     async function loadMetadata() {
       try {
-        const [delModes, testsRes, custRes]: any[] = await Promise.all([
+        const [delModes, _, custRes]: any[] = await Promise.all([
           api.get("/api/v1/lab/inward/metadata/delivery-modes").catch(() => []),
-          api.get("/api/v1/lab/catalogue/tests").catch(() => []),
+          syncMasterTests(false),
           api.get("/api/v1/lab/customers?limit=100").catch(() => ({ items: [] })),
         ]);
         if (Array.isArray(delModes) && delModes.length > 0) {
@@ -111,15 +325,6 @@ export function CounterIntakeConsole() {
               requires_courier_details: true,
             },
           ]);
-        }
-        if (Array.isArray(testsRes)) {
-          setEnabledTests(
-            testsRes.map((t: any) => ({
-              id: t.id,
-              test_name: t.test_name || t.name,
-              section_name: t.section_name,
-            }))
-          );
         }
         if (custRes?.items) {
           setCustomers(custRes.items);
@@ -713,14 +918,11 @@ export function CounterIntakeConsole() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Assign Requested Test
-                </label>
-                <select
-                  onChange={(e) => {
-                    const tId = e.target.value;
-                    if (!tId) return;
-                    const matchedTest = enabledTests.find((t) => t.id === tId);
+                <SearchableTestPicker
+                  tests={enabledTests}
+                  isLoading={isLoadingTests}
+                  onRefresh={() => syncMasterTests(true)}
+                  onSelectTest={(selected) => {
                     setItems((prev) =>
                       prev.map((it, i) => {
                         if (i !== itemIdx) return it;
@@ -730,23 +932,14 @@ export function CounterIntakeConsole() {
                             ...s,
                             tests: [
                               ...s.tests,
-                              { lab_test_id: tId, test_name: matchedTest?.test_name },
+                              { lab_test_id: selected.id, test_name: selected.test_name },
                             ],
                           })),
                         };
                       })
                     );
-                    e.target.value = "";
                   }}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
-                >
-                  <option value="">-- Add Test from Catalogue --</option>
-                  {enabledTests.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.test_name} {t.section_name ? `(${t.section_name})` : ""}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 

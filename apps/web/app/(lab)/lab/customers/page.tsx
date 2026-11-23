@@ -15,6 +15,7 @@ interface CustomerRow {
   id: string;
   customer_code: string;
   name: string;
+  organization_name?: string;
   customer_type: string;
   category: string;
   masked_gstin?: string;
@@ -40,7 +41,8 @@ export default function LabCustomersPage() {
 
   // New Customer Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [name, setName] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
   const [customerType, setCustomerType] = useState("COMPANY");
   const [category, setCategory] = useState("CONTRACTOR");
   const [gstin, setGstin] = useState("");
@@ -90,10 +92,10 @@ export default function LabCustomersPage() {
   };
 
   const checkDuplicates = async () => {
-    if (!name.trim() && !gstin.trim() && !mobile.trim()) return;
+    if (!customerName.trim() && !organizationName.trim() && !gstin.trim() && !mobile.trim()) return;
     try {
       const res = (await api.post("/api/v1/lab/customers/check-duplicate", {
-        name: name.trim() || undefined,
+        name: customerName.trim() || organizationName.trim() || undefined,
         gstin: gstin.trim() || undefined,
         mobile: mobile.trim() || undefined,
       })) as any;
@@ -109,15 +111,16 @@ export default function LabCustomersPage() {
 
   const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      toastError("Customer organization or individual name is required.");
+    if (!customerName.trim()) {
+      toastError("Customer name is required.");
       return;
     }
 
     try {
       setIsSaving(true);
       const payload = {
-        name: name.trim(),
+        name: customerName.trim(),
+        organization_name: organizationName.trim() || undefined,
         customer_type: customerType,
         category,
         gstin: gstin.trim() || undefined,
@@ -142,7 +145,10 @@ export default function LabCustomersPage() {
   };
 
   const resetForm = () => {
-    setName("");
+    setCustomerName("");
+    setOrganizationName("");
+    setCustomerType("COMPANY");
+    setCategory("CONTRACTOR");
     setGstin("");
     setPan("");
     setMobile("");
@@ -167,6 +173,9 @@ export default function LabCustomersPage() {
       render: (row: CustomerRow) => (
         <div>
           <div className="text-xs font-bold text-slate-900">{row.name}</div>
+          {row.organization_name && (
+            <div className="text-[11px] font-medium text-slate-600">{row.organization_name}</div>
+          )}
           <div className="text-[10px] text-slate-400 capitalize">
             {row.customer_type?.toLowerCase()} • {row.category?.toLowerCase()}
           </div>
@@ -276,6 +285,7 @@ export default function LabCustomersPage() {
                 <option value="INDIVIDUAL">Individual</option>
                 <option value="GOVERNMENT">Government Department</option>
                 <option value="CONSULTANT">Consultant</option>
+                <option value="OTHER">Others</option>
               </select>
             </div>
           </div>
@@ -314,18 +324,35 @@ export default function LabCustomersPage() {
 
               <form onSubmit={handleCreateCustomer} className="space-y-4 pt-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
+                  <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                      Organization / Customer Name *
+                      Customer Name *
                     </label>
                     <input
                       type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      onBlur={checkDuplicates}
+                      placeholder="e.g. Rajesh Sharma"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase">
+                        Organization Name
+                      </label>
+                      <span className="text-[11px] text-slate-400">Optional</span>
+                    </div>
+                    <input
+                      type="text"
+                      value={organizationName}
+                      onChange={(e) => setOrganizationName(e.target.value)}
                       onBlur={checkDuplicates}
                       placeholder="e.g. Apex Infrastructure & Construction Ltd"
                       className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
-                      required
                     />
                   </div>
 
@@ -342,6 +369,7 @@ export default function LabCustomersPage() {
                       <option value="INDIVIDUAL">Individual</option>
                       <option value="GOVERNMENT">Government Department</option>
                       <option value="CONSULTANT">Consultant</option>
+                      <option value="OTHER">Others</option>
                     </select>
                   </div>
 

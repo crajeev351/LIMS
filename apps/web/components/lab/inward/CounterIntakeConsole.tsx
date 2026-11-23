@@ -43,15 +43,15 @@ export interface MasterTestOption {
 
 interface SearchableTestPickerProps {
   tests: MasterTestOption[];
-  isLoading: boolean;
-  onRefresh: () => void;
+  isLoading?: boolean;
+  onAutoSync?: () => void;
   onSelectTest: (test: MasterTestOption) => void;
 }
 
 function SearchableTestPicker({
   tests,
   isLoading,
-  onRefresh,
+  onAutoSync,
   onSelectTest,
 }: SearchableTestPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -70,6 +70,13 @@ function SearchableTestPicker({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
+  const handleToggle = () => {
+    if (!isOpen && onAutoSync) {
+      onAutoSync();
+    }
+    setIsOpen((prev) => !prev);
+  };
+
   const filteredTests = tests.filter((t) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
@@ -83,28 +90,13 @@ function SearchableTestPicker({
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <div className="flex items-center justify-between mb-1">
-        <label className="block text-xs font-semibold text-slate-700 uppercase">
-          Assign Requested Test
-        </label>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRefresh();
-          }}
-          disabled={isLoading}
-          title="Sync with admin master tests catalogue"
-          className="flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`} />
-          <span>Sync Admin Tests</span>
-        </button>
-      </div>
+      <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+        Assign Requested Test
+      </label>
 
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         className={`w-full px-3 py-2.5 border rounded-xl text-sm min-h-[44px] flex items-center justify-between transition-all bg-white text-left ${
           isOpen
             ? "border-blue-500 ring-2 ring-blue-500/20 shadow-sm"
@@ -147,7 +139,14 @@ function SearchableTestPicker({
             <span>
               {filteredTests.length} test{filteredTests.length === 1 ? "" : "s"} available
             </span>
-            <span className="text-emerald-600 font-medium">Live Linked to Admin Tests</span>
+            {isLoading ? (
+              <span className="text-blue-600 font-medium animate-pulse flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping" />
+                Auto-syncing...
+              </span>
+            ) : (
+              <span className="text-emerald-600 font-medium">Live Linked to Admin Tests</span>
+            )}
           </div>
 
           <div className="max-h-56 overflow-y-auto space-y-1 divide-y divide-slate-100">
@@ -345,6 +344,22 @@ export function CounterIntakeConsole() {
         }
       } catch {}
     }
+
+    // Auto-sync master tests dynamically whenever window/tab regains focus
+    const handleWindowFocus = () => {
+      syncMasterTests(false);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        syncMasterTests(false);
+      }
+    };
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, []);
 
   // Autosave Draft every 10 seconds if fields are entered
@@ -921,7 +936,7 @@ export function CounterIntakeConsole() {
                 <SearchableTestPicker
                   tests={enabledTests}
                   isLoading={isLoadingTests}
-                  onRefresh={() => syncMasterTests(true)}
+                  onAutoSync={() => syncMasterTests(false)}
                   onSelectTest={(selected) => {
                     setItems((prev) =>
                       prev.map((it, i) => {

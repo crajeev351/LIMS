@@ -54,6 +54,7 @@ from app.modules.licenses.activation_router import activation_router
 from app.modules.licenses.router import lab_licenses_router, licenses_router
 from app.modules.scheduling.job_card_router import job_card_router
 from app.modules.scheduling.metadata_router import metadata_router as scheduling_metadata_router
+from app.modules.scheduling.sample_handover_router import sample_handover_router
 from app.modules.scheduling.schedule_router import schedule_router
 from app.modules.scheduling.test_record_router import test_record_router
 from app.modules.scheduling.test_request_router import test_request_router
@@ -196,6 +197,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(schedule_router, prefix=current_settings.api_v1_prefix)
     application.include_router(workload_router, prefix=current_settings.api_v1_prefix)
     application.include_router(job_card_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(sample_handover_router, prefix=current_settings.api_v1_prefix)
     application.include_router(equipment_router, prefix=current_settings.api_v1_prefix)
     application.include_router(calibration_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)

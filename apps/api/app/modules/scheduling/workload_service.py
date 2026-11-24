@@ -253,21 +253,27 @@ class WorkloadService:
 
         # 2. Section Manager Authorization Check
         if user_id and not is_admin:
-            auth_stmt = (
-                select(UserSectionAssignment)
-                .join(
-                    UserTenantMembership,
-                    UserSectionAssignment.membership_id == UserTenantMembership.id,
-                )
-                .where(
-                    UserTenantMembership.user_id == user_id,
-                    UserTenantMembership.tenant_id == tenant_id,
-                    UserSectionAssignment.section_id == section_id,
-                )
+            admin_stmt = select(UserTenantMembership.is_initial_admin).where(
+                UserTenantMembership.user_id == user_id,
+                UserTenantMembership.tenant_id == tenant_id,
             )
-            has_access = (await db.execute(auth_stmt)).scalars().first()
-            if not has_access:
-                raise ForbiddenError(f"User is not authorized to access section '{sec.name}'.")
+            user_is_admin = (await db.execute(admin_stmt)).scalar() or False
+            if not user_is_admin:
+                auth_stmt = (
+                    select(UserSectionAssignment)
+                    .join(
+                        UserTenantMembership,
+                        UserSectionAssignment.membership_id == UserTenantMembership.id,
+                    )
+                    .where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                        UserSectionAssignment.section_id == section_id,
+                    )
+                )
+                has_access = (await db.execute(auth_stmt)).scalars().first()
+                if not has_access:
+                    raise ForbiddenError(f"User is not authorized to access section '{sec.name}'.")
 
         # 3. Scheduled Today
         sched_today_stmt = select(func.count(TestSchedule.id)).where(
@@ -380,6 +386,8 @@ class WorkloadService:
         db: AsyncSession,
         tenant_id: uuid.UUID,
         section_id: uuid.UUID,
+        user_id: uuid.UUID | None = None,
+        is_admin: bool = False,
         target_date: date | None = None,
     ) -> WorkloadRebalanceResponse:
         """Identifies overloaded technicians and generates rebalance recommendations to available section peers."""
@@ -389,6 +397,30 @@ class WorkloadService:
         sec = await db.get(LaboratorySection, section_id)
         if not sec or sec.tenant_id != tenant_id:
             raise NotFoundError(f"Laboratory section '{section_id}' not found.")
+
+        # Section Manager Authorization Check
+        if user_id and not is_admin:
+            admin_stmt = select(UserTenantMembership.is_initial_admin).where(
+                UserTenantMembership.user_id == user_id,
+                UserTenantMembership.tenant_id == tenant_id,
+            )
+            user_is_admin = (await db.execute(admin_stmt)).scalar() or False
+            if not user_is_admin:
+                auth_stmt = (
+                    select(UserSectionAssignment)
+                    .join(
+                        UserTenantMembership,
+                        UserSectionAssignment.membership_id == UserTenantMembership.id,
+                    )
+                    .where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                        UserSectionAssignment.section_id == section_id,
+                    )
+                )
+                has_access = (await db.execute(auth_stmt)).scalars().first()
+                if not has_access:
+                    raise ForbiddenError(f"User is not authorized to access section '{sec.name}'.")
 
         # 1. Fetch settings for competency enforcement check
         settings_stmt = select(SchedulingSettings).where(SchedulingSettings.tenant_id == tenant_id)

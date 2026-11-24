@@ -40,5 +40,11 @@
     "name": "Acoustic Engineering",
     "description": "Sound vibration and acoustic material testing",
     "is_active": true
+  },
+  {
+    "code": "M-1",
+    "name": "Medical Sergical",
+    "description": null,
+    "is_active": true
   }
 ]

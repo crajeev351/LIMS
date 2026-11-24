@@ -1195,9 +1195,11 @@ class TestAssignment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(datetime.timezone.utc)
-        if hasattr(datetime, "timezone")
-        else datetime.utcnow(),
+        default=lambda: (
+            datetime.now(datetime.timezone.utc)
+            if hasattr(datetime, "timezone")
+            else datetime.utcnow()
+        ),
         nullable=False,
     )
     status: Mapped[str] = mapped_column(
@@ -1599,9 +1601,11 @@ class SampleHandoverRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     handover_timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(datetime.timezone.utc)
-        if hasattr(datetime, "timezone")
-        else datetime.utcnow(),
+        default=lambda: (
+            datetime.now(datetime.timezone.utc)
+            if hasattr(datetime, "timezone")
+            else datetime.utcnow()
+        ),
         nullable=False,
     )
     is_acknowledged: Mapped[bool] = mapped_column(

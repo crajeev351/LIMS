@@ -634,8 +634,9 @@ class TestRequestService:
             raise ValidationError("Test request has no items to confirm.")
 
         # Determine which items to confirm
-        if payload.item_ids_to_confirm:
-            confirm_set = set(payload.item_ids_to_confirm)
+        ids_to_confirm = payload.item_ids_to_confirm or payload.confirmed_item_ids
+        if ids_to_confirm:
+            confirm_set = set(ids_to_confirm)
             for it in req.items:
                 if it.id in confirm_set:
                     if not it.is_sample_suitable:
@@ -643,6 +644,8 @@ class TestRequestService:
                             f"Item {it.id} cannot be confirmed because sample was marked unsuitable."
                         )
                     it.is_confirmed = True
+                else:
+                    it.is_confirmed = False
         else:
             # Confirm all suitable items
             confirmed_any = False

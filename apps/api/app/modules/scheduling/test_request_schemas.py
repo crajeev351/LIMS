@@ -111,6 +111,7 @@ class TestRequestConfirmRequest(BaseModel):
 
     __test__ = False
     item_ids_to_confirm: list[uuid.UUID] | None = None
+    confirmed_item_ids: list[uuid.UUID] | None = None
     confirmation_notes: str | None = None
 
 

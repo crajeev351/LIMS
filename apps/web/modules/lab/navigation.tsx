@@ -1,8 +1,13 @@
 import {
   Activity,
+  BarChart3,
   BookOpen,
+  Boxes,
   Building2,
+  Calendar,
+  ClipboardList,
   Cpu,
+  FileSpreadsheet,
   FlaskConical,
   FolderTree,
   Gauge,
@@ -36,6 +41,31 @@ export const labNavItems: NavItem[] = [
     label: "Counter Inward Intake",
     href: "/lab/inward/new",
     icon: <PackagePlus className="w-4 h-4" />,
+  },
+  {
+    label: "Test Requests",
+    href: "/lab/test-requests",
+    icon: <ClipboardList className="w-4 h-4" />,
+  },
+  {
+    label: "Test Scheduling & Calendar",
+    href: "/lab/scheduling",
+    icon: <Calendar className="w-4 h-4" />,
+  },
+  {
+    label: "Section Workload & Capacity",
+    href: "/lab/workload",
+    icon: <BarChart3 className="w-4 h-4" />,
+  },
+  {
+    label: "Job Cards",
+    href: "/lab/job-cards",
+    icon: <FileSpreadsheet className="w-4 h-4" />,
+  },
+  {
+    label: "Sample Handover & Custody",
+    href: "/lab/sample-handovers",
+    icon: <Boxes className="w-4 h-4" />,
   },
   {
     label: "Equipment & Instruments",

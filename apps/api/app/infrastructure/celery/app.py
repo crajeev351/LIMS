@@ -54,6 +54,10 @@ def create_celery_app() -> Celery:
         "users.send_suspension_notice": {"queue": "notifications"},
         "equipment.check_calibration_expiries": {"queue": "scheduled"},
         "equipment.send_calibration_reminders": {"queue": "scheduled"},
+        "scheduling.generate_daily_job_cards": {"queue": "scheduled"},
+        "scheduling.check_overdue_schedules": {"queue": "scheduled"},
+        "scheduling.send_upcoming_deadline_reminders": {"queue": "scheduled"},
+        "scheduling.sync_calibration_lockout": {"queue": "scheduled"},
     }
 
     # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
@@ -102,6 +106,22 @@ def create_celery_app() -> Celery:
             "task": "equipment.send_calibration_reminders",
             "schedule": 86400.0,
         },
+        "scheduling-generate-daily-job-cards-daily": {
+            "task": "scheduling.generate_daily_job_cards",
+            "schedule": 86400.0,
+        },
+        "scheduling-check-overdue-schedules-hourly": {
+            "task": "scheduling.check_overdue_schedules",
+            "schedule": 3600.0,
+        },
+        "scheduling-send-upcoming-deadline-reminders-every-2h": {
+            "task": "scheduling.send_upcoming_deadline_reminders",
+            "schedule": 7200.0,
+        },
+        "scheduling-sync-calibration-lockout-daily": {
+            "task": "scheduling.sync_calibration_lockout",
+            "schedule": 86400.0,
+        },
     }
 
     # 4. Celery Invariants & Execution Hardening
@@ -140,4 +160,5 @@ celery_app = create_celery_app()
 
 # Import task modules to ensure task registration with Celery application
 import app.modules.notifications.tasks  # noqa: E402, F401
+import app.modules.scheduling.automation_tasks  # noqa: E402, F401
 import app.modules.subscriptions.lifecycle_tasks  # noqa: E402, F401

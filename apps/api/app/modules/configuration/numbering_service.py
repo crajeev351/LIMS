@@ -92,6 +92,8 @@ class NumberingService:
         NumberingEntityType.CUSTOMER.value: "CUST-",
         NumberingEntityType.INWARD.value: "INW-{YYYY}-",
         NumberingEntityType.SAMPLE.value: "SMP/{FY}/",
+        NumberingEntityType.TEST_REQUEST.value: "REQ/{FY}/",
+        NumberingEntityType.TEST_RECORD.value: "TST/{FY}/",
         NumberingEntityType.JOB_CARD.value: "JOB/{FY}/",
         NumberingEntityType.WORKSHEET.value: "WS/{FY}/",
         NumberingEntityType.REPORT.value: "REP/{FY}/",

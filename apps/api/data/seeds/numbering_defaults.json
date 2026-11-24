@@ -78,5 +78,21 @@
     "padding_length": 4,
     "reset_frequency": "NEVER",
     "description": "Laboratory Testing Instrument Asset Tag"
+  },
+  {
+    "entity_type": "TEST_REQUEST",
+    "prefix": "REQ/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Customer Test Request Verification Reference"
+  },
+  {
+    "entity_type": "TEST_RECORD",
+    "prefix": "TST/{FY}/",
+    "suffix": "",
+    "padding_length": 5,
+    "reset_frequency": "FINANCIAL_YEAR",
+    "description": "Laboratory Test Assignment Record Identifier"
   }
 ]

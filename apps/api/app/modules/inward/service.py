@@ -1,6 +1,7 @@
 """Domain Service Layer for Material Inward Consignments & Sample Traceability."""
 
 import codecs
+import contextlib
 import csv
 import io
 import re
@@ -1226,6 +1227,18 @@ class InwardService:
         db.add(hist)
         await db.commit()
         await set_tenant_context(db, tenant_id)
+
+        # Trigger Module 6 Test Request generation if accepted
+        if decision_val in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+            with contextlib.suppress(Exception):
+                from app.modules.scheduling.test_request_service import TestRequestService
+
+                await TestRequestService.create_from_inward(
+                    db=db,
+                    tenant_id=tenant_id,
+                    inward_id=entry.id,
+                    created_by_id=actor_id,
+                )
 
         return InwardAcceptanceRecordResponse.model_validate(record)
 

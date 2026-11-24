@@ -13,6 +13,8 @@ class NumberingEntityType(StrEnum):
     CUSTOMER = "CUSTOMER"
     INWARD = "INWARD"
     SAMPLE = "SAMPLE"
+    TEST_REQUEST = "TEST_REQUEST"
+    TEST_RECORD = "TEST_RECORD"
     JOB_CARD = "JOB_CARD"
     WORKSHEET = "WORKSHEET"
     REPORT = "REPORT"

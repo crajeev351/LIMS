@@ -56,6 +56,7 @@ from app.modules.scheduling.metadata_router import metadata_router as scheduling
 from app.modules.scheduling.schedule_router import schedule_router
 from app.modules.scheduling.test_record_router import test_record_router
 from app.modules.scheduling.test_request_router import test_request_router
+from app.modules.scheduling.workload_router import workload_router
 from app.modules.subscriptions.router import payments_router, subscriptions_router
 from app.modules.super_admin.audit_router import audit_router
 from app.modules.super_admin.dashboard_router import dashboard_router
@@ -192,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(test_request_router, prefix=current_settings.api_v1_prefix)
     application.include_router(test_record_router, prefix=current_settings.api_v1_prefix)
     application.include_router(schedule_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(workload_router, prefix=current_settings.api_v1_prefix)
     application.include_router(equipment_router, prefix=current_settings.api_v1_prefix)
     application.include_router(calibration_router, prefix=current_settings.api_v1_prefix)
     application.include_router(user_sections_router, prefix=current_settings.api_v1_prefix)

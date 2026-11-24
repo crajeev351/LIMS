@@ -1,0 +1,27 @@
+[
+  {
+    "rule_code": "ONE_PER_SPECIMEN",
+    "name": "One Test Record Per Physical Specimen",
+    "description": "Each individual physical specimen receives its own unique Test ID, datasheet, and result (e.g. Concrete Cube Crushing, Tensile Rebar Test)."
+  },
+  {
+    "rule_code": "ONE_PER_SAMPLE",
+    "name": "One Test Record Per Sample Consignment Line",
+    "description": "The entire composite sample item receives a single Test ID (e.g. Soil Grain Size Analysis, Water pH Testing)."
+  },
+  {
+    "rule_code": "MANY_SPECIMENS_TO_ONE_TEST",
+    "name": "N Specimens Contributing to One Average Result",
+    "description": "Multiple physical specimens are tested together to generate a single composite or average test result (e.g. 3-cube average compressive strength)."
+  },
+  {
+    "rule_code": "ONE_SAMPLE_MANY_TESTS",
+    "name": "One Sample Subdivided Across Multiple Independent Tests",
+    "description": "A single physical container yields aliquots for distinct test methods in different laboratory sections."
+  },
+  {
+    "rule_code": "CUSTOM",
+    "name": "Custom Laboratory Test Specimen Binding",
+    "description": "Laboratory-defined custom specimen grouping configured in test method."
+  }
+]

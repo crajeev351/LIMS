@@ -1,0 +1,226 @@
+[
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "PENDING",
+    "to_state_code": "UNDER_REVIEW",
+    "transition_name": "Begin Verification",
+    "required_permission": "test_requests:verify",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "UNDER_REVIEW",
+    "to_state_code": "CONFIRMED",
+    "transition_name": "Confirm Request",
+    "required_permission": "test_requests:verify",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "UNDER_REVIEW",
+    "to_state_code": "PARTIALLY_CONFIRMED",
+    "transition_name": "Partially Confirm Request",
+    "required_permission": "test_requests:verify",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "UNDER_REVIEW",
+    "to_state_code": "ON_HOLD",
+    "transition_name": "Place Request on Hold",
+    "required_permission": "test_requests:verify",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "ON_HOLD",
+    "to_state_code": "UNDER_REVIEW",
+    "transition_name": "Resume Verification",
+    "required_permission": "test_requests:verify",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "UNDER_REVIEW",
+    "to_state_code": "REJECTED",
+    "transition_name": "Reject Request",
+    "required_permission": "test_requests:verify",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "PENDING",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Request",
+    "required_permission": "test_requests:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "UNDER_REVIEW",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Request",
+    "required_permission": "test_requests:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_REQUEST",
+    "from_state_code": "CONFIRMED",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Confirmed Request",
+    "required_permission": "test_requests:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "DRAFT",
+    "to_state_code": "GENERATED",
+    "transition_name": "Generate Official Job Card",
+    "required_permission": "job_cards:generate",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "GENERATED",
+    "to_state_code": "ASSIGNED",
+    "transition_name": "Assign to Technician",
+    "required_permission": "assignments:assign",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "ASSIGNED",
+    "to_state_code": "ACKNOWLEDGED",
+    "transition_name": "Acknowledge Assignment",
+    "required_permission": "job_cards:acknowledge",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "ACKNOWLEDGED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Start Testing",
+    "required_permission": "job_cards:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "COMPLETED",
+    "transition_name": "Complete Testing",
+    "required_permission": "job_cards:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "ON_HOLD",
+    "transition_name": "Pause Testing On Hold",
+    "required_permission": "job_cards:execute",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "ON_HOLD",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Resume Testing",
+    "required_permission": "job_cards:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "GENERATED",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Job Card",
+    "required_permission": "job_cards:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "ASSIGNED",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Job Card",
+    "required_permission": "job_cards:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "JOB_CARD",
+    "from_state_code": "ACKNOWLEDGED",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Job Card",
+    "required_permission": "job_cards:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "RECEIVED_AT_LAB",
+    "to_state_code": "IN_STORAGE",
+    "transition_name": "Place in Designated Storage",
+    "required_permission": "custody:manage",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "IN_STORAGE",
+    "to_state_code": "RESERVED_FOR_TEST",
+    "transition_name": "Reserve for Scheduled Test",
+    "required_permission": "schedules:create",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "RESERVED_FOR_TEST",
+    "to_state_code": "HANDED_OVER",
+    "transition_name": "Dispatch Handover to Tech",
+    "required_permission": "custody:handover",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "HANDED_OVER",
+    "to_state_code": "WITH_TECHNICIAN",
+    "transition_name": "Acknowledge Physical Custody",
+    "required_permission": "custody:acknowledge",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "WITH_TECHNICIAN",
+    "to_state_code": "RETURNED_TO_STORAGE",
+    "transition_name": "Return Specimen to Storage",
+    "required_permission": "custody:handover",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "WITH_TECHNICIAN",
+    "to_state_code": "CONSUMED",
+    "transition_name": "Mark Consumed in Destructive Test",
+    "required_permission": "custody:manage",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "WITH_TECHNICIAN",
+    "to_state_code": "RETAINED",
+    "transition_name": "Retain for Quality/Dispute Period",
+    "required_permission": "custody:manage",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "RETURNED_TO_STORAGE",
+    "to_state_code": "DISPOSED",
+    "transition_name": "Dispose After Retention Expiry",
+    "required_permission": "custody:manage",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "SAMPLE_CUSTODY",
+    "from_state_code": "RETAINED",
+    "to_state_code": "DISPOSED",
+    "transition_name": "Dispose After Retention Expiry",
+    "required_permission": "custody:manage",
+    "requires_reason": true
+  }
+]

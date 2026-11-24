@@ -1,0 +1,21 @@
+{
+  "working_days": [1, 2, 3, 4, 5, 6],
+  "working_hours_start": "09:00",
+  "working_hours_end": "18:00",
+  "calendar_slot_granularity_minutes": 30,
+  "default_schedule_buffer_minutes": 15,
+  "daily_job_card_run_time": "18:00",
+  "daily_job_card_grouping_mode": "TECHNICIAN_WISE",
+  "workload_band_low_threshold": 3,
+  "workload_band_high_threshold": 7,
+  "overdue_grace_hours": 24,
+  "reminder_offset_hours": 4,
+  "enforce_technician_competencies": false,
+  "allow_conflict_overrides": true,
+  "default_job_card_paper_size": "A4",
+  "suggestion_weights": {
+    "workload_balance": 0.5,
+    "section_specialization": 0.3,
+    "shift_timing": 0.2
+  }
+}

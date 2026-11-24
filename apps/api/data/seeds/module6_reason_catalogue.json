@@ -1,0 +1,128 @@
+[
+  {
+    "category": "REQUEST_REJECTION",
+    "code": "REQ_TEST_DISABLED",
+    "title": "Requested Test Disabled or Not Accredited",
+    "description": "The laboratory has disabled or lacks active scope for the requested test method.",
+    "requires_explanation": false
+  },
+  {
+    "category": "REQUEST_REJECTION",
+    "code": "REQ_SAMPLE_UNSUITABLE",
+    "title": "Sample Condition Unsuitable for Testing",
+    "description": "Physical specimen exhibits contamination, inadequate dimensions or structural flaws.",
+    "requires_explanation": true
+  },
+  {
+    "category": "REQUEST_REJECTION",
+    "code": "REQ_INSUFFICIENT_QTY",
+    "title": "Insufficient Quantity Received",
+    "description": "Quantity received does not meet mandatory method requirements.",
+    "requires_explanation": false
+  },
+  {
+    "category": "TEST_HOLD",
+    "code": "HOLD_CUSTOMER_CLARIFICATION",
+    "title": "Awaiting Customer Clarification",
+    "description": "Unresolved customer instructions or grade/specification discrepancy.",
+    "requires_explanation": true
+  },
+  {
+    "category": "TEST_HOLD",
+    "code": "HOLD_EQUIPMENT_MAINTENANCE",
+    "title": "Equipment Under Calibration or Maintenance",
+    "description": "Calibrated instrument temporarily unavailable or scheduled for calibration.",
+    "requires_explanation": false
+  },
+  {
+    "category": "TEST_HOLD",
+    "code": "HOLD_DISCREPANCY_DETECTED",
+    "title": "Specimen Discrepancy at Handover",
+    "description": "Physical label or container count does not match inward registration.",
+    "requires_explanation": true
+  },
+  {
+    "category": "TEST_CANCELLATION",
+    "code": "CANCEL_CUSTOMER_REQUEST",
+    "title": "Customer Requested Cancellation",
+    "description": "Customer requested cancellation in writing prior to test start.",
+    "requires_explanation": true
+  },
+  {
+    "category": "TEST_CANCELLATION",
+    "code": "CANCEL_DUPLICATE_ENTRY",
+    "title": "Duplicate Inward / Test Entry",
+    "description": "Identical test was booked twice by clerical error.",
+    "requires_explanation": false
+  },
+  {
+    "category": "RESCHEDULE",
+    "code": "RESCHED_TECHNICIAN_UNAVAILABLE",
+    "title": "Technician Leave / Unavailability",
+    "description": "Assigned technician unavailable due to approved leave or operational shift.",
+    "requires_explanation": false
+  },
+  {
+    "category": "RESCHEDULE",
+    "code": "RESCHED_INSTRUMENT_DELAY",
+    "title": "Preceding Test Extended / Instrument Occupied",
+    "description": "Prior test run took longer than scheduled expected duration.",
+    "requires_explanation": false
+  },
+  {
+    "category": "RESCHEDULE",
+    "code": "RESCHED_CUSTOMER_DATE_AMENDED",
+    "title": "Customer Requested Date Amendment",
+    "description": "Client requested shifting the test schedule date.",
+    "requires_explanation": false
+  },
+  {
+    "category": "DELAY",
+    "code": "DELAY_REAGENT_SUPPLY",
+    "title": "Chemical / Reagent Supply Delay",
+    "description": "Required chemical standard or consumable reagent temporarily depleted.",
+    "requires_explanation": true
+  },
+  {
+    "category": "DELAY",
+    "code": "DELAY_POWER_UTILITY",
+    "title": "Facility Power / Utility Interruption",
+    "description": "Environmental or power fluctuation required stopping incubation or testing.",
+    "requires_explanation": true
+  },
+  {
+    "category": "DELAY",
+    "code": "DELAY_HIGH_WORKLOAD",
+    "title": "Exceptional Section Backlog",
+    "description": "Section testing capacity exceeded normal operating bounds.",
+    "requires_explanation": false
+  },
+  {
+    "category": "HANDOVER_DISCREPANCY",
+    "code": "HANDOVER_LABEL_DAMAGED",
+    "title": "Barcode Label Unreadable / Damaged",
+    "description": "Specimen tag requires reprint before testing can proceed.",
+    "requires_explanation": false
+  },
+  {
+    "category": "HANDOVER_DISCREPANCY",
+    "code": "HANDOVER_SEAL_BROKEN",
+    "title": "Specimen Container Seal Damaged in Storage",
+    "description": "Integrity of sample container compromised during internal transit.",
+    "requires_explanation": true
+  },
+  {
+    "category": "RETEST",
+    "code": "RETEST_OUTLIER_OBSERVATION",
+    "title": "Statistical Outlier Result Detected",
+    "description": "Result exceeded expected variance requiring confirmation test.",
+    "requires_explanation": true
+  },
+  {
+    "category": "DEVIATION",
+    "code": "DEV_ENVIRONMENTAL_CONDITION",
+    "title": "Ambient Temperature / Humidity Deviation",
+    "description": "Lab environmental conditions momentarily drifted outside standard limits.",
+    "requires_explanation": true
+  }
+]

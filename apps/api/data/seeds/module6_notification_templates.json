@@ -1,0 +1,37 @@
+[
+  {
+    "event_code": "NEW_ASSIGNMENT",
+    "channel": "IN_APP",
+    "title_template": "New Test Assigned: {test_name}",
+    "body_template": "You have been assigned Test {test_id} on Job Card {job_card_number} scheduled for {scheduled_date}.",
+    "is_active": true
+  },
+  {
+    "event_code": "NEW_ASSIGNMENT",
+    "channel": "EMAIL",
+    "title_template": "Work Instruction Assignment: {job_card_number}",
+    "body_template": "Dear {technician_name}, you have been assigned to perform {test_name} for sample {sample_number}. Scheduled date: {scheduled_date}.",
+    "is_active": true
+  },
+  {
+    "event_code": "TEST_ON_HOLD",
+    "channel": "IN_APP",
+    "title_template": "Test Placed On Hold: {test_id}",
+    "body_template": "Test {test_id} was placed on hold due to: {reason}. Section Manager review requested.",
+    "is_active": true
+  },
+  {
+    "event_code": "OVERDUE_ALERT",
+    "channel": "IN_APP",
+    "title_template": "Overdue Schedule Warning: {test_id}",
+    "body_template": "Scheduled completion date {due_date} has passed for test {test_id}. Immediate attention required.",
+    "is_active": true
+  },
+  {
+    "event_code": "HANDOVER_PENDING",
+    "channel": "IN_APP",
+    "title_template": "Sample Handover Acknowledgment Required",
+    "body_template": "Sample {sample_number} for Job Card {job_card_number} has been dispatched. Please verify and acknowledge receipt.",
+    "is_active": true
+  }
+]

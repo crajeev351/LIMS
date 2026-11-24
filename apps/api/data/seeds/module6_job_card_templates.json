@@ -1,0 +1,32 @@
+[
+  {
+    "template_name": "Standard ISO 17025 Work Instruction Sheet",
+    "layout_type": "STANDARD",
+    "paper_size": "A4",
+    "fields_config": {
+      "show_barcode": true,
+      "show_customer_name": true,
+      "show_sample_condition": true,
+      "show_equipment_required": true,
+      "show_technician_signature_box": true,
+      "show_due_date": true,
+      "orientation": "portrait"
+    },
+    "is_active": true
+  },
+  {
+    "template_name": "Daily Consolidated Work Instruction Sheet",
+    "layout_type": "CONSOLIDATED",
+    "paper_size": "A4",
+    "fields_config": {
+      "show_barcode": true,
+      "show_customer_name": false,
+      "show_sample_condition": true,
+      "show_equipment_required": true,
+      "show_technician_signature_box": true,
+      "show_due_date": true,
+      "orientation": "landscape"
+    },
+    "is_active": true
+  }
+]

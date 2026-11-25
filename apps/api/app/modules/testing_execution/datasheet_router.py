@@ -18,6 +18,12 @@ from app.common.deps import (
     get_current_user_id,
     get_db,
 )
+from app.modules.testing_execution.calculation_schemas import (
+    CalculationTriggerRequest,
+    DatasheetCalculationResponse,
+    DatasheetValidationResponse,
+)
+from app.modules.testing_execution.calculation_service import CalculationService
 from app.modules.testing_execution.datasheet_schemas import (
     DatasheetDraftSaveRequest,
     DatasheetFieldHistoryResponse,
@@ -94,4 +100,46 @@ async def get_datasheet_field_history(
         db=db,
         tenant_id=tenant_id,
         datasheet_id=datasheet_id,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/calculate",
+    response_model=DatasheetCalculationResponse,
+    summary="Execute Pinned Formula AST Evaluation on Datasheet Observations",
+)
+async def calculate_datasheet(
+    datasheet_id: uuid.UUID,
+    payload: CalculationTriggerRequest | None = None,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> DatasheetCalculationResponse:
+    """Executes safe mathematical evaluation with arbitrary-precision Decimal arithmetic and records calculation ledger."""
+    return await CalculationService.calculate_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/validate",
+    response_model=DatasheetValidationResponse,
+    summary="Execute Full Pre-Submission Validation Matrix",
+)
+async def validate_datasheet(
+    datasheet_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> DatasheetValidationResponse:
+    """Validates required observations, numeric ranges, and calculated outcomes against laboratory quality policies."""
+    return await CalculationService.validate_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
     )

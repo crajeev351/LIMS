@@ -69,6 +69,9 @@ from app.modules.super_admin.recovery_router import recovery_router
 from app.modules.super_admin.router import auth_router
 from app.modules.super_admin.user_router import platform_roles_router, platform_users_router
 from app.modules.testing_execution.datasheet_router import datasheet_router
+from app.modules.testing_execution.equipment_router import (
+    equipment_router as testing_equipment_router,
+)
 from app.modules.testing_execution.metadata_router import router as testing_metadata_router
 from app.modules.testing_execution.router import execution_router
 from app.modules.users.auth_router import users_auth_router
@@ -197,6 +200,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(scheduling_metadata_router, prefix=current_settings.api_v1_prefix)
     application.include_router(testing_metadata_router, prefix=current_settings.api_v1_prefix)
     application.include_router(execution_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(testing_equipment_router, prefix=current_settings.api_v1_prefix)
     application.include_router(datasheet_router, prefix=current_settings.api_v1_prefix)
     application.include_router(test_request_router, prefix=current_settings.api_v1_prefix)
     application.include_router(test_record_router, prefix=current_settings.api_v1_prefix)

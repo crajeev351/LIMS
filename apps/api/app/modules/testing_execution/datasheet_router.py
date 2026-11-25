@@ -75,6 +75,27 @@ async def get_module8_review_queue(
 
 
 @datasheet_router.get(
+    "/by-execution/{execution_id}",
+    response_model=DatasheetRenderSchemaResponse,
+    summary="Get Dynamic Datasheet by Execution ID",
+)
+async def get_datasheet_by_execution(
+    execution_id: uuid.UUID,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> DatasheetRenderSchemaResponse:
+    """Retrieves dynamic datasheet schema and active draft for an execution."""
+    result = await DatasheetService.get_datasheet_render_schema_by_execution(
+        db=db,
+        tenant_id=tenant_id,
+        execution_id=execution_id,
+    )
+    response.headers["ETag"] = f'W/"{result.version}"'
+    return result
+
+
+@datasheet_router.get(
     "/{datasheet_id}/render",
     response_model=DatasheetRenderSchemaResponse,
     summary="Get Dynamic Datasheet Rendering Schema & Active Draft",

@@ -1,0 +1,792 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Lock,
+  Plus,
+  RefreshCw,
+  Save,
+  Send,
+  Sigma,
+  Trash2,
+  Unlock,
+} from "lucide-react";
+import { useLabAuth } from "@/modules/auth/LabAuthProvider";
+import { LabGuard } from "@/modules/auth/LabGuard";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { labNavItems } from "@/modules/lab/navigation";
+import { useToast } from "@/components/ui/Toast";
+import { useTestingMetadata } from "@/hooks/useTestingMetadata";
+import { api } from "@/services/api";
+
+interface ParameterDefinition {
+  id: string;
+  code: string;
+  name: string;
+  type: string; // TEXT, INTEGER, DECIMAL, SELECT, BOOLEAN, DATETIME, CALCULATED, TABLE
+  unit?: string | null;
+  required?: boolean;
+  min_value?: number | null;
+  max_value?: number | null;
+  options?: string[] | null;
+  description?: string | null;
+}
+
+interface FieldValueState {
+  parameter_id: string;
+  field_type: string;
+  text_value?: string | null;
+  numeric_value?: number | string | null;
+  boolean_value?: boolean | null;
+  datetime_value?: string | null;
+  json_value?: any;
+  unit_symbol?: string | null;
+  is_calculated?: boolean;
+  is_out_of_range?: boolean;
+}
+
+interface ObservationRowState {
+  row_index: number;
+  specimen_identifier?: string | null;
+  observation_data: Record<string, any>;
+  is_retest?: boolean;
+}
+
+interface DatasheetRenderData {
+  datasheet_id: string;
+  test_record_id: string;
+  execution_id: string;
+  template_id: string;
+  template_code: string;
+  template_name: string;
+  template_version: number;
+  version: number;
+  status: string;
+  is_locked: boolean;
+  parameters: ParameterDefinition[];
+  field_values: FieldValueState[];
+  observations: ObservationRowState[];
+}
+
+interface ValidationItem {
+  code: string;
+  message: string;
+  parameter_id?: string | null;
+  row_index?: number | null;
+  severity: string;
+}
+
+interface ValidationOutcome {
+  is_valid: boolean;
+  status: string;
+  blocking_errors: ValidationItem[];
+  warnings: ValidationItem[];
+  out_of_range_action: string;
+  requires_supervisor_approval: boolean;
+}
+
+export default function DynamicDatasheetEditorPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user, logout } = useLabAuth();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const { getStateMeta } = useTestingMetadata();
+
+  const [datasheet, setDatasheet] = useState<DatasheetRenderData | null>(null);
+  const [fieldValues, setFieldValues] = useState<Record<string, any>>({});
+  const [observations, setObservations] = useState<ObservationRowState[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "conflict">("idle");
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [validationResult, setValidationResult] = useState<ValidationOutcome | null>(null);
+
+  // Submit Modal State
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [submissionRemarks, setSubmissionRemarks] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastSavedPayloadRef = useRef<string>("");
+
+  const loadDatasheet = async () => {
+    try {
+      setIsLoading(true);
+      // Fetch by execution id
+      const res = (await api.get(
+        `/api/v1/lab/datasheets/by-execution/${id}`
+      )) as DatasheetRenderData;
+      setDatasheet(res);
+
+      // Map field values into dictionary
+      const fvMap: Record<string, any> = {};
+      (res.field_values || []).forEach((fv) => {
+        if (fv.numeric_value !== null && fv.numeric_value !== undefined) {
+          fvMap[fv.parameter_id] = fv.numeric_value;
+        } else if (fv.boolean_value !== null && fv.boolean_value !== undefined) {
+          fvMap[fv.parameter_id] = fv.boolean_value;
+        } else if (fv.datetime_value) {
+          fvMap[fv.parameter_id] = fv.datetime_value;
+        } else if (fv.text_value !== null && fv.text_value !== undefined) {
+          fvMap[fv.parameter_id] = fv.text_value;
+        } else if (fv.json_value !== null && fv.json_value !== undefined) {
+          fvMap[fv.parameter_id] = fv.json_value;
+        }
+      });
+      setFieldValues(fvMap);
+      setObservations(res.observations || []);
+      setSaveStatus("saved");
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to load datasheet");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) loadDatasheet();
+  }, [id]);
+
+  // Draft Save Handler
+  const triggerSave = async (
+    currentFv: Record<string, any>,
+    currentObs: ObservationRowState[],
+    isExplicit: boolean = false
+  ) => {
+    if (!datasheet || datasheet.is_locked) return;
+
+    // Convert fieldValues map to FieldValueInput[]
+    const payloadFieldValues = Object.entries(currentFv).map(([paramId, val]) => {
+      const param = datasheet.parameters.find((p) => p.id === paramId || p.code === paramId);
+      const isNum = param?.type === "DECIMAL" || param?.type === "INTEGER";
+      const isBool = param?.type === "BOOLEAN" || param?.type === "CHECKBOX";
+      return {
+        parameter_id: paramId,
+        text_value: !isNum && !isBool && typeof val === "string" ? val : undefined,
+        numeric_value: isNum && val !== "" && val !== null ? Number(val) : undefined,
+        boolean_value: isBool ? Boolean(val) : undefined,
+        unit_symbol: param?.unit || undefined,
+        is_calculated: param?.type === "CALCULATED",
+      };
+    });
+
+    const payloadObservations = currentObs.map((obs, idx) => ({
+      row_index: idx + 1,
+      specimen_identifier: obs.specimen_identifier || `SP-${idx + 1}`,
+      observation_data: obs.observation_data || {},
+      is_retest: Boolean(obs.is_retest),
+    }));
+
+    const payloadString = JSON.stringify({ payloadFieldValues, payloadObservations });
+    if (payloadString === lastSavedPayloadRef.current && !isExplicit) {
+      return;
+    }
+
+    try {
+      setSaveStatus("saving");
+      const res = (await api.post(`/api/v1/lab/datasheets/${datasheet.datasheet_id}/draft`, {
+        version: datasheet.version,
+        field_values: payloadFieldValues,
+        observations: payloadObservations,
+        change_reason: isExplicit ? "Technician manual save" : "Autosave",
+      })) as DatasheetRenderData;
+
+      lastSavedPayloadRef.current = payloadString;
+      setDatasheet((prev) => (prev ? { ...prev, version: res.version } : prev));
+      setSaveStatus("saved");
+      if (isExplicit) toastSuccess("Draft saved successfully");
+    } catch (err: any) {
+      if (err?.status === 409 || err?.message?.includes("conflict")) {
+        setSaveStatus("conflict");
+        toastError("Version conflict: another save occurred. Please refresh.");
+      } else {
+        setSaveStatus("idle");
+        toastError(err instanceof Error ? err.message : "Draft autosave failed");
+      }
+    }
+  };
+
+  const handleFieldChange = (paramId: string, val: any) => {
+    const nextFv = { ...fieldValues, [paramId]: val };
+    setFieldValues(nextFv);
+    setSaveStatus("idle");
+
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      triggerSave(nextFv, observations, false);
+    }, 1500);
+  };
+
+  const handleAddObservationRow = () => {
+    if (!datasheet || datasheet.is_locked) return;
+    const nextIndex = observations.length + 1;
+    const newRow: ObservationRowState = {
+      row_index: nextIndex,
+      specimen_identifier: `SP-${nextIndex}`,
+      observation_data: {},
+      is_retest: false,
+    };
+    const nextObs = [...observations, newRow];
+    setObservations(nextObs);
+    triggerSave(fieldValues, nextObs, true);
+  };
+
+  const handleObservationCellChange = (rowIndex: number, colKey: string, val: any) => {
+    const nextObs = observations.map((r) => {
+      if (r.row_index === rowIndex) {
+        return {
+          ...r,
+          observation_data: {
+            ...r.observation_data,
+            [colKey]: val,
+          },
+        };
+      }
+      return r;
+    });
+    setObservations(nextObs);
+    setSaveStatus("idle");
+
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      triggerSave(fieldValues, nextObs, false);
+    }, 1500);
+  };
+
+  const handleDeleteObservationRow = (rowIndex: number) => {
+    if (!datasheet || datasheet.is_locked) return;
+    const nextObs = observations
+      .filter((r) => r.row_index !== rowIndex)
+      .map((r, i) => ({ ...r, row_index: i + 1 }));
+    setObservations(nextObs);
+    triggerSave(fieldValues, nextObs, true);
+  };
+
+  // Safe Calculation Handler
+  const handleCalculate = async () => {
+    if (!datasheet) return;
+    try {
+      setIsCalculating(true);
+      // Ensure draft is saved first
+      await triggerSave(fieldValues, observations, true);
+
+      const calcRes = (await api.post(
+        `/api/v1/lab/datasheets/${datasheet.datasheet_id}/calculate`,
+        {}
+      )) as any;
+
+      toastSuccess("Calculations executed successfully");
+
+      // Update field values with calculated outputs
+      const updatedFv = { ...fieldValues };
+      if (calcRes.results) {
+        calcRes.results.forEach((r: any) => {
+          updatedFv[r.parameter_id] = r.calculated_value;
+        });
+      }
+      setFieldValues(updatedFv);
+      loadDatasheet();
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Calculation failed");
+    } finally {
+      setIsCalculating(false);
+    }
+  };
+
+  // Pre-Submission Validation Handler
+  const handleValidate = async () => {
+    if (!datasheet) return;
+    try {
+      setIsValidating(true);
+      await triggerSave(fieldValues, observations, true);
+
+      const valRes = (await api.post(
+        `/api/v1/lab/datasheets/${datasheet.datasheet_id}/validate`,
+        {}
+      )) as ValidationOutcome;
+
+      setValidationResult(valRes);
+      if (valRes.is_valid) {
+        toastSuccess("Datasheet passed all quality validations!");
+      } else {
+        toastError(
+          `Validation found ${valRes.blocking_errors.length} blocking error(s). Review drawer.`
+        );
+      }
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Validation failed");
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
+  // Submit Handler
+  const handleSubmit = async () => {
+    if (!datasheet) return;
+    try {
+      setIsSubmitting(true);
+      await api.post(`/api/v1/lab/datasheets/${datasheet.datasheet_id}/submit`, {
+        remarks: submissionRemarks || undefined,
+      });
+      toastSuccess("Datasheet locked and submitted for technical review!");
+      setShowSubmitModal(false);
+      loadDatasheet();
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Submission failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const statusMeta = getStateMeta(datasheet?.status || "DRAFT", "DATASHEET");
+
+  return (
+    <LabGuard>
+      <DashboardShell
+        portalType="lab"
+        portalTitle="Laboratory Portal"
+        navItems={labNavItems}
+        userFullName={user?.fullName || "Technician"}
+        userEmail={user?.email || ""}
+        userRole="Staff"
+        onLogout={logout}
+      >
+        <div className="space-y-6">
+          {/* Top Bar with Status & Quick Actions */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/lab/testing/executions/${id}`}
+                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                title="Back to Execution"
+              >
+                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+              </Link>
+              <div>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                    {datasheet?.template_name || "Dynamic Datasheet"}
+                  </h1>
+                  <span
+                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    style={{
+                      backgroundColor: `${statusMeta.colorCode}15`,
+                      color: statusMeta.colorCode,
+                      border: `1px solid ${statusMeta.colorCode}40`,
+                    }}
+                  >
+                    {statusMeta.displayName}
+                  </span>
+                  {datasheet?.is_locked ? (
+                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      <Lock className="w-3 h-3" /> Locked (Revision v{datasheet?.version})
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      <Unlock className="w-3 h-3" /> Active Draft (v{datasheet?.version})
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#718096] mt-0.5">
+                  Template: {datasheet?.template_code} (v{datasheet?.template_version}) | Datasheet
+                  ID: {datasheet?.datasheet_id}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Autosave status indicator */}
+              <div className="text-xs px-2.5 py-1 text-[#718096] flex items-center gap-1.5">
+                {isLoading && (
+                  <>
+                    <RefreshCw className="w-3 h-3 animate-spin text-[#718096]" />
+                    <span>Loading...</span>
+                  </>
+                )}
+                {saveStatus === "saving" && (
+                  <>
+                    <RefreshCw className="w-3 h-3 animate-spin text-[#003EED]" />
+                    <span>Autosaving draft...</span>
+                  </>
+                )}
+                {saveStatus === "saved" && (
+                  <>
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <span>Saved</span>
+                  </>
+                )}
+                {saveStatus === "conflict" && (
+                  <>
+                    <AlertTriangle className="w-3 h-3 text-red-500" />
+                    <span className="text-red-600 font-semibold">Conflict: Reload</span>
+                  </>
+                )}
+              </div>
+
+              {!datasheet?.is_locked && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => triggerSave(fieldValues, observations, true)}
+                    className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Save Draft
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCalculate}
+                    disabled={isCalculating}
+                    className="px-3 py-1.5 text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] border border-[#7C3AED]/30 rounded-lg hover:bg-[#7C3AED]/20 flex items-center gap-1.5"
+                  >
+                    <Sigma className={`w-3.5 h-3.5 ${isCalculating ? "animate-spin" : ""}`} />
+                    Calculate (AST)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleValidate}
+                    disabled={isValidating}
+                    className="px-3 py-1.5 text-xs font-semibold bg-[#0891B2]/10 text-[#0891B2] border border-[#0891B2]/30 rounded-lg hover:bg-[#0891B2]/20 flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${isValidating ? "animate-spin" : ""}`} />
+                    Validate Matrix
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSubmitModal(true)}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3] flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Submit Datasheet
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Validation Banner Drawer (if validated) */}
+          {validationResult && (
+            <div
+              className={`p-4 rounded-xl border text-xs space-y-2 ${
+                validationResult.is_valid
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-red-50 border-red-200 text-red-800"
+              }`}
+            >
+              <div className="flex items-center justify-between font-bold">
+                <div className="flex items-center gap-2">
+                  {validationResult.is_valid ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-red-600" />
+                  )}
+                  <span>
+                    Validation Status: {validationResult.is_valid ? "PASSED" : "FAILED"} (Action:{" "}
+                    {validationResult.out_of_range_action})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValidationResult(null)}
+                  className="text-xs hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+
+              {validationResult.blocking_errors.length > 0 && (
+                <div className="space-y-1">
+                  <span className="font-semibold text-red-700">Blocking Errors:</span>
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    {validationResult.blocking_errors.map((e, idx) => (
+                      <li key={idx}>
+                        [{e.code}] {e.message} {e.parameter_id ? `(Field: ${e.parameter_id})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {validationResult.warnings.length > 0 && (
+                <div className="space-y-1">
+                  <span className="font-semibold text-amber-700">Warnings:</span>
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    {validationResult.warnings.map((w, idx) => (
+                      <li key={idx}>
+                        [{w.code}] {w.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Section 1: Template Scalar Parameters */}
+          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
+            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+              Test Parameters & Environmental Readings
+            </h2>
+
+            {datasheet?.parameters && datasheet.parameters.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {datasheet.parameters.map((param) => {
+                  const val = fieldValues[param.id] ?? fieldValues[param.code] ?? "";
+                  const isLocked = Boolean(datasheet.is_locked);
+                  const isCalculated = param.type === "CALCULATED";
+
+                  return (
+                    <div
+                      key={param.id}
+                      className={`p-3 rounded-lg border text-xs space-y-1.5 ${
+                        isCalculated
+                          ? "bg-[#F3E8FF]/20 border-[#D8B4FE]"
+                          : "bg-white border-[#EDF0F3]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <label className="font-semibold text-[#1A202C]">
+                          {param.name}{" "}
+                          {param.unit && <span className="text-[#718096]">({param.unit})</span>}
+                          {param.required && <span className="text-red-500 ml-0.5">*</span>}
+                        </label>
+                        {isCalculated && (
+                          <span className="text-3xs font-bold text-[#7C3AED] bg-[#F3E8FF] px-1.5 py-0.5 rounded">
+                            AST Formula
+                          </span>
+                        )}
+                      </div>
+
+                      {param.description && (
+                        <p className="text-3xs text-[#718096]">{param.description}</p>
+                      )}
+
+                      {/* Render input by type */}
+                      {param.type === "BOOLEAN" || param.type === "CHECKBOX" ? (
+                        <label className="flex items-center gap-2 cursor-pointer mt-2">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(val)}
+                            disabled={isLocked || isCalculated}
+                            onChange={(e) => handleFieldChange(param.id, e.target.checked)}
+                            className="rounded border-[#EDF0F3] text-[#003EED] focus:ring-[#003EED]"
+                          />
+                          <span className="text-xs text-[#4A5568]">
+                            {Boolean(val) ? "Verified / Pass" : "Unverified / Fail"}
+                          </span>
+                        </label>
+                      ) : param.type === "SELECT" && param.options ? (
+                        <select
+                          value={val}
+                          disabled={isLocked || isCalculated}
+                          onChange={(e) => handleFieldChange(param.id, e.target.value)}
+                          className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
+                        >
+                          <option value="">Select option...</option>
+                          {param.options.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={
+                            param.type === "DECIMAL" || param.type === "INTEGER" ? "number" : "text"
+                          }
+                          step={param.type === "DECIMAL" ? "any" : "1"}
+                          value={val}
+                          readOnly={isLocked || isCalculated}
+                          onChange={(e) => handleFieldChange(param.id, e.target.value)}
+                          placeholder={`Enter ${param.name.toLowerCase()}...`}
+                          className={`w-full text-xs border rounded-lg p-2 ${
+                            isCalculated
+                              ? "bg-[#FAF5FF] font-semibold text-[#7C3AED] border-[#D8B4FE]"
+                              : "border-[#EDF0F3] bg-white text-[#1A202C]"
+                          } focus:ring-1 focus:ring-[#003EED]`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-[#718096]">No template parameters defined.</p>
+            )}
+          </div>
+
+          {/* Section 2: Tabular Specimen Observations */}
+          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+                  Physical Specimen Replicate Observations
+                </h2>
+                <p className="text-3xs text-[#718096] mt-0.5">
+                  Record multi-specimen repeat readings, tare/gross weights, or instrumental loads.
+                </p>
+              </div>
+
+              {!datasheet?.is_locked && (
+                <button
+                  type="button"
+                  onClick={handleAddObservationRow}
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#003EED]/10 text-[#003EED] rounded-lg hover:bg-[#003EED]/20 flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Specimen Reading
+                </button>
+              )}
+            </div>
+
+            {observations.length > 0 ? (
+              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
+                      <th className="p-3 w-16">Row #</th>
+                      <th className="p-3 w-40">Specimen Code</th>
+                      <th className="p-3">Observation Data (JSON / Value)</th>
+                      <th className="p-3 w-28">Retest?</th>
+                      {!datasheet?.is_locked && <th className="p-3 w-20 text-center">Action</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EDF0F3]">
+                    {observations.map((row) => (
+                      <tr key={row.row_index} className="hover:bg-[#F8FAFC]/50">
+                        <td className="p-3 font-mono text-[#718096]">{row.row_index}</td>
+                        <td className="p-3">
+                          <input
+                            type="text"
+                            value={row.specimen_identifier || ""}
+                            readOnly={Boolean(datasheet?.is_locked)}
+                            onChange={(e) => {
+                              const nextObs = observations.map((r) =>
+                                r.row_index === row.row_index
+                                  ? { ...r, specimen_identifier: e.target.value }
+                                  : r
+                              );
+                              setObservations(nextObs);
+                            }}
+                            className="w-full text-xs border border-[#EDF0F3] rounded p-1.5 bg-white font-mono"
+                          />
+                        </td>
+                        <td className="p-3">
+                          <input
+                            type="text"
+                            value={
+                              typeof row.observation_data === "object"
+                                ? JSON.stringify(row.observation_data)
+                                : String(row.observation_data || "")
+                            }
+                            readOnly={Boolean(datasheet?.is_locked)}
+                            onChange={(e) => {
+                              try {
+                                const parsed = JSON.parse(e.target.value);
+                                handleObservationCellChange(row.row_index, "raw", parsed);
+                              } catch {
+                                handleObservationCellChange(
+                                  row.row_index,
+                                  "reading",
+                                  e.target.value
+                                );
+                              }
+                            }}
+                            placeholder='{"reading": 45.2, "unit": "MPa"}'
+                            className="w-full text-xs font-mono border border-[#EDF0F3] rounded p-1.5 bg-white"
+                          />
+                        </td>
+                        <td className="p-3">
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded text-2xs font-semibold ${
+                              row.is_retest
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-gray-100 text-gray-700"
+                            }`}
+                          >
+                            {row.is_retest ? "Retest" : "Original"}
+                          </span>
+                        </td>
+                        {!datasheet?.is_locked && (
+                          <td className="p-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteObservationRow(row.row_index)}
+                              className="text-red-500 hover:text-red-700 p-1"
+                              title="Delete Row"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-6 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl">
+                <p className="text-xs text-[#718096]">No observation readings added yet.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Submit Confirmation Modal */}
+        {showSubmitModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 text-[#003EED]">
+                <Send className="w-6 h-6" />
+                <h3 className="text-base font-bold text-[#1A202C]">Submit Completed Datasheet</h3>
+              </div>
+              <p className="text-xs text-[#718096]">
+                Submitting creates an immutable revision snapshot (ISO/IEC 17025 compliance) and
+                transfers the datasheet to the Section Head Review Queue. Modifications will be
+                locked.
+              </p>
+              <div>
+                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  Submission Remarks (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={submissionRemarks}
+                  onChange={(e) => setSubmissionRemarks(e.target.value)}
+                  placeholder="Note environmental deviations, test notes, or technician remarks..."
+                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C] focus:ring-1 focus:ring-[#003EED]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitModal(false)}
+                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3]"
+                >
+                  {isSubmitting ? "Submitting..." : "Lock & Submit"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </DashboardShell>
+    </LabGuard>
+  );
+}

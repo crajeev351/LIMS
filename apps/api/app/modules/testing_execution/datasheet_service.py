@@ -43,6 +43,24 @@ class DatasheetService:
     """Core domain service for dynamic datasheet rendering and draft mutations."""
 
     @classmethod
+    async def get_datasheet_render_schema_by_execution(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        execution_id: uuid.UUID,
+    ) -> DatasheetRenderSchemaResponse:
+        """Loads complete dynamic rendering schema for the datasheet associated with an execution."""
+        await set_tenant_context(db, tenant_id)
+        stmt = select(DatasheetRecord).where(
+            DatasheetRecord.execution_id == execution_id,
+            DatasheetRecord.tenant_id == tenant_id,
+        )
+        record = (await db.execute(stmt)).scalars().first()
+        if not record:
+            raise NotFoundError("Datasheet record not found for this execution.")
+        return await cls.get_datasheet_render_schema(db, tenant_id, record.id)
+
+    @classmethod
     async def get_datasheet_render_schema(
         cls,
         db: AsyncSession,

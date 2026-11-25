@@ -63,6 +63,16 @@ export const labNavItems: NavItem[] = [
     icon: <FileSpreadsheet className="w-4 h-4" />,
   },
   {
+    label: "Testing Execution Workbench",
+    href: "/lab/testing",
+    icon: <FlaskConical className="w-4 h-4" />,
+  },
+  {
+    label: "Datasheet Review Queue",
+    href: "/lab/testing/review-queue",
+    icon: <ClipboardList className="w-4 h-4" />,
+  },
+  {
     label: "Sample Handover & Custody",
     href: "/lab/sample-handovers",
     icon: <Boxes className="w-4 h-4" />,

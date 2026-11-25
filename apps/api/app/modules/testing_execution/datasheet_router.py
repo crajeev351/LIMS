@@ -9,6 +9,7 @@ Endpoints:
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +31,16 @@ from app.modules.testing_execution.datasheet_schemas import (
     DatasheetRenderSchemaResponse,
 )
 from app.modules.testing_execution.datasheet_service import DatasheetService
+from app.modules.testing_execution.submission_schemas import (
+    DatasheetRecordVersionResponse,
+    DatasheetReopenRequest,
+    DatasheetReturnRequest,
+    DatasheetSubmitRequest,
+    RetestInitiationRequest,
+    RetestInitiationResponse,
+    ReviewQueueResponse,
+)
+from app.modules.testing_execution.submission_service import SubmissionService
 
 __test__ = False
 
@@ -37,6 +48,30 @@ datasheet_router = APIRouter(
     prefix="/lab/datasheets",
     tags=["Datasheet Engine (Module 7)"],
 )
+
+
+@datasheet_router.get(
+    "/module8/review-queue",
+    response_model=ReviewQueueResponse,
+    summary="Module 8 Integration: Technical Review Queue",
+)
+async def get_module8_review_queue(
+    page: int = 1,
+    page_size: int = 20,
+    section_id: uuid.UUID | None = None,
+    status: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> ReviewQueueResponse:
+    """Returns submitted datasheets awaiting technical review and approval by Section Heads."""
+    return await SubmissionService.get_review_queue(
+        db=db,
+        tenant_id=tenant_id,
+        page=page,
+        page_size=page_size,
+        section_id=section_id,
+        status_filter=status,
+    )
 
 
 @datasheet_router.get(
@@ -142,4 +177,128 @@ async def validate_datasheet(
         tenant_id=tenant_id,
         datasheet_id=datasheet_id,
         user_id=user_id,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/submit",
+    response_model=DatasheetRecordVersionResponse,
+    summary="Submit Completed Datasheet for Technical Review",
+)
+async def submit_datasheet(
+    datasheet_id: uuid.UUID,
+    payload: DatasheetSubmitRequest | None = None,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> DatasheetRecordVersionResponse:
+    """Locks datasheet, captures immutable revision snapshot, and transitions to SUBMITTED state."""
+    return await SubmissionService.submit_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/return",
+    summary="Return Submitted Datasheet for Correction",
+)
+async def return_datasheet_for_correction(
+    datasheet_id: uuid.UUID,
+    payload: DatasheetReturnRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Unlocks datasheet, increments revision number, and returns to technician workbench with feedback."""
+    return await SubmissionService.return_for_correction(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/reopen",
+    summary="Reopen Approved / Submitted Datasheet",
+)
+async def reopen_datasheet(
+    datasheet_id: uuid.UUID,
+    payload: DatasheetReopenRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Authorized supervisor reopens datasheet, unlocking it for amendment and incrementing version number."""
+    return await SubmissionService.reopen_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/retest",
+    response_model=RetestInitiationResponse,
+    summary="Initiate Full Test Retest for Non-Conformance",
+)
+async def initiate_retest(
+    datasheet_id: uuid.UUID,
+    payload: RetestInitiationRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> RetestInitiationResponse:
+    """Spawns child TestRecord with retest suffix and links it to original test in TestRetestRecord."""
+    return await SubmissionService.initiate_retest(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+
+
+@datasheet_router.get(
+    "/{datasheet_id}/versions",
+    response_model=list[DatasheetRecordVersionResponse],
+    summary="List Immutable Historical Datasheet Versions",
+)
+async def list_datasheet_versions(
+    datasheet_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> list[DatasheetRecordVersionResponse]:
+    """Lists all immutable snapshots across versions for the given datasheet."""
+    return await SubmissionService.get_datasheet_versions(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+    )
+
+
+@datasheet_router.get(
+    "/{datasheet_id}/versions/{version_number}",
+    response_model=DatasheetRecordVersionResponse,
+    summary="Get Specific Historical Revision Snapshot",
+)
+async def get_datasheet_version_snapshot(
+    datasheet_id: uuid.UUID,
+    version_number: int,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> DatasheetRecordVersionResponse:
+    """Retrieves full snapshot data of a specific version."""
+    return await SubmissionService.get_version_snapshot(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        version_number=version_number,
     )

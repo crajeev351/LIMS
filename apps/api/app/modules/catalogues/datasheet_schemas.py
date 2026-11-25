@@ -13,14 +13,19 @@ class DatasheetFieldType(StrEnum):
 
     NUMBER = "NUMBER"
     NUMERIC = "NUMERIC"
+    INTEGER = "INTEGER"
+    DECIMAL = "DECIMAL"
     TEXT = "TEXT"
     SELECT = "SELECT"
     BOOLEAN = "BOOLEAN"
+    CHECKBOX = "CHECKBOX"
     DATE = "DATE"
     TIME = "TIME"
+    DATETIME = "DATETIME"
     TABLE = "TABLE"
     FILE = "FILE"
     IMAGE = "IMAGE"
+    ATTACHMENT = "ATTACHMENT"
     CALCULATED = "CALCULATED"
 
 

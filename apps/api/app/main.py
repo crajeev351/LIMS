@@ -68,6 +68,7 @@ from app.modules.super_admin.master_settings_router import master_settings_route
 from app.modules.super_admin.recovery_router import recovery_router
 from app.modules.super_admin.router import auth_router
 from app.modules.super_admin.user_router import platform_roles_router, platform_users_router
+from app.modules.testing_execution.metadata_router import router as testing_metadata_router
 from app.modules.users.auth_router import users_auth_router
 from app.modules.users.invitation_router import invitations_router
 from app.modules.users.section_router import sections_router, user_sections_router
@@ -192,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(inward_router, prefix=current_settings.api_v1_prefix)
     application.include_router(inward_register_router, prefix=current_settings.api_v1_prefix)
     application.include_router(scheduling_metadata_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(testing_metadata_router, prefix=current_settings.api_v1_prefix)
     application.include_router(test_request_router, prefix=current_settings.api_v1_prefix)
     application.include_router(test_record_router, prefix=current_settings.api_v1_prefix)
     application.include_router(schedule_router, prefix=current_settings.api_v1_prefix)

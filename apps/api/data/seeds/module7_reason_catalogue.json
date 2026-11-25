@@ -1,0 +1,114 @@
+[
+  {
+    "category": "HOLD",
+    "code": "HOLD_SAMPLE_MISMATCH",
+    "title": "Sample Identification Mismatch",
+    "description": "Physical specimen markings or dimensions do not match the assigned job card.",
+    "requires_explanation": true
+  },
+  {
+    "category": "HOLD",
+    "code": "HOLD_INSTRUMENT_OUT_OF_CAL",
+    "title": "Equipment Calibration Expired or Invalid",
+    "description": "Assigned instrument calibration validity has lapsed or failed routine verification.",
+    "requires_explanation": false
+  },
+  {
+    "category": "HOLD",
+    "code": "HOLD_ENVIRONMENT_UNSUITABLE",
+    "title": "Environmental Conditioning Out of Specification",
+    "description": "Laboratory ambient temperature, humidity or curing tank conditions exceed standard tolerances.",
+    "requires_explanation": true
+  },
+  {
+    "category": "ISSUE_DEVIATION",
+    "code": "DEV_SPECIMEN_IRREGULARITY",
+    "title": "Irregular Specimen Geometry or Flaw",
+    "description": "Physical defect, honeycomb, or non-parallel end surfaces noted prior to load application.",
+    "requires_explanation": true
+  },
+  {
+    "category": "ISSUE_DEVIATION",
+    "code": "DEV_MACHINE_SLIP",
+    "title": "Unusual Instrument Telemetry or Platen Slip",
+    "description": "Unexpected load drop, platen misalignment, or premature shear failure observed during test.",
+    "requires_explanation": true
+  },
+  {
+    "category": "RETURN_FOR_CORRECTION",
+    "code": "RET_ARITHMETIC_DISCREPANCY",
+    "title": "Arithmetic or Unit Discrepancy",
+    "description": "Manual readings conflict with automated formula bounds or expected precision.",
+    "requires_explanation": true
+  },
+  {
+    "category": "RETURN_FOR_CORRECTION",
+    "code": "RET_MISSING_PHOTO",
+    "title": "Mandatory Photographic Evidence Missing",
+    "description": "Required fracture pattern or specimen failure photograph was not attached.",
+    "requires_explanation": false
+  },
+  {
+    "category": "RETURN_FOR_CORRECTION",
+    "code": "RET_OBSERVATION_DEFECT",
+    "title": "Incomplete Specimen Observations",
+    "description": "One or more specimen rows lack required measurement readings.",
+    "requires_explanation": false
+  },
+  {
+    "category": "REOPEN",
+    "code": "REOPEN_CUSTOMER_DISPUTE",
+    "title": "Client Dispute / Technical Audit Review",
+    "description": "Customer requested re-examination or internal QA audit discovered procedural ambiguity.",
+    "requires_explanation": true
+  },
+  {
+    "category": "REOPEN",
+    "code": "REOPEN_CALIBRATION_CORRECTION",
+    "title": "Retrospective Equipment Calibration Adjustment",
+    "description": "Instrument calibration correction factor revised retroactively by metrology lab.",
+    "requires_explanation": true
+  },
+  {
+    "category": "RETEST",
+    "code": "RETEST_OUTLIER_OBSERVATION",
+    "title": "Statistical Outlier Result",
+    "description": "Individual specimen result deviates by more than standard allowable percentage from mean.",
+    "requires_explanation": true
+  },
+  {
+    "category": "RETEST",
+    "code": "RETEST_PREMATURE_FAILURE",
+    "title": "Premature Specimen Mechanical Failure",
+    "description": "Specimen failed along pre-existing fault line rather than material matrix.",
+    "requires_explanation": true
+  },
+  {
+    "category": "CORRECTION",
+    "code": "CORR_TYPO_ENTRY",
+    "title": "Clerical Data Entry Typo",
+    "description": "Transcription error during observation entry from bench notebook.",
+    "requires_explanation": true
+  },
+  {
+    "category": "CORRECTION",
+    "code": "CORR_GAUGE_REVISION",
+    "title": "Gauge Reading Zero Error Correction",
+    "description": "Tare weight or gauge zero offset recalibrated after initial entry.",
+    "requires_explanation": true
+  },
+  {
+    "category": "CANCEL",
+    "code": "CAN_SAMPLE_DESTROYED",
+    "title": "Specimen Damaged Beyond Testing Capability",
+    "description": "Accidental drop or handling damage destroyed specimen before test execution.",
+    "requires_explanation": true
+  },
+  {
+    "category": "CANCEL",
+    "code": "CAN_CUSTOMER_CANCELLED",
+    "title": "Test Instruction Cancelled by Customer",
+    "description": "Client requested cancellation of this specific test prior to execution.",
+    "requires_explanation": true
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "event_code": "TEST_STARTED",
+    "channel": "IN_APP",
+    "title_template": "Testing Commenced: {test_id_number}",
+    "body_template": "Technician {technician_name} has commenced physical testing for {test_name} under Job Card {job_card_number}.",
+    "is_active": true
+  },
+  {
+    "event_code": "TEST_PUT_ON_HOLD",
+    "channel": "IN_APP",
+    "title_template": "ACTION REQUIRED: Test Put on Hold ({test_id_number})",
+    "body_template": "Test {test_id_number} has been put on hold by {technician_name}. Reason: {reason_title}. Notes: {remarks}",
+    "is_active": true
+  },
+  {
+    "event_code": "TEST_PUT_ON_HOLD",
+    "channel": "EMAIL",
+    "title_template": "ACTION REQUIRED: Test Put on Hold ({test_id_number})",
+    "body_template": "Test {test_id_number} has been put on hold by {technician_name}. Reason: {reason_title}. Notes: {remarks}",
+    "is_active": true
+  },
+  {
+    "event_code": "DATASHEET_SUBMITTED",
+    "channel": "IN_APP",
+    "title_template": "Datasheet Submitted for Review: {test_id_number}",
+    "body_template": "Datasheet (v{version_number}) for {test_name} ({test_id_number}) has been submitted for technical review.",
+    "is_active": true
+  },
+  {
+    "event_code": "DATASHEET_SUBMITTED",
+    "channel": "EMAIL",
+    "title_template": "Datasheet Submitted for Review: {test_id_number}",
+    "body_template": "Datasheet (v{version_number}) for {test_name} ({test_id_number}) has been submitted for technical review.",
+    "is_active": true
+  },
+  {
+    "event_code": "DATASHEET_RETURNED",
+    "channel": "IN_APP",
+    "title_template": "CORRECTION REQUIRED: Datasheet Returned ({test_id_number})",
+    "body_template": "Your submitted datasheet for {test_id_number} was returned with remarks: {remarks}. Please revise and resubmit.",
+    "is_active": true
+  },
+  {
+    "event_code": "DATASHEET_RETURNED",
+    "channel": "EMAIL",
+    "title_template": "CORRECTION REQUIRED: Datasheet Returned ({test_id_number})",
+    "body_template": "Your submitted datasheet for {test_id_number} was returned with remarks: {remarks}. Please revise and resubmit.",
+    "is_active": true
+  },
+  {
+    "event_code": "RETEST_REQUESTED",
+    "channel": "IN_APP",
+    "title_template": "Retest Authorization Requested: {test_id_number}",
+    "body_template": "A retest ({retest_type}) has been requested by {requested_by_name} for {test_id_number}. Justification: {justification}",
+    "is_active": true
+  },
+  {
+    "event_code": "RETEST_REQUESTED",
+    "channel": "EMAIL",
+    "title_template": "Retest Authorization Requested: {test_id_number}",
+    "body_template": "A retest ({retest_type}) has been requested by {requested_by_name} for {test_id_number}. Justification: {justification}",
+    "is_active": true
+  },
+  {
+    "event_code": "EQUIPMENT_ISSUE",
+    "channel": "IN_APP",
+    "title_template": "ALERT: Equipment Malfunction Reported ({instrument_name})",
+    "body_template": "Instrument {instrument_name} was flagged during testing of {test_id_number}. Description: {description}",
+    "is_active": true
+  },
+  {
+    "event_code": "EQUIPMENT_ISSUE",
+    "channel": "EMAIL",
+    "title_template": "ALERT: Equipment Malfunction Reported ({instrument_name})",
+    "body_template": "Instrument {instrument_name} was flagged during testing of {test_id_number}. Description: {description}",
+    "is_active": true
+  },
+  {
+    "event_code": "OVERDUE_TESTING",
+    "channel": "IN_APP",
+    "title_template": "OVERDUE ALERT: Test {test_id_number} Past Due Date",
+    "body_template": "Test {test_id_number} ({test_name}) assigned to {technician_name} has exceeded its expected completion deadline.",
+    "is_active": true
+  },
+  {
+    "event_code": "OVERDUE_TESTING",
+    "channel": "EMAIL",
+    "title_template": "OVERDUE ALERT: Test {test_id_number} Past Due Date",
+    "body_template": "Test {test_id_number} ({test_name}) assigned to {technician_name} has exceeded its expected completion deadline.",
+    "is_active": true
+  }
+]

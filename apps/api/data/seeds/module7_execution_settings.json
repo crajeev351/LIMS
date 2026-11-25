@@ -1,0 +1,17 @@
+{
+  "required_sample_verification_checks": [
+    "IDENTITY",
+    "CONDITION",
+    "QUANTITY",
+    "EQUIPMENT",
+    "INSTRUCTIONS"
+  ],
+  "allow_technician_pause": true,
+  "max_pause_duration_hours": 24,
+  "equipment_calibration_enforcement": "BLOCK",
+  "max_attachment_size_mb": 10,
+  "allowed_attachment_mimes": ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+  "offline_sync_max_batch_size": 50,
+  "offline_cache_ttl_hours": 72,
+  "idempotency_ttl_seconds": 86400
+}

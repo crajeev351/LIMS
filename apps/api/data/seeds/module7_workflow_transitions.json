@@ -1,0 +1,226 @@
+[
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "ASSIGNED",
+    "to_state_code": "ACKNOWLEDGED",
+    "transition_name": "Acknowledge Job",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "ACKNOWLEDGED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Start Testing",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "ASSIGNED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Direct Start",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "PAUSED",
+    "transition_name": "Pause Testing",
+    "required_permission": "testing:execute",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "PAUSED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Resume Testing",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "ON_HOLD",
+    "transition_name": "Put on Hold",
+    "required_permission": "testing:execute",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "ON_HOLD",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Resume from Hold",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "COMPLETED",
+    "transition_name": "Complete Physical Testing",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "COMPLETED",
+    "to_state_code": "DATASHEET_DRAFT",
+    "transition_name": "Prepare Datasheet",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "DATASHEET_DRAFT",
+    "to_state_code": "SUBMITTED",
+    "transition_name": "Submit Completed Work",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "COMPLETED",
+    "to_state_code": "SUBMITTED",
+    "transition_name": "Direct Submit",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "SUBMITTED",
+    "to_state_code": "REOPENED",
+    "transition_name": "Reopen Work",
+    "required_permission": "testing:reopen",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "TEST_EXECUTION",
+    "from_state_code": "REOPENED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Resume Reopened Work",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "NOT_STARTED",
+    "to_state_code": "DRAFT",
+    "transition_name": "Create Draft",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "DRAFT",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Enter Observations",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "DRAFT",
+    "transition_name": "Save Incomplete Draft",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "VALIDATION_FAILED",
+    "transition_name": "Record Validation Errors",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "VALIDATION_FAILED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Correct Observation Errors",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "READY_TO_SUBMIT",
+    "transition_name": "Validate Successful",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "VALIDATION_FAILED",
+    "to_state_code": "READY_TO_SUBMIT",
+    "transition_name": "Resolve Errors and Validate",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "READY_TO_SUBMIT",
+    "to_state_code": "SUBMITTED",
+    "transition_name": "Submit Datasheet",
+    "required_permission": "testing:submit",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "SUBMITTED",
+    "to_state_code": "RETURNED_FOR_CORRECTION",
+    "transition_name": "Return for Correction",
+    "required_permission": "testing:return",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "RETURNED_FOR_CORRECTION",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Revise Datasheet",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "SUBMITTED",
+    "to_state_code": "APPROVED",
+    "transition_name": "Approve Results",
+    "required_permission": "testing:approve",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "APPROVED",
+    "to_state_code": "REOPENED",
+    "transition_name": "Reopen Approved Datasheet",
+    "required_permission": "testing:reopen",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "REOPENED",
+    "to_state_code": "IN_PROGRESS",
+    "transition_name": "Modify Reopened Datasheet",
+    "required_permission": "testing:execute",
+    "requires_reason": false
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "DRAFT",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel Datasheet",
+    "required_permission": "testing:cancel",
+    "requires_reason": true
+  },
+  {
+    "workflow_code": "DATASHEET",
+    "from_state_code": "IN_PROGRESS",
+    "to_state_code": "CANCELLED",
+    "transition_name": "Cancel In-Progress Datasheet",
+    "required_permission": "testing:cancel",
+    "requires_reason": true
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "section_code": null,
+    "test_code": null,
+    "out_of_range_action": "REQUIRE_REASON",
+    "allow_auto_save_on_warning": true,
+    "block_submission_on_unapproved_deviation": true
+  }
+]

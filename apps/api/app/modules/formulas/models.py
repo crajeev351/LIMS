@@ -277,6 +277,25 @@ class CalculationRecord(UUIDPrimaryKeyMixin, Base):
         nullable=True,
         comment="Associated test execution record",
     )
+    datasheet_record_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("datasheet_records.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Associated datasheet record",
+    )
+    datasheet_version_number: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Datasheet version number during calculation",
+    )
+    engine_version: Mapped[str | None] = mapped_column(
+        String(50),
+        default="1.0.0",
+        server_default=text("'1.0.0'"),
+        nullable=True,
+        comment="Formula engine version used for AST evaluation",
+    )
     sample_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         nullable=True,

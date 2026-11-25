@@ -95,9 +95,9 @@ export default function TestRequestsPage() {
     {
       header: "Items Count",
       key: "total_items_count",
-      render: (row: TestRequestRow) => (
+      render: (row: any) => (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300">
-          {row.total_items_count} Tests
+          {row.total_items_count ?? row.items?.length ?? 0} Tests
         </span>
       ),
     },

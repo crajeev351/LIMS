@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class TestRequestItemResponse(BaseModel):
@@ -73,6 +73,11 @@ class TestRequestResponse(BaseModel):
     items: list[TestRequestItemResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+    @computed_field
+    @property
+    def total_items_count(self) -> int:
+        return len(self.items)
 
 
 class TestRequestListResponse(BaseModel):

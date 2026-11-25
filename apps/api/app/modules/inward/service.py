@@ -456,6 +456,18 @@ class InwardService:
         await db.commit()
         await set_tenant_context(db, tenant_id)
 
+        # Trigger Module 6 Test Request generation if accepted
+        if entry.status in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+            with contextlib.suppress(Exception):
+                from app.modules.scheduling.test_request_service import TestRequestService
+
+                await TestRequestService.create_from_inward(
+                    db=db,
+                    tenant_id=tenant_id,
+                    inward_id=entry.id,
+                    created_by_id=actor_id,
+                )
+
         return await cls.get_inward_entry(db, tenant_id, entry.id)
 
     # =========================================================================
@@ -923,6 +935,18 @@ class InwardService:
         db.add(history_entry)
         await db.commit()
         await set_tenant_context(db, tenant_id)
+
+        # Trigger Module 6 Test Request generation if accepted
+        if entry.status in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+            with contextlib.suppress(Exception):
+                from app.modules.scheduling.test_request_service import TestRequestService
+
+                await TestRequestService.create_from_inward(
+                    db=db,
+                    tenant_id=tenant_id,
+                    inward_id=entry.id,
+                    created_by_id=actor_id,
+                )
 
         return await cls.get_inward_entry(db, tenant_id, entry.id)
 

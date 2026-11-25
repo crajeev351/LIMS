@@ -112,8 +112,10 @@ class CalculationService:
         for fv in field_values:
             if fv.numeric_value is not None:
                 inputs_dict[fv.parameter_id] = fv.numeric_value
+                inputs_dict[fv.parameter_id.lower()] = fv.numeric_value
             elif fv.text_value is not None:
                 inputs_dict[fv.parameter_id] = fv.text_value
+                inputs_dict[fv.parameter_id.lower()] = fv.text_value
 
         # Also aggregate sub-sample observation rows if present
         obs_stmt = select(DatasheetObservation).where(
@@ -125,6 +127,7 @@ class CalculationService:
             for k, v in ob.observation_data.items():
                 if k not in inputs_dict:
                     inputs_dict[k] = v
+                    inputs_dict[k.lower()] = v
 
         rounding = (
             payload.rounding_places

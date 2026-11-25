@@ -556,7 +556,7 @@ class ExecutionService:
             await db.execute(
                 select(ReasonCatalogue).where(
                     ReasonCatalogue.id == payload.reason_id,
-                    ReasonCatalogue.category == "HOLD",
+                    ReasonCatalogue.category.in_(["HOLD", "PAUSE"]),
                     ReasonCatalogue.is_active == True,  # noqa: E712
                 )
             )

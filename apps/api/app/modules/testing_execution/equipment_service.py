@@ -117,7 +117,7 @@ class EquipmentService:
         enforcement = settings.equipment_calibration_enforcement if settings else "BLOCK"
 
         if not is_usable and not payload.override_applied:
-            if enforcement == "BLOCK":
+            if enforcement in ("BLOCK", "STRICT"):
                 reasons_str = (
                     "; ".join(blocking_reasons)
                     if blocking_reasons
@@ -205,7 +205,7 @@ class EquipmentService:
         max_size_bytes = (settings.max_attachment_size_mb if settings else 10) * 1024 * 1024
         allowed_mimes = (
             settings.allowed_attachment_mimes
-            if settings
+            if (settings and settings.allowed_attachment_mimes)
             else ["image/jpeg", "image/png", "application/pdf"]
         )
 

@@ -146,14 +146,14 @@ function SearchableTestPicker({
                 Auto-syncing...
               </span>
             ) : (
-              <span className="text-emerald-600 font-medium">Live Linked to Admin Tests</span>
+              <span className="text-emerald-600 font-medium">Live Linked to Lab Catalogue</span>
             )}
           </div>
 
           <div className="max-h-56 overflow-y-auto space-y-1 divide-y divide-slate-100">
             {filteredTests.length === 0 ? (
               <div className="p-4 text-center text-xs text-slate-400">
-                No master tests match &quot;{searchQuery}&quot;
+                No enabled tests match &quot;{searchQuery}&quot;
               </div>
             ) : (
               filteredTests.map((t) => (
@@ -247,23 +247,24 @@ export function CounterIntakeConsole() {
   const [isDraftRestored, setIsDraftRestored] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync master tests from central catalogue
+  // Sync enabled tests from lab catalogue
   const syncMasterTests = async (showToast = false) => {
     try {
       setIsLoadingTests(true);
       let rawList: any[] = [];
       try {
-        const res: any = await api.get("/api/v1/lab/master-tests?page_size=300&is_active=true");
-        rawList = res?.items || res?.tests || (Array.isArray(res) ? res : []);
+        // Primary: fetch laboratory enabled tests catalogue (tests active for this tenant)
+        const res: any = await api.get("/api/v1/lab/catalogue/tests?page_size=100&is_enabled=true");
+        rawList = res?.items || (Array.isArray(res) ? res : []);
       } catch {
         try {
-          const res: any = await api.get(
-            "/api/v1/super-admin/master-tests?page_size=300&is_active=true"
-          );
+          const res: any = await api.get("/api/v1/lab/master-tests?page_size=300&is_active=true");
           rawList = res?.items || res?.tests || (Array.isArray(res) ? res : []);
         } catch {
-          const res: any = await api.get("/api/v1/lab/catalogue/tests").catch(() => []);
-          rawList = Array.isArray(res) ? res : [];
+          const res: any = await api
+            .get("/api/v1/super-admin/master-tests?page_size=300&is_active=true")
+            .catch(() => []);
+          rawList = res?.items || (Array.isArray(res) ? res : []);
         }
       }
 
@@ -271,16 +272,16 @@ export function CounterIntakeConsole() {
         setEnabledTests(
           rawList.map((t: any) => ({
             id: t.id,
-            test_name: t.name || t.test_name || "Unnamed Test",
-            test_code: t.code || t.test_code || "",
-            section_name: t.department || t.discipline || t.section_name || "",
+            test_name: t.master_test_name || t.name || t.test_name || "Unnamed Test",
+            test_code: t.master_test_code || t.code || t.test_code || "",
+            section_name: t.discipline || t.department || t.section_name || "",
             standard_code: t.default_standard_code || t.standard_code || "",
           }))
         );
         if (showToast) {
           toastSuccess(
-            "Master Tests Synced",
-            `Loaded ${rawList.length} tests from central catalogue.`
+            "Catalogue Synced",
+            `Loaded ${rawList.length} enabled tests from laboratory catalogue.`
           );
         }
       } else if (showToast) {

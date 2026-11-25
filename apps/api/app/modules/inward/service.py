@@ -285,18 +285,32 @@ class InwardService:
             unique_test_ids = {rt.lab_test_id for rt in all_requested_tests}
             tests_stmt = select(LaboratoryEnabledTest).where(
                 LaboratoryEnabledTest.tenant_id == tenant_id,
-                LaboratoryEnabledTest.id.in_(unique_test_ids),
+                or_(
+                    LaboratoryEnabledTest.id.in_(unique_test_ids),
+                    LaboratoryEnabledTest.master_test_id.in_(unique_test_ids),
+                ),
                 LaboratoryEnabledTest.is_enabled.is_(True),
             )
             tests_res = await db.execute(tests_stmt)
             valid_tests = tests_res.scalars().all()
-            valid_test_price_map = {t.id: t.standard_price for t in valid_tests}
 
-            missing_test_ids = unique_test_ids - set(valid_test_price_map.keys())
+            # Map both LET.id and LET.master_test_id to (canonical_LET_id, standard_price)
+            resolved_map: dict[uuid.UUID, tuple[uuid.UUID, Decimal]] = {}
+            for t in valid_tests:
+                resolved_map[t.id] = (t.id, t.standard_price)
+                resolved_map[t.master_test_id] = (t.id, t.standard_price)
+
+            missing_test_ids = [tid for tid in unique_test_ids if tid not in resolved_map]
             if missing_test_ids:
                 raise ValueError(
-                    f"One or more requested tests are not in the laboratory's enabled test catalogue or are disabled: {missing_test_ids}"
+                    f"One or more requested tests are not in the laboratory's enabled test catalogue or are disabled: {set(missing_test_ids)}"
                 )
+
+            # Re-bind each requested test to the canonical LaboratoryEnabledTest.id
+            for rt in all_requested_tests:
+                canonical_id, price = resolved_map[rt.lab_test_id]
+                rt.lab_test_id = canonical_id
+                valid_test_price_map[canonical_id] = price
 
         # 4. Allocate Inward Number Atomically via Numbering Service
         allocated = await NumberingService.allocate_next_number(

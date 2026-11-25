@@ -17,7 +17,12 @@ from typing import Any
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.formulas.models import CalculationRecord
@@ -58,6 +63,7 @@ class SubmissionService:
         datasheet_id: uuid.UUID,
         user_id: uuid.UUID,
         payload: DatasheetSubmitRequest | None = None,
+        is_supervisor: bool = False,
     ) -> DatasheetRecordVersionResponse:
         """Validates and locks datasheet, snapshots revision data, and enters Module 8 review queue."""
         await set_tenant_context(db, tenant_id)
@@ -74,6 +80,16 @@ class SubmissionService:
         datasheet = (await db.execute(stmt)).scalars().first()
         if not datasheet:
             raise NotFoundError("Datasheet record not found.")
+
+        # Check technician authorization if execution exists
+        if not is_supervisor and datasheet.execution_id:
+            exec_stmt = select(TestExecution.technician_id).where(
+                TestExecution.id == datasheet.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            tech_id = (await db.execute(exec_stmt)).scalar()
+            if tech_id and tech_id != user_id:
+                raise ForbiddenError("You are not authorized to submit this datasheet.")
 
         if datasheet.is_locked:
             raise ConflictError("Datasheet is already locked and submitted.")
@@ -243,9 +259,15 @@ class SubmissionService:
         datasheet_id: uuid.UUID,
         user_id: uuid.UUID,
         payload: DatasheetReturnRequest,
+        is_supervisor: bool = True,
     ) -> dict[str, Any]:
         """Reviewer returns submitted datasheet for correction, unlocking it and incrementing revision number."""
         await set_tenant_context(db, tenant_id)
+
+        if not is_supervisor:
+            raise ForbiddenError(
+                "Only supervisors or authorized reviewers can return datasheets for correction."
+            )
 
         stmt = (
             select(DatasheetRecord)
@@ -324,9 +346,13 @@ class SubmissionService:
         datasheet_id: uuid.UUID,
         user_id: uuid.UUID,
         payload: DatasheetReopenRequest,
+        is_supervisor: bool = True,
     ) -> dict[str, Any]:
         """Supervisor reopens approved or submitted datasheet for amendment."""
         await set_tenant_context(db, tenant_id)
+
+        if not is_supervisor:
+            raise ForbiddenError("Only supervisors or authorized reviewers can reopen datasheets.")
 
         stmt = (
             select(DatasheetRecord)

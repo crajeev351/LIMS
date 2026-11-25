@@ -17,7 +17,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.testing_execution.datasheet_schemas import (
@@ -32,6 +32,7 @@ from app.modules.testing_execution.models import (
     DatasheetFieldValueHistory,
     DatasheetObservation,
     DatasheetRecord,
+    TestExecution,
 )
 from app.modules.users.models import User
 
@@ -121,6 +122,7 @@ class DatasheetService:
         datasheet_id: uuid.UUID,
         user_id: uuid.UUID,
         payload: DatasheetDraftSaveRequest,
+        is_supervisor: bool = False,
     ) -> DatasheetRenderSchemaResponse:
         """Autosaves draft observations with optimistic locking and field-level change auditing."""
         await set_tenant_context(db, tenant_id)
@@ -137,6 +139,16 @@ class DatasheetService:
         record = (await db.execute(stmt)).scalars().first()
         if not record:
             raise NotFoundError("Datasheet record not found.")
+
+        # Check technician authorization if execution exists
+        if not is_supervisor and record.execution_id:
+            exec_stmt = select(TestExecution.technician_id).where(
+                TestExecution.id == record.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            tech_id = (await db.execute(exec_stmt)).scalar()
+            if tech_id and tech_id != user_id:
+                raise ForbiddenError("You are not authorized to edit this datasheet.")
 
         # 2. Check lock status
         if record.is_locked:

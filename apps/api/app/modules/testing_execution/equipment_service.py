@@ -18,7 +18,12 @@ from decimal import Decimal
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.equipment.calibration_service import CalibrationService
 from app.modules.equipment.models import Instrument
@@ -69,9 +74,13 @@ class EquipmentService:
         execution_id: uuid.UUID,
         user_id: uuid.UUID,
         payload: EquipmentUsageRecordRequest,
+        is_supervisor: bool = True,
     ) -> EquipmentUsageResponse:
         """Verifies instrument calibration, enforces lockouts, and captures immutable usage snapshot."""
         await set_tenant_context(db, tenant_id)
+
+        if payload.override_applied and not is_supervisor:
+            raise ForbiddenError("Only supervisors can authorize a calibration lockout override.")
 
         # 1. Load Execution
         exec_stmt = select(TestExecution).where(

@@ -279,6 +279,7 @@ class TestRequestService:
         request_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Retrieves comprehensive details of a TestRequest with formatted lookups."""
+        await set_tenant_context(db, tenant_id)
         stmt = (
             select(TestRequest)
             .where(
@@ -480,6 +481,7 @@ class TestRequestService:
         end_date: date | None = None,
     ) -> TestRequestListResponse:
         """Retrieves paginated, filtered test requests."""
+        await set_tenant_context(db, tenant_id)
         query = select(TestRequest).where(TestRequest.tenant_id == tenant_id)
 
         if status:

@@ -945,7 +945,14 @@ export function CounterIntakeConsole() {
                         return {
                           ...it,
                           samples: it.samples.map((s) => {
-                            if (s.tests.some((t) => t.lab_test_id === selected.id)) return s;
+                            if (
+                              s.tests.some(
+                                (t) =>
+                                  t.lab_test_id === selected.id ||
+                                  (selected.test_name && t.test_name === selected.test_name)
+                              )
+                            )
+                              return s;
                             return {
                               ...s,
                               tests: [

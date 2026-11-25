@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { env } from "../src/config/env";
 import { mobileApi } from "../src/services/api";
 import { tokenStorage } from "../src/security/token-storage";
@@ -14,6 +15,7 @@ import { logger } from "../src/utils/logger";
 import type { ApiHealthResponse } from "@lims/shared-types";
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [healthStatus, setHealthStatus] = useState<ApiHealthResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -50,8 +52,16 @@ export default function HomeScreen() {
 
         <Text style={styles.title}>Imperium LIMS Mobile</Text>
         <Text style={styles.subtitle}>
-          React Native Expo foundation initialized. NO business screens or mock dashboards exist.
+          React Native Expo foundation for Laboratory Testing Execution & Dynamic Datasheets.
         </Text>
+
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: "#003EED", marginTop: 14 }]}
+          onPress={() => router.push("/testing")}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.buttonText}>Open Testing Workbench (Module 7)</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Environment & Configuration Info Card */}

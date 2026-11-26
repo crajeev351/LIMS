@@ -113,6 +113,7 @@ class TestRequestService:
         created_by_id: uuid.UUID | None = None,
     ) -> TestRequest:
         """Idempotently generates a TestRequest from an accepted inward consignment."""
+        await set_tenant_context(db, tenant_id)
         # Check inward existence
         inw_stmt = select(InwardEntry).where(
             InwardEntry.tenant_id == tenant_id,
@@ -541,6 +542,7 @@ class TestRequestService:
         user_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Transitions request to UNDER_REVIEW and updates line-item section / suitability parameters."""
+        await set_tenant_context(db, tenant_id)
         stmt = (
             select(TestRequest)
             .where(
@@ -634,6 +636,7 @@ class TestRequestService:
         user_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Confirms verified items and transitions request to CONFIRMED or PARTIALLY_CONFIRMED."""
+        await set_tenant_context(db, tenant_id)
         stmt = (
             select(TestRequest)
             .where(
@@ -719,6 +722,7 @@ class TestRequestService:
         user_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Puts a test request on hold with mandatory reason catalogue reference."""
+        await set_tenant_context(db, tenant_id)
         stmt = select(TestRequest).where(
             TestRequest.tenant_id == tenant_id,
             TestRequest.id == request_id,
@@ -777,6 +781,7 @@ class TestRequestService:
         user_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Rejects a test request with mandatory reason catalogue reference."""
+        await set_tenant_context(db, tenant_id)
         stmt = select(TestRequest).where(
             TestRequest.tenant_id == tenant_id,
             TestRequest.id == request_id,
@@ -834,6 +839,7 @@ class TestRequestService:
         user_id: uuid.UUID,
     ) -> TestRequestResponse:
         """Performs a formal, audited amendment to an existing test request (ISO 17025 Cl 7.1)."""
+        await set_tenant_context(db, tenant_id)
         stmt = (
             select(TestRequest)
             .where(

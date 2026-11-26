@@ -559,17 +559,17 @@ export default function TestRequestDetailPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[980px] text-left text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold uppercase tracking-wider">
                   <tr>
-                    <th className="py-3 px-4">Line #</th>
-                    <th className="py-3 px-4">Sample / Specimen</th>
-                    <th className="py-3 px-4">Assigned Section</th>
-                    <th className="py-3 px-4">Catalogue Test (Searchable)</th>
-                    <th className="py-3 px-4 text-center">Suitable</th>
-                    <th className="py-3 px-4 text-center">Witness</th>
-                    <th className="py-3 px-4 text-center">Subcontract</th>
-                    <th className="py-3 px-4">Notes</th>
+                    <th className="py-3 px-3 w-12 text-center">Line #</th>
+                    <th className="py-3 px-4 min-w-[180px]">Sample / Specimen</th>
+                    <th className="py-3 px-4 min-w-[180px]">Assigned Section</th>
+                    <th className="py-3 px-4 min-w-[280px]">Catalogue Test (Searchable)</th>
+                    <th className="py-3 px-3 w-16 text-center">Suitable</th>
+                    <th className="py-3 px-3 w-16 text-center">Witness</th>
+                    <th className="py-3 px-3 w-20 text-center">Subcontract</th>
+                    <th className="py-3 px-4 min-w-[240px]">Notes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -586,8 +586,8 @@ export default function TestRequestDetailPage() {
 
                     return (
                       <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                        <td className="py-3 px-4 font-mono text-xs">{idx + 1}</td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-3 w-12 text-center font-mono text-xs">{idx + 1}</td>
+                        <td className="py-3 px-4 min-w-[180px]">
                           <div className="font-semibold text-slate-900 dark:text-white">
                             {it.sample_number || `Sample #${idx + 1}`}
                           </div>
@@ -605,7 +605,7 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Assigned Section */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 min-w-[180px]">
                           <select
                             disabled={!isEditable}
                             value={itemState.section_id}
@@ -622,7 +622,7 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Searchable Catalogue Test Combobox */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 min-w-[280px]">
                           <SearchableTestPicker
                             selectedTestId={itemState.test_id || it.lab_test_id}
                             tests={enabledTests}
@@ -632,7 +632,7 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Sample Suitability Toggle (ISO 17025 Cl 7.4) */}
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-3 w-16 text-center">
                           <input
                             type="checkbox"
                             disabled={!isEditable}
@@ -646,7 +646,7 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Witness Required */}
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-3 w-16 text-center">
                           <input
                             type="checkbox"
                             disabled={!isEditable}
@@ -659,7 +659,7 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Subcontract */}
-                        <td className="py-3 px-4 text-center">
+                        <td className="py-3 px-3 w-20 text-center">
                           <input
                             type="checkbox"
                             disabled={!isEditable}
@@ -672,14 +672,14 @@ export default function TestRequestDetailPage() {
                         </td>
 
                         {/* Technical Notes */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 min-w-[240px]">
                           <input
                             type="text"
                             disabled={!isEditable}
-                            placeholder="Optional notes"
+                            placeholder="Technical notes or observations..."
                             value={itemState.notes}
                             onChange={(e) => handleItemChange(it.id, "notes", e.target.value)}
-                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </td>
                       </tr>

@@ -169,3 +169,21 @@ async def get_sample_custody_timeline(
         tenant_id=tenant_id,
         sample_id=sample_id,
     )
+
+
+@sample_handover_router.get(
+    "/custody-history/{sample_id}",
+    response_model=SampleCustodyTimelineResponse,
+    summary="Get Sample Custody History (Alias)",
+)
+async def get_sample_custody_history(
+    sample_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> SampleCustodyTimelineResponse:
+    """Returns complete chronological chain of custody history for a specific sample (alias)."""
+    return await SampleHandoverService.get_sample_custody_timeline(
+        db=db,
+        tenant_id=tenant_id,
+        sample_id=sample_id,
+    )

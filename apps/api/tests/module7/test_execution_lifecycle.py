@@ -166,10 +166,11 @@ async def setup_test_environment(session: AsyncSession, suffix: str) -> dict[str
 
     # Master Test and Enabled Test
     master_test_id = uuid.uuid4()
+    mt_code = f"MT_{s[:4]}_{uuid.uuid4().hex[:6]}"
     await session.execute(
         text(
             f"INSERT INTO master_tests (id, name, code, discipline, is_active) "
-            f"VALUES ('{master_test_id}', 'Tensile Test', 'MT_{s[:6]}', 'MECHANICAL', true)"
+            f"VALUES ('{master_test_id}', 'Tensile Test', '{mt_code}', 'MECHANICAL', true)"
         )
     )
     lab_test_id = uuid.uuid4()

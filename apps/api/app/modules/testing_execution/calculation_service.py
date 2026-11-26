@@ -18,7 +18,7 @@ from typing import Any
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.formulas.evaluator import evaluate_formula
@@ -81,7 +81,23 @@ class CalculationService:
             raise NotFoundError("Associated TestRecord not found.")
 
         if not test_record.pinned_formula_id or not test_record.pinned_formula_version:
-            raise ValidationError("No formula is pinned to this test assignment.")
+            rounding_digits = (
+                payload.rounding_places if payload and payload.rounding_places is not None else 4
+            )
+            return DatasheetCalculationResponse(
+                datasheet_id=datasheet.id,
+                calculation_record_id=uuid.uuid4(),
+                formula_id=None,
+                formula_version_id=None,
+                formula_version_number=1,
+                status="NOT_CONFIGURED",
+                inputs={},
+                outputs={},
+                results=[],
+                rounding_places=rounding_digits,
+                calculated_at=datetime.now(UTC),
+                error_message="No mathematical formula is configured for this test method. Raw observations are recorded directly on the datasheet.",
+            )
 
         # 3. Load Pinned FormulaVersion
         fv_stmt = select(FormulaVersion).where(

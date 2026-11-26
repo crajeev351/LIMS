@@ -230,9 +230,9 @@ export default function SampleHandoverPage() {
       setTimelineSampleNumber(sampleNum);
       setIsTimelineOpen(true);
       setIsLoadingTimeline(true);
-      const res = (await api.get(
-        `/api/v1/lab/sample-handovers/custody-history/${sampleId}`
-      )) as any;
+      const res = (await api
+        .get(`/api/v1/lab/sample-handovers/samples/${sampleId}/timeline`)
+        .catch(() => api.get(`/api/v1/lab/sample-handovers/custody-history/${sampleId}`))) as any;
       setTimelineItems(res?.history || res || []);
     } catch (err: any) {
       toastError(err.message || "Failed to load custody audit timeline.");

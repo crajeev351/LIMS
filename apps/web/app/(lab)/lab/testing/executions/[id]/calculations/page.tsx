@@ -49,13 +49,18 @@ export default function TestCalculationsInspectorPage() {
     try {
       setIsLoading(true);
       const ds = (await api.get(`/api/v1/lab/datasheets/by-execution/${id}`)) as any;
+      if (!ds?.datasheet_id) return;
       setDatasheetId(ds.datasheet_id);
 
       // Perform a calculation fetch or execution
-      const calcRes = (await api.post(`/api/v1/lab/datasheets/${ds.datasheet_id}/calculate`, {
-        rounding_places: roundingOverride,
-      })) as CalculationResponse;
-      setCalculationData(calcRes);
+      try {
+        const calcRes = (await api.post(`/api/v1/lab/datasheets/${ds.datasheet_id}/calculate`, {
+          rounding_places: roundingOverride,
+        })) as CalculationResponse;
+        setCalculationData(calcRes);
+      } catch (calcErr: any) {
+        console.warn("Formula calculation status note:", calcErr);
+      }
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to load formula calculation");
     } finally {
@@ -140,16 +145,27 @@ export default function TestCalculationsInspectorPage() {
             </div>
           </div>
 
-          {/* Error Banner if evaluation failed */}
-          {calculationData?.error_message && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+          {/* Status Banner */}
+          {calculationData?.status === "NOT_CONFIGURED" ? (
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
               <div>
-                <span className="font-bold">Evaluation Error: </span>
+                <span className="font-bold">Formula Note: </span>
+                <span>
+                  {calculationData.error_message ||
+                    "No mathematical formula is configured for this test method. Raw observations are recorded directly on the datasheet."}
+                </span>
+              </div>
+            </div>
+          ) : calculationData?.error_message ? (
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+              <div>
+                <span className="font-bold">Evaluation Note: </span>
                 <span>{calculationData.error_message}</span>
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* Results Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -165,7 +181,9 @@ export default function TestCalculationsInspectorPage() {
                     className={`font-bold px-2 py-0.5 rounded text-3xs ${
                       calculationData?.status === "SUCCESS"
                         ? "bg-emerald-100 text-emerald-800"
-                        : "bg-red-100 text-red-800"
+                        : calculationData?.status === "NOT_CONFIGURED"
+                          ? "bg-slate-100 text-slate-700"
+                          : "bg-amber-100 text-amber-800"
                     }`}
                   >
                     {calculationData?.status || "PENDING"}

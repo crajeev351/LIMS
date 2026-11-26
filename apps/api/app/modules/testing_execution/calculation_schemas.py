@@ -42,8 +42,8 @@ class DatasheetCalculationResponse(BaseModel):
 
     datasheet_id: uuid.UUID
     calculation_record_id: uuid.UUID
-    formula_id: uuid.UUID
-    formula_version_id: uuid.UUID
+    formula_id: uuid.UUID | None = None
+    formula_version_id: uuid.UUID | None = None
     formula_version_number: int
     status: str
     inputs: dict[str, Any]

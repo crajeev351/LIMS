@@ -19,7 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
+from app.modules.access_control.models import Role, UserRole
+from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.configuration.models import DatasheetTemplate
+from app.modules.scheduling.models import TestRecord
 from app.modules.testing_execution.datasheet_schemas import (
     DatasheetDraftSaveRequest,
     DatasheetFieldHistoryResponse,
@@ -34,13 +37,164 @@ from app.modules.testing_execution.models import (
     DatasheetRecord,
     TestExecution,
 )
-from app.modules.users.models import User
+from app.modules.users.models import User, UserTenantMembership
 
 __test__ = False
 
 
 class DatasheetService:
     """Core domain service for dynamic datasheet rendering and draft mutations."""
+
+    @classmethod
+    async def _is_user_supervisor_or_admin(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+    ) -> bool:
+        """Determines if the user holds supervisor, quality manager, or administrative privileges."""
+        membership = (
+            (
+                await db.execute(
+                    select(UserTenantMembership).where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not membership:
+            return False
+        if membership.is_initial_admin:
+            return True
+
+        role_stmt = (
+            select(Role.code, Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(
+                UserRole.membership_id == membership.id,
+                UserRole.tenant_id == tenant_id,
+            )
+        )
+        roles = (await db.execute(role_stmt)).fetchall()
+        for r_code, r_name in roles:
+            combined = f"{r_code or ''} {r_name or ''}".upper()
+            if any(
+                term in combined
+                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
+            ):
+                return True
+        return False
+
+    @classmethod
+    async def ensure_datasheet_record_for_execution(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        execution_id: uuid.UUID,
+    ) -> DatasheetRecord:
+        """Finds or auto-provisions a dynamic DatasheetRecord for a given execution."""
+        await set_tenant_context(db, tenant_id)
+
+        # 1. Check if execution exists
+        exec_stmt = select(TestExecution).where(
+            TestExecution.id == execution_id,
+            TestExecution.tenant_id == tenant_id,
+        )
+        execution = (await db.execute(exec_stmt)).scalars().first()
+        if not execution:
+            raise NotFoundError(f"Test execution '{execution_id}' not found.")
+
+        # 2. Check if datasheet record already exists for this execution
+        ds_stmt = select(DatasheetRecord).where(
+            DatasheetRecord.execution_id == execution.id,
+            DatasheetRecord.tenant_id == tenant_id,
+        )
+        record = (await db.execute(ds_stmt)).scalars().first()
+        if record:
+            return record
+
+        # 3. Check if datasheet record exists for this test_record_id
+        tr_ds_stmt = select(DatasheetRecord).where(
+            DatasheetRecord.test_record_id == execution.test_record_id,
+            DatasheetRecord.tenant_id == tenant_id,
+        )
+        tr_record = (await db.execute(tr_ds_stmt)).scalars().first()
+        if tr_record:
+            tr_record.execution_id = execution.id
+            await db.flush()
+            return tr_record
+
+        # 4. Find associated TestRecord
+        tr = await db.get(TestRecord, execution.test_record_id)
+        if not tr or tr.tenant_id != tenant_id:
+            raise NotFoundError("Associated TestRecord not found for this execution.")
+
+        # 5. Resolve Template ID & Version
+        template_id = tr.pinned_datasheet_template_id
+        template_version = tr.pinned_datasheet_template_version or 1
+
+        if not template_id and tr.lab_test_id:
+            let = await db.get(LaboratoryEnabledTest, tr.lab_test_id)
+            if let and let.master_test_id:
+                mt = await db.get(MasterTest, let.master_test_id)
+                if mt and mt.datasheet_template_id:
+                    template_id = mt.datasheet_template_id
+
+        if not template_id:
+            # Query active template in tenant or global master
+            tmpl_stmt = (
+                select(DatasheetTemplate)
+                .where(
+                    (DatasheetTemplate.tenant_id == tenant_id)
+                    | (DatasheetTemplate.tenant_id.is_(None))
+                )
+                .where(DatasheetTemplate.is_active.is_(True))
+                .order_by(DatasheetTemplate.created_at.asc())
+                .limit(1)
+            )
+            avail_tmpl = (await db.execute(tmpl_stmt)).scalars().first()
+            if avail_tmpl:
+                template_id = avail_tmpl.id
+                template_version = avail_tmpl.version or 1
+            else:
+                # Create a default general observation template
+                default_tmpl = DatasheetTemplate(
+                    id=uuid.uuid4(),
+                    tenant_id=tenant_id,
+                    code="STD_OBS_001",
+                    name="Standard Test Observation Sheet",
+                    version=1,
+                    is_active=True,
+                    is_published=True,
+                    parameters=[],
+                )
+                db.add(default_tmpl)
+                await db.flush()
+                template_id = default_tmpl.id
+                template_version = 1
+
+        # Pin to test_record if not already pinned
+        if not tr.pinned_datasheet_template_id:
+            tr.pinned_datasheet_template_id = template_id
+            tr.pinned_datasheet_template_version = template_version
+
+        # 6. Create DatasheetRecord
+        new_record = DatasheetRecord(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            test_record_id=tr.id,
+            execution_id=execution.id,
+            template_id=template_id,
+            template_version=template_version,
+            status="DRAFT",
+            is_locked=False,
+        )
+        db.add(new_record)
+        await db.flush()
+        return new_record
 
     @classmethod
     async def get_datasheet_render_schema_by_execution(
@@ -50,14 +204,7 @@ class DatasheetService:
         execution_id: uuid.UUID,
     ) -> DatasheetRenderSchemaResponse:
         """Loads complete dynamic rendering schema for the datasheet associated with an execution."""
-        await set_tenant_context(db, tenant_id)
-        stmt = select(DatasheetRecord).where(
-            DatasheetRecord.execution_id == execution_id,
-            DatasheetRecord.tenant_id == tenant_id,
-        )
-        record = (await db.execute(stmt)).scalars().first()
-        if not record:
-            raise NotFoundError("Datasheet record not found for this execution.")
+        record = await cls.ensure_datasheet_record_for_execution(db, tenant_id, execution_id)
         return await cls.get_datasheet_render_schema(db, tenant_id, record.id)
 
     @classmethod
@@ -160,13 +307,15 @@ class DatasheetService:
 
         # Check technician authorization if execution exists
         if not is_supervisor and record.execution_id:
-            exec_stmt = select(TestExecution.technician_id).where(
-                TestExecution.id == record.execution_id,
-                TestExecution.tenant_id == tenant_id,
-            )
-            tech_id = (await db.execute(exec_stmt)).scalar()
-            if tech_id and tech_id != user_id:
-                raise ForbiddenError("You are not authorized to edit this datasheet.")
+            is_sup = await cls._is_user_supervisor_or_admin(db, tenant_id, user_id)
+            if not is_sup:
+                exec_stmt = select(TestExecution.technician_id).where(
+                    TestExecution.id == record.execution_id,
+                    TestExecution.tenant_id == tenant_id,
+                )
+                tech_id = (await db.execute(exec_stmt)).scalar()
+                if tech_id and tech_id != user_id:
+                    raise ForbiddenError("You are not authorized to edit this datasheet.")
 
         # 2. Check lock status
         if record.is_locked:

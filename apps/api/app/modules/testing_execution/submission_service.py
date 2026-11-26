@@ -24,6 +24,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.infrastructure.db.rls import set_tenant_context
+from app.modules.access_control.models import Role, UserRole
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.formulas.models import CalculationRecord
 from app.modules.scheduling.models import ReasonCatalogue, TestRecord
@@ -47,13 +48,56 @@ from app.modules.testing_execution.submission_schemas import (
     ReviewQueueItemResponse,
     ReviewQueueResponse,
 )
-from app.modules.users.models import User
+from app.modules.users.models import User, UserTenantMembership
 
 __test__ = False
 
 
 class SubmissionService:
     """Core domain service for submission, revision versioning, reviewer feedback and retest workflows."""
+
+    @classmethod
+    async def _is_user_supervisor_or_admin(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+    ) -> bool:
+        """Determines if the user holds supervisor, quality manager, or administrative privileges."""
+        membership = (
+            (
+                await db.execute(
+                    select(UserTenantMembership).where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not membership:
+            return False
+        if membership.is_initial_admin:
+            return True
+
+        role_stmt = (
+            select(Role.code, Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(
+                UserRole.membership_id == membership.id,
+                UserRole.tenant_id == tenant_id,
+            )
+        )
+        roles = (await db.execute(role_stmt)).fetchall()
+        for r_code, r_name in roles:
+            combined = f"{r_code or ''} {r_name or ''}".upper()
+            if any(
+                term in combined
+                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
+            ):
+                return True
+        return False
 
     @classmethod
     async def submit_datasheet(
@@ -83,13 +127,15 @@ class SubmissionService:
 
         # Check technician authorization if execution exists
         if not is_supervisor and datasheet.execution_id:
-            exec_stmt = select(TestExecution.technician_id).where(
-                TestExecution.id == datasheet.execution_id,
-                TestExecution.tenant_id == tenant_id,
-            )
-            tech_id = (await db.execute(exec_stmt)).scalar()
-            if tech_id and tech_id != user_id:
-                raise ForbiddenError("You are not authorized to submit this datasheet.")
+            is_sup = await cls._is_user_supervisor_or_admin(db, tenant_id, user_id)
+            if not is_sup:
+                exec_stmt = select(TestExecution.technician_id).where(
+                    TestExecution.id == datasheet.execution_id,
+                    TestExecution.tenant_id == tenant_id,
+                )
+                tech_id = (await db.execute(exec_stmt)).scalar()
+                if tech_id and tech_id != user_id:
+                    raise ForbiddenError("You are not authorized to submit this datasheet.")
 
         if datasheet.is_locked:
             raise ConflictError("Datasheet is already locked and submitted.")

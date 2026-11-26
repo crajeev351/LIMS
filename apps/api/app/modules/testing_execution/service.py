@@ -26,6 +26,7 @@ from app.modules.equipment.calibration_service import CalibrationService
 from app.modules.equipment.models import Instrument
 from app.modules.inward.models import Sample
 from app.modules.scheduling.models import JobCard, ReasonCatalogue, TestRecord, TestRecordSample
+from app.modules.testing_execution.datasheet_service import DatasheetService
 from app.modules.testing_execution.models import (
     DatasheetRecord,
     ExecutionSettings,
@@ -575,23 +576,12 @@ class ExecutionService:
                 )
                 db.add(usage)
 
-        # 7. Auto-provision DatasheetRecord in DRAFT state if template pinned
-        ds_stmt = select(DatasheetRecord).where(
-            DatasheetRecord.execution_id == execution.id,
-            DatasheetRecord.tenant_id == tenant_id,
+        # 7. Auto-provision DatasheetRecord in DRAFT state
+        await DatasheetService.ensure_datasheet_record_for_execution(
+            db=db,
+            tenant_id=tenant_id,
+            execution_id=execution.id,
         )
-        ds = (await db.execute(ds_stmt)).scalars().first()
-        if not ds and tr.pinned_datasheet_template_id:
-            ds = DatasheetRecord(
-                tenant_id=tenant_id,
-                test_record_id=tr.id,
-                execution_id=execution.id,
-                template_id=tr.pinned_datasheet_template_id,
-                template_version=tr.pinned_datasheet_template_version or 1,
-                status="DRAFT",
-                is_locked=False,
-            )
-            db.add(ds)
 
         # 8. Synchronize Status with JobCard and TestRecord
         if card.status in ("ASSIGNED", "ACKNOWLEDGED"):

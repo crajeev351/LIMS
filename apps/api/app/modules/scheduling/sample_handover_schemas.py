@@ -12,7 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 __test__ = False
 
@@ -156,6 +156,30 @@ class SampleCustodyHistoryResponse(BaseModel):
     handover_record_id: uuid.UUID | None = None
     remarks: str | None = None
     recorded_at: datetime
+
+    @computed_field
+    def from_status(self) -> str | None:
+        return self.from_custody_status
+
+    @computed_field
+    def to_status(self) -> str:
+        return self.to_custody_status
+
+    @computed_field
+    def actor_name(self) -> str | None:
+        return self.action_by_user_name
+
+    @computed_field
+    def timestamp(self) -> datetime:
+        return self.recorded_at
+
+    @computed_field
+    def location(self) -> str:
+        return self.location_or_holder
+
+    @computed_field
+    def notes(self) -> str | None:
+        return self.remarks
 
 
 class SampleCustodyTimelineResponse(BaseModel):

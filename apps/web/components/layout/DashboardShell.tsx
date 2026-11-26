@@ -35,7 +35,8 @@ export function DashboardShell({
   onLogout,
   children,
 }: DashboardShellProps) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname || "";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Compute breadcrumbs from current pathname

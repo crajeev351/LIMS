@@ -54,7 +54,9 @@ interface JobCardContext {
 }
 
 export default function JobCardExecutionContextPage() {
-  const { id } = useParams<{ id: string }>();
+  const params = useParams();
+  const id =
+    typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : "";
   const router = useRouter();
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();

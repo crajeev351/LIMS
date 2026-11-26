@@ -98,23 +98,30 @@ export function useSchedulingMetadata() {
     gcTime: 30 * 60 * 1000,
   });
 
-  const getStateMeta = (workflowCode: string, stateCode: string): WorkflowState | undefined => {
-    return query.data?.states.find(
-      (s) =>
-        s.workflow_code.toUpperCase() === workflowCode.toUpperCase() &&
-        s.state_code.toUpperCase() === stateCode.toUpperCase()
+  const getStateMeta = (
+    workflowCode?: string | null,
+    stateCode?: string | null
+  ): WorkflowState | undefined => {
+    if (!workflowCode || !stateCode) return undefined;
+    const wCode = workflowCode.toUpperCase();
+    const sCode = stateCode.toUpperCase();
+    return (query.data?.states || []).find(
+      (s) => s.workflow_code?.toUpperCase() === wCode && s.state_code?.toUpperCase() === sCode
     );
   };
 
-  const getPriorityMeta = (priorityCode: string): PriorityDefinition | undefined => {
-    return query.data?.priorities.find((p) => p.code.toUpperCase() === priorityCode.toUpperCase());
+  const getPriorityMeta = (priorityCode?: string | null): PriorityDefinition | undefined => {
+    if (!priorityCode) return undefined;
+    const pCode = priorityCode.toUpperCase();
+    return (query.data?.priorities || []).find((p) => p.code?.toUpperCase() === pCode);
   };
 
-  const getReasonsByCategory = (category: string): ReasonCatalogueItem[] => {
+  const getReasonsByCategory = (category?: string | null): ReasonCatalogueItem[] => {
+    if (!category) return [];
     const cat = category.toUpperCase();
     return (query.data?.reasons || []).filter((r) => {
       if (!r.is_active) return false;
-      const rCat = r.category.toUpperCase();
+      const rCat = r.category?.toUpperCase() || "";
       if (cat === "CANCELLATION" || cat === "CANCEL") {
         return rCat.includes("CANCEL") || rCat === "TEST_CANCELLATION";
       }
@@ -123,6 +130,9 @@ export function useSchedulingMetadata() {
       }
       if (cat === "REASSIGNMENT" || cat === "REASSIGN") {
         return rCat.includes("REASSIGN");
+      }
+      if (cat === "DISCREPANCY") {
+        return rCat.includes("DISCREP") || rCat === "SAMPLE_DISCREPANCY";
       }
       return rCat === cat;
     });

@@ -232,11 +232,16 @@ export default function ReviewQueueHandoffPage() {
                               {item.submitted_by_email || "Technician"}
                             </span>
                             <span className="text-3xs font-mono text-[#718096]">
-                              ID: {item.submitted_by_user_id.slice(0, 8)}
+                              ID:{" "}
+                              {item.submitted_by_user_id
+                                ? item.submitted_by_user_id.slice(0, 8)
+                                : "N/A"}
                             </span>
                           </td>
                           <td className="p-3 text-[#4A5568]">
-                            {new Date(item.submitted_at).toLocaleString()}
+                            {item.submitted_at
+                              ? new Date(item.submitted_at).toLocaleString()
+                              : "N/A"}
                           </td>
                           <td className="p-3">
                             {item.requires_supervisor_approval ? (

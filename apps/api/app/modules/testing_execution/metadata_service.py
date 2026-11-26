@@ -38,7 +38,9 @@ class TestingMetadataService:
         states_stmt = (
             select(WorkflowStateDefinition)
             .where(
-                WorkflowStateDefinition.workflow_code.in_(["TEST_EXECUTION", "DATASHEET"]),
+                WorkflowStateDefinition.workflow_code.in_(
+                    ["TEST_EXECUTION", "DATASHEET", "JOB_CARD"]
+                ),
                 or_(
                     WorkflowStateDefinition.tenant_id.is_(None),
                     WorkflowStateDefinition.tenant_id == tenant_id,
@@ -59,10 +61,11 @@ class TestingMetadataService:
             for s in all_states
             if s.workflow_code == "DATASHEET"
         ]
+        all_states_meta = [WorkflowStateMetadata.model_validate(s) for s in all_states]
 
         # 2. Workflow transitions
         trans_stmt = select(WorkflowTransition).where(
-            WorkflowTransition.workflow_code.in_(["TEST_EXECUTION", "DATASHEET"]),
+            WorkflowTransition.workflow_code.in_(["TEST_EXECUTION", "DATASHEET", "JOB_CARD"]),
             or_(
                 WorkflowTransition.tenant_id.is_(None),
                 WorkflowTransition.tenant_id == tenant_id,
@@ -81,6 +84,7 @@ class TestingMetadataService:
             for t in all_trans
             if t.workflow_code == "DATASHEET"
         ]
+        all_trans_meta = [WorkflowTransitionMetadata.model_validate(t) for t in all_trans]
 
         # 3. Reason catalogue
         reasons_stmt = (
@@ -118,8 +122,10 @@ class TestingMetadataService:
         return TestingMetadataOverviewResponse(
             execution_states=exec_states,
             datasheet_states=ds_states,
+            states=all_states_meta,
             execution_transitions=exec_trans,
             datasheet_transitions=ds_trans,
+            transitions=all_trans_meta,
             reasons=reasons_by_category,
             execution_settings=settings_dto,
             validation_policies=policy_dtos,

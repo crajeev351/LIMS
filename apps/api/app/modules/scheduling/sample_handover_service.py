@@ -400,6 +400,7 @@ class SampleHandoverService:
                 reason_code = reason.code
                 reason_title = reason.title
 
+        custody_status = "WITH_TECHNICIAN" if handover.is_acknowledged else "HANDED_OVER"
         return SampleHandoverResponse(
             id=handover.id,
             tenant_id=handover.tenant_id,
@@ -414,6 +415,7 @@ class SampleHandoverService:
             quantity_handed_over=handover.quantity_handed_over,
             unit_of_measure=handover.unit_of_measure,
             sample_condition_at_handover=handover.sample_condition_at_handover,
+            current_custody_status=custody_status,
             discrepancy_reason_id=handover.discrepancy_reason_id,
             discrepancy_reason_code=reason_code,
             discrepancy_reason_title=reason_title,

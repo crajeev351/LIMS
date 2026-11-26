@@ -10,8 +10,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 __test__ = False
 
@@ -24,7 +25,7 @@ class SampleHandoverCreateRequest(BaseModel):
     job_card_id: uuid.UUID = Field(..., description="Job Card authorizing the test work")
     sample_id: uuid.UUID = Field(..., description="Specific physical sample/specimen")
     received_by_user_id: uuid.UUID = Field(..., description="Technician receiving the sample")
-    quantity_handed_over: Decimal = Field(..., gt=0, description="Quantity transferred")
+    quantity_handed_over: Decimal = Field(Decimal("1.0"), gt=0, description="Quantity transferred")
     unit_of_measure: str | None = Field(None, max_length=20, description="Unit e.g. Nos, kg, ml")
     sample_condition: str = Field(
         "GOOD", description="Condition classification e.g. GOOD, ACCEPTABLE, DAMAGED_SUSPECT"
@@ -33,6 +34,20 @@ class SampleHandoverCreateRequest(BaseModel):
         None, description="ReasonCatalogue ID if condition is non-standard"
     )
     remarks: str | None = Field(None, description="Operational notes or special handling remarks")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_handover_aliases(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if "handed_over_to_id" in data and "received_by_user_id" not in data:
+                data["received_by_user_id"] = data["handed_over_to_id"]
+            if "condition_at_handover" in data and "sample_condition" not in data:
+                data["sample_condition"] = data["condition_at_handover"]
+            if "discrepancy_notes" in data and "remarks" not in data:
+                data["remarks"] = data["discrepancy_notes"]
+            if "quantity_handed_over" not in data or data["quantity_handed_over"] is None:
+                data["quantity_handed_over"] = Decimal("1.0")
+        return data
 
 
 class SampleHandoverAcknowledgeRequest(BaseModel):
@@ -49,11 +64,11 @@ class SampleReturnRequest(BaseModel):
     __test__ = False
 
     to_custody_status: str = Field(
-        ...,
+        "RETURNED_TO_STORAGE",
         description="Target status: RETURNED_TO_STORAGE, CONSUMED, RETAINED, DISPOSED",
     )
     target_location: str = Field(
-        ...,
+        "STORAGE",
         min_length=1,
         max_length=100,
         description="Destination bin, shelf, storage rack, or disposal method",
@@ -62,6 +77,22 @@ class SampleReturnRequest(BaseModel):
         None, gt=0, description="Returned quantity if applicable"
     )
     remarks: str | None = Field(None, description="Post-test condition or disposition notes")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_return_aliases(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if "disposition" in data and (
+                "to_custody_status" not in data or not data["to_custody_status"]
+            ):
+                data["to_custody_status"] = data["disposition"]
+            if "storage_location" in data and (
+                "target_location" not in data or not data["target_location"]
+            ):
+                data["target_location"] = data["storage_location"] or "STORAGE"
+            if not data.get("target_location"):
+                data["target_location"] = "STORAGE"
+        return data
 
 
 class SampleHandoverResponse(BaseModel):
@@ -83,6 +114,10 @@ class SampleHandoverResponse(BaseModel):
     quantity_handed_over: Decimal
     unit_of_measure: str | None = None
     sample_condition_at_handover: str
+    current_custody_status: str = Field(
+        "WITH_TECHNICIAN",
+        description="Dynamic status: WITH_TECHNICIAN if acknowledged, else HANDED_OVER",
+    )
     discrepancy_reason_id: uuid.UUID | None = None
     discrepancy_reason_code: str | None = None
     discrepancy_reason_title: str | None = None

@@ -84,8 +84,10 @@ class TestingMetadataOverviewResponse(BaseModel):
 
     execution_states: list[WorkflowStateMetadata]
     datasheet_states: list[WorkflowStateMetadata]
+    states: list[WorkflowStateMetadata] = Field(default_factory=list)
     execution_transitions: list[WorkflowTransitionMetadata]
     datasheet_transitions: list[WorkflowTransitionMetadata]
+    transitions: list[WorkflowTransitionMetadata] = Field(default_factory=list)
     reasons: dict[str, list[ReasonItemMetadata]]
     execution_settings: ExecutionSettingsMetadata | None = None
     validation_policies: list[ValidationPolicyMetadata] = Field(default_factory=list)

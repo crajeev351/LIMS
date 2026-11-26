@@ -47,12 +47,17 @@ export interface TestingExecutionSettings {
 }
 
 export interface TestingMetadataOverview {
-  states: TestingWorkflowState[];
-  transitions: TestingWorkflowTransition[];
-  reasons: TestingReasonItem[];
-  settings: TestingExecutionSettings;
-  allowed_attachment_mimes: string[];
-  max_attachment_size_mb: number;
+  states?: TestingWorkflowState[];
+  execution_states?: TestingWorkflowState[];
+  datasheet_states?: TestingWorkflowState[];
+  transitions?: TestingWorkflowTransition[];
+  execution_transitions?: TestingWorkflowTransition[];
+  datasheet_transitions?: TestingWorkflowTransition[];
+  reasons?: TestingReasonItem[] | Record<string, TestingReasonItem[]>;
+  settings?: TestingExecutionSettings | null;
+  execution_settings?: TestingExecutionSettings | null;
+  allowed_attachment_mimes?: string[];
+  max_attachment_size_mb?: number;
 }
 
 export function useTestingMetadata() {
@@ -68,20 +73,61 @@ export function useTestingMetadata() {
     gcTime: 30 * 60 * 1000,
   });
 
-  const states = query.data?.states ?? [];
-  const transitions = query.data?.transitions ?? [];
-  const reasons = query.data?.reasons ?? [];
-  const settings = query.data?.settings;
+  // Consolidate states whether backend returns states array or split execution_states/datasheet_states
+  const states: TestingWorkflowState[] = [
+    ...(query.data?.states ?? []),
+    ...(query.data?.execution_states ?? []),
+    ...(query.data?.datasheet_states ?? []),
+  ].filter(
+    (s, idx, arr) =>
+      arr.findIndex((x) => x.state_code === s.state_code && x.workflow_code === s.workflow_code) ===
+      idx
+  );
 
-  const getStateMeta = (stateCode: string, workflowCode?: string) => {
-    const code = stateCode?.toUpperCase();
+  // Consolidate transitions
+  const transitions: TestingWorkflowTransition[] = [
+    ...(query.data?.transitions ?? []),
+    ...(query.data?.execution_transitions ?? []),
+    ...(query.data?.datasheet_transitions ?? []),
+  ];
+
+  // Flatten reasons if grouped by category object or array
+  const rawReasons = query.data?.reasons;
+  const reasons: TestingReasonItem[] = Array.isArray(rawReasons)
+    ? rawReasons
+    : rawReasons && typeof rawReasons === "object"
+      ? Object.values(rawReasons).flat()
+      : [];
+
+  const settings = query.data?.execution_settings ?? query.data?.settings;
+  const allowed_attachment_mimes = settings?.allowed_attachment_mimes ??
+    query.data?.allowed_attachment_mimes ?? [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ];
+  const max_attachment_size_mb =
+    settings?.max_attachment_size_mb ?? query.data?.max_attachment_size_mb ?? 25;
+
+  const getStateMeta = (stateCode?: string | null, workflowCode?: string | null) => {
+    if (!stateCode) {
+      return {
+        displayName: "Unknown",
+        colorCode: "#64748b",
+        locksEditing: false,
+        isTerminal: false,
+      };
+    }
+    const code = stateCode.toUpperCase();
     const match = states.find(
       (s) =>
-        s.state_code.toUpperCase() === code &&
-        (!workflowCode || s.workflow_code.toUpperCase() === workflowCode.toUpperCase())
+        s.state_code?.toUpperCase() === code &&
+        (!workflowCode || s.workflow_code?.toUpperCase() === workflowCode.toUpperCase())
     );
     return {
-      displayName: match?.display_name || stateCode || "Unknown",
+      displayName: match?.display_name || stateCode,
       colorCode: match?.color_code || "#64748b",
       locksEditing: Boolean(match?.locks_editing),
       isTerminal: Boolean(match?.is_terminal),
@@ -89,18 +135,66 @@ export function useTestingMetadata() {
   };
 
   const getReasonsByCategory = (category: string) => {
-    const cat = category?.toUpperCase();
-    return reasons.filter((r) => r.category.toUpperCase() === cat);
+    if (!category) return [];
+    const cat = category.toUpperCase();
+
+    // Check if directly keyed in grouped reasons dictionary
+    if (rawReasons && !Array.isArray(rawReasons) && typeof rawReasons === "object") {
+      const dict = rawReasons as Record<string, TestingReasonItem[]>;
+      if (dict[cat]) return dict[cat];
+      if ((cat === "RETURN" || cat === "CORRECTION") && dict["RETURN_FOR_CORRECTION"]) {
+        return dict["RETURN_FOR_CORRECTION"];
+      }
+      if (cat === "REOPEN" && dict["REOPEN"]) return dict["REOPEN"];
+      if (cat === "CANCEL" && dict["TEST_CANCELLATION"]) return dict["TEST_CANCELLATION"];
+      if (cat === "RESCHEDULE" && dict["RESCHEDULING"]) return dict["RESCHEDULING"];
+      if (cat === "PAUSE" && dict["TEST_PAUSE"]) return dict["TEST_PAUSE"];
+      if (cat === "DEVIATION" && dict["TEST_DEVIATION"]) return dict["TEST_DEVIATION"];
+      if (cat === "RETEST" && dict["RETEST"]) return dict["RETEST"];
+      if (cat === "CALIBRATION" && dict["CALIBRATION_OVERRIDE"])
+        return dict["CALIBRATION_OVERRIDE"];
+    }
+
+    return reasons.filter((r) => {
+      const rCat = r.category?.toUpperCase() || "";
+      if (cat === "RETURN" || cat === "CORRECTION") {
+        return rCat.includes("RETURN") || rCat.includes("CORRECTION");
+      }
+      if (cat === "REOPEN") {
+        return rCat.includes("REOPEN");
+      }
+      if (cat === "CANCEL" || cat === "CANCELLATION") {
+        return rCat.includes("CANCEL");
+      }
+      if (cat === "RESCHEDULE" || cat === "RESCHEDULING") {
+        return rCat.includes("RESCHED");
+      }
+      if (cat === "PAUSE") {
+        return rCat.includes("PAUSE");
+      }
+      if (cat === "DEVIATION") {
+        return rCat.includes("DEVIAT");
+      }
+      if (cat === "RETEST") {
+        return rCat.includes("RETEST") || rCat.includes("REPEAT");
+      }
+      if (cat === "CALIBRATION") {
+        return rCat.includes("CALIB") || rCat.includes("OVERRIDE");
+      }
+      return rCat === cat;
+    });
   };
 
   return {
     ...query,
     states,
+    execution_states: query.data?.execution_states ?? [],
+    datasheet_states: query.data?.datasheet_states ?? [],
     transitions,
     reasons,
     settings,
-    allowed_attachment_mimes: query.data?.allowed_attachment_mimes ?? [],
-    max_attachment_size_mb: query.data?.max_attachment_size_mb ?? 25,
+    allowed_attachment_mimes,
+    max_attachment_size_mb,
     getStateMeta,
     getReasonsByCategory,
   };

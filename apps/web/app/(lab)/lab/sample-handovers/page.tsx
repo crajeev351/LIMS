@@ -18,15 +18,27 @@ interface SampleHandoverRow {
   sample_number?: string;
   job_card_id: string;
   job_card_number?: string;
-  handed_over_by_id: string;
+  handed_over_by_id?: string;
+  handed_over_by_user_id?: string;
   handed_over_by_name?: string;
-  handed_over_to_id: string;
+  handed_over_by_user_name?: string;
+  handed_over_to_id?: string;
+  received_by_user_id?: string;
   handed_over_to_name?: string;
-  handover_date: string;
-  current_custody_status: string;
-  condition_at_handover: string;
+  received_by_user_name?: string;
+  handover_date?: string;
+  handover_timestamp?: string;
+  current_custody_status?: string;
+  is_acknowledged?: boolean;
+  condition_at_handover?: string;
+  sample_condition_at_handover?: string;
+  quantity_handed_over?: number;
+  unit_of_measure?: string | null;
   discrepancy_reason_id?: string | null;
+  discrepancy_reason_code?: string | null;
+  discrepancy_reason_title?: string | null;
   discrepancy_notes?: string | null;
+  remarks?: string | null;
   acknowledged_at?: string | null;
   returned_at?: string | null;
   storage_location?: string | null;
@@ -115,12 +127,20 @@ export default function SampleHandoverPage() {
 
   const openNewHandoverModal = async () => {
     try {
-      const [cardsRes, techRes] = await Promise.all([
+      const [cardsRes, usersRes] = await Promise.all([
         api.get("/api/v1/lab/job-cards?limit=50") as Promise<any>,
-        api.get("/api/v1/lab/users?role=TECHNICIAN") as Promise<any>,
+        api.get("/api/v1/lab/users?limit=100") as Promise<any>,
       ]);
       setJobCards(cardsRes?.items || cardsRes || []);
-      setTechnicians(techRes?.items || techRes || []);
+      const userList =
+        usersRes?.users || usersRes?.items || (Array.isArray(usersRes) ? usersRes : []);
+      const mappedTechs = userList.map((u: any) => ({
+        id: u.user_id || u.id,
+        full_name: u.full_name || u.email,
+        email: u.email,
+        designation: u.designation,
+      }));
+      setTechnicians(mappedTechs);
       setIsNewModalOpen(true);
     } catch (err: any) {
       toastError(err.message || "Failed to load active job cards.");
@@ -154,10 +174,14 @@ export default function SampleHandoverPage() {
       await api.post("/api/v1/lab/sample-handovers", {
         job_card_id: selectedJobCardId,
         sample_id: selectedSampleId,
+        received_by_user_id: selectedTechId,
         handed_over_to_id: selectedTechId,
+        quantity_handed_over: 1,
+        sample_condition: hasDiscrepancy ? "DAMAGED_SUSPECT" : "GOOD",
         condition_at_handover: hasDiscrepancy ? "SUSPECT" : "INTACT",
         discrepancy_reason_id: hasDiscrepancy ? discrepancyReasonId || null : null,
         discrepancy_notes: hasDiscrepancy ? discrepancyNotes : null,
+        remarks: hasDiscrepancy ? discrepancyNotes : "Physical specimen handed over to analyst",
       });
 
       toastSuccess("Sample handed over to technician successfully.");
@@ -248,28 +272,34 @@ export default function SampleHandoverPage() {
     {
       header: "Custodian Analyst",
       key: "handed_over_to_name",
-      render: (row: SampleHandoverRow) => row.handed_over_to_name || "Assigned Technician",
+      render: (row: SampleHandoverRow) =>
+        row.handed_over_to_name || row.received_by_user_name || "Assigned Technician",
     },
     {
       header: "Condition",
       key: "condition_at_handover",
-      render: (row: SampleHandoverRow) => (
-        <span
-          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-            row.condition_at_handover === "SUSPECT"
-              ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-              : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          }`}
-        >
-          {row.condition_at_handover}
-        </span>
-      ),
+      render: (row: SampleHandoverRow) => {
+        const cond = row.condition_at_handover || row.sample_condition_at_handover || "INTACT";
+        return (
+          <span
+            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+              cond.toUpperCase().includes("SUSPECT") || cond.toUpperCase().includes("DAMAGED")
+                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {cond}
+          </span>
+        );
+      },
     },
     {
       header: "Custody Status",
       key: "current_custody_status",
       render: (row: SampleHandoverRow) => {
-        const meta = getStateMeta("SAMPLE_CUSTODY", row.current_custody_status);
+        const status =
+          row.current_custody_status || (row.is_acknowledged ? "WITH_TECHNICIAN" : "HANDED_OVER");
+        const meta = getStateMeta("SAMPLE_CUSTODY", status);
         const color = meta?.color_code || "#64748b";
         return (
           <span
@@ -280,7 +310,7 @@ export default function SampleHandoverPage() {
               border: `1px solid ${color}40`,
             }}
           >
-            {meta?.display_name || row.current_custody_status}
+            {meta?.display_name || status}
           </span>
         );
       },
@@ -288,40 +318,44 @@ export default function SampleHandoverPage() {
     {
       header: "Actions",
       key: "id",
-      render: (row: SampleHandoverRow) => (
-        <div className="flex items-center gap-2">
-          {row.current_custody_status === "HANDED_OVER" && (
-            <button
-              onClick={() => handleAcknowledgeCustody(row.id)}
-              className="px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-            >
-              Accept Custody
-            </button>
-          )}
+      render: (row: SampleHandoverRow) => {
+        const status =
+          row.current_custody_status || (row.is_acknowledged ? "WITH_TECHNICIAN" : "HANDED_OVER");
+        return (
+          <div className="flex items-center gap-2">
+            {status === "HANDED_OVER" && (
+              <button
+                onClick={() => handleAcknowledgeCustody(row.id)}
+                className="px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+              >
+                Accept Custody
+              </button>
+            )}
 
-          {row.current_custody_status === "WITH_TECHNICIAN" && (
-            <button
-              onClick={() => {
-                setActiveHandover(row);
-                setIsReturnModalOpen(true);
-              }}
-              className="px-2.5 py-1 text-xs font-medium rounded bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-            >
-              Return / Dispose
-            </button>
-          )}
+            {status === "WITH_TECHNICIAN" && (
+              <button
+                onClick={() => {
+                  setActiveHandover(row);
+                  setIsReturnModalOpen(true);
+                }}
+                className="px-2.5 py-1 text-xs font-medium rounded bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+              >
+                Return / Dispose
+              </button>
+            )}
 
-          <button
-            onClick={() =>
-              openCustodyTimeline(row.sample_id, row.sample_number || row.sample_id.slice(0, 8))
-            }
-            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
-            title="View Audit Chain of Custody"
-          >
-            <History className="w-4 h-4" />
-          </button>
-        </div>
-      ),
+            <button
+              onClick={() =>
+                openCustodyTimeline(row.sample_id, row.sample_number || row.sample_id.slice(0, 8))
+              }
+              className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="View Audit Chain of Custody"
+            >
+              <History className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      },
     },
   ];
 

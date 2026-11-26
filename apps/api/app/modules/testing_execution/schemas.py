@@ -131,9 +131,11 @@ class JobCardExecutionContextResponse(BaseModel):
     technician_id: uuid.UUID | None = None
     technician_name: str | None = None
     required_sample_checks: list[str] = Field(default_factory=list)
+    required_verification_checks: list[str] = Field(default_factory=list)
     allow_technician_pause: bool = True
     max_pause_duration_hours: int = 12
     test_items: list[dict[str, Any]] = Field(default_factory=list)
+    items: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class TechnicianDashboardSummary(BaseModel):

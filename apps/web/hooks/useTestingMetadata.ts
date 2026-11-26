@@ -134,25 +134,29 @@ export function useTestingMetadata() {
     };
   };
 
-  const getReasonsByCategory = (category: string) => {
+  const getReasonsByCategory = (category: string): TestingReasonItem[] => {
     if (!category) return [];
     const cat = category.toUpperCase();
 
     // Check if directly keyed in grouped reasons dictionary
     if (rawReasons && !Array.isArray(rawReasons) && typeof rawReasons === "object") {
       const dict = rawReasons as Record<string, TestingReasonItem[]>;
-      if (dict[cat]) return dict[cat];
+      if (dict[cat]) return dict[cat] ?? [];
       if ((cat === "RETURN" || cat === "CORRECTION") && dict["RETURN_FOR_CORRECTION"]) {
-        return dict["RETURN_FOR_CORRECTION"];
+        return dict["RETURN_FOR_CORRECTION"] ?? [];
       }
-      if (cat === "REOPEN" && dict["REOPEN"]) return dict["REOPEN"];
-      if (cat === "CANCEL" && dict["TEST_CANCELLATION"]) return dict["TEST_CANCELLATION"];
-      if (cat === "RESCHEDULE" && dict["RESCHEDULING"]) return dict["RESCHEDULING"];
-      if (cat === "PAUSE" && dict["TEST_PAUSE"]) return dict["TEST_PAUSE"];
-      if (cat === "DEVIATION" && dict["TEST_DEVIATION"]) return dict["TEST_DEVIATION"];
-      if (cat === "RETEST" && dict["RETEST"]) return dict["RETEST"];
-      if (cat === "CALIBRATION" && dict["CALIBRATION_OVERRIDE"])
-        return dict["CALIBRATION_OVERRIDE"];
+      if (cat === "REOPEN" && dict["REOPEN"]) return dict["REOPEN"] ?? [];
+      if (cat === "CANCEL" && dict["TEST_CANCELLATION"]) return dict["TEST_CANCELLATION"] ?? [];
+      if (cat === "RESCHEDULE" && dict["RESCHEDULING"]) return dict["RESCHEDULING"] ?? [];
+      if (cat === "PAUSE" && dict["TEST_PAUSE"]) return dict["TEST_PAUSE"] ?? [];
+      if (cat === "DEVIATION" && dict["TEST_DEVIATION"]) return dict["TEST_DEVIATION"] ?? [];
+      if (cat === "RETEST" && dict["RETEST"]) return dict["RETEST"] ?? [];
+      if (cat === "HOLD" && (dict["HOLD"] || dict["EXECUTION_HOLD"])) {
+        return (dict["HOLD"] || dict["EXECUTION_HOLD"]) ?? [];
+      }
+      if (cat === "CALIBRATION" && dict["CALIBRATION_OVERRIDE"]) {
+        return dict["CALIBRATION_OVERRIDE"] ?? [];
+      }
     }
 
     return reasons.filter((r) => {
@@ -171,6 +175,9 @@ export function useTestingMetadata() {
       }
       if (cat === "PAUSE") {
         return rCat.includes("PAUSE");
+      }
+      if (cat === "HOLD") {
+        return rCat.includes("HOLD");
       }
       if (cat === "DEVIATION") {
         return rCat.includes("DEVIAT");

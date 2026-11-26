@@ -20,10 +20,12 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
+from app.modules.access_control.models import Role, UserRole
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.equipment.calibration_service import CalibrationService
 from app.modules.equipment.models import Instrument
-from app.modules.scheduling.models import JobCard, ReasonCatalogue, TestRecord
+from app.modules.inward.models import Sample
+from app.modules.scheduling.models import JobCard, ReasonCatalogue, TestRecord, TestRecordSample
 from app.modules.testing_execution.models import (
     DatasheetRecord,
     ExecutionSettings,
@@ -42,7 +44,7 @@ from app.modules.testing_execution.schemas import (
     TestExecutionEventResponse,
     TestExecutionResponse,
 )
-from app.modules.users.models import LaboratorySection, User
+from app.modules.users.models import LaboratorySection, User, UserTenantMembership
 
 __test__ = False
 
@@ -190,6 +192,49 @@ class ExecutionService:
         )
 
     @classmethod
+    async def is_user_supervisor_or_admin(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+    ) -> bool:
+        """Determines if the user holds supervisor, quality manager, or administrative privileges."""
+        membership = (
+            (
+                await db.execute(
+                    select(UserTenantMembership).where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not membership:
+            return False
+        if membership.is_initial_admin:
+            return True
+
+        role_stmt = (
+            select(Role.code, Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(
+                UserRole.membership_id == membership.id,
+                UserRole.tenant_id == tenant_id,
+            )
+        )
+        roles = (await db.execute(role_stmt)).fetchall()
+        for r_code, r_name in roles:
+            combined = f"{r_code or ''} {r_name or ''}".upper()
+            if any(
+                term in combined
+                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
+            ):
+                return True
+        return False
+
+    @classmethod
     async def get_job_card_execution_context(
         cls,
         db: AsyncSession,
@@ -212,7 +257,10 @@ class ExecutionService:
 
         # Scoped access check: technician must be assigned to card unless supervisor
         if not is_supervisor and card.technician_id and card.technician_id != user_id:
-            raise ForbiddenError("You are not assigned to this Job Card.")
+            if await cls.is_user_supervisor_or_admin(db, tenant_id, user_id):
+                is_supervisor = True
+            else:
+                raise ForbiddenError("You are not assigned to this Job Card.")
 
         # Section name
         section_name = "Unknown Section"
@@ -278,12 +326,43 @@ class ExecutionService:
             if let_row:
                 test_name, test_code = let_row[0], let_row[1]
 
+            # Sample/specimen number resolution
+            specimen_num = "N/A"
+            sample_id_val = item.sample_id
+            if sample_id_val:
+                s_row = (
+                    await db.execute(select(Sample.sample_number).where(Sample.id == sample_id_val))
+                ).fetchone()
+                if s_row and s_row[0]:
+                    specimen_num = s_row[0]
+            else:
+                trs_row = (
+                    await db.execute(
+                        select(TestRecordSample.sample_id).where(
+                            TestRecordSample.test_record_id == tr.id
+                        )
+                    )
+                ).fetchone()
+                if trs_row and trs_row[0]:
+                    sample_id_val = trs_row[0]
+                    s_row = (
+                        await db.execute(
+                            select(Sample.sample_number).where(Sample.id == sample_id_val)
+                        )
+                    ).fetchone()
+                    if s_row and s_row[0]:
+                        specimen_num = s_row[0]
+
             test_items.append(
                 {
                     "test_record_id": str(tr.id),
                     "test_id_number": tr.test_id_number,
                     "test_name": test_name,
                     "test_code": test_code,
+                    "specimen_number": specimen_num,
+                    "sample_id": str(sample_id_val) if sample_id_val else None,
+                    "status": tr.status,
+                    "item_status": item.status,
                     "pinned_catalogue_version": tr.pinned_catalogue_version,
                     "pinned_method_id": str(tr.pinned_method_id) if tr.pinned_method_id else None,
                     "pinned_method_revision": tr.pinned_method_revision,
@@ -297,7 +376,11 @@ class ExecutionService:
                     "pinned_datasheet_template_id": str(tr.pinned_datasheet_template_id)
                     if tr.pinned_datasheet_template_id
                     else None,
+                    "template_id": str(tr.pinned_datasheet_template_id)
+                    if tr.pinned_datasheet_template_id
+                    else None,
                     "pinned_datasheet_template_version": tr.pinned_datasheet_template_version,
+                    "template_version": tr.pinned_datasheet_template_version,
                     "execution": (
                         TestExecutionResponse.model_validate(exec_obj).model_dump(mode="json")
                         if exec_obj
@@ -306,6 +389,7 @@ class ExecutionService:
                 }
             )
 
+        sample_checks = settings.required_sample_verification_checks or []
         return JobCardExecutionContextResponse(
             job_card_id=card.id,
             job_card_number=card.job_card_number,
@@ -315,10 +399,12 @@ class ExecutionService:
             section_name=section_name,
             technician_id=card.technician_id,
             technician_name=technician_name,
-            required_sample_checks=settings.required_sample_verification_checks or [],
+            required_sample_checks=sample_checks,
+            required_verification_checks=sample_checks,
             allow_technician_pause=settings.allow_technician_pause,
             max_pause_duration_hours=settings.max_pause_duration_hours,
             test_items=test_items,
+            items=test_items,
         )
 
     @classmethod
@@ -347,7 +433,10 @@ class ExecutionService:
 
         # Check authorization
         if not is_supervisor and card.technician_id and card.technician_id != user_id:
-            raise ForbiddenError("You are not assigned to this Job Card.")
+            if await cls.is_user_supervisor_or_admin(db, tenant_id, user_id):
+                is_supervisor = True
+            else:
+                raise ForbiddenError("You are not assigned to this Job Card.")
 
         # 2. Verify Test Record
         tr = (

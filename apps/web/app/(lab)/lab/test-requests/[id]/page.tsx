@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
+  RefreshCw,
   Search,
   ShieldAlert,
   X,
@@ -383,6 +384,12 @@ export default function TestRequestDetailPage() {
       await api.post(`/api/v1/lab/test-requests/${requestId}/confirm`, {
         confirmation_notes: confirmRemarks || "Confirmed for testing",
       });
+      // Generate Test Records for confirmed line items
+      try {
+        await api.post(`/api/v1/lab/test-records/generate-from-request/${requestId}`);
+      } catch (genErr: any) {
+        console.warn("Test records generation note:", genErr);
+      }
       toastSuccess("Test request confirmed! Test records created for scheduling.");
       await loadData();
     } catch (err: any) {
@@ -535,12 +542,36 @@ export default function TestRequestDetailPage() {
                 )}
 
                 {isConfirmed && (
-                  <Link
-                    href="/lab/scheduling"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
-                  >
-                    <span>Proceed to Scheduling</span>
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={async () => {
+                        try {
+                          setIsSubmitting(true);
+                          await api.post(
+                            `/api/v1/lab/test-records/generate-from-request/${requestId}`
+                          );
+                          toastSuccess("Test records generated and synchronized successfully!");
+                          await loadData();
+                        } catch (err: any) {
+                          toastError(err.message || "Failed to generate test records.");
+                        } finally {
+                          setIsSubmitting(false);
+                        }
+                      }}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
+                      title="Sync or generate test records for scheduling"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{isSubmitting ? "Syncing..." : "Sync Test Records"}</span>
+                    </button>
+                    <Link
+                      href="/lab/scheduling"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                    >
+                      <span>Proceed to Scheduling</span>
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>

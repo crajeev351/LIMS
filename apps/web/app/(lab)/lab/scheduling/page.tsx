@@ -128,10 +128,8 @@ export default function SchedulingCalendarPage() {
 
   const openNewScheduleModal = async () => {
     try {
-      const recordsRes = (await api.get(
-        "/api/v1/lab/test-records?status=SCHEDULED&limit=50"
-      )) as any;
-      setUnscheduledRecords(recordsRes?.items || recordsRes || []);
+      const recordsRes = (await api.get("/api/v1/lab/test-records?status=CREATED&size=50")) as any;
+      setUnscheduledRecords(recordsRes?.items || (Array.isArray(recordsRes) ? recordsRes : []));
       setIsScheduleModalOpen(true);
       setConflictResult(null);
     } catch (err: any) {
@@ -452,13 +450,15 @@ export default function SchedulingCalendarPage() {
                         setFormRecordId(e.target.value);
                         const rec = unscheduledRecords.find((r) => r.id === e.target.value);
                         if (rec?.section_id) setFormSectionId(rec.section_id);
+                        if (rec?.priority) setFormPriority(rec.priority);
                       }}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="">-- Select Test Record --</option>
                       {unscheduledRecords.map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.test_id_number} • {r.test_name || r.status}
+                          {r.test_id_number} • {r.test_name || r.test_code || "Test"}{" "}
+                          {r.section_name ? `(${r.section_name})` : ""}
                         </option>
                       ))}
                     </select>

@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   ClipboardList,
   FileText,
+  Search,
   ShieldAlert,
+  X,
   XCircle,
 } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
@@ -24,16 +28,18 @@ interface TestRequestItemDetail {
   id: string;
   sample_id: string;
   sample_number?: string;
-  sample_description?: string;
-  inward_requested_test_id: string;
-  requested_test_name?: string;
-  verified_section_id?: string | null;
-  verified_test_id?: string | null;
-  assigned_department?: string | null;
-  is_subcontracted: boolean;
-  requires_witness: boolean;
-  item_notes?: string | null;
-  is_verified: boolean;
+  sample_name?: string;
+  inward_requested_test_id?: string;
+  lab_test_id: string;
+  test_name?: string;
+  test_code?: string;
+  test_method_name?: string;
+  test_standard_code?: string;
+  confirmed_section_id?: string;
+  confirmed_section_name?: string;
+  is_confirmed: boolean;
+  is_sample_suitable: boolean;
+  quantity_confirmed: number;
 }
 
 interface TestRequestDetail {
@@ -60,19 +66,166 @@ interface SectionOption {
 
 interface EnabledTestOption {
   id: string;
-  test_name?: string;
-  name?: string;
-  code?: string;
+  master_test_name: string;
+  master_test_code?: string;
+  discipline?: string;
   section_id?: string;
 }
 
 interface ItemFormState {
   section_id: string;
   test_id: string;
-  department: string;
+  is_sample_suitable: boolean;
+  quantity_confirmed: number;
   is_subcontracted: boolean;
   requires_witness: boolean;
   notes: string;
+}
+
+/** Searchable combobox dropdown for selecting or changing an enabled catalogue test */
+function SearchableTestPicker({
+  selectedTestId,
+  tests,
+  disabled,
+  onSelect,
+}: {
+  selectedTestId: string;
+  tests: EnabledTestOption[];
+  disabled?: boolean;
+  onSelect: (test: EnabledTestOption) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const selectedTest = tests.find((t) => t.id === selectedTestId);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
+
+  const filteredTests = tests.filter((t) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase().trim();
+    return (
+      t.master_test_name.toLowerCase().includes(q) ||
+      (t.master_test_code && t.master_test_code.toLowerCase().includes(q)) ||
+      (t.discipline && t.discipline.toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="relative min-w-[220px]" ref={containerRef}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between text-left text-xs px-2.5 py-1.5 rounded-lg border transition-colors ${
+          disabled
+            ? "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 cursor-not-allowed"
+            : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 hover:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        }`}
+      >
+        <div className="truncate pr-1">
+          {selectedTest ? (
+            <span className="font-medium text-slate-900 dark:text-white">
+              {selectedTest.master_test_code && (
+                <span className="font-mono text-[10px] bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1 py-0.5 rounded mr-1">
+                  {selectedTest.master_test_code}
+                </span>
+              )}
+              {selectedTest.master_test_name}
+            </span>
+          ) : (
+            <span className="text-slate-400">-- Select Catalogue Test --</span>
+          )}
+        </div>
+        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+      </button>
+
+      {isOpen && !disabled && (
+        <div className="absolute z-50 left-0 right-0 mt-1 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search test name, code, section..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-400">
+              <span>{filteredTests.length} tests available</span>
+              <span className="text-emerald-600 font-medium">Lab Catalogue</span>
+            </div>
+          </div>
+
+          <div className="max-h-56 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredTests.length === 0 ? (
+              <div className="p-3 text-center text-xs text-slate-400">No matching tests found.</div>
+            ) : (
+              filteredTests.map((t) => {
+                const isCurrent = t.id === selectedTestId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(t);
+                      setIsOpen(false);
+                      setSearch("");
+                    }}
+                    className={`w-full text-left p-2 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors ${
+                      isCurrent
+                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 font-medium"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {t.master_test_code && (
+                          <span className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                            {t.master_test_code}
+                          </span>
+                        )}
+                        {t.discipline && (
+                          <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded">
+                            {t.discipline}
+                          </span>
+                        )}
+                      </div>
+                      <div className="truncate font-medium">{t.master_test_name}</div>
+                    </div>
+                    {isCurrent && <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function TestRequestDetailPage() {
@@ -105,25 +258,34 @@ export default function TestRequestDetailPage() {
       const [reqRes, secRes, testRes] = await Promise.all([
         api.get(`/api/v1/lab/test-requests/${requestId}`) as Promise<TestRequestDetail>,
         api.get("/api/v1/lab/sections") as Promise<any>,
-        api.get("/api/v1/lab/catalogue/tests") as Promise<any>,
+        api.get("/api/v1/lab/catalogue/tests?page_size=100&is_enabled=true") as Promise<any>,
       ]);
 
       setRequest(reqRes);
       if (secRes?.items) setSections(secRes.items);
       else if (Array.isArray(secRes)) setSections(secRes);
 
-      if (testRes?.items) setEnabledTests(testRes.items);
-      else if (Array.isArray(testRes)) setEnabledTests(testRes);
+      const rawTests = testRes?.items || (Array.isArray(testRes) ? testRes : []);
+      const mappedTests: EnabledTestOption[] = rawTests.map((t: any) => ({
+        id: t.id,
+        master_test_name: t.master_test_name || t.name || t.test_name || "Unnamed Test",
+        master_test_code: t.master_test_code || t.code || "",
+        discipline: t.discipline || "",
+        section_id: t.section_id || "",
+      }));
+      setEnabledTests(mappedTests);
 
+      // Pre-populate form state using the tests and sections already selected at Material Inward
       const forms: Record<string, ItemFormState> = {};
       (reqRes.items || []).forEach((it) => {
         forms[it.id] = {
-          section_id: it.verified_section_id || "",
-          test_id: it.verified_test_id || "",
-          department: it.assigned_department || "",
-          is_subcontracted: it.is_subcontracted || false,
-          requires_witness: it.requires_witness || false,
-          notes: it.item_notes || "",
+          section_id: it.confirmed_section_id || "",
+          test_id: it.lab_test_id || "",
+          is_sample_suitable: it.is_sample_suitable ?? true,
+          quantity_confirmed: Number(it.quantity_confirmed) || 1,
+          is_subcontracted: false,
+          requires_witness: false,
+          notes: "",
         };
       });
       setItemForms(forms);
@@ -147,7 +309,8 @@ export default function TestRequestDetailPage() {
       [itemId]: {
         section_id: "",
         test_id: "",
-        department: "",
+        is_sample_suitable: true,
+        quantity_confirmed: 1,
         is_subcontracted: false,
         requires_witness: false,
         notes: "",
@@ -157,35 +320,54 @@ export default function TestRequestDetailPage() {
     }));
   };
 
+  const handleTestSelection = (itemId: string, selectedTest: EnabledTestOption) => {
+    setItemForms((prev) => {
+      const current = prev[itemId] || {
+        section_id: "",
+        test_id: "",
+        is_sample_suitable: true,
+        quantity_confirmed: 1,
+        is_subcontracted: false,
+        requires_witness: false,
+        notes: "",
+      };
+      return {
+        ...prev,
+        [itemId]: {
+          ...current,
+          test_id: selectedTest.id,
+          // If the test has a known section, auto-suggest section if none or change
+          section_id: selectedTest.section_id || current.section_id,
+        },
+      };
+    });
+  };
+
   const handleVerify = async () => {
     if (!request) return;
     try {
       setIsSubmitting(true);
       const payload = {
-        verifier_remarks: verifierRemarks,
+        verification_notes: verifierRemarks || "Technical review & section allocation completed",
         items: request.items.map((it) => {
-          const current: ItemFormState = itemForms[it.id] || {
-            section_id: "",
-            test_id: "",
-            department: "",
-            is_subcontracted: false,
-            requires_witness: false,
-            notes: "",
+          const current = itemForms[it.id] || {
+            section_id: it.confirmed_section_id || "",
+            test_id: it.lab_test_id || "",
+            is_sample_suitable: true,
+            quantity_confirmed: 1,
           };
           return {
             item_id: it.id,
-            verified_section_id: current.section_id || null,
-            verified_test_id: current.test_id || null,
-            assigned_department: current.department || "GENERAL",
-            is_subcontracted: !!current.is_subcontracted,
-            requires_witness: !!current.requires_witness,
-            item_notes: current.notes || "",
+            lab_test_id: current.test_id || it.lab_test_id,
+            confirmed_section_id: current.section_id || it.confirmed_section_id || null,
+            is_sample_suitable: current.is_sample_suitable ?? true,
+            quantity_confirmed: Number(current.quantity_confirmed) || 1,
           };
         }),
       };
 
       await api.post(`/api/v1/lab/test-requests/${requestId}/verify`, payload);
-      toastSuccess("Test request verification registered successfully.");
+      toastSuccess("Test request verified and section allocated successfully.");
       await loadData();
     } catch (err: any) {
       toastError(err.message || "Verification failed.");
@@ -199,9 +381,9 @@ export default function TestRequestDetailPage() {
     try {
       setIsSubmitting(true);
       await api.post(`/api/v1/lab/test-requests/${requestId}/confirm`, {
-        remarks: confirmRemarks || "Confirmed for testing",
+        confirmation_notes: confirmRemarks || "Confirmed for testing",
       });
-      toastSuccess("Test request confirmed! Test records and job items created.");
+      toastSuccess("Test request confirmed! Test records created for scheduling.");
       await loadData();
     } catch (err: any) {
       toastError(err.message || "Confirmation failed.");
@@ -255,7 +437,8 @@ export default function TestRequestDetailPage() {
   const statusColor = statusMeta?.color_code || "#64748b";
   const isEditable = !statusMeta?.locks_editing;
   const isPending = request.status === "PENDING" || request.status === "RECEIVED";
-  const isVerified = request.status === "VERIFIED";
+  const isUnderReview = request.status === "UNDER_REVIEW";
+  const isConfirmed = request.status === "CONFIRMED";
 
   return (
     <LabGuard>
@@ -324,19 +507,19 @@ export default function TestRequestDetailPage() {
                       className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
                     >
                       <ClipboardCheck className="w-4 h-4" />
-                      <span>{isSubmitting ? "Saving..." : "Save Verification"}</span>
+                      <span>{isSubmitting ? "Saving..." : "Verify & Allocate Section"}</span>
                     </button>
                   </>
                 )}
 
-                {isVerified && (
+                {(isUnderReview || request.status === "VERIFIED") && (
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       placeholder="Optional confirmation note"
                       value={confirmRemarks}
                       onChange={(e) => setConfirmRemarks(e.target.value)}
-                      className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     />
                     <button
                       onClick={handleConfirm}
@@ -344,9 +527,20 @@ export default function TestRequestDetailPage() {
                       className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>{isSubmitting ? "Confirming..." : "Confirm & Allocate Records"}</span>
+                      <span>
+                        {isSubmitting ? "Confirming..." : "Confirm & Create Test Records"}
+                      </span>
                     </button>
                   </div>
+                )}
+
+                {isConfirmed && (
+                  <Link
+                    href="/lab/scheduling"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                  >
+                    <span>Proceed to Scheduling</span>
+                  </Link>
                 )}
               </div>
             </div>
@@ -354,10 +548,15 @@ export default function TestRequestDetailPage() {
 
           {/* Test Line Items Verification Grid */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-500" />
-              <span>Requested Test Items Feasibility & Section Assignment</span>
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-500" />
+                <span>Requested Test Items Feasibility & Section Assignment</span>
+              </h2>
+              <span className="text-xs text-slate-500">
+                Tests selected at Inward are pre-assigned. Review or re-assign if necessary.
+              </span>
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -366,18 +565,20 @@ export default function TestRequestDetailPage() {
                     <th className="py-3 px-4">Line #</th>
                     <th className="py-3 px-4">Sample / Specimen</th>
                     <th className="py-3 px-4">Assigned Section</th>
-                    <th className="py-3 px-4">Catalogue Test</th>
-                    <th className="py-3 px-4">Witness Required</th>
-                    <th className="py-3 px-4">Subcontract</th>
-                    <th className="py-3 px-4">Technical Notes</th>
+                    <th className="py-3 px-4">Catalogue Test (Searchable)</th>
+                    <th className="py-3 px-4 text-center">Suitable</th>
+                    <th className="py-3 px-4 text-center">Witness</th>
+                    <th className="py-3 px-4 text-center">Subcontract</th>
+                    <th className="py-3 px-4">Notes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {request.items.map((it, idx) => {
                     const itemState: ItemFormState = itemForms[it.id] || {
-                      section_id: "",
-                      test_id: "",
-                      department: "",
+                      section_id: it.confirmed_section_id || "",
+                      test_id: it.lab_test_id || "",
+                      is_sample_suitable: it.is_sample_suitable ?? true,
+                      quantity_confirmed: Number(it.quantity_confirmed) || 1,
                       is_subcontracted: false,
                       requires_witness: false,
                       notes: "",
@@ -387,19 +588,29 @@ export default function TestRequestDetailPage() {
                       <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                         <td className="py-3 px-4 font-mono text-xs">{idx + 1}</td>
                         <td className="py-3 px-4">
-                          <div className="font-medium text-slate-900 dark:text-white">
+                          <div className="font-semibold text-slate-900 dark:text-white">
                             {it.sample_number || `Sample #${idx + 1}`}
                           </div>
                           <div className="text-xs text-slate-500">
-                            {it.sample_description || it.requested_test_name || "Specimen"}
+                            {it.sample_name || "Physical Specimen"}
                           </div>
+                          {(it.test_method_name || it.test_standard_code) && (
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {it.test_standard_code && (
+                                <span className="mr-1.5 font-mono">{it.test_standard_code}</span>
+                              )}
+                              {it.test_method_name}
+                            </div>
+                          )}
                         </td>
+
+                        {/* Assigned Section */}
                         <td className="py-3 px-4">
                           <select
                             disabled={!isEditable}
                             value={itemState.section_id}
                             onChange={(e) => handleItemChange(it.id, "section_id", e.target.value)}
-                            className="w-full text-xs px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                           >
                             <option value="">-- Select Section --</option>
                             {sections.map((sec) => (
@@ -409,21 +620,32 @@ export default function TestRequestDetailPage() {
                             ))}
                           </select>
                         </td>
+
+                        {/* Searchable Catalogue Test Combobox */}
                         <td className="py-3 px-4">
-                          <select
+                          <SearchableTestPicker
+                            selectedTestId={itemState.test_id || it.lab_test_id}
+                            tests={enabledTests}
                             disabled={!isEditable}
-                            value={itemState.test_id}
-                            onChange={(e) => handleItemChange(it.id, "test_id", e.target.value)}
-                            className="w-full text-xs px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                          >
-                            <option value="">-- Select Catalogue Test --</option>
-                            {enabledTests.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.test_name || t.name || t.code}
-                              </option>
-                            ))}
-                          </select>
+                            onSelect={(selected) => handleTestSelection(it.id, selected)}
+                          />
                         </td>
+
+                        {/* Sample Suitability Toggle (ISO 17025 Cl 7.4) */}
+                        <td className="py-3 px-4 text-center">
+                          <input
+                            type="checkbox"
+                            disabled={!isEditable}
+                            checked={itemState.is_sample_suitable}
+                            onChange={(e) =>
+                              handleItemChange(it.id, "is_sample_suitable", e.target.checked)
+                            }
+                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                            title="Sample is suitable for testing"
+                          />
+                        </td>
+
+                        {/* Witness Required */}
                         <td className="py-3 px-4 text-center">
                           <input
                             type="checkbox"
@@ -435,6 +657,8 @@ export default function TestRequestDetailPage() {
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
                           />
                         </td>
+
+                        {/* Subcontract */}
                         <td className="py-3 px-4 text-center">
                           <input
                             type="checkbox"
@@ -446,14 +670,16 @@ export default function TestRequestDetailPage() {
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
                           />
                         </td>
+
+                        {/* Technical Notes */}
                         <td className="py-3 px-4">
                           <input
                             type="text"
                             disabled={!isEditable}
-                            placeholder="Optional line notes"
+                            placeholder="Optional notes"
                             value={itemState.notes}
                             onChange={(e) => handleItemChange(it.id, "notes", e.target.value)}
-                            className="w-full text-xs px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </td>
                       </tr>
@@ -466,7 +692,7 @@ export default function TestRequestDetailPage() {
             {/* General Verification Remarks */}
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
               <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                Section Manager Verification Remarks
+                Section Manager Technical Review Remarks
               </label>
               <textarea
                 disabled={!isEditable}
@@ -513,11 +739,11 @@ export default function TestRequestDetailPage() {
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Detailed Remarks
+                      Technical Remarks
                     </label>
                     <textarea
                       rows={3}
-                      placeholder="Explain why this request is non-compliant or technically unfeasible..."
+                      placeholder="Explain reasons for rejection..."
                       value={rejectRemarks}
                       onChange={(e) => setRejectRemarks(e.target.value)}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -527,15 +753,17 @@ export default function TestRequestDetailPage() {
 
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
+                    type="button"
                     onClick={() => setIsRejectModalOpen(false)}
-                    className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={handleReject}
-                    disabled={isSubmitting || !rejectReasonId}
-                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"
+                    disabled={isSubmitting}
+                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-sm"
                   >
                     {isSubmitting ? "Rejecting..." : "Confirm Rejection"}
                   </button>

@@ -96,6 +96,7 @@ class TestRequestVerifyItemPayload(BaseModel):
 
     __test__ = False
     item_id: uuid.UUID
+    lab_test_id: uuid.UUID | None = None
     confirmed_section_id: uuid.UUID | None = None
     is_sample_suitable: bool = True
     quantity_confirmed: Decimal = Decimal("1.00")

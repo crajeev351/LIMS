@@ -568,6 +568,20 @@ class TestRequestService:
                     f"Item {p_item.item_id} does not belong to test request {request_id}."
                 )
 
+            if p_item.lab_test_id:
+                # Verify lab test exists, is active and enabled for tenant
+                lt_stmt = select(LaboratoryEnabledTest).where(
+                    LaboratoryEnabledTest.tenant_id == tenant_id,
+                    LaboratoryEnabledTest.id == p_item.lab_test_id,
+                    LaboratoryEnabledTest.is_enabled.is_(True),
+                )
+                lt_val = (await db.execute(lt_stmt)).scalar_one_or_none()
+                if not lt_val:
+                    raise ValidationError(
+                        f"Laboratory test {p_item.lab_test_id} not found or inactive."
+                    )
+                it.lab_test_id = p_item.lab_test_id
+
             if p_item.confirmed_section_id:
                 # Verify section exists and is active
                 sec_stmt = select(LaboratorySection).where(

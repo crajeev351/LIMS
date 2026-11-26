@@ -95,6 +95,8 @@ class ExecutionService:
     ) -> TechnicianDashboardSummary:
         """Personalized workbench dashboard for technician test assignments and executions."""
         await set_tenant_context(db, tenant_id)
+        if not is_supervisor:
+            is_supervisor = await cls.is_user_supervisor_or_admin(db, tenant_id, user_id)
         today = date.today()
 
         # 1. Job cards query
@@ -102,10 +104,10 @@ class ExecutionService:
         if not is_supervisor:
             jc_base = jc_base.where(JobCard.technician_id == user_id)
 
-        # Assigned count
+        # Assigned count (active job cards)
         assigned_stmt = select(func.count(JobCard.id)).where(
             JobCard.tenant_id == tenant_id,
-            JobCard.status == "ASSIGNED",
+            JobCard.status.in_(["ASSIGNED", "ACKNOWLEDGED", "IN_PROGRESS"]),
         )
         if not is_supervisor:
             assigned_stmt = assigned_stmt.where(JobCard.technician_id == user_id)
@@ -135,20 +137,42 @@ class ExecutionService:
             in_progress_stmt = in_progress_stmt.where(TestExecution.technician_id == user_id)
         in_progress_count = (await db.execute(in_progress_stmt)).scalar() or 0
 
-        # Submitted count
-        submitted_stmt = select(func.count(TestExecution.id)).where(
-            TestExecution.tenant_id == tenant_id,
-            TestExecution.status == "SUBMITTED",
+        # Submitted count (DatasheetRecord in SUBMITTED state awaiting review)
+        submitted_stmt = select(func.count(DatasheetRecord.id)).where(
+            DatasheetRecord.tenant_id == tenant_id,
+            DatasheetRecord.status == "SUBMITTED",
         )
         if not is_supervisor:
-            submitted_stmt = submitted_stmt.where(TestExecution.technician_id == user_id)
+            submitted_stmt = submitted_stmt.where(DatasheetRecord.submitted_by_user_id == user_id)
         submitted_count = (await db.execute(submitted_stmt)).scalar() or 0
 
-        # Draft datasheets count
+        # Draft datasheets count (all active un-finalized drafts in work)
         ds_draft_stmt = select(func.count(DatasheetRecord.id)).where(
             DatasheetRecord.tenant_id == tenant_id,
-            DatasheetRecord.status.in_(["DRAFT", "READY_TO_SUBMIT"]),
+            DatasheetRecord.status.in_(
+                [
+                    "NOT_STARTED",
+                    "DRAFT",
+                    "IN_PROGRESS",
+                    "VALIDATION_FAILED",
+                    "READY_TO_SUBMIT",
+                    "REOPENED",
+                    "RETURNED_FOR_CORRECTION",
+                ]
+            ),
         )
+        if not is_supervisor:
+            ds_draft_stmt = ds_draft_stmt.where(
+                (DatasheetRecord.submitted_by_user_id == user_id)
+                | (
+                    DatasheetRecord.execution_id.in_(
+                        select(TestExecution.id).where(
+                            TestExecution.technician_id == user_id,
+                            TestExecution.tenant_id == tenant_id,
+                        )
+                    )
+                )
+            )
         draft_datasheets_count = (await db.execute(ds_draft_stmt)).scalar() or 0
 
         # Active executions list

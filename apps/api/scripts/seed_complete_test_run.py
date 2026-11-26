@@ -831,6 +831,7 @@ async def run_end_to_end_test_workflow():
                     parameter_id=p_id,
                     field_type="NUMERIC",
                     numeric_value=val,
+                    text_value=str(val),
                     unit_symbol=unit,
                     is_calculated=False,
                     is_out_of_range=False,
@@ -839,6 +840,7 @@ async def run_end_to_end_test_workflow():
                 session.add(field_val)
             else:
                 field_val.numeric_value = val
+                field_val.text_value = str(val)
                 field_val.unit_symbol = unit
         await session.flush()
 

@@ -55,7 +55,9 @@ from app.modules.scheduling.test_request_schemas import (
 )
 from app.modules.scheduling.test_request_service import TestRequestService
 from app.modules.scheduling.workload_schemas import (
+    ApplyRebalanceRequest,
     ReassignTechnicianRequest,
+    RebalanceAssignmentItem,
 )
 from app.modules.scheduling.workload_service import WorkloadService
 from app.modules.users.models import (
@@ -963,3 +965,70 @@ async def test_workload_multitenant_rls_isolation(db_session: AsyncSession) -> N
             section_id=sec1.id,
             is_admin=True,
         )
+
+
+# =============================================================================
+# Test 11: Apply Batch Workload Rebalance
+# =============================================================================
+@pytest.mark.asyncio
+async def test_apply_batch_rebalance(db_session: AsyncSession) -> None:
+    """Verifies batch rebalance applies suggestions across section technicians."""
+    eval_date = date.today() + timedelta(days=2)
+    tenant, admin, tech1, tech2, section, inst, reason = await setup_workload_facility(
+        db_session, "batch_reb"
+    )
+
+    rec = await create_dummy_test_record(db_session, tenant.id, section.id, "TST-BATCH-REB-01")
+    sched = TestSchedule(
+        tenant_id=tenant.id,
+        test_record_id=rec.id,
+        section_id=section.id,
+        scheduled_date=eval_date,
+        start_time="10:00",
+        end_time="11:30",
+        expected_duration_minutes=90,
+        assigned_technician_id=tech1.id,
+        planned_completion_date=eval_date,
+        status="SCHEDULED",
+    )
+    db_session.add(sched)
+    await db_session.flush()
+
+    initial_assign = TestAssignment(
+        tenant_id=tenant.id,
+        test_record_id=rec.id,
+        test_schedule_id=sched.id,
+        technician_id=tech1.id,
+        section_id=section.id,
+        assigned_by_user_id=admin.id,
+        status="ASSIGNED",
+    )
+    db_session.add(initial_assign)
+    await db_session.commit()
+
+    payload = ApplyRebalanceRequest(
+        assignments=[
+            RebalanceAssignmentItem(
+                test_schedule_id=sched.id,
+                new_technician_id=tech2.id,
+                reason_id=reason.id,
+                remarks="Automated section workload rebalance",
+            )
+        ]
+    )
+
+    res = await WorkloadService.apply_rebalance(
+        db=db_session,
+        tenant_id=tenant.id,
+        section_id=section.id,
+        payload=payload,
+        user_id=admin.id,
+    )
+
+    assert res.reassigned_count == 1
+    assert "Successfully rebalanced 1" in res.message
+
+    # Verify technician was reassigned on schedule
+    await set_tenant_context(db_session, tenant.id)
+    updated_sched = await db_session.get(TestSchedule, sched.id)
+    assert updated_sched.assigned_technician_id == tech2.id

@@ -33,6 +33,8 @@ from app.modules.scheduling.models import (
     TestSchedule,
 )
 from app.modules.scheduling.workload_schemas import (
+    ApplyRebalanceRequest,
+    ApplyRebalanceResponse,
     ReassignTechnicianRequest,
     ReassignTechnicianResponse,
     RebalanceSuggestionItem,
@@ -709,4 +711,78 @@ class WorkloadService:
             new_technician_name=target_name,
             reassigned_at=now_dt,
             remarks=payload.remarks,
+        )
+
+    # =========================================================================
+    # Batch Workload Rebalance Application
+    # =========================================================================
+
+    @classmethod
+    async def apply_rebalance(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        section_id: uuid.UUID,
+        payload: ApplyRebalanceRequest,
+        user_id: uuid.UUID,
+    ) -> ApplyRebalanceResponse:
+        """Applies batch rebalance suggestions across section technicians."""
+        await set_tenant_context(db, tenant_id)
+
+        # Find or create active REASSIGNMENT reason from catalogue
+        default_reason_stmt = (
+            select(ReasonCatalogue)
+            .where(
+                or_(ReasonCatalogue.tenant_id == tenant_id, ReasonCatalogue.tenant_id.is_(None)),
+                ReasonCatalogue.category == "REASSIGNMENT",
+                ReasonCatalogue.is_active.is_(True),
+            )
+            .order_by(ReasonCatalogue.created_at.asc())
+        )
+        default_reason = (await db.execute(default_reason_stmt)).scalars().first()
+
+        reassigned_count = 0
+        for item in payload.assignments:
+            reason_id = item.reason_id or (default_reason.id if default_reason else None)
+            if not reason_id:
+                any_reason_stmt = select(ReasonCatalogue).where(
+                    or_(
+                        ReasonCatalogue.tenant_id == tenant_id, ReasonCatalogue.tenant_id.is_(None)
+                    ),
+                    ReasonCatalogue.is_active.is_(True),
+                )
+                any_reason = (await db.execute(any_reason_stmt)).scalars().first()
+                if any_reason:
+                    reason_id = any_reason.id
+
+            if not reason_id:
+                sys_reason = ReasonCatalogue(
+                    tenant_id=tenant_id,
+                    code="REBAL_AUTO",
+                    title="Automated Workload Rebalance",
+                    category="REASSIGNMENT",
+                    is_active=True,
+                    requires_explanation=False,
+                )
+                db.add(sys_reason)
+                await db.flush()
+                reason_id = sys_reason.id
+
+            reassign_req = ReassignTechnicianRequest(
+                test_schedule_id=item.test_schedule_id,
+                new_technician_id=item.new_technician_id,
+                reason_id=reason_id,
+                remarks=item.remarks or "Automated Section Workload Rebalance",
+            )
+            await cls.reassign_technician(
+                db=db,
+                tenant_id=tenant_id,
+                payload=reassign_req,
+                user_id=user_id,
+            )
+            reassigned_count += 1
+
+        return ApplyRebalanceResponse(
+            reassigned_count=reassigned_count,
+            message=f"Successfully rebalanced {reassigned_count} test assignments.",
         )

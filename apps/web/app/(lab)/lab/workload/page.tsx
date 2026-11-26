@@ -22,44 +22,57 @@ import { api } from "@/services/api";
 interface TechnicianWorkloadItem {
   technician_id: string;
   technician_name: string;
-  active_schedules_count: number;
-  scheduled_minutes: number;
-  utilization_percentage: number;
+  active_assignments_count: number;
+  total_scheduled_minutes: number;
+  available_capacity_minutes: number;
+  capacity_utilization_percentage: number;
+  workload_band: string;
+  is_available: boolean;
 }
 
 interface SectionDashboardData {
   section_id: string;
   section_name: string;
-  total_schedules_count: number;
-  total_scheduled_minutes: number;
+  scheduled_today_count: number;
+  pending_tests_count: number;
+  in_progress_tests_count: number;
+  completed_tests_count: number;
+  delayed_tests_count: number;
+  on_hold_tests_count: number;
+  available_technicians_count: number;
   total_technicians_count: number;
-  available_capacity_minutes: number;
-  capacity_utilization_percentage: number;
-  workload_band: string;
-  technicians_breakdown: TechnicianWorkloadItem[];
+  equipment_total_count: number;
+  equipment_available_count: number;
+  upcoming_schedules_count: number;
 }
 
 interface RebalanceSuggestionItem {
-  schedule_id: string;
+  source_technician_id: string;
+  source_technician_name: string;
+  source_workload_band: string;
+  target_technician_id: string;
+  target_technician_name: string;
+  target_workload_band: string;
+  test_schedule_id: string;
   test_record_id: string;
   test_id_number: string;
-  current_technician_id: string;
-  current_technician_name: string;
-  suggested_technician_id: string;
-  suggested_technician_name: string;
+  test_name: string;
+  estimated_duration_minutes: number;
   scheduled_date: string;
-  duration_minutes: number;
-  reason: string;
+  start_time: string;
+  end_time: string;
+  recommendation_reason: string;
 }
 
 export default function WorkloadConsolePage() {
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
-  const { settings } = useSchedulingMetadata();
+  useSchedulingMetadata();
 
   const [sections, setSections] = useState<any[]>([]);
   const [selectedSectionId, setSelectedSectionId] = useState("");
   const [dashboardData, setDashboardData] = useState<SectionDashboardData | null>(null);
+  const [techniciansBreakdown, setTechniciansBreakdown] = useState<TechnicianWorkloadItem[]>([]);
   const [suggestions, setSuggestions] = useState<RebalanceSuggestionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isApplyingRebalance, setIsApplyingRebalance] = useState(false);
@@ -81,11 +94,15 @@ export default function WorkloadConsolePage() {
     if (!secId) return;
     try {
       setIsLoading(true);
-      const [dashRes, rebRes] = await Promise.all([
-        api.get(`/api/v1/lab/workload/section/${secId}/dashboard`) as Promise<SectionDashboardData>,
-        api.get(`/api/v1/lab/workload/section/${secId}/rebalance-suggestions`) as Promise<any>,
+      const [dashRes, techRes, rebRes] = await Promise.all([
+        api.get(
+          `/api/v1/lab/workload/sections/${secId}/dashboard`
+        ) as Promise<SectionDashboardData>,
+        api.get(`/api/v1/lab/workload/technicians?section_id=${secId}`) as Promise<any>,
+        api.get(`/api/v1/lab/workload/sections/${secId}/rebalance`) as Promise<any>,
       ]);
       setDashboardData(dashRes);
+      setTechniciansBreakdown(techRes?.items || techRes || []);
       setSuggestions(rebRes?.suggestions || rebRes || []);
     } catch (err: any) {
       toastError(err.message || "Failed to load section workload metrics.");
@@ -109,11 +126,11 @@ export default function WorkloadConsolePage() {
     try {
       setIsApplyingRebalance(true);
       const assignments = suggestions.map((s) => ({
-        schedule_id: s.schedule_id,
-        new_technician_id: s.suggested_technician_id,
+        test_schedule_id: s.test_schedule_id,
+        new_technician_id: s.target_technician_id,
       }));
 
-      await api.post(`/api/v1/lab/workload/section/${selectedSectionId}/rebalance-apply`, {
+      await api.post(`/api/v1/lab/workload/sections/${selectedSectionId}/rebalance-apply`, {
         assignments,
       });
 
@@ -124,29 +141,6 @@ export default function WorkloadConsolePage() {
     } finally {
       setIsApplyingRebalance(false);
     }
-  };
-
-  const getBandBadge = (band: string) => {
-    const b = band?.toUpperCase() || "NORMAL";
-    if (b === "HIGH" || b === "OVERLOAD") {
-      return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300 border border-red-300 dark:border-red-800">
-          HIGH LOAD ({dashboardData?.capacity_utilization_percentage || 0}%)
-        </span>
-      );
-    }
-    if (b === "LOW") {
-      return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-          LOW CAPACITY ({dashboardData?.capacity_utilization_percentage || 0}%)
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-        BALANCED ({dashboardData?.capacity_utilization_percentage || 0}%)
-      </span>
-    );
   };
 
   return (
@@ -200,49 +194,59 @@ export default function WorkloadConsolePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>ACTIVE SCHEDULES</span>
+                  <span>SCHEDULED TODAY</span>
                   <Activity className="w-4 h-4 text-blue-500" />
                 </div>
                 <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {dashboardData.total_schedules_count}
+                  {dashboardData.scheduled_today_count}
                 </div>
-                <div className="text-xs text-slate-500">Total test slots pending or underway</div>
+                <div className="text-xs text-slate-500">
+                  {dashboardData.upcoming_schedules_count} scheduled in next 7 days
+                </div>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>SCHEDULED TIME</span>
+                  <span>IN-PROGRESS / PENDING</span>
                   <Clock className="w-4 h-4 text-indigo-500" />
                 </div>
                 <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {Math.round(dashboardData.total_scheduled_minutes / 60)} hrs
+                  {dashboardData.in_progress_tests_count}{" "}
+                  <span className="text-xs font-normal text-slate-400">active</span> /{" "}
+                  {dashboardData.pending_tests_count}{" "}
+                  <span className="text-xs font-normal text-slate-400">pending</span>
                 </div>
                 <div className="text-xs text-slate-500">
-                  {dashboardData.total_scheduled_minutes} total allocated minutes
+                  {dashboardData.completed_tests_count} completed •{" "}
+                  {dashboardData.delayed_tests_count} delayed
                 </div>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>ACTIVE ANALYSTS</span>
+                  <span>SECTION ANALYSTS</span>
                   <Users className="w-4 h-4 text-emerald-500" />
                 </div>
                 <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                  {dashboardData.available_technicians_count}{" "}
+                  <span className="text-xs font-normal text-slate-400">available</span> /{" "}
                   {dashboardData.total_technicians_count}
                 </div>
-                <div className="text-xs text-slate-500">
-                  {Math.round(dashboardData.available_capacity_minutes / 60)} available capacity hrs
-                </div>
+                <div className="text-xs text-slate-500">Section active staff count</div>
               </div>
 
               <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>WORKLOAD STATUS</span>
+                  <span>EQUIPMENT HEALTH</span>
                   <BarChart3 className="w-4 h-4 text-amber-500" />
                 </div>
-                <div className="pt-1">{getBandBadge(dashboardData.workload_band)}</div>
+                <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                  {dashboardData.equipment_available_count}{" "}
+                  <span className="text-xs font-normal text-slate-400">calibrated</span> /{" "}
+                  {dashboardData.equipment_total_count}
+                </div>
                 <div className="text-xs text-slate-500">
-                  Target threshold: {settings?.workload_band_high_threshold || 80}% max
+                  {dashboardData.on_hold_tests_count} on-hold tests in section
                 </div>
               </div>
             </div>
@@ -267,49 +271,58 @@ export default function WorkloadConsolePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {dashboardData?.technicians_breakdown?.map((tech) => {
-                    const isHigh =
-                      tech.utilization_percentage > (settings?.workload_band_high_threshold || 80);
-                    return (
-                      <tr
-                        key={tech.technician_id}
-                        className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
-                      >
-                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-white">
-                          {tech.technician_name}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 font-medium">
-                            {tech.active_schedules_count} tests
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                          {(tech.scheduled_minutes / 60).toFixed(1)} hrs ({tech.scheduled_minutes}m)
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden max-w-[120px]">
-                            <div
-                              className={`h-full rounded-full ${
-                                isHigh ? "bg-red-500" : "bg-blue-600"
+                  {techniciansBreakdown.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-xs text-slate-400">
+                        No analysts assigned to this section yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    techniciansBreakdown.map((tech) => {
+                      const util = Number(tech.capacity_utilization_percentage) || 0;
+                      const isHigh = tech.workload_band === "HIGH" || util > 80;
+                      return (
+                        <tr
+                          key={tech.technician_id}
+                          className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
+                        >
+                          <td className="py-3 px-4 font-medium text-slate-900 dark:text-white">
+                            {tech.technician_name}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 font-medium">
+                              {tech.active_assignments_count || 0} tests
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                            {((tech.total_scheduled_minutes || 0) / 60).toFixed(1)} hrs (
+                            {tech.total_scheduled_minutes || 0}m)
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden max-w-[120px]">
+                              <div
+                                className={`h-full rounded-full ${
+                                  isHigh ? "bg-red-500" : "bg-blue-600"
+                                }`}
+                                style={{ width: `${Math.min(util, 100)}%` }}
+                              />
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                                isHigh
+                                  ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                               }`}
-                              style={{ width: `${Math.min(tech.utilization_percentage, 100)}%` }}
-                            />
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                              isHigh
-                                ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                                : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                            }`}
-                          >
-                            {tech.utilization_percentage}%
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            >
+                              {tech.workload_band || "NORMAL"} ({util}%)
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -358,18 +371,19 @@ export default function WorkloadConsolePage() {
                   >
                     <div className="space-y-1">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        {sug.test_id_number} ({sug.duration_minutes} mins)
+                        {sug.test_id_number} • {sug.test_name} ({sug.estimated_duration_minutes}{" "}
+                        mins)
                       </div>
-                      <div className="text-slate-500">{sug.reason}</div>
+                      <div className="text-slate-500">{sug.recommendation_reason}</div>
                     </div>
 
                     <div className="flex items-center gap-3 font-medium">
                       <span className="px-2 py-1 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
-                        {sug.current_technician_name}
+                        {sug.source_technician_name} ({sug.source_workload_band})
                       </span>
                       <ArrowRight className="w-4 h-4 text-slate-400" />
                       <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {sug.suggested_technician_name}
+                        {sug.target_technician_name} ({sug.target_workload_band})
                       </span>
                     </div>
                   </div>

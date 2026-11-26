@@ -21,6 +21,8 @@ from app.common.deps import (
     get_db,
 )
 from app.modules.scheduling.workload_schemas import (
+    ApplyRebalanceRequest,
+    ApplyRebalanceResponse,
     ReassignTechnicianRequest,
     ReassignTechnicianResponse,
     SectionDashboardMetricsResponse,
@@ -64,6 +66,11 @@ async def get_technician_workloads(
     response_model=SectionDashboardMetricsResponse,
     summary="Get Section Manager Dashboard KPIs",
 )
+@workload_router.get(
+    "/section/{section_id}/dashboard",
+    response_model=SectionDashboardMetricsResponse,
+    include_in_schema=False,
+)
 async def get_section_dashboard(
     section_id: uuid.UUID,
     target_date: date | None = Query(None, description="Evaluation date (defaults to today)"),
@@ -85,6 +92,21 @@ async def get_section_dashboard(
     "/sections/{section_id}/rebalance",
     response_model=WorkloadRebalanceResponse,
     summary="Get Workload Rebalance Recommendations",
+)
+@workload_router.get(
+    "/sections/{section_id}/rebalance-suggestions",
+    response_model=WorkloadRebalanceResponse,
+    include_in_schema=False,
+)
+@workload_router.get(
+    "/section/{section_id}/rebalance",
+    response_model=WorkloadRebalanceResponse,
+    include_in_schema=False,
+)
+@workload_router.get(
+    "/section/{section_id}/rebalance-suggestions",
+    response_model=WorkloadRebalanceResponse,
+    include_in_schema=False,
 )
 async def get_rebalance_suggestions(
     section_id: uuid.UUID,
@@ -117,6 +139,35 @@ async def reassign_technician(
     return await WorkloadService.reassign_technician(
         db=db,
         tenant_id=tenant_id,
+        payload=payload,
+        user_id=user_id,
+    )
+
+
+@workload_router.post(
+    "/sections/{section_id}/rebalance-apply",
+    response_model=ApplyRebalanceResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Apply Automated Workload Rebalancing",
+)
+@workload_router.post(
+    "/section/{section_id}/rebalance-apply",
+    response_model=ApplyRebalanceResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
+async def apply_rebalance(
+    section_id: uuid.UUID,
+    payload: ApplyRebalanceRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> ApplyRebalanceResponse:
+    """Applies recommended workload rebalancing across section technicians."""
+    return await WorkloadService.apply_rebalance(
+        db=db,
+        tenant_id=tenant_id,
+        section_id=section_id,
         payload=payload,
         user_id=user_id,
     )

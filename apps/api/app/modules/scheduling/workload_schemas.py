@@ -159,3 +159,28 @@ class ReassignTechnicianResponse(BaseModel):
     new_technician_name: str
     reassigned_at: datetime
     remarks: str | None
+
+
+class RebalanceAssignmentItem(BaseModel):
+    """Individual item for batch rebalancing."""
+
+    __test__ = False
+    test_schedule_id: uuid.UUID
+    new_technician_id: uuid.UUID
+    reason_id: uuid.UUID | None = None
+    remarks: str | None = None
+
+
+class ApplyRebalanceRequest(BaseModel):
+    """Batch rebalance application request."""
+
+    __test__ = False
+    assignments: list[RebalanceAssignmentItem]
+
+
+class ApplyRebalanceResponse(BaseModel):
+    """Batch rebalance application response."""
+
+    __test__ = False
+    reassigned_count: int
+    message: str

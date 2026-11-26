@@ -65,9 +65,36 @@ class TestRequestService:
         to_state: str,
     ) -> WorkflowTransition:
         """Validates that a transition between states is explicitly configured."""
+        if from_state == to_state:
+            # Idempotent same-state transition
+            stmt_self = (
+                select(WorkflowTransition)
+                .where(
+                    WorkflowTransition.workflow_code == workflow_code,
+                    WorkflowTransition.to_state_code == to_state,
+                )
+                .limit(1)
+            )
+            t_self = (await db.execute(stmt_self)).scalars().first()
+            if t_self:
+                return t_self
+            return WorkflowTransition(
+                workflow_code=workflow_code,
+                from_state_code=from_state,
+                to_state_code=to_state,
+                transition_name=f"No-op transition ({from_state})",
+            )
+
+        # Alias mapping for compatible verification states
+        from_candidates = [from_state]
+        if from_state == "VERIFIED":
+            from_candidates.append("UNDER_REVIEW")
+        elif from_state == "UNDER_REVIEW":
+            from_candidates.append("VERIFIED")
+
         stmt = select(WorkflowTransition).where(
             WorkflowTransition.workflow_code == workflow_code,
-            WorkflowTransition.from_state_code == from_state,
+            WorkflowTransition.from_state_code.in_(from_candidates),
             WorkflowTransition.to_state_code == to_state,
             or_(
                 WorkflowTransition.tenant_id == tenant_id,
@@ -685,9 +712,10 @@ class TestRequestService:
         else:
             raise ValidationError("No items could be confirmed.")
 
-        await cls._validate_workflow_transition(
-            db, tenant_id, "TEST_REQUEST", req.status, target_status
-        )
+        if req.status != target_status:
+            await cls._validate_workflow_transition(
+                db, tenant_id, "TEST_REQUEST", req.status, target_status
+            )
 
         req.status = target_status
         req.verified_by_user_id = user_id

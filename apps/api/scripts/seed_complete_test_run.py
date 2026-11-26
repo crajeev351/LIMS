@@ -356,7 +356,7 @@ async def run_end_to_end_test_workflow():
                 tenant_id=tenant_id,
                 inward_entry_id=inward_entry.id,
                 request_number="REQ/26-27/0002",
-                status="VERIFIED",
+                status="CONFIRMED",
                 verification_notes="Sample condition intact and verified. Suitable for chemical determination in Water Chemical section.",
                 verified_by_user_id=admin_membership.user_id if admin_membership else None,
                 verified_at=now,
@@ -366,7 +366,7 @@ async def run_end_to_end_test_workflow():
             session.add(test_request)
             await session.flush()
         else:
-            test_request.status = "VERIFIED"
+            test_request.status = "CONFIRMED"
             test_request.verification_notes = "Sample condition intact and verified. Suitable for chemical determination in Water Chemical section."
             test_request.verified_by_user_id = (
                 admin_membership.user_id if admin_membership else None

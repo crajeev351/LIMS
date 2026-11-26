@@ -296,7 +296,11 @@ class TestScheduleService:
                     )
 
                 # Competency check if enforced
-                if sched_settings and sched_settings.enforce_technician_competencies:
+                if (
+                    sched_settings
+                    and sched_settings.enforce_technician_competencies
+                    and payload.test_record_id
+                ):
                     # Get test record and master test
                     rec_stmt = select(TestRecord.lab_test_id).where(
                         TestRecord.id == payload.test_record_id,

@@ -470,6 +470,15 @@ class TestRecordService:
         inw_stmt = select(InwardEntry.inward_number).where(InwardEntry.id == rec.inward_entry_id)
         inward_number = (await db.execute(inw_stmt)).scalar()
 
+        # Request number
+        req_num_stmt = (
+            select(TestRequest.request_number)
+            .select_from(TestRequestItem)
+            .join(TestRequest, TestRequestItem.test_request_id == TestRequest.id)
+            .where(TestRequestItem.id == rec.test_request_item_id)
+        )
+        request_number = (await db.execute(req_num_stmt)).scalar()
+
         # Test name & code
         test_stmt = (
             select(MasterTest.name, MasterTest.code)
@@ -508,6 +517,7 @@ class TestRecordService:
             test_request_item_id=rec.test_request_item_id,
             inward_entry_id=rec.inward_entry_id,
             inward_number=inward_number,
+            request_number=request_number,
             lab_test_id=rec.lab_test_id,
             test_name=test_name,
             test_code=test_code,

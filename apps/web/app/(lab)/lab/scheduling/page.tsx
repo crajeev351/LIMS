@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Calendar as CalendarIcon,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Cpu,
   Plus,
   RefreshCw,
+  Search,
   User,
+  X,
   XCircle,
 } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
@@ -42,6 +46,190 @@ interface ConflictCheckResult {
     description: string;
     severity: string;
   }>;
+}
+
+interface SearchableTestRecordPickerProps {
+  records: any[];
+  selectedRecordId: string;
+  onSelect: (record: any) => void;
+  disabled?: boolean;
+}
+
+function SearchableTestRecordPicker({
+  records,
+  selectedRecordId,
+  onSelect,
+  disabled = false,
+}: SearchableTestRecordPickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedRecord = records.find((r) => r.id === selectedRecordId);
+
+  const filtered = records.filter((r) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    const testNum = (r.test_id_number || "").toLowerCase();
+    const reqNum = (r.request_number || "").toLowerCase();
+    const inwNum = (r.inward_number || "").toLowerCase();
+    const name = (r.test_name || "").toLowerCase();
+    const code = (r.test_code || "").toLowerCase();
+    const section = (r.section_name || "").toLowerCase();
+    const samples = (r.samples || [])
+      .map((s: any) => (s.sample_number || "").toLowerCase())
+      .join(" ");
+    return (
+      testNum.includes(q) ||
+      reqNum.includes(q) ||
+      inwNum.includes(q) ||
+      name.includes(q) ||
+      code.includes(q) ||
+      section.includes(q) ||
+      samples.includes(q)
+    );
+  });
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full text-left bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        <div className="truncate flex-1">
+          {selectedRecord ? (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800">
+                {selectedRecord.test_id_number}
+              </span>
+              <span className="font-medium text-slate-900 dark:text-white">
+                {selectedRecord.test_name || selectedRecord.test_code || "Test"}
+              </span>
+              {selectedRecord.section_name && (
+                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">
+                  {selectedRecord.section_name}
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className="text-slate-400">-- Select or Search Test Record --</span>
+          )}
+        </div>
+        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+      </button>
+
+      {isOpen && !disabled && (
+        <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search by Request #, Inward #, Test ID, or Name..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-400">
+              <span>{filtered.length} eligible test records</span>
+              <span className="text-blue-600 font-medium">Ready for Scheduling</span>
+            </div>
+          </div>
+
+          <div className="max-h-60 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.length === 0 ? (
+              <div className="p-3 text-center text-xs text-slate-400">
+                No matching verified test records found.
+              </div>
+            ) : (
+              filtered.map((r) => {
+                const isCurrent = r.id === selectedRecordId;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(r);
+                      setIsOpen(false);
+                      setSearch("");
+                    }}
+                    className={`w-full text-left p-2.5 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors ${
+                      isCurrent
+                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 font-medium"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-bold text-[11px] bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800">
+                          {r.test_id_number}
+                        </span>
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {r.test_name || r.test_code || "Test"}
+                        </span>
+                        {r.section_name && (
+                          <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                            {r.section_name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 flex-wrap">
+                        {r.request_number && (
+                          <span>
+                            Req:{" "}
+                            <strong className="font-mono text-slate-700 dark:text-slate-300">
+                              {r.request_number}
+                            </strong>
+                          </span>
+                        )}
+                        {r.inward_number && (
+                          <span>
+                            Inward:{" "}
+                            <strong className="font-mono text-slate-700 dark:text-slate-300">
+                              {r.inward_number}
+                            </strong>
+                          </span>
+                        )}
+                        {r.samples && r.samples.length > 0 && r.samples[0].sample_number && (
+                          <span>
+                            Sample: <span className="font-mono">{r.samples[0].sample_number}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {isCurrent && <Check className="w-4 h-4 text-blue-600 shrink-0 mt-1" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function SchedulingCalendarPage() {
@@ -138,15 +326,20 @@ export default function SchedulingCalendarPage() {
   };
 
   const handleCheckConflicts = async () => {
-    if (!formDate || !formStartTime || !formEndTime) return;
+    if (!formDate || !formStartTime || !formEndTime) {
+      toastError("Please set the date, start time, and end time first.");
+      return;
+    }
     try {
       setIsCheckingConflicts(true);
       const res = (await api.post("/api/v1/lab/schedules/conflicts", {
+        test_record_id: formRecordId || null,
         scheduled_date: formDate,
         start_time: formStartTime,
         end_time: formEndTime,
         technician_id: formTechId || null,
         equipment_id: formEquipId || null,
+        section_id: formSectionId || null,
       })) as ConflictCheckResult;
       setConflictResult(res);
       if (!res.has_conflicts) {
@@ -161,7 +354,9 @@ export default function SchedulingCalendarPage() {
 
   const handleCreateSchedule = async () => {
     if (!formRecordId || !formSectionId || !formDate || !formStartTime || !formEndTime) {
-      toastError("Please complete all required schedule fields.");
+      toastError(
+        "Please complete all required schedule fields (Test Record, Section, Date, Time)."
+      );
       return;
     }
     try {
@@ -169,18 +364,20 @@ export default function SchedulingCalendarPage() {
       await api.post("/api/v1/lab/schedules", {
         test_record_id: formRecordId,
         section_id: formSectionId,
-        assigned_technician_id: formTechId || null,
-        assigned_equipment_id: formEquipId || null,
+        technician_id: formTechId || null,
+        equipment_id: formEquipId || null,
         scheduled_date: formDate,
         start_time: formStartTime,
         end_time: formEndTime,
         expected_duration_minutes: Number(formDuration) || 120,
+        requested_completion_date: formDate,
         planned_completion_date: formDate,
         priority: formPriority,
         schedule_remarks: "Booked via console",
       });
       toastSuccess("Test scheduled successfully.");
       setIsScheduleModalOpen(false);
+      setFormRecordId("");
       await loadCalendar();
     } catch (err: any) {
       toastError(err.message || "Failed to save schedule.");
@@ -444,24 +641,15 @@ export default function SchedulingCalendarPage() {
                     <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Unscheduled Test Record *
                     </label>
-                    <select
-                      value={formRecordId}
-                      onChange={(e) => {
-                        setFormRecordId(e.target.value);
-                        const rec = unscheduledRecords.find((r) => r.id === e.target.value);
+                    <SearchableTestRecordPicker
+                      records={unscheduledRecords}
+                      selectedRecordId={formRecordId}
+                      onSelect={(rec) => {
+                        setFormRecordId(rec.id);
                         if (rec?.section_id) setFormSectionId(rec.section_id);
                         if (rec?.priority) setFormPriority(rec.priority);
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                    >
-                      <option value="">-- Select Test Record --</option>
-                      {unscheduledRecords.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.test_id_number} • {r.test_name || r.test_code || "Test"}{" "}
-                          {r.section_name ? `(${r.section_name})` : ""}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

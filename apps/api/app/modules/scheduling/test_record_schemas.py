@@ -33,6 +33,7 @@ class TestRecordResponse(BaseModel):
     test_request_item_id: uuid.UUID
     inward_entry_id: uuid.UUID
     inward_number: str | None = None
+    request_number: str | None = None
     lab_test_id: uuid.UUID
     test_name: str | None = None
     test_code: str | None = None

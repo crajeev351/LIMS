@@ -29,7 +29,7 @@ class ScheduleConflictCheckRequest(BaseModel):
     """Payload to simulate and diagnose scheduling conflicts before committing."""
 
     __test__ = False
-    test_record_id: uuid.UUID
+    test_record_id: uuid.UUID | None = None
     scheduled_date: date
     start_time: str = Field(..., description="HH:MM format e.g. '09:30'")
     end_time: str = Field(..., description="HH:MM format e.g. '11:00'")

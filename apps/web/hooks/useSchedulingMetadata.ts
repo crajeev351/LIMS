@@ -111,9 +111,21 @@ export function useSchedulingMetadata() {
   };
 
   const getReasonsByCategory = (category: string): ReasonCatalogueItem[] => {
-    return (query.data?.reasons || []).filter(
-      (r) => r.category.toUpperCase() === category.toUpperCase() && r.is_active
-    );
+    const cat = category.toUpperCase();
+    return (query.data?.reasons || []).filter((r) => {
+      if (!r.is_active) return false;
+      const rCat = r.category.toUpperCase();
+      if (cat === "CANCELLATION" || cat === "CANCEL") {
+        return rCat.includes("CANCEL") || rCat === "TEST_CANCELLATION";
+      }
+      if (cat === "RESCHEDULE" || cat === "RESCHEDULING") {
+        return rCat.includes("RESCHED");
+      }
+      if (cat === "REASSIGNMENT" || cat === "REASSIGN") {
+        return rCat.includes("REASSIGN");
+      }
+      return rCat === cat;
+    });
   };
 
   return {

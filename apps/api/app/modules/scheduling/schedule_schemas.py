@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Prevent pytest collection
 __test__ = False
@@ -77,20 +78,43 @@ class TestScheduleRescheduleRequest(BaseModel):
     reason_id: uuid.UUID = Field(
         ..., description="Mandatory reference to reason_catalogue for audit compliance"
     )
-    remarks: str = Field(..., min_length=3, description="Detailed rescheduling explanation")
+    remarks: str = Field(
+        default="Rescheduled via scheduling console",
+        description="Detailed rescheduling explanation",
+    )
     technician_id: uuid.UUID | None = None
     reviewer_id: uuid.UUID | None = None
     equipment_id: uuid.UUID | None = None
     planned_completion_date: date | None = None
     override_conflicts: bool = False
 
+    @model_validator(mode="after")
+    def validate_remarks(self) -> Self:
+        if not self.remarks or len(self.remarks.strip()) < 3:
+            self.remarks = "Rescheduled via scheduling console"
+        return self
+
 
 class TestScheduleCancelRequest(BaseModel):
     """Cancellation submission with mandatory ReasonCatalogue reference."""
 
     __test__ = False
-    reason_id: uuid.UUID = Field(..., description="Mandatory reason catalogue reference")
-    remarks: str = Field(..., min_length=3, description="Cancellation audit remarks")
+    reason_id: uuid.UUID | None = None
+    cancellation_reason_id: uuid.UUID | None = None
+    remarks: str = Field(
+        default="Cancelled via scheduling console",
+        description="Cancellation audit remarks",
+    )
+
+    @model_validator(mode="after")
+    def validate_cancel(self) -> Self:
+        if not self.reason_id and self.cancellation_reason_id:
+            self.reason_id = self.cancellation_reason_id
+        if not self.reason_id:
+            raise ValueError("reason_id or cancellation_reason_id is required")
+        if not self.remarks or len(self.remarks.strip()) < 3:
+            self.remarks = "Cancelled via scheduling console"
+        return self
 
 
 class TestScheduleResponse(BaseModel):

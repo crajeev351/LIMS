@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Clock,
   Cpu,
+  Edit,
   Plus,
   RefreshCw,
   Search,
@@ -28,13 +29,18 @@ import { api } from "@/services/api";
 
 interface CalendarEventItem {
   id: string;
+  schedule_id?: string;
   title: string;
   start: string;
   end: string;
+  date?: string;
   test_record_id: string;
   section_id: string;
+  section_name?: string;
   technician_id?: string | null;
+  technician_name?: string | null;
   equipment_id?: string | null;
+  equipment_name?: string | null;
   priority: string;
   status: string;
 }
@@ -269,7 +275,22 @@ export default function SchedulingCalendarPage() {
   const [cancelReasonId, setCancelReasonId] = useState("");
   const [cancelRemarks, setCancelRemarks] = useState("");
 
+  // Edit / Reschedule Modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editEvent, setEditEvent] = useState<CalendarEventItem | null>(null);
+  const [editDate, setEditDate] = useState("");
+  const [editStartTime, setEditStartTime] = useState("");
+  const [editEndTime, setEditEndTime] = useState("");
+  const [editTechId, setEditTechId] = useState("");
+  const [editEquipId, setEditEquipId] = useState("");
+  const [editReasonId, setEditReasonId] = useState("");
+  const [editRemarks, setEditRemarks] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editConflictResult, setEditConflictResult] = useState<ConflictCheckResult | null>(null);
+  const [isCheckingEditConflicts, setIsCheckingEditConflicts] = useState(false);
+
   const cancelReasons = getReasonsByCategory("CANCELLATION");
+  const rescheduleReasons = getReasonsByCategory("RESCHEDULE");
 
   const loadCalendar = async () => {
     try {
@@ -285,10 +306,10 @@ export default function SchedulingCalendarPage() {
       if (selectedSection) params.set("section_id", selectedSection);
       if (selectedTechnician) params.set("technician_id", selectedTechnician);
 
-      const [calRes, secRes, techRes, eqRes] = await Promise.all([
+      const [calRes, secRes, usersRes, eqRes] = await Promise.all([
         api.get(`/api/v1/lab/schedules/calendar?${params.toString()}`) as Promise<any>,
         api.get("/api/v1/lab/sections") as Promise<any>,
-        api.get("/api/v1/lab/users?role=TECHNICIAN") as Promise<any>,
+        api.get("/api/v1/lab/users?limit=100") as Promise<any>,
         api.get("/api/v1/lab/equipment") as Promise<any>,
       ]);
 
@@ -298,8 +319,16 @@ export default function SchedulingCalendarPage() {
       if (secRes?.items) setSections(secRes.items);
       else if (Array.isArray(secRes)) setSections(secRes);
 
-      if (techRes?.items) setTechnicians(techRes.items);
-      else if (Array.isArray(techRes)) setTechnicians(techRes);
+      const userList =
+        usersRes?.users || usersRes?.items || (Array.isArray(usersRes) ? usersRes : []);
+      const mappedTechs = userList.map((u: any) => ({
+        id: u.user_id || u.id,
+        full_name: u.full_name || u.email,
+        email: u.email,
+        designation: u.designation,
+        employee_id: u.employee_id,
+      }));
+      setTechnicians(mappedTechs);
 
       if (eqRes?.items) setEquipmentList(eqRes.items);
       else if (Array.isArray(eqRes)) setEquipmentList(eqRes);
@@ -386,17 +415,110 @@ export default function SchedulingCalendarPage() {
     }
   };
 
+  const openEditScheduleModal = (ev: CalendarEventItem) => {
+    setEditEvent(ev);
+    let sDate = ev.date || "";
+    let sStart = "09:00";
+    let sEnd = "11:00";
+    if (ev.start) {
+      if (ev.start.includes("T")) {
+        const parts = ev.start.split("T");
+        sDate = parts[0] || "";
+        sStart = parts[1] ? parts[1].slice(0, 5) : "09:00";
+      } else {
+        sStart = ev.start.slice(0, 5);
+      }
+    }
+    if (ev.end) {
+      if (ev.end.includes("T")) {
+        const endParts = ev.end.split("T");
+        sEnd = endParts[1] ? endParts[1].slice(0, 5) : "11:00";
+      } else {
+        sEnd = ev.end.slice(0, 5);
+      }
+    }
+    if (!sDate) sDate = new Date().toISOString().slice(0, 10);
+
+    setEditDate(sDate);
+    setEditStartTime(sStart);
+    setEditEndTime(sEnd);
+    setEditTechId(ev.technician_id || "");
+    setEditEquipId(ev.equipment_id || "");
+    setEditReasonId(rescheduleReasons.length > 0 ? rescheduleReasons[0]?.id || "" : "");
+    setEditRemarks("");
+    setEditConflictResult(null);
+    setIsEditModalOpen(true);
+  };
+
+  const handleCheckEditConflicts = async () => {
+    if (!editEvent || !editDate || !editStartTime || !editEndTime) {
+      toastError("Please set the date, start time, and end time first.");
+      return;
+    }
+    try {
+      setIsCheckingEditConflicts(true);
+      const res = (await api.post("/api/v1/lab/schedules/conflicts", {
+        test_record_id: editEvent.test_record_id || null,
+        scheduled_date: editDate,
+        start_time: editStartTime,
+        end_time: editEndTime,
+        technician_id: editTechId || null,
+        equipment_id: editEquipId || null,
+        section_id: editEvent.section_id || null,
+      })) as ConflictCheckResult;
+      setEditConflictResult(res);
+      if (!res.has_conflicts) {
+        toastSuccess("Slot clear: no technician, equipment, or calibration conflicts!");
+      }
+    } catch (err: any) {
+      toastError(err.message || "Failed to run conflict check.");
+    } finally {
+      setIsCheckingEditConflicts(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editEvent || !editDate || !editStartTime || !editEndTime || !editReasonId) {
+      toastError("Please select a date, time window, and reschedule reason.");
+      return;
+    }
+    try {
+      setIsSavingEdit(true);
+      const schedId = editEvent.schedule_id || editEvent.id;
+      await api.post(`/api/v1/lab/schedules/${schedId}/reschedule`, {
+        new_scheduled_date: editDate,
+        new_start_time: editStartTime,
+        new_end_time: editEndTime,
+        reason_id: editReasonId,
+        remarks: editRemarks.trim() || "Rescheduled via scheduling console",
+        technician_id: editTechId || null,
+        equipment_id: editEquipId || null,
+        override_conflicts: false,
+      });
+      toastSuccess("Test schedule updated successfully.");
+      setIsEditModalOpen(false);
+      setEditEvent(null);
+      await loadCalendar();
+    } catch (err: any) {
+      toastError(err.message || "Failed to update schedule.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
   const handleCancelSchedule = async () => {
     if (!activeEvent || !cancelReasonId) {
       toastError("Please select a cancellation reason.");
       return;
     }
     try {
-      await api.post(`/api/v1/lab/schedules/${activeEvent.id}/cancel`, {
+      const schedId = activeEvent.schedule_id || activeEvent.id;
+      await api.post(`/api/v1/lab/schedules/${schedId}/cancel`, {
+        reason_id: cancelReasonId,
         cancellation_reason_id: cancelReasonId,
-        remarks: cancelRemarks,
+        remarks: cancelRemarks.trim() || "Cancelled via scheduling console",
       });
-      toastSuccess("Schedule cancelled.");
+      toastSuccess("Schedule cancelled successfully.");
       setIsCancelModalOpen(false);
       setActiveEvent(null);
       await loadCalendar();
@@ -508,6 +630,7 @@ export default function SchedulingCalendarPage() {
                 {technicians.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.full_name || t.email}
+                    {t.designation ? ` (${t.designation})` : ""}
                   </option>
                 ))}
               </select>
@@ -603,15 +726,37 @@ export default function SchedulingCalendarPage() {
                           {sMeta?.display_name || ev.status}
                         </span>
 
-                        <button
-                          onClick={() => {
-                            setActiveEvent(ev);
-                            setIsCancelModalOpen(true);
-                          }}
-                          className="text-xs text-red-600 hover:text-red-700 font-medium"
-                        >
-                          Cancel
-                        </button>
+                        <div className="flex items-center gap-2.5">
+                          {ev.status !== "CANCELLED" && ev.status !== "COMPLETED" && (
+                            <>
+                              <button
+                                onClick={() => openEditScheduleModal(ev)}
+                                className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 font-medium"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setActiveEvent(ev);
+                                  setIsCancelModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 font-medium"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
+                            </>
+                          )}
+                          {ev.status === "CANCELLED" && (
+                            <span className="text-[11px] text-slate-400 italic">Cancelled</span>
+                          )}
+                          {ev.status === "COMPLETED" && (
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" /> Done
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -703,6 +848,7 @@ export default function SchedulingCalendarPage() {
                         {technicians.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.full_name || t.email}
+                            {t.designation ? ` (${t.designation})` : ""}
                           </option>
                         ))}
                       </select>
@@ -884,6 +1030,207 @@ export default function SchedulingCalendarPage() {
                     className="px-4 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50"
                   >
                     Confirm Cancellation
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Edit / Reschedule Modal */}
+          {isEditModalOpen && editEvent && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Edit className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <span>Edit / Reschedule Test Slot</span>
+                  </h3>
+                  <button
+                    onClick={() => {
+                      setIsEditModalOpen(false);
+                      setEditEvent(null);
+                    }}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {editEvent.title}
+                  </span>
+                  {editEvent.section_name && (
+                    <span className="ml-2 text-slate-500">({editEvent.section_name})</span>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Scheduled Date *
+                      </label>
+                      <input
+                        type="date"
+                        value={editDate}
+                        onChange={(e) => setEditDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Start Time *
+                      </label>
+                      <input
+                        type="time"
+                        value={editStartTime}
+                        onChange={(e) => setEditStartTime(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        End Time *
+                      </label>
+                      <input
+                        type="time"
+                        value={editEndTime}
+                        onChange={(e) => setEditEndTime(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Assigned Analyst / Technician
+                      </label>
+                      <select
+                        value={editTechId}
+                        onChange={(e) => setEditTechId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      >
+                        <option value="">-- No Technician Assigned --</option>
+                        {technicians.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.full_name || t.email}
+                            {t.designation ? ` (${t.designation})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Assigned Instrument / Equipment
+                      </label>
+                      <select
+                        value={editEquipId}
+                        onChange={(e) => setEditEquipId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      >
+                        <option value="">-- No Equipment Assigned --</option>
+                        {equipmentList.map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.name} ({eq.instrument_id || eq.code || "Eq"})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      Reschedule Reason *
+                    </label>
+                    <select
+                      value={editReasonId}
+                      onChange={(e) => setEditReasonId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    >
+                      <option value="">-- Select Reschedule Reason --</option>
+                      {rescheduleReasons.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} ({r.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      Audit Remarks / Explanation
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editRemarks}
+                      onChange={(e) => setEditRemarks(e.target.value)}
+                      placeholder="Enter explanation for schedule update..."
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  {/* Conflict Check Section */}
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      disabled={isCheckingEditConflicts}
+                      onClick={handleCheckEditConflicts}
+                      className="w-full py-2 px-3 rounded-lg border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 font-medium transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${isCheckingEditConflicts ? "animate-spin" : ""}`}
+                      />
+                      <span>Run Real-time Conflict Check</span>
+                    </button>
+
+                    {editConflictResult && (
+                      <div className="mt-2.5">
+                        {editConflictResult.has_conflicts ? (
+                          <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 space-y-1">
+                            <div className="font-semibold flex items-center gap-1 text-[11px]">
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              <span>Scheduling Conflicts Detected:</span>
+                            </div>
+                            <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                              {editConflictResult.conflicts.map((c, i) => (
+                                <li key={i}>
+                                  <strong>[{c.severity}]</strong> {c.description}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : (
+                          <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5 text-[11px] font-medium">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <span>
+                              Slot verified: no technician, equipment, or calendar conflicts.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    onClick={() => {
+                      setIsEditModalOpen(false);
+                      setEditEvent(null);
+                    }}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveEdit}
+                    disabled={isSavingEdit || !editReasonId}
+                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    {isSavingEdit ? "Updating..." : "Confirm Reschedule"}
                   </button>
                 </div>
               </div>

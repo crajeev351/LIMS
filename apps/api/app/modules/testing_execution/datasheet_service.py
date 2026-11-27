@@ -184,6 +184,16 @@ class DatasheetService:
                 .first()
             )
 
+        if formula_version is None:
+            if (
+                sync_if_unlocked
+                and not datasheet_locked
+                and test_record.status not in ("COMPLETED", "CANCELLED")
+            ):
+                test_record.pinned_formula_id = None
+                test_record.pinned_formula_version = None
+            return None, None, None
+
         if (
             sync_if_unlocked
             and not datasheet_locked
@@ -763,11 +773,13 @@ class DatasheetService:
         # 5. Process and Upsert Field Values
         now = datetime.now(UTC)
         for val in payload.field_values:
-            field_type = (
+            if not val.parameter_id or val.parameter_id.strip().lower() == "undefined":
+                continue
+            field_type = str(
                 param_type_map.get(val.parameter_id)
                 or param_type_map.get(val.parameter_id.lower())
                 or ("DECIMAL" if val.numeric_value is not None else "TEXT")
-            )
+            ).upper()
 
             # Parse and normalize values based on declared field type
             num_val = val.numeric_value

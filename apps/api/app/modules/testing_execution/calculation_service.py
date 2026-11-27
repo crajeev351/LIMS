@@ -47,6 +47,26 @@ __test__ = False
 class CalculationService:
     """Core domain service for deterministic mathematical evaluations and quality validations."""
 
+    @staticmethod
+    def _not_configured_calculation_response(
+        datasheet_id: uuid.UUID,
+        rounding_digits: int,
+    ) -> DatasheetCalculationResponse:
+        return DatasheetCalculationResponse(
+            datasheet_id=datasheet_id,
+            calculation_record_id=uuid.uuid4(),
+            formula_id=None,
+            formula_version_id=None,
+            formula_version_number=1,
+            status="NOT_CONFIGURED",
+            inputs={},
+            outputs={},
+            results=[],
+            rounding_places=rounding_digits,
+            calculated_at=datetime.now(UTC),
+            error_message="No mathematical formula is configured for this test method. Raw observations are recorded directly on the datasheet.",
+        )
+
     @classmethod
     async def calculate_datasheet(
         cls,
@@ -82,7 +102,11 @@ class CalculationService:
 
         from app.modules.testing_execution.datasheet_service import DatasheetService
 
-        await DatasheetService.resolve_effective_formula_for_test_record(
+        (
+            formula_master,
+            resolved_fv,
+            _,
+        ) = await DatasheetService.resolve_effective_formula_for_test_record(
             db=db,
             tenant_id=tenant_id,
             test_record=test_record,
@@ -90,42 +114,35 @@ class CalculationService:
             datasheet_locked=datasheet.is_locked,
         )
 
+        rounding_digits = (
+            payload.rounding_places if payload and payload.rounding_places is not None else 4
+        )
         if not test_record.pinned_formula_id or not test_record.pinned_formula_version:
-            rounding_digits = (
-                payload.rounding_places if payload and payload.rounding_places is not None else 4
-            )
-            return DatasheetCalculationResponse(
-                datasheet_id=datasheet.id,
-                calculation_record_id=uuid.uuid4(),
-                formula_id=None,
-                formula_version_id=None,
-                formula_version_number=1,
-                status="NOT_CONFIGURED",
-                inputs={},
-                outputs={},
-                results=[],
-                rounding_places=rounding_digits,
-                calculated_at=datetime.now(UTC),
-                error_message="No mathematical formula is configured for this test method. Raw observations are recorded directly on the datasheet.",
-            )
+            return cls._not_configured_calculation_response(datasheet.id, rounding_digits)
 
-        # 3. Load Pinned FormulaVersion
+        # 3. Load Pinned FormulaVersion (prefer pinned version, else fall back on unlocked draft)
         fv_stmt = select(FormulaVersion).where(
             FormulaVersion.formula_id == test_record.pinned_formula_id,
             FormulaVersion.version_number == test_record.pinned_formula_version,
             and_((FormulaVersion.tenant_id == tenant_id) | (FormulaVersion.tenant_id.is_(None))),
         )
         formula_version = (await db.execute(fv_stmt)).scalars().first()
+        if not formula_version and resolved_fv is not None and not datasheet.is_locked:
+            formula_version = resolved_fv
+            test_record.pinned_formula_version = resolved_fv.version_number
         if not formula_version:
+            if not datasheet.is_locked:
+                return cls._not_configured_calculation_response(datasheet.id, rounding_digits)
             raise NotFoundError(
                 f"Pinned formula version {test_record.pinned_formula_version} not found."
             )
 
         # Load Formula Master
-        formula_stmt = select(CalculationFormula).where(
-            CalculationFormula.id == test_record.pinned_formula_id
-        )
-        formula_master = (await db.execute(formula_stmt)).scalars().first()
+        if formula_master is None:
+            formula_stmt = select(CalculationFormula).where(
+                CalculationFormula.id == test_record.pinned_formula_id
+            )
+            formula_master = (await db.execute(formula_stmt)).scalars().first()
         formula_code = formula_master.code if formula_master else "FORMULA"
 
         # 4. Gather observation inputs from DatasheetFieldValue and DatasheetObservation

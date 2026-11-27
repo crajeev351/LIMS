@@ -33,12 +33,13 @@ from app.modules.inward.models import (
     SampleIdentifier,
 )
 from app.modules.laboratories.models import Laboratory, LaboratoryType, Tenant
-from app.modules.scheduling.models import TestRequest, TestRequestItem
+from app.modules.scheduling.models import TestRecord, TestRequest, TestRequestItem
 from app.modules.subscriptions.models import (
     Subscription,
     SubscriptionDurationOption,
     SubscriptionPlan,
 )
+from app.modules.testing_execution.models import DatasheetRecord
 from app.modules.users.models import (
     EmployeeProfile,
     LaboratorySection,
@@ -684,3 +685,128 @@ async def test_unified_employee_me_role_dispatch_formula_and_approval_flow(
         assert (
             await client.get(f"/api/v1/lab/datasheets/by-execution/{exec_id}", headers=admin_hdr)
         ).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_unversioned_pinned_formula_graceful_calculation_and_submission(
+    portal_env: dict[str, Any],
+    db_session: AsyncSession,
+) -> None:
+    """Unlocked draft pinned to a formula without versions returns NOT_CONFIGURED and submits."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        admin_tok = (
+            await client.post(
+                "/api/v1/auth/login",
+                json={"email": portal_env["admin_email"], "password": portal_env["password"]},
+            )
+        ).json()["access_token"]
+        tech_tok = (
+            await client.post(
+                "/api/v1/auth/login",
+                json={"email": portal_env["tech_email"], "password": portal_env["password"]},
+            )
+        ).json()["access_token"]
+        mgr_tok = (
+            await client.post(
+                "/api/v1/auth/login",
+                json={"email": portal_env["mgr_email"], "password": portal_env["password"]},
+            )
+        ).json()["access_token"]
+
+        admin_hdr = {"Authorization": f"Bearer {admin_tok}"}
+        tech_hdr = {"Authorization": f"Bearer {tech_tok}"}
+        mgr_hdr = {"Authorization": f"Bearer {mgr_tok}"}
+
+        dispatch_res = await client.post(
+            f"/api/v1/lab/test-requests/{portal_env['test_request_id']}/dispatch",
+            json={"technician_id": str(portal_env["tech_id"])},
+            headers=admin_hdr,
+        )
+        assert dispatch_res.status_code == 200, dispatch_res.text
+        d_body = dispatch_res.json()
+
+        start_res = await client.post(
+            "/api/v1/lab/executions/start",
+            json={
+                "job_card_id": d_body["job_card_ids"][0],
+                "test_record_id": d_body["test_record_ids"][0],
+                "verification": {
+                    "overall_passed": True,
+                    "checks": [
+                        {"check_code": code, "passed": True}
+                        for code in ["IDENTITY", "CONDITION", "CONTAINER", "SEAL", "QUANTITY"]
+                    ],
+                },
+            },
+            headers=tech_hdr,
+        )
+        assert start_res.status_code in (200, 201), start_res.text
+        exec_id = start_res.json()["id"]
+
+        ds_res = await client.get(
+            f"/api/v1/lab/datasheets/by-execution/{exec_id}", headers=tech_hdr
+        )
+        assert ds_res.status_code == 200, ds_res.text
+        ds_id = uuid.UUID(ds_res.json()["datasheet_id"])
+
+        await set_super_admin_context(db_session, True)
+        try:
+            unv = CalculationFormula(
+                tenant_id=portal_env["tenant_id"],
+                code=f"UNVER_{uuid.uuid4().hex[:6]}",
+                name="Unversioned Formula",
+                is_active=True,
+            )
+            db_session.add(unv)
+            await db_session.flush()
+
+            tr = (
+                await db_session.execute(
+                    select(TestRecord).where(
+                        TestRecord.id == uuid.UUID(d_body["test_record_ids"][0])
+                    )
+                )
+            ).scalar_one()
+            let_obj = (
+                await db_session.execute(
+                    select(LaboratoryEnabledTest).where(
+                        LaboratoryEnabledTest.id == portal_env["enabled_test_id"]
+                    )
+                )
+            ).scalar_one()
+            mt = (
+                await db_session.execute(
+                    select(MasterTest).where(MasterTest.id == let_obj.master_test_id)
+                )
+            ).scalar_one()
+            mt.formula_id = unv.id
+            tr.pinned_formula_id = unv.id
+            tr.pinned_formula_version = 1
+
+            ds_obj = (
+                await db_session.execute(select(DatasheetRecord).where(DatasheetRecord.id == ds_id))
+            ).scalar_one()
+            assert ds_obj.is_locked is False
+            await db_session.commit()
+        finally:
+            await reset_super_admin_context(db_session)
+
+        calc_res = await client.post(
+            f"/api/v1/lab/datasheets/{ds_id}/calculate", json={}, headers=tech_hdr
+        )
+        assert calc_res.status_code == 200, calc_res.text
+        assert calc_res.json()["status"] == "NOT_CONFIGURED"
+
+        sub_res = await client.post(
+            f"/api/v1/lab/datasheets/{ds_id}/submit",
+            json={"remarks": "Submit without formula version", "auto_validate": True},
+            headers=tech_hdr,
+        )
+        assert sub_res.status_code in (200, 201), sub_res.text
+
+        q_res = await client.get(
+            "/api/v1/lab/datasheets/module8/review-queue?status=SUBMITTED", headers=mgr_hdr
+        )
+        assert q_res.status_code == 200, q_res.text
+        assert any(it["datasheet_id"] == str(ds_id) for it in q_res.json()["items"])

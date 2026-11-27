@@ -8,6 +8,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Lock,
   Plus,
   RefreshCw,
@@ -20,7 +22,7 @@ import {
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import { getLabPortalHome, getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
 import { api } from "@/services/api";
@@ -105,6 +107,13 @@ export default function DynamicDatasheetEditorPage() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [validationResult, setValidationResult] = useState<ValidationOutcome | null>(null);
+  const [calcOutput, setCalcOutput] = useState<{
+    status: string;
+    value?: string | null;
+    unit?: string | null;
+    error?: string | null;
+  } | null>(null);
+  const [showObservations, setShowObservations] = useState(false);
 
   // Submit Modal State
   const [showSubmitModal, setShowSubmitModal] = useState(false);
@@ -125,7 +134,10 @@ export default function DynamicDatasheetEditorPage() {
 
       // Map field values into dictionary
       const fvMap: Record<string, any> = {};
+      let latestCalcValue: string | null = null;
+      let latestCalcUnit: string | null = null;
       (res.field_values || []).forEach((fv) => {
+        if (!fv.parameter_id || fv.parameter_id === "undefined") return;
         if (fv.numeric_value !== null && fv.numeric_value !== undefined) {
           fvMap[fv.parameter_id] = fv.numeric_value;
         } else if (fv.boolean_value !== null && fv.boolean_value !== undefined) {
@@ -137,9 +149,18 @@ export default function DynamicDatasheetEditorPage() {
         } else if (fv.json_value !== null && fv.json_value !== undefined) {
           fvMap[fv.parameter_id] = fv.json_value;
         }
+        if (fv.is_calculated && (fv.numeric_value !== null || fv.text_value)) {
+          latestCalcValue = String(fv.numeric_value ?? fv.text_value);
+          latestCalcUnit = fv.unit_symbol || (res as any).output_unit_symbol || null;
+        }
       });
       setFieldValues(fvMap);
-      setObservations(res.observations || []);
+      if (latestCalcValue !== null) {
+        setCalcOutput({ status: "SUCCESS", value: latestCalcValue, unit: latestCalcUnit });
+      }
+      const obsList = res.observations || [];
+      setObservations(obsList);
+      setShowObservations(obsList.length > 0);
       setSaveStatus("saved");
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to load datasheet");
@@ -161,19 +182,29 @@ export default function DynamicDatasheetEditorPage() {
     if (!datasheet || datasheet.is_locked) return;
 
     // Convert fieldValues map to FieldValueInput[]
-    const payloadFieldValues = Object.entries(currentFv).map(([paramId, val]) => {
-      const param = datasheet.parameters.find((p) => p.id === paramId || p.code === paramId);
-      const isNum = param?.type === "DECIMAL" || param?.type === "INTEGER";
-      const isBool = param?.type === "BOOLEAN" || param?.type === "CHECKBOX";
-      return {
-        parameter_id: paramId,
-        text_value: !isNum && !isBool && typeof val === "string" ? val : undefined,
-        numeric_value: isNum && val !== "" && val !== null ? Number(val) : undefined,
-        boolean_value: isBool ? Boolean(val) : undefined,
-        unit_symbol: param?.unit || undefined,
-        is_calculated: param?.type === "CALCULATED",
-      };
-    });
+    const payloadFieldValues = Object.entries(currentFv)
+      .filter(([paramId]) => paramId && paramId !== "undefined")
+      .map(([paramId, val]) => {
+        const param = datasheet.parameters.find((p) => {
+          const anyP = p as any;
+          return (anyP.id || anyP.parameter_id || anyP.code) === paramId || anyP.code === paramId;
+        }) as any;
+        const pType = String(param?.field_type || param?.type || "").toUpperCase();
+        const isNum = ["DECIMAL", "NUMERIC", "NUMBER", "INTEGER"].includes(pType);
+        const isBool = pType === "BOOLEAN" || pType === "CHECKBOX";
+        const isCalc = pType === "CALCULATED";
+        return {
+          parameter_id: paramId,
+          text_value: !isNum && !isBool && typeof val === "string" ? val : undefined,
+          numeric_value:
+            isNum && val !== "" && val !== null && !Number.isNaN(Number(val))
+              ? Number(val)
+              : undefined,
+          boolean_value: isBool ? Boolean(val) : undefined,
+          unit_symbol: param?.unit_symbol || param?.unit || undefined,
+          is_calculated: isCalc,
+        };
+      });
 
     const payloadObservations = currentObs.map((obs, idx) => ({
       row_index: idx + 1,
@@ -272,25 +303,53 @@ export default function DynamicDatasheetEditorPage() {
     if (!datasheet) return;
     try {
       setIsCalculating(true);
-      // Ensure draft is saved first
-      await triggerSave(fieldValues, observations, true);
+      // Ensure draft is saved first silently
+      await triggerSave(fieldValues, observations, false);
 
       const calcRes = (await api.post(
         `/api/v1/lab/datasheets/${datasheet.datasheet_id}/calculate`,
         {}
       )) as any;
 
-      toastSuccess("Calculations executed successfully");
+      if (calcRes.status === "ERROR") {
+        setCalcOutput({
+          status: "ERROR",
+          error: calcRes.error_message || "Missing or invalid input values for calculation.",
+        });
+        toastError(calcRes.error_message || "Formula calculation could not complete");
+        return;
+      }
+
+      if (calcRes.status === "NOT_CONFIGURED") {
+        setCalcOutput({ status: "NOT_CONFIGURED", error: calcRes.error_message });
+        toastSuccess("No formula linked; observations saved.");
+        return;
+      }
+
+      toastSuccess("Formula result calculated successfully");
 
       // Update field values with calculated outputs
       const updatedFv = { ...fieldValues };
-      if (calcRes.results) {
+      let firstVal: string | null = null;
+      let firstUnit: string | null = dsMeta?.output_unit_symbol || null;
+      if (calcRes.results && calcRes.results.length > 0) {
         calcRes.results.forEach((r: any) => {
-          updatedFv[r.parameter_id] = r.calculated_value;
+          updatedFv[r.parameter_id] = r.formatted_value ?? r.calculated_value;
+          if (firstVal === null) {
+            firstVal = String(r.formatted_value ?? r.calculated_value);
+            firstUnit = r.unit_symbol || firstUnit;
+          }
         });
+      } else if (calcRes.outputs && Object.keys(calcRes.outputs).length > 0) {
+        const firstKey = Object.keys(calcRes.outputs)[0];
+        if (firstKey) {
+          firstVal = String(calcRes.outputs[firstKey]);
+          updatedFv[firstKey] = firstVal;
+        }
       }
       setFieldValues(updatedFv);
-      loadDatasheet();
+      setCalcOutput({ status: "SUCCESS", value: firstVal, unit: firstUnit });
+      await loadDatasheet();
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Calculation failed");
     } finally {
@@ -303,7 +362,7 @@ export default function DynamicDatasheetEditorPage() {
     if (!datasheet) return;
     try {
       setIsValidating(true);
-      await triggerSave(fieldValues, observations, true);
+      await triggerSave(fieldValues, observations, false);
 
       const valRes = (await api.post(
         `/api/v1/lab/datasheets/${datasheet.datasheet_id}/validate`,
@@ -330,7 +389,7 @@ export default function DynamicDatasheetEditorPage() {
     if (!datasheet) return;
     try {
       setIsSubmitting(true);
-      await triggerSave(fieldValues, observations, true);
+      await triggerSave(fieldValues, observations, false);
       await api.post(`/api/v1/lab/datasheets/${datasheet.datasheet_id}/submit`, {
         remarks: submissionRemarks || undefined,
         auto_validate: true,
@@ -350,6 +409,8 @@ export default function DynamicDatasheetEditorPage() {
 
   const statusMeta = getStateMeta(datasheet?.status || "DRAFT", "DATASHEET");
   const dsMeta = datasheet as any;
+  const backHref = getLabPortalHome(user?.role);
+  const roleCategory = getLabRoleCategory(user?.role);
 
   return (
     <LabGuard>
@@ -367,9 +428,13 @@ export default function DynamicDatasheetEditorPage() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
             <div className="flex items-center gap-3">
               <Link
-                href="/lab/testing"
+                href={backHref}
                 className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
-                title="Back to Testing Workbench"
+                title={
+                  roleCategory === "MANAGER"
+                    ? "Back to Datasheet Review Portal"
+                    : "Back to Testing Workbench"
+                }
               >
                 <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
               </Link>
@@ -484,6 +549,28 @@ export default function DynamicDatasheetEditorPage() {
               )}
             </div>
           </div>
+
+          {/* Submitted Confirmation Banner */}
+          {datasheet?.status === "SUBMITTED" && (
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-950">
+              <div className="space-y-0.5">
+                <div className="font-bold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  Datasheet Submitted &amp; Queued for Technical Manager Review
+                </div>
+                <p className="text-emerald-800">
+                  Values are locked as an immutable ISO/IEC 17025 snapshot. Technical Manager can
+                  now review, approve, or return this datasheet.
+                </p>
+              </div>
+              <Link
+                href={backHref}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 shrink-0"
+              >
+                {roleCategory === "MANAGER" ? "Go to Review Queue" : "Back to Workbench"}
+              </Link>
+            </div>
+          )}
 
           {/* Returned for Correction Banner */}
           {dsMeta?.return_remarks && (
@@ -690,122 +777,175 @@ export default function DynamicDatasheetEditorPage() {
                 Catalogue &amp; Formulas.
               </p>
             )}
+
+            {/* Calculated Formula Result Highlight */}
+            {(calcOutput || dsMeta?.formula_expression) && (
+              <div
+                className={`mt-4 p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  calcOutput?.status === "ERROR"
+                    ? "bg-red-50 border-red-200 text-red-900"
+                    : calcOutput?.value
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-950"
+                      : "bg-slate-50 border-slate-200 text-slate-700"
+                }`}
+              >
+                <div className="space-y-0.5">
+                  <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Sigma className="w-4 h-4" />
+                    Computed Formula Result
+                  </div>
+                  <div className="text-xs opacity-80">
+                    {calcOutput?.status === "ERROR"
+                      ? calcOutput.error
+                      : calcOutput?.value
+                        ? "Calculated via deterministic AST decimal evaluation."
+                        : "Enter the parameter values above and click 'Generate Formula Result' (or 'Send to Technical Manager' to auto-compute)."}
+                  </div>
+                </div>
+                {calcOutput?.value && (
+                  <div className="text-2xl font-extrabold font-mono text-emerald-700 bg-white px-4 py-2 rounded-lg border border-emerald-200 shadow-2xs shrink-0">
+                    {calcOutput.value}
+                    {calcOutput.unit ? (
+                      <span className="text-xs font-semibold text-emerald-600 ml-1.5">
+                        {calcOutput.unit}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Section 2: Tabular Specimen Observations */}
+          {/* Section 2: Optional Bench Replicate Observations */}
           <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
-                  Physical Specimen Replicate Observations
-                </h2>
-                <p className="text-3xs text-[#718096] mt-0.5">
-                  Record multi-specimen repeat readings, tare/gross weights, or instrumental loads.
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowObservations((prev) => !prev)}
+                className="flex items-center gap-2 text-left"
+              >
+                {showObservations ? (
+                  <ChevronDown className="w-4 h-4 text-[#718096]" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-[#718096]" />
+                )}
+                <div>
+                  <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+                    Optional: Replicate Bench Observations ({observations.length})
+                  </h2>
+                  <p className="text-3xs text-[#718096] mt-0.5">
+                    Optional multi-specimen repeat notes (expand only if recording multiple
+                    replicate sub-readings).
+                  </p>
+                </div>
+              </button>
 
               {!datasheet?.is_locked && (
                 <button
                   type="button"
-                  onClick={handleAddObservationRow}
+                  onClick={() => {
+                    setShowObservations(true);
+                    handleAddObservationRow();
+                  }}
                   className="px-3 py-1.5 text-xs font-semibold bg-[#003EED]/10 text-[#003EED] rounded-lg hover:bg-[#003EED]/20 flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Add Specimen Reading
+                  Add Replicate Reading
                 </button>
               )}
             </div>
 
-            {observations.length > 0 ? (
-              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
-                      <th className="p-3 w-16">Row #</th>
-                      <th className="p-3 w-40">Specimen Code</th>
-                      <th className="p-3">Observation Data (JSON / Value)</th>
-                      <th className="p-3 w-28">Retest?</th>
-                      {!datasheet?.is_locked && <th className="p-3 w-20 text-center">Action</th>}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EDF0F3]">
-                    {observations.map((row) => (
-                      <tr key={row.row_index} className="hover:bg-[#F8FAFC]/50">
-                        <td className="p-3 font-mono text-[#718096]">{row.row_index}</td>
-                        <td className="p-3">
-                          <input
-                            type="text"
-                            value={row.specimen_identifier || ""}
-                            readOnly={Boolean(datasheet?.is_locked)}
-                            onChange={(e) => {
-                              const nextObs = observations.map((r) =>
-                                r.row_index === row.row_index
-                                  ? { ...r, specimen_identifier: e.target.value }
-                                  : r
-                              );
-                              setObservations(nextObs);
-                            }}
-                            className="w-full text-xs border border-[#EDF0F3] rounded p-1.5 bg-white font-mono"
-                          />
-                        </td>
-                        <td className="p-3">
-                          <input
-                            type="text"
-                            value={
-                              typeof row.observation_data === "object"
-                                ? JSON.stringify(row.observation_data)
-                                : String(row.observation_data || "")
-                            }
-                            readOnly={Boolean(datasheet?.is_locked)}
-                            onChange={(e) => {
-                              try {
-                                const parsed = JSON.parse(e.target.value);
-                                handleObservationCellChange(row.row_index, "raw", parsed);
-                              } catch {
-                                handleObservationCellChange(
-                                  row.row_index,
-                                  "reading",
-                                  e.target.value
-                                );
-                              }
-                            }}
-                            placeholder='{"reading": 45.2, "unit": "MPa"}'
-                            className="w-full text-xs font-mono border border-[#EDF0F3] rounded p-1.5 bg-white"
-                          />
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-flex px-2 py-0.5 rounded text-2xs font-semibold ${
-                              row.is_retest
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {row.is_retest ? "Retest" : "Original"}
-                          </span>
-                        </td>
-                        {!datasheet?.is_locked && (
-                          <td className="p-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteObservationRow(row.row_index)}
-                              className="text-red-500 hover:text-red-700 p-1"
-                              title="Delete Row"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </td>
-                        )}
+            {showObservations &&
+              (observations.length > 0 ? (
+                <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
+                        <th className="p-3 w-16">Row #</th>
+                        <th className="p-3 w-40">Specimen Code</th>
+                        <th className="p-3">Observation Data (JSON / Value)</th>
+                        <th className="p-3 w-28">Retest?</th>
+                        {!datasheet?.is_locked && <th className="p-3 w-20 text-center">Action</th>}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-6 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl">
-                <p className="text-xs text-[#718096]">No observation readings added yet.</p>
-              </div>
-            )}
+                    </thead>
+                    <tbody className="divide-y divide-[#EDF0F3]">
+                      {observations.map((row) => (
+                        <tr key={row.row_index} className="hover:bg-[#F8FAFC]/50">
+                          <td className="p-3 font-mono text-[#718096]">{row.row_index}</td>
+                          <td className="p-3">
+                            <input
+                              type="text"
+                              value={row.specimen_identifier || ""}
+                              readOnly={Boolean(datasheet?.is_locked)}
+                              onChange={(e) => {
+                                const nextObs = observations.map((r) =>
+                                  r.row_index === row.row_index
+                                    ? { ...r, specimen_identifier: e.target.value }
+                                    : r
+                                );
+                                setObservations(nextObs);
+                              }}
+                              className="w-full text-xs border border-[#EDF0F3] rounded p-1.5 bg-white font-mono"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <input
+                              type="text"
+                              value={
+                                typeof row.observation_data === "object"
+                                  ? JSON.stringify(row.observation_data)
+                                  : String(row.observation_data || "")
+                              }
+                              readOnly={Boolean(datasheet?.is_locked)}
+                              onChange={(e) => {
+                                try {
+                                  const parsed = JSON.parse(e.target.value);
+                                  handleObservationCellChange(row.row_index, "raw", parsed);
+                                } catch {
+                                  handleObservationCellChange(
+                                    row.row_index,
+                                    "reading",
+                                    e.target.value
+                                  );
+                                }
+                              }}
+                              placeholder='{"reading": 45.2, "unit": "MPa"}'
+                              className="w-full text-xs font-mono border border-[#EDF0F3] rounded p-1.5 bg-white"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded text-2xs font-semibold ${
+                                row.is_retest
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-gray-100 text-gray-700"
+                              }`}
+                            >
+                              {row.is_retest ? "Retest" : "Original"}
+                            </span>
+                          </td>
+                          {!datasheet?.is_locked && (
+                            <td className="p-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteObservationRow(row.row_index)}
+                                className="text-red-500 hover:text-red-700 p-1"
+                                title="Delete Row"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-6 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl">
+                  <p className="text-xs text-[#718096]">No observation readings added yet.</p>
+                </div>
+              ))}
           </div>
         </div>
 

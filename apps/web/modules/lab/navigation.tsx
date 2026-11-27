@@ -93,19 +93,26 @@ export function canAccessLabPath(role: string | undefined | null, pathname: stri
   if (cat === "ADMIN") return true;
 
   if (cat === "TECHNICIAN") {
-    if (path.startsWith("/lab/testing/review-queue")) return false;
-    return path === "/lab/testing" || path.startsWith("/lab/testing/");
+    if (
+      path.startsWith("/lab/testing/review-queue") ||
+      path.startsWith("/lab/testing/history") ||
+      path.startsWith("/lab/testing/settings") ||
+      path.startsWith("/lab/testing/device-sync")
+    ) {
+      return false;
+    }
+    return (
+      path === "/lab/testing" ||
+      path.startsWith("/lab/testing/job-cards/") ||
+      path.startsWith("/lab/testing/executions/")
+    );
   }
 
   if (cat === "MANAGER") {
     return (
       path === "/lab/testing/review-queue" ||
-      path === "/lab/testing" ||
-      path.startsWith("/lab/testing/") ||
-      path.startsWith("/technical/") ||
       path === "/lab/catalogue/tests" ||
-      path === "/lab/equipment" ||
-      path === "/lab/audit-logs"
+      path.startsWith("/lab/testing/executions/")
     );
   }
 
@@ -243,28 +250,9 @@ export const managerNavItems: NavItem[] = [
     icon: <ClipboardCheck className="w-4 h-4" />,
   },
   {
-    label: "Testing Execution Workbench",
-    href: "/lab/testing",
-    icon: <FlaskConical className="w-4 h-4" />,
-  },
-  {
-    label: "Technical Configuration",
-    isSection: true,
-  },
-  {
     label: "Test Catalogue & Formulas",
     href: "/lab/catalogue/tests",
     icon: <FileSpreadsheet className="w-4 h-4" />,
-  },
-  {
-    label: "Technical: Test Methods",
-    href: "/technical/tests",
-    icon: <BookOpen className="w-4 h-4" />,
-  },
-  {
-    label: "Equipment Health",
-    href: "/technical/equipment",
-    icon: <Gauge className="w-4 h-4" />,
   },
 ];
 

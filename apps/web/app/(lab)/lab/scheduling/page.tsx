@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar as CalendarIcon,
   Check,
   CheckCircle2,
@@ -541,14 +543,24 @@ export default function SchedulingCalendarPage() {
         <div className="space-y-6">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Test Scheduling & Calendar
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Visual slot bookings, technician workload timelines, and automated conflict
-                detection.
-              </p>
+            <div className="flex items-start gap-3">
+              <Link
+                href="/lab/test-requests"
+                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+                title="Back to Test Requests & Dispatch Console"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </Link>
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Test Scheduling & Calendar
+                </h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Visual slot bookings, technician workload timelines, and automated conflict
+                  detection.
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button

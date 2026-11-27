@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FileSpreadsheet,
   Filter,
+  Gauge,
   Plus,
   RefreshCw,
   Search,
@@ -313,6 +314,13 @@ export default function TestRequestsPage() {
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>Job Cards</span>
+              </Link>
+              <Link
+                href="/lab/workload"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+              >
+                <Gauge className="w-4 h-4" />
+                <span>Section Workload</span>
               </Link>
               <button
                 onClick={loadData}

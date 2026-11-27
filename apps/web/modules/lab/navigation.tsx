@@ -4,7 +4,6 @@ import {
   BookOpen,
   Boxes,
   Building2,
-  Calendar,
   ClipboardCheck,
   ClipboardList,
   Cpu,
@@ -15,7 +14,6 @@ import {
   History,
   Inbox,
   KeyRound,
-  PackagePlus,
   Settings,
   UserPlus,
   Users,
@@ -154,29 +152,9 @@ export const labNavItems: NavItem[] = [
         icon: <Inbox className="w-4 h-4" />,
       },
       {
-        label: "Counter Inward Intake",
-        href: "/lab/inward/new",
-        icon: <PackagePlus className="w-4 h-4" />,
-      },
-      {
         label: "Test Requests & Dispatch",
         href: "/lab/test-requests",
         icon: <ClipboardList className="w-4 h-4" />,
-      },
-      {
-        label: "Test Scheduling & Calendar",
-        href: "/lab/scheduling",
-        icon: <Calendar className="w-4 h-4" />,
-      },
-      {
-        label: "Section Workload & Capacity",
-        href: "/lab/workload",
-        icon: <Gauge className="w-4 h-4" />,
-      },
-      {
-        label: "Job Cards",
-        href: "/lab/job-cards",
-        icon: <FileSpreadsheet className="w-4 h-4" />,
       },
       {
         label: "Sample Handover & Custody",

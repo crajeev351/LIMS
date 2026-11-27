@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   Barcode,
   Camera,
   CheckCircle2,
@@ -609,15 +611,25 @@ export function CounterIntakeConsole() {
       {/* Header Card */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Package className="w-6 h-6 text-blue-600" />
-              Physical Material Inward Counter Intake
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Multi-line sample intake console optimized for high-volume receipt desk and counter
-              tablets.
-            </p>
+          <div className="flex items-start gap-3">
+            <Link
+              href="/lab/test-requests"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors shrink-0"
+              title="Back to Test Requests & Dispatch Console"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Package className="w-6 h-6 text-blue-600" />
+                Physical Material Inward Counter Intake
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Multi-line sample intake console optimized for high-volume receipt desk and counter
+                tablets.
+              </p>
+            </div>
           </div>
           {lastSavedTime && (
             <div className="flex items-center space-x-1.5 text-xs text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 self-start md:self-auto">

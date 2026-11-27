@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileSpreadsheet, Filter, Plus, Printer, RefreshCw, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  FileSpreadsheet,
+  Filter,
+  Plus,
+  Printer,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -212,14 +220,24 @@ export default function JobCardsRegisterPage() {
         <div className="space-y-6">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Job Card Register & Work Instructions
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Batch instruction compilation, technician assignments, printable work cards, and
-                acknowledgment records.
-              </p>
+            <div className="flex items-start gap-3">
+              <Link
+                href="/lab/test-requests"
+                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+                title="Back to Test Requests & Dispatch Console"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </Link>
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Job Card Register & Work Instructions
+                </h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Batch instruction compilation, technician assignments, printable work cards, and
+                  acknowledgment records.
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button

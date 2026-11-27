@@ -1,17 +1,231 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { env } from "@/lib/env";
 
 export interface NavItem {
   label: string;
-  href: string;
-  icon: ReactNode;
+  href?: string;
+  icon?: ReactNode;
   badge?: string | number;
+  children?: NavItem[];
+  defaultOpen?: boolean;
+  isSection?: boolean;
+}
+
+function getActiveHref(pathname: string, navItems: NavItem[], portalType: string): string | null {
+  const allHrefs: string[] = [];
+  const collect = (items: NavItem[]) => {
+    for (const item of items) {
+      if (item.href) allHrefs.push(item.href);
+      if (item.children) collect(item.children);
+    }
+  };
+  collect(navItems);
+
+  let bestMatch: string | null = null;
+  for (const rawHref of allHrefs) {
+    const href = rawHref.replace(/\/+$/, "");
+    const matchesExact = pathname === href;
+    const matchesPrefix = href !== `/${portalType}` && pathname.startsWith(`${href}/`);
+    if (matchesExact || matchesPrefix) {
+      if (!bestMatch || href.length > bestMatch.length) {
+        bestMatch = rawHref;
+      }
+    }
+  }
+  return bestMatch;
+}
+
+function itemHasActiveChild(item: NavItem, activeHref: string | null): boolean {
+  if (!activeHref || !item.children) return false;
+  return item.children.some(
+    (child) => child.href === activeHref || itemHasActiveChild(child, activeHref)
+  );
+}
+
+interface SidebarNavProps {
+  navItems: NavItem[];
+  activeHref: string | null;
+  openCategories: Record<string, boolean>;
+  onToggleCategory: (label: string) => void;
+  onNavigate?: () => void;
+}
+
+function SidebarNav({
+  navItems,
+  activeHref,
+  openCategories,
+  onToggleCategory,
+  onNavigate,
+}: SidebarNavProps) {
+  return (
+    <>
+      {navItems.map((item) => {
+        if (item.isSection) {
+          return (
+            <div
+              key={`section-${item.label}`}
+              className="px-3.5 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#8794A2] select-none"
+            >
+              {item.label}
+            </div>
+          );
+        }
+
+        if (item.children && item.children.length > 0) {
+          const hasActiveChild = itemHasActiveChild(item, activeHref);
+          const isOpen = Boolean(openCategories[item.label]);
+          return (
+            <div key={`category-${item.label}`} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => onToggleCategory(item.label)}
+                aria-expanded={isOpen}
+                className={cn(
+                  "w-full group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
+                  hasActiveChild
+                    ? "bg-[#003EED]/10 text-[#003EED]"
+                    : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  {item.icon && (
+                    <span
+                      className={cn(
+                        "transition-colors",
+                        hasActiveChild
+                          ? "text-[#003EED]"
+                          : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                  )}
+                  <span>{item.label}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {item.badge !== undefined && (
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-2xs font-bold",
+                        hasActiveChild
+                          ? "bg-[#003EED]/15 text-[#003EED]"
+                          : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={cn(
+                      "w-4 h-4 transition-transform duration-150",
+                      hasActiveChild ? "text-[#003EED]" : "text-[#8794A2]",
+                      isOpen ? "rotate-0" : "-rotate-90"
+                    )}
+                  />
+                </div>
+              </button>
+
+              {isOpen && (
+                <div className="mt-1 ml-3 pl-2 border-l border-[#EDF0F3] space-y-0.5">
+                  {item.children.map((child) => {
+                    const isChildActive = Boolean(child.href && child.href === activeHref);
+                    return (
+                      <Link
+                        key={child.href || child.label}
+                        href={child.href || "#"}
+                        onClick={onNavigate}
+                        className={cn(
+                          "group flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium leading-snug tracking-wide transition-all duration-150",
+                          isChildActive
+                            ? "bg-[#003EED] text-white font-semibold shadow-xs"
+                            : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {child.icon && (
+                            <span
+                              className={cn(
+                                "shrink-0 transition-colors",
+                                isChildActive
+                                  ? "text-white"
+                                  : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                              )}
+                            >
+                              {child.icon}
+                            </span>
+                          )}
+                          <span>{child.label}</span>
+                        </div>
+                        {child.badge !== undefined && (
+                          <span
+                            className={cn(
+                              "px-2 py-0.5 rounded-full text-2xs font-bold shrink-0",
+                              isChildActive
+                                ? "bg-white/20 text-white"
+                                : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
+                            )}
+                          >
+                            {child.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const isActive = Boolean(item.href && item.href === activeHref);
+        return (
+          <Link
+            key={item.href || item.label}
+            href={item.href || "#"}
+            onClick={onNavigate}
+            className={cn(
+              "group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
+              isActive
+                ? "bg-[#003EED] text-white shadow-xs"
+                : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              {item.icon && (
+                <span
+                  className={cn(
+                    "transition-colors",
+                    isActive ? "text-white" : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                  )}
+                >
+                  {item.icon}
+                </span>
+              )}
+              <span>{item.label}</span>
+            </div>
+            {item.badge !== undefined && (
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded-full text-2xs font-bold",
+                  isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
+                )}
+              >
+                {item.badge}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </>
+  );
 }
 
 export interface DashboardShellProps {
@@ -38,6 +252,39 @@ export function DashboardShell({
   const rawPathname = usePathname();
   const pathname = rawPathname || "";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const activeHref = getActiveHref(pathname, navItems, portalType);
+
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const item of navItems) {
+      if (item.children && item.children.length > 0) {
+        initial[item.label] = Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref);
+      }
+    }
+    return initial;
+  });
+
+  useEffect(() => {
+    setOpenCategories((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const item of navItems) {
+        if (item.children && itemHasActiveChild(item, activeHref) && !next[item.label]) {
+          next[item.label] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [activeHref, navItems]);
+
+  const toggleCategory = (label: string) => {
+    setOpenCategories((prev) => ({
+      ...prev,
+      [label]: !prev[label],
+    }));
+  };
 
   // Compute breadcrumbs from current pathname
   const pathSegments = pathname.split("/").filter(Boolean);
@@ -75,47 +322,12 @@ export function DashboardShell({
 
         {/* Navigation Menu */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== `/${portalType}` && pathname.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
-                  isActive
-                    ? "bg-[#003EED] text-white shadow-xs"
-                    : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "transition-colors",
-                      isActive ? "text-white" : "text-[#8794A2] group-hover:text-[#0E0E0F]"
-                    )}
-                  >
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </div>
-                {item.badge !== undefined && (
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-2xs font-bold",
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          <SidebarNav
+            navItems={navItems}
+            activeHref={activeHref}
+            openCategories={openCategories}
+            onToggleCategory={toggleCategory}
+          />
         </nav>
 
         {/* User Profile & Logout Bottom Bar */}
@@ -168,18 +380,14 @@ export function DashboardShell({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 py-4 space-y-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]"
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </Link>
-              ))}
+            <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
+              <SidebarNav
+                navItems={navItems}
+                activeHref={activeHref}
+                openCategories={openCategories}
+                onToggleCategory={toggleCategory}
+                onNavigate={() => setIsMobileMenuOpen(false)}
+              />
             </nav>
             {onLogout && (
               <button

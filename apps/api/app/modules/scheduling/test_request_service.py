@@ -139,6 +139,7 @@ class TestRequestService:
                     LaboratorySection.is_active.is_(True),
                 )
                 .order_by(LaboratorySection.created_at.asc())
+                .limit(1)
             )
         ).scalar_one_or_none()
 

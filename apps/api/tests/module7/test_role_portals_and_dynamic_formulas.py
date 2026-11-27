@@ -173,6 +173,15 @@ async def portal_env(db_session: AsyncSession) -> dict[str, Any]:
             is_active=True,
         )
         db_session.add(section)
+        db_session.add(
+            LaboratorySection(
+                tenant_id=tenant.id,
+                laboratory_id=lab.id,
+                code=f"SOIL_{suffix}",
+                name="Soil Testing",
+                is_active=True,
+            )
+        )
         await db_session.flush()
 
         # Fetch or seed system roles

@@ -1,22 +1,38 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useLabAuth } from "./LabAuthProvider";
 import { LoadingSpinner } from "@/components/ui/LoadingState";
 import { LabSuspendedPage } from "@/components/gatekeeper/LabSuspendedPage";
 import { SubscriptionExpiredPage } from "@/components/gatekeeper/SubscriptionExpiredPage";
+import { canAccessLabPath, getLabPortalHome } from "@/modules/lab/navigation";
 
 export function LabGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isSuspended, isExpired, laboratory, subscription, logout } =
-    useLabAuth();
+  const pathname = usePathname() || "/";
+  const {
+    user,
+    isAuthenticated,
+    isLoading,
+    isSuspended,
+    isExpired,
+    laboratory,
+    subscription,
+    logout,
+  } = useLabAuth();
+
+  const isRoleAuthorized = !user || canAccessLabPath(user.role, pathname);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.replace("/login");
+      return;
     }
-  }, [isLoading, isAuthenticated, router]);
+    if (!isLoading && isAuthenticated && user && !canAccessLabPath(user.role, pathname)) {
+      router.replace(getLabPortalHome(user.role));
+    }
+  }, [isLoading, isAuthenticated, user, pathname, router]);
 
   if (isLoading) {
     return (
@@ -26,8 +42,12 @@ export function LabGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
+  if (!isAuthenticated || !isRoleAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
+        <LoadingSpinner size="lg" label="Redirecting to your workspace..." />
+      </div>
+    );
   }
 
   // Gatekeeper Fallback: Lab Suspended

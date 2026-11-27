@@ -187,13 +187,139 @@ class ExecutionService:
         active_execs = (await db.execute(active_stmt)).scalars().all()
         active_exec_responses = [TestExecutionResponse.model_validate(ex) for ex in active_execs]
 
-        # Assigned job cards list
+        # Batch enrich active executions & assigned job cards with datasheet status, return remarks & formula info
+        from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+        from app.modules.inward.models import Sample
+        from app.modules.scheduling.models import JobCardItem, TestRecord, TestRecordSample
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+        from app.modules.testing_execution.models import DatasheetSubmissionHistory
+
         assigned_cards_stmt = (
             jc_base.where(JobCard.status.in_(["ASSIGNED", "ACKNOWLEDGED", "IN_PROGRESS"]))
             .order_by(JobCard.scheduled_date.asc())
             .limit(20)
         )
         assigned_cards = (await db.execute(assigned_cards_stmt)).scalars().all()
+
+        exec_ids = [ex.id for ex in active_execs]
+        ds_by_exec: dict[uuid.UUID, DatasheetRecord] = {}
+        ret_by_ds: dict[uuid.UUID, str] = {}
+        if exec_ids:
+            ds_rows = (
+                (
+                    await db.execute(
+                        select(DatasheetRecord).where(
+                            DatasheetRecord.execution_id.in_(exec_ids),
+                            DatasheetRecord.tenant_id == tenant_id,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for d in ds_rows:
+                ds_by_exec[d.execution_id] = d
+            ret_ds_ids = [d.id for d in ds_rows if d.status == "RETURNED_FOR_CORRECTION"]
+            if ret_ds_ids:
+                ret_rows = (
+                    await db.execute(
+                        select(
+                            DatasheetSubmissionHistory.datasheet_record_id,
+                            DatasheetSubmissionHistory.remarks,
+                        )
+                        .where(
+                            DatasheetSubmissionHistory.datasheet_record_id.in_(ret_ds_ids),
+                            DatasheetSubmissionHistory.action.in_(
+                                ["RETURN_FOR_CORRECTION", "REOPEN"]
+                            ),
+                        )
+                        .order_by(DatasheetSubmissionHistory.action_timestamp.desc())
+                    )
+                ).all()
+                for d_id, rem in ret_rows:
+                    if d_id not in ret_by_ds and rem:
+                        ret_by_ds[d_id] = rem
+
+        jc_ids_all = list({ex.job_card_id for ex in active_execs} | {c.id for c in assigned_cards})
+        jc_num_by_id: dict[uuid.UUID, str] = {}
+        jc_items_by_jc: dict[uuid.UUID, list[JobCardItem]] = {}
+        tr_ids_all: set[uuid.UUID] = {ex.test_record_id for ex in active_execs}
+        if jc_ids_all:
+            jc_rows_meta = (
+                await db.execute(
+                    select(JobCard.id, JobCard.job_card_number).where(JobCard.id.in_(jc_ids_all))
+                )
+            ).all()
+            for jid, jnum in jc_rows_meta:
+                jc_num_by_id[jid] = jnum
+            jci_rows = (
+                (
+                    await db.execute(
+                        select(JobCardItem)
+                        .where(JobCardItem.job_card_id.in_(jc_ids_all))
+                        .order_by(JobCardItem.line_number.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for ji in jci_rows:
+                jc_items_by_jc.setdefault(ji.job_card_id, []).append(ji)
+                tr_ids_all.add(ji.test_record_id)
+
+        tr_by_id: dict[uuid.UUID, TestRecord] = {}
+        test_name_by_lt: dict[uuid.UUID, str] = {}
+        sample_by_tr: dict[uuid.UUID, str] = {}
+        if tr_ids_all:
+            tr_rows = (
+                (await db.execute(select(TestRecord).where(TestRecord.id.in_(list(tr_ids_all)))))
+                .scalars()
+                .all()
+            )
+            tr_by_id = {t.id: t for t in tr_rows}
+            lt_ids = list({t.lab_test_id for t in tr_rows if t.lab_test_id})
+            if lt_ids:
+                mt_rows = (
+                    await db.execute(
+                        select(LaboratoryEnabledTest.id, MasterTest.name)
+                        .join(MasterTest, MasterTest.id == LaboratoryEnabledTest.master_test_id)
+                        .where(LaboratoryEnabledTest.id.in_(lt_ids))
+                    )
+                ).all()
+                for lt_id, nm in mt_rows:
+                    test_name_by_lt[lt_id] = nm
+            s_rows = (
+                await db.execute(
+                    select(TestRecordSample.test_record_id, Sample.sample_number)
+                    .join(Sample, Sample.id == TestRecordSample.sample_id)
+                    .where(TestRecordSample.test_record_id.in_(list(tr_ids_all)))
+                )
+            ).all()
+            for tr_id, s_num in s_rows:
+                if tr_id not in sample_by_tr:
+                    sample_by_tr[tr_id] = s_num
+
+        for ex_resp in active_exec_responses:
+            tr_obj = tr_by_id.get(ex_resp.test_record_id)
+            ds_obj = ds_by_exec.get(ex_resp.id)
+            ex_resp.job_card_number = jc_num_by_id.get(ex_resp.job_card_id)
+            ex_resp.test_id_number = tr_obj.test_id_number if tr_obj else None
+            ex_resp.test_name = test_name_by_lt.get(tr_obj.lab_test_id) if tr_obj else None
+            ex_resp.sample_reference = sample_by_tr.get(ex_resp.test_record_id)
+            ex_resp.datasheet_id = ds_obj.id if ds_obj else None
+            ex_resp.datasheet_status = ds_obj.status if ds_obj else None
+            ex_resp.return_remarks = ret_by_ds.get(ds_obj.id) if ds_obj else None
+            if tr_obj:
+                f_m, f_v, _ = await DatasheetService.resolve_effective_formula_for_test_record(
+                    db=db,
+                    tenant_id=tenant_id,
+                    test_record=tr_obj,
+                    sync_if_unlocked=False,
+                    datasheet_locked=ds_obj.is_locked if ds_obj else False,
+                )
+                ex_resp.formula_name = f_m.name if f_m else None
+                ex_resp.formula_expression = f_v.expression if f_v else None
+
         assigned_card_dicts = [
             {
                 "id": str(c.id),
@@ -202,6 +328,18 @@ class ExecutionService:
                 "status": c.status,
                 "section_id": str(c.section_id),
                 "technician_id": str(c.technician_id) if c.technician_id else None,
+                "test_names": [
+                    test_name_by_lt.get(tr_by_id[ji.test_record_id].lab_test_id)
+                    or ji.test_id_number
+                    for ji in jc_items_by_jc.get(c.id, [])
+                    if ji.test_record_id in tr_by_id
+                ],
+                "sample_references": [
+                    sample_by_tr.get(ji.test_record_id) or ""
+                    for ji in jc_items_by_jc.get(c.id, [])
+                    if sample_by_tr.get(ji.test_record_id)
+                ],
+                "items_count": len(jc_items_by_jc.get(c.id, [])),
             }
             for c in assigned_cards
         ]
@@ -224,6 +362,7 @@ class ExecutionService:
         user_id: uuid.UUID,
     ) -> bool:
         """Determines if the user holds supervisor, quality manager, or administrative privileges."""
+        await set_tenant_context(db, tenant_id)
         membership = (
             (
                 await db.execute(
@@ -254,7 +393,7 @@ class ExecutionService:
             combined = f"{r_code or ''} {r_name or ''}".upper()
             if any(
                 term in combined
-                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
+                for term in ["ADMIN", "MANAGER", "MGR", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
             ):
                 return True
         return False

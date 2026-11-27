@@ -30,13 +30,20 @@ class LabUserSummary(BaseModel):
     id: uuid.UUID = Field(..., description="User unique identifier")
     email: str = Field(..., description="User login email")
     full_name: str = Field(..., description="Full legal name")
-    role: str = Field(..., description="User role (e.g. LAB_ADMIN, LAB_ANALYST)")
+    role: str = Field(
+        ..., description="User role code (e.g. LAB_ADMIN, TECHNICAL_MGR, JUNIOR_TECH)"
+    )
+    role_name: str | None = Field(None, description="Human-readable role title")
     designation: str | None = Field(None, description="Job title / designation")
     mobile_number: str | None = Field(None, description="Mobile contact number")
     tenant_id: uuid.UUID = Field(..., description="Tenant ID bound to user")
     laboratory_id: uuid.UUID = Field(..., description="Parent laboratory ID")
     is_initial_admin: bool = Field(
         False, description="Whether user was the initial activation admin"
+    )
+    permissions: list[str] = Field(
+        default_factory=list,
+        description="Effective flattened permissions in 'module:action' format",
     )
 
 

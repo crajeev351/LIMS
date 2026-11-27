@@ -13,12 +13,13 @@ import {
   FlaskConical,
   PlayCircle,
   RefreshCw,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
 import { api } from "@/services/api";
@@ -34,6 +35,15 @@ interface ExecutionItem {
   completed_at?: string | null;
   total_pause_duration_minutes: number;
   remarks?: string | null;
+  test_id_number?: string | null;
+  test_name?: string | null;
+  sample_reference?: string | null;
+  job_card_number?: string | null;
+  datasheet_id?: string | null;
+  datasheet_status?: string | null;
+  return_remarks?: string | null;
+  formula_name?: string | null;
+  formula_expression?: string | null;
 }
 
 interface AssignedJobCard {
@@ -42,6 +52,9 @@ interface AssignedJobCard {
   scheduled_date: string;
   status: string;
   section_id: string;
+  test_names?: string[];
+  sample_references?: string[];
+  items_count?: number;
 }
 
 interface DashboardSummary {
@@ -59,6 +72,8 @@ export default function TestingWorkbenchPage() {
   const { error: toastError } = useToast();
   const { getStateMeta } = useTestingMetadata();
 
+  const isTechnician = getLabRoleCategory(user?.role) === "TECHNICIAN";
+
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [filterText, setFilterText] = useState("");
@@ -66,10 +81,10 @@ export default function TestingWorkbenchPage() {
   const loadDashboard = async () => {
     try {
       setIsLoading(true);
-      const res = (await api.get("/api/v1/lab/technician/dashboard")) as DashboardSummary;
-      setSummary(res);
+      const data = (await api.get("/api/v1/lab/technician/dashboard")) as DashboardSummary;
+      setSummary(data);
     } catch (err: unknown) {
-      toastError(err instanceof Error ? err.message : "Failed to load testing dashboard");
+      toastError(err instanceof Error ? err.message : "Failed to load workbench");
     } finally {
       setIsLoading(false);
     }
@@ -79,12 +94,22 @@ export default function TestingWorkbenchPage() {
     loadDashboard();
   }, []);
 
-  const filteredExecutions = (summary?.active_executions ?? []).filter((ex) =>
-    filterText
-      ? ex.id.toLowerCase().includes(filterText.toLowerCase()) ||
-        ex.status.toLowerCase().includes(filterText.toLowerCase())
-      : true
-  );
+  const filteredExecutions = (summary?.active_executions ?? []).filter((ex) => {
+    if (!filterText) return true;
+    const q = filterText.toLowerCase();
+    return (
+      ex.id.toLowerCase().includes(q) ||
+      ex.status.toLowerCase().includes(q) ||
+      (ex.test_id_number || "").toLowerCase().includes(q) ||
+      (ex.test_name || "").toLowerCase().includes(q) ||
+      (ex.sample_reference || "").toLowerCase().includes(q) ||
+      (ex.job_card_number || "").toLowerCase().includes(q)
+    );
+  });
+
+  const returnedCount = (summary?.active_executions ?? []).filter(
+    (ex) => ex.datasheet_status === "RETURNED_FOR_CORRECTION"
+  ).length;
 
   return (
     <LabGuard>
@@ -94,7 +119,7 @@ export default function TestingWorkbenchPage() {
         navItems={labNavItems}
         userFullName={user?.fullName || "Technician"}
         userEmail={user?.email || ""}
-        userRole="Staff"
+        userRole={user?.role || "Technician"}
         onLogout={logout}
       >
         <div className="space-y-6">
@@ -108,7 +133,9 @@ export default function TestingWorkbenchPage() {
                 <div>
                   <h1 className="text-xl font-bold text-slate-900">Testing Execution Workbench</h1>
                   <p className="text-xs text-slate-500">
-                    Module 7: Daily test workload, real-time draft execution & sample tracking
+                    {isTechnician
+                      ? "Your assigned job cards, formula-driven datasheets & manager rework alerts."
+                      : "Daily test workload, real-time draft execution & sample tracking."}
                   </p>
                 </div>
               </div>
@@ -125,15 +152,30 @@ export default function TestingWorkbenchPage() {
                 />
                 Refresh
               </button>
-              <Link
-                href="/lab/testing/review-queue"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                Review Queue
-              </Link>
+              {!isTechnician && (
+                <Link
+                  href="/lab/testing/review-queue"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  Review Queue
+                </Link>
+              )}
             </div>
           </div>
+
+          {returnedCount > 0 && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
+              <RotateCcw className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900">
+                <span className="font-bold">
+                  {returnedCount} test datasheet(s) returned by Technical Manager for re-testing.
+                </span>{" "}
+                Open the highlighted datasheet(s) below to inspect feedback, re-enter measurements,
+                recalculate, and resubmit.
+              </div>
+            </div>
+          )}
 
           {/* Metric KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -203,14 +245,16 @@ export default function TestingWorkbenchPage() {
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-                Today's Assigned Job Cards ({summary?.assigned_job_cards.length ?? 0})
+                Your Assigned Job Cards ({summary?.assigned_job_cards.length ?? 0})
               </h2>
-              <Link
-                href="/lab/job-cards"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-              >
-                View Full Registry <ExternalLink className="w-3 h-3" />
-              </Link>
+              {!isTechnician && (
+                <Link
+                  href="/lab/job-cards"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                >
+                  View Full Registry <ExternalLink className="w-3 h-3" />
+                </Link>
+              )}
             </div>
             <div className="divide-y divide-slate-100">
               {(summary?.assigned_job_cards ?? []).length === 0 ? (
@@ -223,7 +267,7 @@ export default function TestingWorkbenchPage() {
                   return (
                     <div
                       key={card.id}
-                      className="px-6 py-3.5 flex items-center justify-between hover:bg-slate-50 transition-colors"
+                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50 transition-colors"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -240,16 +284,26 @@ export default function TestingWorkbenchPage() {
                             {meta.displayName}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                        {card.test_names && card.test_names.length > 0 && (
+                          <div className="text-xs font-semibold text-slate-800">
+                            {card.test_names.join(", ")}
+                          </div>
+                        )}
+                        <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
                           <span>Scheduled: {card.scheduled_date}</span>
+                          {card.sample_references && card.sample_references.length > 0 && (
+                            <span className="font-mono text-slate-600">
+                              • Sample(s): {card.sample_references.join(", ")}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <Link
                         href={`/lab/testing/job-cards/${card.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-xs self-start sm:self-auto"
                       >
                         <PlayCircle className="w-3.5 h-3.5" />
-                        Execute Testing
+                        Open Test & Enter Readings
                       </Link>
                     </div>
                   );
@@ -269,7 +323,7 @@ export default function TestingWorkbenchPage() {
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Filter executions..."
+                  placeholder="Filter test, sample, status..."
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -284,16 +338,26 @@ export default function TestingWorkbenchPage() {
               ) : (
                 filteredExecutions.map((ex) => {
                   const meta = getStateMeta(ex.status, "TEST_EXECUTION");
+                  const isReturned = ex.datasheet_status === "RETURNED_FOR_CORRECTION";
                   return (
                     <div
                       key={ex.id}
-                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50 transition-colors"
+                      className={`px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors ${
+                        isReturned
+                          ? "bg-amber-50/70 hover:bg-amber-50 border-l-4 border-amber-500"
+                          : "hover:bg-slate-50"
+                      }`}
                     >
                       <div className="space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-slate-800">
-                            Execution ID: {ex.id.slice(0, 8)}...
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-slate-900">
+                            {ex.test_id_number || `Execution ${ex.id.slice(0, 8)}`}
                           </span>
+                          {ex.test_name && (
+                            <span className="text-xs font-semibold text-slate-800">
+                              • {ex.test_name}
+                            </span>
+                          )}
                           <span
                             className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider"
                             style={{
@@ -303,8 +367,24 @@ export default function TestingWorkbenchPage() {
                           >
                             {meta.displayName}
                           </span>
+                          {isReturned && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900">
+                              <RotateCcw className="w-3 h-3" />
+                              Returned for Re-Testing
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-3">
+                          {ex.sample_reference && (
+                            <span className="font-mono text-slate-700">
+                              Specimen: {ex.sample_reference}
+                            </span>
+                          )}
+                          {ex.formula_name && (
+                            <span className="text-purple-700 font-medium">
+                              Formula: {ex.formula_name}
+                            </span>
+                          )}
                           {ex.started_at && (
                             <span className="flex items-center gap-1">
                               <Clock className="w-3 h-3 text-slate-400" />
@@ -315,19 +395,14 @@ export default function TestingWorkbenchPage() {
                               })}
                             </span>
                           )}
-                          {ex.total_pause_duration_minutes > 0 && (
-                            <span className="text-amber-600 font-medium">
-                              Paused: {ex.total_pause_duration_minutes} mins
-                            </span>
-                          )}
-                          {ex.remarks && (
-                            <span className="truncate max-w-xs text-slate-600">
-                              Note: {ex.remarks}
-                            </span>
-                          )}
                         </div>
+                        {isReturned && ex.return_remarks && (
+                          <div className="text-xs text-amber-900 bg-white/80 border border-amber-200 rounded-md px-2.5 py-1.5 mt-1">
+                            <span className="font-bold">Manager Feedback:</span> {ex.return_remarks}
+                          </div>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <Link
                           href={`/lab/testing/executions/${ex.id}`}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm"
@@ -337,10 +412,14 @@ export default function TestingWorkbenchPage() {
                         </Link>
                         <Link
                           href={`/lab/testing/executions/${ex.id}/datasheet`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                          className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg transition-colors shadow-sm ${
+                            isReturned
+                              ? "bg-amber-600 hover:bg-amber-700"
+                              : "bg-blue-600 hover:bg-blue-700"
+                          }`}
                         >
                           <FlaskConical className="w-3.5 h-3.5" />
-                          Datasheet
+                          {isReturned ? "Re-enter & Resubmit" : "Open Datasheet"}
                         </Link>
                       </div>
                     </div>

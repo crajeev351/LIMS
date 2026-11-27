@@ -14,6 +14,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import Depends, Header, Request
@@ -21,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.common.email import normalize_email
 from app.core.exceptions import UnauthorizedError
 from app.core.security.jwt import AUDIENCE_LAB, get_jwt_service
 from app.infrastructure.db.engine import get_db_session, get_sync_session_factory
@@ -30,10 +32,13 @@ from app.infrastructure.db.rls import (
     set_tenant_context,
 )
 from app.infrastructure.redis.client import get_redis_client
-from app.modules.common.enums import LaboratoryStatus, SubscriptionStatus
+from app.modules.access_control.models import Role, UserRole
+from app.modules.access_control.permission_engine import get_permission_engine
+from app.modules.common.enums import LaboratoryStatus, MembershipStatus, SubscriptionStatus
 from app.modules.laboratories.auth_service import LabAuthService, get_lab_auth_service
-from app.modules.laboratories.models import Laboratory, LabUser
+from app.modules.laboratories.models import Laboratory, LabUser, Tenant
 from app.modules.subscriptions.models import Subscription
+from app.modules.users.models import User, UserTenantMembership
 
 logger = logging.getLogger("app.lab.dependencies")
 
@@ -86,10 +91,19 @@ async def get_current_lab_user(
     except (ValueError, KeyError) as exc:
         raise UnauthorizedError("Malformed subject identifier in token payload.") from exc
 
-    # 2. Query user from database across tenants to derive their true tenant_id
+    # 2. Query LabUser or multi-tenant User+Membership across tenants to derive true tenant_id
+    membership_id_raw = payload.get("mid")
+    token_role = payload.get("role")
+    lab_user: LabUser | None = None
+    membership: UserTenantMembership | None = None
+    primary_role_code: str | None = None
+    primary_role_name: str | None = None
+    fallback_laboratory: Laboratory | None = None
+    fallback_tenant: Tenant | None = None
+
     await set_super_admin_context(db, True)
     try:
-        query = (
+        lab_query = (
             select(LabUser)
             .options(
                 selectinload(LabUser.laboratory),
@@ -97,18 +111,157 @@ async def get_current_lab_user(
             )
             .where(LabUser.id == user_id, LabUser.is_active.is_(True))
         )
-        user = (await db.execute(query)).scalar_one_or_none()
+        lab_user = (await db.execute(lab_query)).scalar_one_or_none()
+
+        # Resolve tenant membership (covers all employees in `users` + `user_tenant_memberships`)
+        mem_query = (
+            select(UserTenantMembership)
+            .options(
+                selectinload(UserTenantMembership.user),
+                selectinload(UserTenantMembership.profile),
+            )
+            .where(UserTenantMembership.status == MembershipStatus.ACTIVE.value)
+        )
+        if membership_id_raw:
+            try:
+                mem_uuid = uuid.UUID(str(membership_id_raw))
+                membership = (
+                    await db.execute(
+                        mem_query.where(
+                            UserTenantMembership.id == mem_uuid,
+                            UserTenantMembership.user_id == user_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+            except (ValueError, TypeError):
+                membership = None
+
+        if membership is None and lab_user is None:
+            membership = (
+                (
+                    await db.execute(
+                        mem_query.where(UserTenantMembership.user_id == user_id).order_by(
+                            UserTenantMembership.is_initial_admin.desc(),
+                            UserTenantMembership.created_at.asc(),
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+        elif membership is None and lab_user is not None:
+            normalized = normalize_email(lab_user.email)
+            membership = (
+                await db.execute(
+                    mem_query.join(User, User.id == UserTenantMembership.user_id).where(
+                        User.normalized_email == normalized,
+                        UserTenantMembership.tenant_id == lab_user.tenant_id,
+                    )
+                )
+            ).scalar_one_or_none()
+
+        if membership is not None:
+            if membership.user is None or not membership.user.is_active:
+                membership = None
+            else:
+                role_rows = (
+                    (
+                        await db.execute(
+                            select(Role)
+                            .join(UserRole, UserRole.role_id == Role.id)
+                            .where(
+                                UserRole.membership_id == membership.id,
+                                Role.is_active.is_(True),
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                role_priority = {
+                    "LAB_ADMIN": 1,
+                    "LAB_DIRECTOR": 2,
+                    "TECHNICAL_MGR": 3,
+                    "QUALITY_MGR": 4,
+                    "SECTION_HEAD": 5,
+                    "SENIOR_TECH": 6,
+                    "JUNIOR_TECH": 7,
+                    "SAMPLE_RECEIVER": 8,
+                    "BILLING_EXEC": 9,
+                }
+                if role_rows:
+                    role_rows.sort(key=lambda r: role_priority.get(r.code, 99))
+                    primary_role_code = role_rows[0].code
+                    primary_role_name = role_rows[0].name
+                elif membership.is_initial_admin:
+                    primary_role_code = "LAB_ADMIN"
+                    primary_role_name = "Laboratory Administrator"
+                else:
+                    primary_role_code = str(token_role) if token_role else "LAB_USER"
+
+                if lab_user is None:
+                    fallback_laboratory = (
+                        await db.execute(
+                            select(Laboratory).where(Laboratory.id == membership.laboratory_id)
+                        )
+                    ).scalar_one_or_none()
+                    fallback_tenant = (
+                        await db.execute(select(Tenant).where(Tenant.id == membership.tenant_id))
+                    ).scalar_one_or_none()
     finally:
         await reset_super_admin_context(db)
 
-    if not user:
+    if lab_user is None and (
+        membership is None or fallback_laboratory is None or fallback_tenant is None
+    ):
         raise UnauthorizedError("User account not found or deactivated.")
+
+    target_tenant_id = lab_user.tenant_id if lab_user is not None else membership.tenant_id
 
     # 3. Set transaction-scoped tenant context for Row-Level Security (RLS)
     # The client can never supply or tamper with this tenant_id
-    await set_tenant_context(db, user.tenant_id)
+    await set_tenant_context(db, target_tenant_id)
 
-    return user
+    permissions_list: list[str] = []
+    if membership is not None:
+        try:
+            eff = await get_permission_engine().get_effective_permissions(db, membership.id)
+            permissions_list = sorted(
+                f"{mod}:{act}"
+                for mod, acts in eff.modules.items()
+                for act, grant in acts.items()
+                if getattr(grant, "granted", False)
+            )
+        except Exception:
+            permissions_list = []
+
+    if lab_user is not None:
+        if primary_role_code and lab_user.role != primary_role_code:
+            lab_user.role = primary_role_code
+        lab_user.role_name = primary_role_name or lab_user.role.replace("_", " ").title()
+        if not permissions_list and lab_user.role in ("LAB_ADMIN", "LAB_DIRECTOR"):
+            permissions_list = ["*:*"]
+        lab_user.permissions = permissions_list
+        return lab_user
+
+    assert membership is not None
+    profile = membership.profile
+    resolved_role = primary_role_code or (str(token_role) if token_role else "LAB_USER")
+    return SimpleNamespace(
+        id=membership.user_id,
+        email=membership.user.email,
+        full_name=profile.full_name if profile else membership.user.email,
+        role=resolved_role,
+        role_name=primary_role_name or resolved_role.replace("_", " ").title(),
+        designation=profile.designation if profile else (primary_role_name or resolved_role),
+        mobile_number=profile.mobile_number if profile else None,
+        tenant_id=membership.tenant_id,
+        laboratory_id=membership.laboratory_id,
+        is_initial_admin=membership.is_initial_admin,
+        permissions=permissions_list,
+        laboratory=fallback_laboratory,
+        tenant=fallback_tenant,
+    )
 
 
 async def require_active_tenant(

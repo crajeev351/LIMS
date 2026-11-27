@@ -161,3 +161,41 @@ class TestRequestAmendRequest(BaseModel):
     revised_required_date: date | None = None
     items_to_add: list[TestRequestAmendItemPayload] | None = None
     item_ids_to_remove: list[uuid.UUID] | None = None
+
+
+class TestRequestDispatchRequest(BaseModel):
+    """Streamlined 1-click Admin workflow: Verify, Confirm, Schedule, Handover, and Generate Job Card."""
+
+    __test__ = False
+    technician_id: uuid.UUID = Field(..., description="Assigned analyst / technician user ID")
+    scheduled_date: date | None = Field(
+        None, description="Target test execution date (defaults to today if omitted)"
+    )
+    start_time: str = Field(default="09:00", description="Optional slot start HH:MM")
+    end_time: str = Field(default="11:00", description="Optional slot end HH:MM")
+    equipment_id: uuid.UUID | None = Field(None, description="Optional assigned instrument ID")
+    priority: str | None = Field(
+        None, description="Optional priority override (NORMAL, URGENT, EXPRESS)"
+    )
+    remarks: str | None = Field(None, description="Optional special instructions for technician")
+    override_conflicts: bool = Field(
+        True, description="Allow quick dispatch even if minor slot overlaps exist"
+    )
+    auto_handover: bool = Field(
+        True, description="Automatically create and confirm sample custody handover to technician"
+    )
+
+
+class TestRequestDispatchResponse(BaseModel):
+    """Summary of atomic Test Request verification, confirmation, scheduling, and job card creation."""
+
+    __test__ = False
+    test_request: TestRequestResponse
+    test_records_count: int
+    test_record_ids: list[uuid.UUID] = Field(default_factory=list)
+    test_id_numbers: list[str] = Field(default_factory=list)
+    schedules_count: int
+    job_cards_count: int
+    job_card_ids: list[uuid.UUID] = Field(default_factory=list)
+    job_card_numbers: list[str] = Field(default_factory=list)
+    handovers_created: int = 0

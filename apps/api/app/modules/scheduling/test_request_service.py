@@ -42,11 +42,14 @@ from app.modules.scheduling.models import (
 from app.modules.scheduling.test_request_schemas import (
     TestRequestAmendRequest,
     TestRequestConfirmRequest,
+    TestRequestDispatchRequest,
+    TestRequestDispatchResponse,
     TestRequestHoldRequest,
     TestRequestItemResponse,
     TestRequestListResponse,
     TestRequestRejectRequest,
     TestRequestResponse,
+    TestRequestVerifyItemPayload,
     TestRequestVerifyRequest,
 )
 from app.modules.users.models import LaboratorySection, User
@@ -54,6 +57,370 @@ from app.modules.users.models import LaboratorySection, User
 
 class TestRequestService:
     """Core domain service for Test Request operations."""
+
+    @classmethod
+    async def dispatch_test_request(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        request_id: uuid.UUID,
+        payload: TestRequestDispatchRequest,
+        user_id: uuid.UUID,
+    ) -> TestRequestDispatchResponse:
+        """Streamlined 1-click Lab Admin action: accept/verify/confirm request, generate TestRecords,
+        schedule slot, generate Job Card assigned to Technician, and record sample handover."""
+        await set_tenant_context(db, tenant_id)
+
+        from datetime import date as date_cls
+        from decimal import Decimal
+
+        from app.modules.scheduling.job_card_schemas import JobCardGenerateRequest
+        from app.modules.scheduling.job_card_service import JobCardService
+        from app.modules.scheduling.models import (
+            JobCard,
+            JobCardItem,
+            SampleCustodyHistory,
+            SampleHandoverRecord,
+            TestSchedule,
+        )
+        from app.modules.scheduling.schedule_schemas import TestScheduleCreateRequest
+        from app.modules.scheduling.schedule_service import TestScheduleService
+        from app.modules.scheduling.test_record_service import TestRecordService
+        from app.modules.users.models import UserTenantMembership
+
+        # Validate technician membership
+        tech_mem = (
+            (
+                await db.execute(
+                    select(UserTenantMembership).where(
+                        UserTenantMembership.tenant_id == tenant_id,
+                        UserTenantMembership.user_id == payload.technician_id,
+                        UserTenantMembership.status == "ACTIVE",
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not tech_mem:
+            raise ValidationError(
+                f"Selected technician '{payload.technician_id}' is not an active member of this laboratory."
+            )
+
+        stmt = (
+            select(TestRequest)
+            .where(TestRequest.tenant_id == tenant_id, TestRequest.id == request_id)
+            .options(selectinload(TestRequest.items))
+        )
+        req = (await db.execute(stmt)).scalar_one_or_none()
+        if not req:
+            raise NotFoundError(f"Test request '{request_id}' not found.")
+        if not req.items:
+            raise ValidationError("Test request has no requested items to schedule.")
+
+        # 1. Auto-accept parent InwardEntry if still RECEIVED
+        inward = (
+            await db.execute(
+                select(InwardEntry).where(
+                    InwardEntry.id == req.inward_entry_id,
+                    InwardEntry.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if inward and inward.status == "RECEIVED":
+            inward.status = "ACCEPTED"
+
+        # 2. Ensure all items have suitability & section resolved, and verify if PENDING
+        fallback_section = (
+            await db.execute(
+                select(LaboratorySection.id)
+                .where(
+                    LaboratorySection.tenant_id == tenant_id,
+                    LaboratorySection.is_active.is_(True),
+                )
+                .order_by(LaboratorySection.created_at.asc())
+            )
+        ).scalar_one_or_none()
+
+        verify_items: list[TestRequestVerifyItemPayload] = []
+        for it in req.items:
+            sec_id = it.confirmed_section_id
+            if sec_id is None and it.lab_test_id:
+                sec_id = (
+                    await db.execute(
+                        select(LaboratoryEnabledTest.section_id).where(
+                            LaboratoryEnabledTest.id == it.lab_test_id
+                        )
+                    )
+                ).scalar_one_or_none()
+            if sec_id is None:
+                sec_id = fallback_section
+            verify_items.append(
+                TestRequestVerifyItemPayload(
+                    item_id=it.id,
+                    confirmed_section_id=sec_id,
+                    is_sample_suitable=True,
+                )
+            )
+
+        if req.status in ("PENDING", "DRAFT"):
+            await cls.verify_test_request(
+                db=db,
+                tenant_id=tenant_id,
+                request_id=request_id,
+                payload=TestRequestVerifyRequest(
+                    items=verify_items,
+                    verification_notes=payload.remarks
+                    or "Verified during streamlined admin dispatch",
+                ),
+                user_id=user_id,
+            )
+
+        # Refresh request state
+        req = (await db.execute(stmt)).scalar_one()
+        if req.status in ("UNDER_REVIEW", "VERIFIED", "PARTIAL_VERIFICATION"):
+            await cls.confirm_test_request(
+                db=db,
+                tenant_id=tenant_id,
+                request_id=request_id,
+                payload=TestRequestConfirmRequest(
+                    confirmation_notes=payload.remarks or "Confirmed & dispatched by Lab Admin"
+                ),
+                user_id=user_id,
+            )
+
+        # 3. Generate TestRecords idempotently
+        item_ids = [it.id for it in req.items]
+        existing_records = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.tenant_id == tenant_id,
+                        TestRecord.test_request_item_id.in_(item_ids),
+                        TestRecord.status != "CANCELLED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not existing_records:
+            await TestRecordService.generate_records_from_request(
+                db=db,
+                tenant_id=tenant_id,
+                request_id=request_id,
+                user_id=user_id,
+                priority=payload.priority,
+            )
+            existing_records = (
+                (
+                    await db.execute(
+                        select(TestRecord).where(
+                            TestRecord.tenant_id == tenant_id,
+                            TestRecord.test_request_item_id.in_(item_ids),
+                            TestRecord.status != "CANCELLED",
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+
+        # 4. Schedule each TestRecord if not already scheduled
+        sched_date = payload.scheduled_date or date_cls.today()
+        tr_ids = [tr.id for tr in existing_records]
+        existing_schedules = (
+            (
+                await db.execute(
+                    select(TestSchedule).where(
+                        TestSchedule.tenant_id == tenant_id,
+                        TestSchedule.test_record_id.in_(tr_ids),
+                        TestSchedule.status != "CANCELLED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        sched_by_tr = {s.test_record_id: s for s in existing_schedules}
+
+        for tr in existing_records:
+            if tr.id not in sched_by_tr:
+                await TestScheduleService.create_schedule(
+                    db=db,
+                    tenant_id=tenant_id,
+                    payload=TestScheduleCreateRequest(
+                        test_record_id=tr.id,
+                        scheduled_date=sched_date,
+                        start_time=payload.start_time,
+                        end_time=payload.end_time,
+                        section_id=tr.section_id,
+                        technician_id=payload.technician_id,
+                        equipment_id=payload.equipment_id,
+                        priority=payload.priority or tr.priority,
+                        schedule_remarks=payload.remarks or "Scheduled via Admin Dispatch",
+                        override_conflicts=payload.override_conflicts,
+                    ),
+                    user_id=user_id,
+                )
+
+        all_schedules = (
+            (
+                await db.execute(
+                    select(TestSchedule).where(
+                        TestSchedule.tenant_id == tenant_id,
+                        TestSchedule.test_record_id.in_(tr_ids),
+                        TestSchedule.status != "CANCELLED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        all_sched_ids = [s.id for s in all_schedules]
+
+        # 5. Generate Job Cards for any schedule not yet on an active Job Card
+        existing_jc_items = (
+            (
+                await db.execute(
+                    select(JobCardItem).where(
+                        JobCardItem.tenant_id == tenant_id,
+                        JobCardItem.test_schedule_id.in_(all_sched_ids),
+                        JobCardItem.status != "CANCELLED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        covered_sched_ids = {ji.test_schedule_id for ji in existing_jc_items}
+        uncovered_sched_ids = [sid for sid in all_sched_ids if sid not in covered_sched_ids]
+
+        if uncovered_sched_ids:
+            await JobCardService.generate_job_cards(
+                db=db,
+                tenant_id=tenant_id,
+                payload=JobCardGenerateRequest(
+                    scheduled_date=sched_date,
+                    grouping_mode="TECHNICIAN_WISE",
+                    test_schedule_ids=uncovered_sched_ids,
+                    technician_id=payload.technician_id,
+                    special_instructions=payload.remarks,
+                ),
+                user_id=user_id,
+            )
+
+        # Gather active Job Cards covering these test records & ensure ASSIGNED state
+        jc_rows = (
+            (
+                await db.execute(
+                    select(JobCard)
+                    .join(JobCardItem, JobCardItem.job_card_id == JobCard.id)
+                    .where(
+                        JobCard.tenant_id == tenant_id,
+                        JobCardItem.test_record_id.in_(tr_ids),
+                        JobCard.status != "CANCELLED",
+                    )
+                    .distinct()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for jc in jc_rows:
+            jc.technician_id = payload.technician_id
+            if jc.status == "DRAFT":
+                jc.status = "ASSIGNED"
+
+        for tr in existing_records:
+            if tr.status in ("CREATED", "SCHEDULED"):
+                tr.status = "ASSIGNED"
+
+        # 6. Auto-record confirmed Sample Handover so custody trail stays ISO-compliant without manual hopping
+        handovers_created = 0
+        if payload.auto_handover and jc_rows:
+            now_dt = datetime.now(UTC)
+            jc_ids = [jc.id for jc in jc_rows]
+            all_jc_items = (
+                (
+                    await db.execute(
+                        select(JobCardItem).where(
+                            JobCardItem.tenant_id == tenant_id,
+                            JobCardItem.job_card_id.in_(jc_ids),
+                            JobCardItem.status != "CANCELLED",
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            seen_pairs: set[tuple[uuid.UUID, uuid.UUID]] = set()
+            existing_ho_rows = (
+                await db.execute(
+                    select(SampleHandoverRecord.job_card_id, SampleHandoverRecord.sample_id).where(
+                        SampleHandoverRecord.tenant_id == tenant_id,
+                        SampleHandoverRecord.job_card_id.in_(jc_ids),
+                    )
+                )
+            ).all()
+            for jid, sid in existing_ho_rows:
+                seen_pairs.add((jid, sid))
+
+            tech_user = (
+                await db.execute(select(User.email).where(User.id == payload.technician_id))
+            ).scalar_one_or_none()
+            holder_label = tech_user or str(payload.technician_id)
+
+            for ji in all_jc_items:
+                pair = (ji.job_card_id, ji.sample_id)
+                if pair in seen_pairs:
+                    continue
+                seen_pairs.add(pair)
+                ho = SampleHandoverRecord(
+                    tenant_id=tenant_id,
+                    job_card_id=ji.job_card_id,
+                    sample_id=ji.sample_id,
+                    handed_over_by_user_id=user_id,
+                    received_by_user_id=payload.technician_id,
+                    quantity_handed_over=Decimal("1.00"),
+                    unit_of_measure="Specimen",
+                    sample_condition_at_handover="GOOD",
+                    remarks="Auto-dispatched to assigned technician",
+                    handover_timestamp=now_dt,
+                    is_acknowledged=True,
+                    acknowledged_at=now_dt,
+                )
+                db.add(ho)
+                await db.flush()
+                db.add(
+                    SampleCustodyHistory(
+                        tenant_id=tenant_id,
+                        sample_id=ji.sample_id,
+                        from_custody_status="IN_STORAGE",
+                        to_custody_status="WITH_TECHNICIAN",
+                        location_or_holder=holder_label,
+                        quantity_transferred=Decimal("1.00"),
+                        action_by_user_id=user_id,
+                        handover_record_id=ho.id,
+                        remarks="Streamlined Admin Dispatch Handover",
+                        recorded_at=now_dt,
+                    )
+                )
+                handovers_created += 1
+
+        await db.commit()
+        refreshed_req = await cls.get_test_request(db, tenant_id, request_id)
+        return TestRequestDispatchResponse(
+            test_request=refreshed_req,
+            test_records_count=len(existing_records),
+            test_record_ids=[tr.id for tr in existing_records],
+            test_id_numbers=[tr.test_id_number for tr in existing_records],
+            schedules_count=len(all_schedules),
+            job_cards_count=len(jc_rows),
+            job_card_ids=[jc.id for jc in jc_rows],
+            job_card_numbers=[jc.job_card_number for jc in jc_rows],
+            handovers_created=handovers_created,
+        )
 
     @classmethod
     async def _validate_workflow_transition(

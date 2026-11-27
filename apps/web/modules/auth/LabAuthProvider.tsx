@@ -28,6 +28,22 @@ interface LabAuthContextValue {
 
 const LabAuthContext = createContext<LabAuthContextValue | null>(null);
 
+function normalizeLabUser(raw: any): LabUserIdentity | null {
+  if (!raw) return null;
+  return {
+    ...raw,
+    id: raw.id,
+    email: raw.email,
+    fullName: raw.fullName || raw.full_name || raw.email || "Laboratory User",
+    role: String(raw.role || "LAB_USER"),
+    roleName: raw.roleName || raw.role_name || undefined,
+    permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
+    laboratoryId: raw.laboratoryId || raw.laboratory_id || "",
+    tenantId: raw.tenantId || raw.tenant_id || "",
+    laboratoryName: raw.laboratoryName || raw.laboratory_name,
+  };
+}
+
 export function LabAuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<LabUserIdentity | null>(null);
@@ -46,7 +62,7 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     try {
       const me = await api.labGetMe();
-      setUser(me.user);
+      setUser(normalizeLabUser(me.user));
       setLaboratory(me.laboratory);
       setSubscription(me.subscription);
       setLaboratoryStatus(me.laboratory?.status || "ACTIVE");
@@ -235,6 +251,10 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
       {children}
     </LabAuthContext.Provider>
   );
+}
+
+export function useOptionalLabAuth(): LabAuthContextValue | null {
+  return useContext(LabAuthContext);
 }
 
 export function useLabAuth(): LabAuthContextValue {

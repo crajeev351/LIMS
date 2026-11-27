@@ -24,9 +24,12 @@ from app.common.deps import (
     get_current_user_id,
     get_db,
 )
+from app.core.exceptions import ForbiddenError
 from app.modules.scheduling.test_request_schemas import (
     TestRequestAmendRequest,
     TestRequestConfirmRequest,
+    TestRequestDispatchRequest,
+    TestRequestDispatchResponse,
     TestRequestHoldRequest,
     TestRequestListResponse,
     TestRequestRejectRequest,
@@ -213,6 +216,36 @@ async def amend_test_request(
 ) -> TestRequestResponse:
     """Applies formal revision to requested tests, preserving immutable historical snapshots."""
     return await TestRequestService.amend_test_request(
+        db=db,
+        tenant_id=tenant_id,
+        request_id=request_id,
+        payload=payload,
+        user_id=user_id,
+    )
+
+
+@test_request_router.post(
+    "/{request_id}/dispatch",
+    response_model=TestRequestDispatchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="One-Click Admin Dispatch: Verify, Confirm, Schedule, Sample Handover & Generate Job Card",
+)
+async def dispatch_test_request(
+    request_id: uuid.UUID,
+    payload: TestRequestDispatchRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> TestRequestDispatchResponse:
+    """Streamlined workflow endpoint allowing Lab Admin to accept, schedule, and assign a technician in one step."""
+    from app.modules.testing_execution.service import ExecutionService
+
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Lab Administrators or Technical/Quality Managers can dispatch test requests."
+        )
+    return await TestRequestService.dispatch_test_request(
         db=db,
         tenant_id=tenant_id,
         request_id=request_id,

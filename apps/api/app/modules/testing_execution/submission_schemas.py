@@ -22,16 +22,31 @@ class DatasheetSubmitRequest(BaseModel):
     """Payload to submit completed datasheet for technical review."""
 
     remarks: str | None = Field(None, description="Optional technician submission comments")
+    auto_validate: bool = Field(
+        False,
+        description="If true, automatically calculate linked formula and run validation checks before locking/submitting",
+    )
 
 
 class DatasheetReturnRequest(BaseModel):
     """Payload for reviewer to return datasheet for correction."""
 
-    reason_id: uuid.UUID = Field(
-        ..., description="Reason catalogue identifier justifying the return"
+    reason_id: uuid.UUID | None = Field(
+        None,
+        description="Optional Reason catalogue identifier justifying the return (defaults to active RETURN reason)",
     )
     remarks: str = Field(
         ..., min_length=3, description="Specific feedback or instructions for corrections"
+    )
+
+
+class DatasheetApproveRequest(BaseModel):
+    """Payload for Technical Manager / Supervisor to approve and forward datasheet to Lab Admin."""
+
+    remarks: str | None = Field(
+        None,
+        max_length=1000,
+        description="Optional manager verification / sign-off remarks",
     )
 
 
@@ -91,7 +106,7 @@ class DatasheetSubmissionHistoryResponse(BaseModel):
 
 
 class ReviewQueueItemResponse(BaseModel):
-    """Individual submitted datasheet awaiting Module 8 Technical Review."""
+    """Submitted, returned, or approved datasheet in Technical Review & Lab Admin Ready-for-Report Queue."""
 
     datasheet_id: uuid.UUID
     test_record_id: uuid.UUID
@@ -103,6 +118,20 @@ class ReviewQueueItemResponse(BaseModel):
     submitted_by_email: str | None = None
     submitted_at: datetime
     requires_supervisor_approval: bool = False
+    test_name: str | None = None
+    test_code: str | None = None
+    sample_reference: str | None = None
+    customer_name: str | None = None
+    technician_name: str | None = None
+    formula_name: str | None = None
+    formula_expression: str | None = None
+    calculated_result: str | None = None
+    calculated_unit: str | None = None
+    field_values_summary: list[dict[str, Any]] = Field(default_factory=list)
+    observations_count: int = 0
+    return_remarks: str | None = None
+    approval_remarks: str | None = None
+    approved_at: datetime | None = None
 
 
 class ReviewQueueResponse(BaseModel):
@@ -112,6 +141,34 @@ class ReviewQueueResponse(BaseModel):
     total_count: int
     page: int
     page_size: int
+
+
+class ReviewDatasheetDetailResponse(BaseModel):
+    """Full manager/admin datasheet inspection payload with parameter definitions, entered values, formula outputs, and audit timeline."""
+
+    datasheet_id: uuid.UUID
+    test_record_id: uuid.UUID
+    execution_id: uuid.UUID
+    test_id_number: str
+    test_name: str | None = None
+    test_code: str | None = None
+    sample_reference: str | None = None
+    customer_name: str | None = None
+    status: str
+    version: int
+    is_locked: bool
+    template_name: str
+    formula_code: str | None = None
+    formula_name: str | None = None
+    formula_expression: str | None = None
+    output_unit_symbol: str | None = None
+    calculated_result: str | None = None
+    parameters: list[dict[str, Any]] = Field(default_factory=list)
+    field_values: list[dict[str, Any]] = Field(default_factory=list)
+    observations: list[dict[str, Any]] = Field(default_factory=list)
+    submission_history: list[DatasheetSubmissionHistoryResponse] = Field(default_factory=list)
+    submitted_at: datetime | None = None
+    approved_at: datetime | None = None
 
 
 class RetestInitiationResponse(BaseModel):

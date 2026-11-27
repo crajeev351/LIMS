@@ -124,8 +124,8 @@ export default function JobCardExecutionContextPage() {
       const res = (await api.post("/api/v1/lab/executions/start", payload)) as {
         id: string;
       };
-      toastSuccess("Testing execution initialized successfully");
-      router.push(`/lab/testing/executions/${res.id}`);
+      toastSuccess("Testing execution initialized — opening dynamic datasheet");
+      router.push(`/lab/testing/executions/${res.id}/datasheet`);
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to start execution");
     } finally {

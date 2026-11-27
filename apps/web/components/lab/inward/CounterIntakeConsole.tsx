@@ -528,10 +528,9 @@ export function CounterIntakeConsole() {
       };
 
       const res = (await api.post("/api/v1/lab/inward", payload)) as any;
-      toastSuccess(
-        `Inward registered: ${res.inward_number} (${res.total_samples_count} specimens logged)`
+      const hasRequestedTests = payload.items.some((it) =>
+        it.samples.some((s) => s.requested_tests.length > 0)
       );
-      localStorage.removeItem(LOCAL_STORAGE_DRAFT_KEY);
 
       // Upload captured photos if any
       if (capturedPhotos.length > 0 && res.id) {
@@ -542,6 +541,29 @@ export function CounterIntakeConsole() {
           await api.post(`/api/v1/lab/inward/${res.id}/attachments`, formData).catch(() => {});
         }
       }
+
+      if (hasRequestedTests && res.id && res.status === "RECEIVED") {
+        try {
+          await api.post(`/api/v1/lab/inward/${res.id}/acceptance`, {
+            decision: "ACCEPTED",
+            remarks: "Auto-accepted during counter intake with assigned tests",
+          });
+          localStorage.removeItem(LOCAL_STORAGE_DRAFT_KEY);
+          toastSuccess(
+            `Inward ${res.inward_number} registered & sent to Test Requests`,
+            "Now assign technician and generate Job Card in one click."
+          );
+          window.location.href = "/lab/test-requests";
+          return;
+        } catch {
+          // Fall back to inward detail if approval permission differs
+        }
+      }
+
+      toastSuccess(
+        `Inward registered: ${res.inward_number} (${res.total_samples_count} specimens logged)`
+      );
+      localStorage.removeItem(LOCAL_STORAGE_DRAFT_KEY);
 
       // Redirect to inward detail
       window.location.href = `/lab/inward/${res.id}`;

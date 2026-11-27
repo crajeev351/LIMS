@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { Activity, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { env } from "@/lib/env";
+import { useOptionalLabAuth } from "@/modules/auth/LabAuthProvider";
+import { getLabNavItemsForRole, getLabRoleDisplayName } from "@/modules/lab/navigation";
 
 export interface NavItem {
   label: string;
@@ -253,11 +255,26 @@ export function DashboardShell({
   const pathname = rawPathname || "";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const activeHref = getActiveHref(pathname, navItems, portalType);
+  const labAuth = useOptionalLabAuth();
+  const effectiveNavItems =
+    portalType === "lab" && labAuth?.user?.role
+      ? getLabNavItemsForRole(labAuth.user.role)
+      : navItems;
+  const effectiveUserFullName =
+    portalType === "lab" && labAuth?.user?.fullName ? labAuth.user.fullName : userFullName;
+  const effectiveUserEmail =
+    portalType === "lab" && labAuth?.user?.email ? labAuth.user.email : userEmail;
+  const effectiveUserRole =
+    portalType === "lab" && labAuth?.user?.role
+      ? getLabRoleDisplayName(labAuth.user.role, labAuth.user.roleName)
+      : userRole;
+  const effectiveOnLogout = onLogout || (portalType === "lab" ? labAuth?.logout : undefined);
+
+  const activeHref = getActiveHref(pathname, effectiveNavItems, portalType);
 
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    for (const item of navItems) {
+    for (const item of effectiveNavItems) {
       if (item.children && item.children.length > 0) {
         initial[item.label] = Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref);
       }
@@ -269,7 +286,15 @@ export function DashboardShell({
     setOpenCategories((prev) => {
       let changed = false;
       const next = { ...prev };
-      for (const item of navItems) {
+      for (const item of effectiveNavItems) {
+        if (
+          item.children &&
+          (Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref)) &&
+          next[item.label] === undefined
+        ) {
+          next[item.label] = true;
+          changed = true;
+        }
         if (item.children && itemHasActiveChild(item, activeHref) && !next[item.label]) {
           next[item.label] = true;
           changed = true;
@@ -277,7 +302,7 @@ export function DashboardShell({
       }
       return changed ? next : prev;
     });
-  }, [activeHref, navItems]);
+  }, [activeHref, effectiveNavItems]);
 
   const toggleCategory = (label: string) => {
     setOpenCategories((prev) => ({
@@ -294,7 +319,7 @@ export function DashboardShell({
     return { href, label };
   });
 
-  const userInitials = userFullName
+  const userInitials = effectiveUserFullName
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -323,7 +348,7 @@ export function DashboardShell({
         {/* Navigation Menu */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           <SidebarNav
-            navItems={navItems}
+            navItems={effectiveNavItems}
             activeHref={activeHref}
             openCategories={openCategories}
             onToggleCategory={toggleCategory}
@@ -338,16 +363,18 @@ export function DashboardShell({
                 {userInitials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#0E0E0F] truncate">{userFullName}</p>
-                <p className="text-2xs text-[#8794A2] truncate" title={userEmail}>
-                  {userRole} • {userEmail}
+                <p className="text-xs font-semibold text-[#0E0E0F] truncate">
+                  {effectiveUserFullName}
+                </p>
+                <p className="text-2xs text-[#8794A2] truncate" title={effectiveUserEmail}>
+                  {effectiveUserRole} • {effectiveUserEmail}
                 </p>
               </div>
             </div>
-            {onLogout && (
+            {effectiveOnLogout && (
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={effectiveOnLogout}
                 className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
                 title="Log out"
                 aria-label="Log out"
@@ -382,17 +409,17 @@ export function DashboardShell({
             </div>
             <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
               <SidebarNav
-                navItems={navItems}
+                navItems={effectiveNavItems}
                 activeHref={activeHref}
                 openCategories={openCategories}
                 onToggleCategory={toggleCategory}
                 onNavigate={() => setIsMobileMenuOpen(false)}
               />
             </nav>
-            {onLogout && (
+            {effectiveOnLogout && (
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={effectiveOnLogout}
                 className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20"
               >
                 <LogOut className="w-4 h-4" />

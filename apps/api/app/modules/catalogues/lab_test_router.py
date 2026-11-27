@@ -6,10 +6,12 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ForbiddenError
 from app.infrastructure.db.engine import get_db_session
 from app.modules.access_control.dependencies import require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.catalogues.lab_test_schemas import (
+    AssignTestFormulaRequest,
     CreatePricingRuleRequest,
     EnableMasterTestRequest,
     LaboratoryEnabledTestListResponse,
@@ -277,6 +279,41 @@ async def delete_pricing_rule(
         tenant_id=context.membership.tenant_id,
         rule_id=rule_id,
     )
+
+
+@lab_tests_router.put(
+    "/{enabled_test_id}/formula",
+    response_model=LaboratoryEnabledTestResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Link or Update Calculation Formula for Enabled Test",
+)
+async def assign_enabled_test_formula(
+    enabled_test_id: uuid.UUID,
+    payload: AssignTestFormulaRequest,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> LaboratoryEnabledTestResponse:
+    """Links a calculation formula to a lab test and syncs unlocked active datasheets."""
+    from app.modules.testing_execution.service import ExecutionService
+
+    is_authorized = await ExecutionService.is_user_supervisor_or_admin(
+        db=db,
+        tenant_id=context.membership.tenant_id,
+        user_id=context.user.id,
+    )
+    if not is_authorized:
+        raise ForbiddenError(
+            "Only Lab Administrators or Technical/Quality Managers can link formulas to tests."
+        )
+    res = await LabTestService.assign_formula_to_enabled_test(
+        db=db,
+        tenant_id=context.membership.tenant_id,
+        enabled_test_id=enabled_test_id,
+        formula_id=payload.formula_id,
+        sync_active_drafts=payload.sync_active_drafts,
+    )
+    await db.commit()
+    return res
 
 
 # ------------------------------------------------------------------------------

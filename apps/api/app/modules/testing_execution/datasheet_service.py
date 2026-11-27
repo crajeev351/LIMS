@@ -13,15 +13,18 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.access_control.models import Role, UserRole
-from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
-from app.modules.configuration.models import DatasheetTemplate
+from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, MeasurementUnit
+from app.modules.configuration.models import DatasheetTemplate, LaboratoryOperationalSettings
+from app.modules.formulas.models import CalculationFormula, FormulaVersion
+from app.modules.formulas.parser import extract_variables
 from app.modules.scheduling.models import TestRecord
 from app.modules.testing_execution.datasheet_schemas import (
     DatasheetDraftSaveRequest,
@@ -35,6 +38,7 @@ from app.modules.testing_execution.models import (
     DatasheetFieldValueHistory,
     DatasheetObservation,
     DatasheetRecord,
+    DatasheetSubmissionHistory,
     TestExecution,
 )
 from app.modules.users.models import User, UserTenantMembership
@@ -44,6 +48,306 @@ __test__ = False
 
 class DatasheetService:
     """Core domain service for dynamic datasheet rendering and draft mutations."""
+
+    @classmethod
+    async def resolve_effective_formula_for_test_record(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        test_record: TestRecord,
+        template: DatasheetTemplate | None = None,
+        sync_if_unlocked: bool = True,
+        datasheet_locked: bool = False,
+    ) -> tuple[CalculationFormula | None, FormulaVersion | None, str | None]:
+        """Resolves formula & active version for a test record, syncing unlocked drafts if configured formula changed."""
+        enabled_test = (
+            await db.execute(
+                select(LaboratoryEnabledTest).where(
+                    LaboratoryEnabledTest.id == test_record.lab_test_id,
+                    LaboratoryEnabledTest.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+        master_test: MasterTest | None = None
+        if enabled_test:
+            master_test = (
+                await db.execute(
+                    select(MasterTest).where(MasterTest.id == enabled_test.master_test_id)
+                )
+            ).scalar_one_or_none()
+
+        live_formula_id: uuid.UUID | None = None
+        if master_test:
+            settings_stmt = select(LaboratoryOperationalSettings.custom_settings).where(
+                LaboratoryOperationalSettings.tenant_id == tenant_id
+            )
+            custom_settings = (await db.execute(settings_stmt)).scalar_one_or_none() or {}
+            overrides = (
+                custom_settings.get("test_formula_overrides", {})
+                if isinstance(custom_settings, dict)
+                else {}
+            )
+            override_val = (
+                overrides.get(str(master_test.id)) if isinstance(overrides, dict) else None
+            )
+            if override_val:
+                try:
+                    live_formula_id = uuid.UUID(str(override_val))
+                except (ValueError, TypeError):
+                    live_formula_id = master_test.formula_id
+            else:
+                live_formula_id = master_test.formula_id
+
+        if not live_formula_id and template and isinstance(template.calculation_bindings, dict):
+            bound_fid = template.calculation_bindings.get("formula_id")
+            if bound_fid:
+                try:
+                    live_formula_id = uuid.UUID(str(bound_fid))
+                except (ValueError, TypeError):
+                    pass
+
+        effective_formula_id = test_record.pinned_formula_id
+        effective_version_num = test_record.pinned_formula_version
+
+        if (
+            sync_if_unlocked
+            and not datasheet_locked
+            and test_record.status not in ("COMPLETED", "CANCELLED")
+        ):
+            if live_formula_id and (
+                test_record.pinned_formula_id != live_formula_id
+                or not test_record.pinned_formula_version
+            ):
+                effective_formula_id = live_formula_id
+                test_record.pinned_formula_id = live_formula_id
+                effective_version_num = None
+
+        if not effective_formula_id:
+            return None, None, None
+
+        formula = (
+            (
+                await db.execute(
+                    select(CalculationFormula).where(
+                        CalculationFormula.id == effective_formula_id,
+                        or_(
+                            CalculationFormula.tenant_id == tenant_id,
+                            CalculationFormula.tenant_id.is_(None),
+                        ),
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not formula:
+            return None, None, None
+
+        formula_version: FormulaVersion | None = None
+        if effective_version_num is not None:
+            formula_version = (
+                (
+                    await db.execute(
+                        select(FormulaVersion).where(
+                            FormulaVersion.formula_id == formula.id,
+                            FormulaVersion.version_number == effective_version_num,
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+
+        if formula_version is None and formula.current_version_id:
+            formula_version = (
+                (
+                    await db.execute(
+                        select(FormulaVersion).where(
+                            FormulaVersion.id == formula.current_version_id
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+
+        if formula_version is None:
+            formula_version = (
+                (
+                    await db.execute(
+                        select(FormulaVersion)
+                        .where(FormulaVersion.formula_id == formula.id)
+                        .order_by(FormulaVersion.version_number.desc())
+                    )
+                )
+                .scalars()
+                .first()
+            )
+
+        if (
+            sync_if_unlocked
+            and not datasheet_locked
+            and formula_version is not None
+            and test_record.pinned_formula_version != formula_version.version_number
+            and test_record.status not in ("COMPLETED", "CANCELLED")
+        ):
+            test_record.pinned_formula_id = formula.id
+            test_record.pinned_formula_version = formula_version.version_number
+
+        output_unit_symbol: str | None = None
+        unit_id = (
+            formula_version.output_unit_id
+            if formula_version and formula_version.output_unit_id
+            else None
+        ) or (master_test.default_unit_id if master_test else None)
+        if unit_id:
+            output_unit_symbol = (
+                await db.execute(
+                    select(MeasurementUnit.symbol).where(MeasurementUnit.id == unit_id)
+                )
+            ).scalar_one_or_none()
+
+        return formula, formula_version, output_unit_symbol
+
+    @staticmethod
+    def _normalize_param(raw: dict[str, Any]) -> dict[str, Any]:
+        """Normalizes template/formula parameter keys so both UI and AST engines see canonical fields."""
+        param_id = str(raw.get("id") or raw.get("parameter_id") or "").strip()
+        label = str(
+            raw.get("label") or raw.get("name") or param_id.replace("_", " ").title()
+        ).strip()
+        raw_type = str(
+            raw.get("field_type") or raw.get("type") or raw.get("data_type") or "TEXT"
+        ).upper()
+        norm_type = "DECIMAL" if raw_type in ("NUMERIC", "NUMBER", "FLOAT") else raw_type
+        unit_sym = (
+            raw.get("unit_symbol")
+            if raw.get("unit_symbol") is not None
+            else (raw.get("unit") or "")
+        )
+        is_req = bool(raw.get("is_required") if "is_required" in raw else raw.get("required", True))
+        normalized = dict(raw)
+        normalized.update(
+            {
+                "id": param_id,
+                "parameter_id": param_id,
+                "name": label,
+                "label": label,
+                "type": norm_type,
+                "field_type": norm_type,
+                "unit": unit_sym,
+                "unit_symbol": unit_sym,
+                "required": is_req,
+                "is_required": is_req,
+            }
+        )
+        return normalized
+
+    @classmethod
+    def build_effective_parameters(
+        cls,
+        template: DatasheetTemplate | None,
+        formula: CalculationFormula | None,
+        formula_version: FormulaVersion | None,
+        output_unit_symbol: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Merges template fields with dynamic input/calculated fields derived from the linked formula."""
+        params: list[dict[str, Any]] = []
+        seen_lower: set[str] = set()
+
+        if template and template.parameters:
+            for p in template.parameters:
+                if not isinstance(p, dict):
+                    continue
+                norm = cls._normalize_param(p)
+                if norm["id"]:
+                    params.append(norm)
+                    seen_lower.add(norm["id"].lower())
+
+        if formula_version is not None:
+            declared = formula_version.input_parameters or []
+            ip_meta: dict[str, dict[str, Any]] = {}
+            ordered_vars: list[str] = []
+            for p in declared:
+                if not isinstance(p, dict):
+                    continue
+                vname = str(p.get("name") or p.get("parameter_id") or p.get("id") or "").strip()
+                if vname and vname.lower() not in {v.lower() for v in ordered_vars}:
+                    ordered_vars.append(vname)
+                    ip_meta[vname.lower()] = p
+
+            try:
+                ast_vars = extract_variables(formula_version.expression)
+            except Exception:
+                ast_vars = []
+            for vname in ast_vars:
+                if vname.lower() not in {v.lower() for v in ordered_vars}:
+                    ordered_vars.append(vname)
+
+            for vname in ordered_vars:
+                if vname.lower() in seen_lower:
+                    continue
+                meta = ip_meta.get(vname.lower(), {})
+                raw_dt = str(
+                    meta.get("data_type") or meta.get("field_type") or meta.get("type") or "DECIMAL"
+                ).upper()
+                dt = "DECIMAL" if raw_dt in ("NUMBER", "NUMERIC", "FLOAT", "DECIMAL") else raw_dt
+                unit_s = meta.get("unit_symbol") or meta.get("unit") or ""
+                label = str(
+                    meta.get("label") or meta.get("description") or vname.replace("_", " ").title()
+                )
+                req = bool(meta.get("required", meta.get("is_required", True)))
+                params.append(
+                    cls._normalize_param(
+                        {
+                            "id": vname,
+                            "parameter_id": vname,
+                            "label": label,
+                            "name": label,
+                            "field_type": dt,
+                            "type": dt,
+                            "unit_symbol": unit_s,
+                            "unit": unit_s,
+                            "is_required": req,
+                            "required": req,
+                            "min_value": meta.get("min_value"),
+                            "max_value": meta.get("max_value"),
+                            "description": meta.get("description")
+                            or f"Formula input variable ({vname})",
+                            "source": "FORMULA_INPUT",
+                        }
+                    )
+                )
+                seen_lower.add(vname.lower())
+
+            target_param_id = (formula.code if formula else "formula").lower()
+            if target_param_id.lower() not in seen_lower:
+                out_label = (
+                    f"{formula.name} (Calculated Result)" if formula else "Calculated Result"
+                )
+                params.append(
+                    cls._normalize_param(
+                        {
+                            "id": target_param_id,
+                            "parameter_id": target_param_id,
+                            "label": out_label,
+                            "name": out_label,
+                            "field_type": "CALCULATED",
+                            "type": "CALCULATED",
+                            "unit_symbol": output_unit_symbol or "",
+                            "unit": output_unit_symbol or "",
+                            "is_required": False,
+                            "required": False,
+                            "expression": formula_version.expression,
+                            "rounding_places": formula_version.rounding_places,
+                            "description": f"Formula output: {formula_version.expression}",
+                            "source": "FORMULA_OUTPUT",
+                        }
+                    )
+                )
+
+        return params
 
     @classmethod
     async def _is_user_supervisor_or_admin(
@@ -226,7 +530,7 @@ class DatasheetService:
         if not record:
             raise NotFoundError("Datasheet record not found.")
 
-        # 2. Load Pinned DatasheetTemplate
+        # 2. Load Pinned DatasheetTemplate + Associated TestRecord & Dynamic Formula
         tpl_stmt = select(DatasheetTemplate).where(
             DatasheetTemplate.id == record.template_id,
             and_(
@@ -236,7 +540,105 @@ class DatasheetService:
         template = (await db.execute(tpl_stmt)).scalars().first()
         template_code = template.code if template else "UNKNOWN_TEMPLATE"
         template_name = template.name if template else "Datasheet Template"
-        parameters = template.parameters if template and template.parameters else []
+
+        test_record = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.id == record.test_record_id,
+                        TestRecord.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+        formula_master = None
+        formula_version = None
+        output_unit_symbol = None
+        test_code = None
+        test_name = None
+        sample_reference = None
+        customer_name = None
+
+        if test_record is not None:
+            (
+                formula_master,
+                formula_version,
+                output_unit_symbol,
+            ) = await cls.resolve_effective_formula_for_test_record(
+                db=db,
+                tenant_id=tenant_id,
+                test_record=test_record,
+                template=template,
+                sync_if_unlocked=True,
+                datasheet_locked=record.is_locked,
+            )
+
+            # Enrich Test / Sample / Customer labels for clear technician UI context
+            from app.modules.customers.models import Customer
+            from app.modules.inward.models import InwardEntry, Sample
+            from app.modules.scheduling.models import TestRecordSample
+
+            et = (
+                await db.execute(
+                    select(LaboratoryEnabledTest).where(
+                        LaboratoryEnabledTest.id == test_record.lab_test_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if et:
+                mt = (
+                    await db.execute(select(MasterTest).where(MasterTest.id == et.master_test_id))
+                ).scalar_one_or_none()
+                if mt:
+                    test_code = mt.code
+                    test_name = mt.name
+
+            sample_ref_row = (
+                await db.execute(
+                    select(Sample.sample_number)
+                    .join(TestRecordSample, TestRecordSample.sample_id == Sample.id)
+                    .where(TestRecordSample.test_record_id == test_record.id)
+                )
+            ).first()
+            if sample_ref_row:
+                sample_reference = sample_ref_row[0]
+
+            if test_record.inward_entry_id:
+                cust_row = (
+                    await db.execute(
+                        select(Customer.organization_name, Customer.name)
+                        .join(InwardEntry, InwardEntry.customer_id == Customer.id)
+                        .where(InwardEntry.id == test_record.inward_entry_id)
+                    )
+                ).first()
+                if cust_row:
+                    customer_name = cust_row[0] or cust_row[1]
+
+        parameters = cls.build_effective_parameters(
+            template=template,
+            formula=formula_master,
+            formula_version=formula_version,
+            output_unit_symbol=output_unit_symbol,
+        )
+
+        # Latest return remarks (if datasheet was returned for correction)
+        return_remarks: str | None = None
+        if record.status in ("RETURNED_FOR_CORRECTION", "REOPENED", "IN_PROGRESS"):
+            last_ret = (
+                await db.execute(
+                    select(DatasheetSubmissionHistory.remarks)
+                    .where(
+                        DatasheetSubmissionHistory.datasheet_record_id == record.id,
+                        DatasheetSubmissionHistory.tenant_id == tenant_id,
+                        DatasheetSubmissionHistory.action.in_(["RETURN_FOR_CORRECTION", "REOPEN"]),
+                    )
+                    .order_by(DatasheetSubmissionHistory.action_timestamp.desc())
+                )
+            ).scalar_one_or_none()
+            return_remarks = last_ret
 
         # 3. Load Field Values
         fv_stmt = (
@@ -277,6 +679,20 @@ class DatasheetService:
             field_values=fv_responses,
             observations=obs_responses,
             updated_at=record.updated_at,
+            test_id_number=test_record.test_id_number if test_record else None,
+            test_name=test_name,
+            test_code=test_code,
+            sample_reference=sample_reference,
+            customer_name=customer_name,
+            formula_id=formula_master.id if formula_master else None,
+            formula_code=formula_master.code if formula_master else None,
+            formula_name=formula_master.name if formula_master else None,
+            formula_expression=formula_version.expression if formula_version else None,
+            formula_version=formula_version.version_number if formula_version else None,
+            output_unit_symbol=output_unit_symbol,
+            return_remarks=return_remarks,
+            submitted_at=record.submitted_at,
+            approved_at=record.approved_at,
         )
 
     @classmethod
@@ -332,7 +748,7 @@ class DatasheetService:
                 f"Please reload the datasheet to merge updates."
             )
 
-        # 4. Read pinned template parameter definitions for type normalization
+        # 4. Resolve effective parameter definitions (template + dynamic formula inputs)
         tpl_stmt = select(DatasheetTemplate).where(
             DatasheetTemplate.id == record.template_id,
             and_(
@@ -340,18 +756,50 @@ class DatasheetService:
             ),
         )
         template = (await db.execute(tpl_stmt)).scalars().first()
+        tr_row = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.id == record.test_record_id,
+                        TestRecord.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        f_master, f_ver, out_u = (None, None, None)
+        if tr_row is not None:
+            f_master, f_ver, out_u = await cls.resolve_effective_formula_for_test_record(
+                db=db,
+                tenant_id=tenant_id,
+                test_record=tr_row,
+                template=template,
+                sync_if_unlocked=True,
+                datasheet_locked=record.is_locked,
+            )
+        effective_params = cls.build_effective_parameters(
+            template=template,
+            formula=f_master,
+            formula_version=f_ver,
+            output_unit_symbol=out_u,
+        )
         param_type_map: dict[str, str] = {}
-        if template and template.parameters:
-            for p in template.parameters:
-                p_id = p.get("id")
-                p_type = p.get("field_type") or "TEXT"
-                if p_id:
-                    param_type_map[p_id] = p_type
+        for p in effective_params:
+            p_type = p.get("field_type") or p.get("type") or "TEXT"
+            for key in (p.get("id"), p.get("parameter_id")):
+                if key:
+                    param_type_map[str(key)] = str(p_type)
+                    param_type_map[str(key).lower()] = str(p_type)
 
         # 5. Process and Upsert Field Values
         now = datetime.now(UTC)
         for val in payload.field_values:
-            field_type = param_type_map.get(val.parameter_id, "TEXT")
+            field_type = (
+                param_type_map.get(val.parameter_id)
+                or param_type_map.get(val.parameter_id.lower())
+                or ("DECIMAL" if val.numeric_value is not None else "TEXT")
+            )
 
             # Parse and normalize values based on declared field type
             num_val = val.numeric_value

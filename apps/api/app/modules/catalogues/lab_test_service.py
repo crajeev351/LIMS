@@ -22,18 +22,149 @@ from app.modules.catalogues.lab_test_schemas import (
 )
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, TestPricingRule
 from app.modules.configuration.audit_service import ConfigurationAuditService
+from app.modules.configuration.models import LaboratoryOperationalSettings
+from app.modules.formulas.models import CalculationFormula, FormulaVersion
+from app.modules.formulas.parser import extract_variables
 from app.modules.users.models import LaboratorySection
 
 
 class LabTestService:
     """Business operations for laboratory test activation, base pricing, and customer rate calculation."""
 
+    @classmethod
+    async def _get_formula_overrides_map(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+    ) -> dict[str, uuid.UUID]:
+        stmt = select(LaboratoryOperationalSettings.custom_settings).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+        custom_settings = (await db.execute(stmt)).scalar_one_or_none() or {}
+        raw_map = (
+            custom_settings.get("test_formula_overrides", {})
+            if isinstance(custom_settings, dict)
+            else {}
+        )
+        parsed: dict[str, uuid.UUID] = {}
+        if isinstance(raw_map, dict):
+            for k, v in raw_map.items():
+                if v:
+                    try:
+                        parsed[str(k)] = uuid.UUID(str(v))
+                    except (ValueError, TypeError):
+                        continue
+        return parsed
+
+    @classmethod
+    async def _resolve_formula_metadata_map(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        items: list[LaboratoryEnabledTest],
+    ) -> dict[uuid.UUID, dict[str, object]]:
+        """Resolves effective formula details and dynamic input parameters for enabled tests."""
+        overrides = await cls._get_formula_overrides_map(db, tenant_id)
+        formula_ids: set[uuid.UUID] = set()
+        effective_by_item: dict[uuid.UUID, uuid.UUID] = {}
+        for item in items:
+            eff_fid = overrides.get(str(item.master_test_id)) or (
+                item.master_test.formula_id if item.master_test else None
+            )
+            if eff_fid:
+                effective_by_item[item.id] = eff_fid
+                formula_ids.add(eff_fid)
+
+        if not formula_ids:
+            return {}
+
+        f_rows = (
+            (
+                await db.execute(
+                    select(CalculationFormula).where(CalculationFormula.id.in_(list(formula_ids)))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        f_by_id = {f.id: f for f in f_rows}
+
+        fv_rows = (
+            (
+                await db.execute(
+                    select(FormulaVersion)
+                    .where(FormulaVersion.formula_id.in_(list(formula_ids)))
+                    .order_by(FormulaVersion.version_number.desc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        fv_by_formula: dict[uuid.UUID, FormulaVersion] = {}
+        for fv in fv_rows:
+            parent_f = f_by_id.get(fv.formula_id)
+            if fv.formula_id not in fv_by_formula:
+                fv_by_formula[fv.formula_id] = fv
+            elif parent_f and parent_f.current_version_id == fv.id:
+                fv_by_formula[fv.formula_id] = fv
+
+        result: dict[uuid.UUID, dict[str, object]] = {}
+        for item_id, fid in effective_by_item.items():
+            f_obj = f_by_id.get(fid)
+            if not f_obj:
+                continue
+            fv_obj = fv_by_formula.get(fid)
+            params: list[dict[str, object]] = []
+            if fv_obj:
+                declared = fv_obj.input_parameters or []
+                seen_vars: set[str] = set()
+                for p in declared:
+                    if not isinstance(p, dict):
+                        continue
+                    vname = str(p.get("name") or p.get("parameter_id") or p.get("id") or "").strip()
+                    if vname:
+                        seen_vars.add(vname)
+                        params.append(
+                            {
+                                "id": vname,
+                                "name": str(p.get("label") or p.get("description") or vname),
+                                "unit": p.get("unit_symbol") or p.get("unit") or "",
+                                "required": bool(p.get("required", True)),
+                            }
+                        )
+                try:
+                    ast_vars = extract_variables(fv_obj.expression)
+                except Exception:
+                    ast_vars = []
+                for vname in ast_vars:
+                    if vname not in seen_vars:
+                        params.append(
+                            {
+                                "id": vname,
+                                "name": vname.replace("_", " ").title(),
+                                "unit": "",
+                                "required": True,
+                            }
+                        )
+            result[item_id] = {
+                "formula_id": f_obj.id,
+                "formula_code": f_obj.code,
+                "formula_name": f_obj.name,
+                "formula_expression": fv_obj.expression if fv_obj else None,
+                "formula_parameters": params,
+            }
+        return result
+
     @staticmethod
-    def _to_enabled_response(item: LaboratoryEnabledTest) -> LaboratoryEnabledTestResponse:
+    def _to_enabled_response(
+        item: LaboratoryEnabledTest,
+        formula_meta: dict[str, object] | None = None,
+    ) -> LaboratoryEnabledTestResponse:
         """Transforms LaboratoryEnabledTest to LaboratoryEnabledTestResponse."""
         master_code = item.master_test.code if item.master_test else None
         master_name = item.master_test.name if item.master_test else None
         discipline = item.master_test.discipline if item.master_test else None
+        meta = formula_meta or {}
         return LaboratoryEnabledTestResponse(
             id=item.id,
             tenant_id=item.tenant_id,
@@ -50,6 +181,12 @@ class LabTestService:
             is_accredited=item.is_accredited,
             turnaround_days=item.turnaround_days,
             is_enabled=item.is_enabled,
+            formula_id=meta.get("formula_id")
+            or (item.master_test.formula_id if item.master_test else None),  # type: ignore[arg-type]
+            formula_code=meta.get("formula_code"),  # type: ignore[arg-type]
+            formula_name=meta.get("formula_name"),  # type: ignore[arg-type]
+            formula_expression=meta.get("formula_expression"),  # type: ignore[arg-type]
+            formula_parameters=meta.get("formula_parameters") or [],  # type: ignore[arg-type]
             created_at=item.created_at,
             updated_at=item.updated_at,
         )
@@ -167,7 +304,131 @@ class LabTestService:
         item = (await db.execute(stmt)).scalar_one_or_none()
         if not item:
             raise NotFoundError(f"Enabled test with ID '{enabled_test_id}' was not found.")
-        return cls._to_enabled_response(item)
+        f_meta = await cls._resolve_formula_metadata_map(db, tenant_id, [item])
+        return cls._to_enabled_response(item, f_meta.get(item.id))
+
+    @classmethod
+    async def assign_formula_to_enabled_test(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        enabled_test_id: uuid.UUID,
+        formula_id: uuid.UUID | None,
+        sync_active_drafts: bool = True,
+    ) -> LaboratoryEnabledTestResponse:
+        """Links or switches the calculation formula for a lab test and syncs unlocked datasheets."""
+        stmt = (
+            select(LaboratoryEnabledTest)
+            .options(selectinload(LaboratoryEnabledTest.master_test))
+            .where(
+                LaboratoryEnabledTest.id == enabled_test_id,
+                LaboratoryEnabledTest.tenant_id == tenant_id,
+            )
+        )
+        item = (await db.execute(stmt)).scalar_one_or_none()
+        if not item:
+            raise NotFoundError(f"Enabled test with ID '{enabled_test_id}' was not found.")
+
+        active_fv: FormulaVersion | None = None
+        if formula_id is not None:
+            f_stmt = select(CalculationFormula).where(
+                CalculationFormula.id == formula_id,
+                or_(
+                    CalculationFormula.tenant_id.is_(None),
+                    CalculationFormula.tenant_id == tenant_id,
+                ),
+            )
+            formula = (await db.execute(f_stmt)).scalar_one_or_none()
+            if not formula:
+                raise NotFoundError(f"Calculation formula '{formula_id}' was not found.")
+
+            if formula.current_version_id:
+                active_fv = (
+                    await db.execute(
+                        select(FormulaVersion).where(
+                            FormulaVersion.id == formula.current_version_id
+                        )
+                    )
+                ).scalar_one_or_none()
+            if active_fv is None:
+                active_fv = (
+                    (
+                        await db.execute(
+                            select(FormulaVersion)
+                            .where(FormulaVersion.formula_id == formula.id)
+                            .order_by(FormulaVersion.version_number.desc())
+                        )
+                    )
+                    .scalars()
+                    .first()
+                )
+
+        # If MasterTest belongs to this tenant, update directly cleanly
+        if item.master_test and item.master_test.tenant_id == tenant_id:
+            item.master_test.formula_id = formula_id
+
+        # Always persist tenant-level override cleanly in LaboratoryOperationalSettings.custom_settings
+        # (preserves Module 3 constraint chk_custom_formula_prohibited keeping custom_formula_id NULL)
+        settings_stmt = select(LaboratoryOperationalSettings).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+        settings_obj = (await db.execute(settings_stmt)).scalar_one_or_none()
+        if settings_obj:
+            custom_map = dict(settings_obj.custom_settings or {})
+            overrides = dict(custom_map.get("test_formula_overrides") or {})
+            if formula_id is not None:
+                overrides[str(item.master_test_id)] = str(formula_id)
+            else:
+                overrides.pop(str(item.master_test_id), None)
+            custom_map["test_formula_overrides"] = overrides
+            settings_obj.custom_settings = custom_map
+
+        # Sync unlocked / unsubmitted draft test records so technician datasheets pick up new parameters
+        if sync_active_drafts:
+            from app.modules.scheduling.models import TestRecord
+            from app.modules.testing_execution.models import DatasheetRecord
+
+            tr_rows = (
+                (
+                    await db.execute(
+                        select(TestRecord).where(
+                            TestRecord.tenant_id == tenant_id,
+                            TestRecord.lab_test_id == item.id,
+                            TestRecord.status.in_(
+                                ["CREATED", "SCHEDULED", "ASSIGNED", "IN_PROGRESS"]
+                            ),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            tr_ids = [tr.id for tr in tr_rows]
+            locked_tr_ids: set[uuid.UUID] = set()
+            if tr_ids:
+                ds_rows = (
+                    await db.execute(
+                        select(
+                            DatasheetRecord.test_record_id,
+                            DatasheetRecord.is_locked,
+                            DatasheetRecord.status,
+                        ).where(
+                            DatasheetRecord.tenant_id == tenant_id,
+                            DatasheetRecord.test_record_id.in_(tr_ids),
+                        )
+                    )
+                ).all()
+                for ds_tr_id, is_locked, ds_status in ds_rows:
+                    if is_locked or ds_status in ("SUBMITTED", "APPROVED"):
+                        locked_tr_ids.add(ds_tr_id)
+            for tr in tr_rows:
+                if tr.id not in locked_tr_ids:
+                    tr.pinned_formula_id = formula_id
+                    tr.pinned_formula_version = active_fv.version_number if active_fv else None
+
+        await db.flush()
+        f_meta = await cls._resolve_formula_metadata_map(db, tenant_id, [item])
+        return cls._to_enabled_response(item, f_meta.get(item.id))
 
     @classmethod
     async def list_enabled_tests(
@@ -216,8 +477,9 @@ class LabTestService:
         query = query.offset((page - 1) * page_size).limit(page_size)
 
         items = (await db.execute(query)).scalars().all()
+        f_meta_map = await cls._resolve_formula_metadata_map(db, tenant_id, list(items))
         return LaboratoryEnabledTestListResponse(
-            items=[cls._to_enabled_response(it) for it in items],
+            items=[cls._to_enabled_response(it, f_meta_map.get(it.id)) for it in items],
             total=total,
         )
 

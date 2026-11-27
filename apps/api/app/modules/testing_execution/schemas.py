@@ -117,6 +117,15 @@ class TestExecutionResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     events: list[TestExecutionEventResponse] = Field(default_factory=list)
+    test_id_number: str | None = None
+    test_name: str | None = None
+    sample_reference: str | None = None
+    job_card_number: str | None = None
+    datasheet_id: uuid.UUID | None = None
+    datasheet_status: str | None = None
+    return_remarks: str | None = None
+    formula_name: str | None = None
+    formula_expression: str | None = None
 
 
 class JobCardExecutionContextResponse(BaseModel):

@@ -325,15 +325,20 @@ export default function DynamicDatasheetEditorPage() {
     }
   };
 
-  // Submit Handler
+  // Submit Handler (automatically runs AST formula calculation & validation before locking for Technical Manager)
   const handleSubmit = async () => {
     if (!datasheet) return;
     try {
       setIsSubmitting(true);
+      await triggerSave(fieldValues, observations, true);
       await api.post(`/api/v1/lab/datasheets/${datasheet.datasheet_id}/submit`, {
         remarks: submissionRemarks || undefined,
+        auto_validate: true,
       });
-      toastSuccess("Datasheet locked and submitted for technical review!");
+      toastSuccess(
+        "Datasheet submitted to Technical Manager",
+        "Locked and queued for technical review."
+      );
       setShowSubmitModal(false);
       loadDatasheet();
     } catch (err: unknown) {
@@ -344,6 +349,7 @@ export default function DynamicDatasheetEditorPage() {
   };
 
   const statusMeta = getStateMeta(datasheet?.status || "DRAFT", "DATASHEET");
+  const dsMeta = datasheet as any;
 
   return (
     <LabGuard>
@@ -353,7 +359,7 @@ export default function DynamicDatasheetEditorPage() {
         navItems={labNavItems}
         userFullName={user?.fullName || "Technician"}
         userEmail={user?.email || ""}
-        userRole="Staff"
+        userRole={user?.role || "Staff"}
         onLogout={logout}
       >
         <div className="space-y-6">
@@ -361,17 +367,22 @@ export default function DynamicDatasheetEditorPage() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
             <div className="flex items-center gap-3">
               <Link
-                href={`/lab/testing/executions/${id}`}
+                href="/lab/testing"
                 className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
-                title="Back to Execution"
+                title="Back to Testing Workbench"
               >
                 <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
               </Link>
               <div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
-                    {datasheet?.template_name || "Dynamic Datasheet"}
+                    {dsMeta?.test_name || datasheet?.template_name || "Dynamic Datasheet"}
                   </h1>
+                  {dsMeta?.test_id_number && (
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      {dsMeta.test_id_number}
+                    </span>
+                  )}
                   <span
                     className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
                     style={{
@@ -393,8 +404,9 @@ export default function DynamicDatasheetEditorPage() {
                   )}
                 </div>
                 <p className="text-xs text-[#718096] mt-0.5">
-                  Template: {datasheet?.template_code} (v{datasheet?.template_version}) | Datasheet
-                  ID: {datasheet?.datasheet_id}
+                  {dsMeta?.sample_reference ? `Specimen: ${dsMeta.sample_reference} • ` : ""}
+                  {dsMeta?.customer_name ? `Client: ${dsMeta.customer_name} • ` : ""}
+                  Template: {datasheet?.template_code} (v{datasheet?.template_version})
                 </p>
               </div>
             </div>
@@ -447,7 +459,7 @@ export default function DynamicDatasheetEditorPage() {
                     className="px-3 py-1.5 text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] border border-[#7C3AED]/30 rounded-lg hover:bg-[#7C3AED]/20 flex items-center gap-1.5"
                   >
                     <Sigma className={`w-3.5 h-3.5 ${isCalculating ? "animate-spin" : ""}`} />
-                    Calculate (AST)
+                    Generate Formula Result
                   </button>
 
                   <button
@@ -457,7 +469,7 @@ export default function DynamicDatasheetEditorPage() {
                     className="px-3 py-1.5 text-xs font-semibold bg-[#0891B2]/10 text-[#0891B2] border border-[#0891B2]/30 rounded-lg hover:bg-[#0891B2]/20 flex items-center gap-1.5"
                   >
                     <CheckCircle2 className={`w-3.5 h-3.5 ${isValidating ? "animate-spin" : ""}`} />
-                    Validate Matrix
+                    Validate
                   </button>
 
                   <button
@@ -466,12 +478,46 @@ export default function DynamicDatasheetEditorPage() {
                     className="px-3.5 py-1.5 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3] flex items-center gap-1.5 shadow-sm"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    Submit Datasheet
+                    Send to Technical Manager
                   </button>
                 </>
               )}
             </div>
           </div>
+
+          {/* Returned for Correction Banner */}
+          {dsMeta?.return_remarks && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
+              <div className="font-bold flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-700" />
+                Returned by Technical Manager for Correction
+              </div>
+              <p className="leading-relaxed">{dsMeta.return_remarks}</p>
+              <p className="text-2xs text-amber-700">
+                Re-enter the parameter readings below, click Generate Formula Result, and send back
+                to manager.
+              </p>
+            </div>
+          )}
+
+          {/* Linked Formula Banner */}
+          {dsMeta?.formula_expression && (
+            <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
+                  <Sigma className="w-4 h-4 text-purple-700" />
+                  Formula Linked: {dsMeta.formula_name || dsMeta.formula_code} (v
+                  {dsMeta.formula_version || 1})
+                </div>
+                <div className="font-mono text-xs text-purple-800 bg-white/90 px-2.5 py-1 rounded border border-purple-200 inline-block">
+                  {dsMeta.formula_expression}
+                </div>
+              </div>
+              <div className="text-2xs text-purple-700">
+                Parameter inputs below dynamically reflect this linked formula.
+              </div>
+            </div>
+          )}
 
           {/* Validation Banner Drawer (if validated) */}
           {validationResult && (
@@ -531,22 +577,28 @@ export default function DynamicDatasheetEditorPage() {
             </div>
           )}
 
-          {/* Section 1: Template Scalar Parameters */}
+          {/* Section 1: Template & Dynamic Formula Scalar Parameters */}
           <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
             <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
-              Test Parameters & Environmental Readings
+              Test Parameters & Dynamic Formula Inputs
             </h2>
 
             {datasheet?.parameters && datasheet.parameters.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {datasheet.parameters.map((param) => {
-                  const val = fieldValues[param.id] ?? fieldValues[param.code] ?? "";
+                {datasheet.parameters.map((rawParam) => {
+                  const p = rawParam as any;
+                  const paramId = p.id || p.parameter_id || p.code;
+                  const paramLabel = p.label || p.name || paramId;
+                  const paramType = String(p.field_type || p.type || "TEXT").toUpperCase();
+                  const paramUnit = p.unit_symbol || p.unit || "";
+                  const isReq = p.is_required ?? p.required;
+                  const val = fieldValues[paramId] ?? fieldValues[p.code] ?? "";
                   const isLocked = Boolean(datasheet.is_locked);
-                  const isCalculated = param.type === "CALCULATED";
+                  const isCalculated = paramType === "CALCULATED";
 
                   return (
                     <div
-                      key={param.id}
+                      key={paramId}
                       className={`p-3 rounded-lg border text-xs space-y-1.5 ${
                         isCalculated
                           ? "bg-[#F3E8FF]/20 border-[#D8B4FE]"
@@ -555,44 +607,42 @@ export default function DynamicDatasheetEditorPage() {
                     >
                       <div className="flex items-center justify-between">
                         <label className="font-semibold text-[#1A202C]">
-                          {param.name}{" "}
-                          {param.unit && <span className="text-[#718096]">({param.unit})</span>}
-                          {param.required && <span className="text-red-500 ml-0.5">*</span>}
+                          {paramLabel}{" "}
+                          {paramUnit && <span className="text-[#718096]">({paramUnit})</span>}
+                          {isReq && !isCalculated && <span className="text-red-500 ml-0.5">*</span>}
                         </label>
                         {isCalculated && (
                           <span className="text-3xs font-bold text-[#7C3AED] bg-[#F3E8FF] px-1.5 py-0.5 rounded">
-                            AST Formula
+                            Formula Result
                           </span>
                         )}
                       </div>
 
-                      {param.description && (
-                        <p className="text-3xs text-[#718096]">{param.description}</p>
-                      )}
+                      {p.description && <p className="text-3xs text-[#718096]">{p.description}</p>}
 
                       {/* Render input by type */}
-                      {param.type === "BOOLEAN" || param.type === "CHECKBOX" ? (
+                      {paramType === "BOOLEAN" || paramType === "CHECKBOX" ? (
                         <label className="flex items-center gap-2 cursor-pointer mt-2">
                           <input
                             type="checkbox"
                             checked={Boolean(val)}
                             disabled={isLocked || isCalculated}
-                            onChange={(e) => handleFieldChange(param.id, e.target.checked)}
+                            onChange={(e) => handleFieldChange(paramId, e.target.checked)}
                             className="rounded border-[#EDF0F3] text-[#003EED] focus:ring-[#003EED]"
                           />
                           <span className="text-xs text-[#4A5568]">
                             {Boolean(val) ? "Verified / Pass" : "Unverified / Fail"}
                           </span>
                         </label>
-                      ) : param.type === "SELECT" && param.options ? (
+                      ) : paramType === "SELECT" && p.options ? (
                         <select
                           value={val}
                           disabled={isLocked || isCalculated}
-                          onChange={(e) => handleFieldChange(param.id, e.target.value)}
+                          onChange={(e) => handleFieldChange(paramId, e.target.value)}
                           className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
                         >
                           <option value="">Select option...</option>
-                          {param.options.map((opt) => (
+                          {p.options.map((opt: string) => (
                             <option key={opt} value={opt}>
                               {opt}
                             </option>
@@ -601,16 +651,31 @@ export default function DynamicDatasheetEditorPage() {
                       ) : (
                         <input
                           type={
-                            param.type === "DECIMAL" || param.type === "INTEGER" ? "number" : "text"
+                            paramType === "DECIMAL" ||
+                            paramType === "NUMERIC" ||
+                            paramType === "NUMBER" ||
+                            paramType === "INTEGER"
+                              ? "number"
+                              : "text"
                           }
-                          step={param.type === "DECIMAL" ? "any" : "1"}
+                          step={
+                            paramType === "DECIMAL" ||
+                            paramType === "NUMERIC" ||
+                            paramType === "NUMBER"
+                              ? "any"
+                              : "1"
+                          }
                           value={val}
                           readOnly={isLocked || isCalculated}
-                          onChange={(e) => handleFieldChange(param.id, e.target.value)}
-                          placeholder={`Enter ${param.name.toLowerCase()}...`}
+                          onChange={(e) => handleFieldChange(paramId, e.target.value)}
+                          placeholder={
+                            isCalculated
+                              ? "Click 'Generate Formula Result' to compute"
+                              : `Enter ${String(paramLabel).toLowerCase()}...`
+                          }
                           className={`w-full text-xs border rounded-lg p-2 ${
                             isCalculated
-                              ? "bg-[#FAF5FF] font-semibold text-[#7C3AED] border-[#D8B4FE]"
+                              ? "bg-[#FAF5FF] font-bold text-[#7C3AED] border-[#D8B4FE]"
                               : "border-[#EDF0F3] bg-white text-[#1A202C]"
                           } focus:ring-1 focus:ring-[#003EED]`}
                         />
@@ -620,7 +685,10 @@ export default function DynamicDatasheetEditorPage() {
                 })}
               </div>
             ) : (
-              <p className="text-xs text-[#718096]">No template parameters defined.</p>
+              <p className="text-xs text-[#718096]">
+                No formula or template parameters defined for this test yet. Link a formula in Test
+                Catalogue &amp; Formulas.
+              </p>
             )}
           </div>
 

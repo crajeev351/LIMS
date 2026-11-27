@@ -19,6 +19,7 @@ from app.common.deps import (
     get_current_user_id,
     get_db,
 )
+from app.core.exceptions import ForbiddenError
 from app.modules.testing_execution.calculation_schemas import (
     CalculationTriggerRequest,
     DatasheetCalculationResponse,
@@ -31,13 +32,16 @@ from app.modules.testing_execution.datasheet_schemas import (
     DatasheetRenderSchemaResponse,
 )
 from app.modules.testing_execution.datasheet_service import DatasheetService
+from app.modules.testing_execution.service import ExecutionService
 from app.modules.testing_execution.submission_schemas import (
+    DatasheetApproveRequest,
     DatasheetRecordVersionResponse,
     DatasheetReopenRequest,
     DatasheetReturnRequest,
     DatasheetSubmitRequest,
     RetestInitiationRequest,
     RetestInitiationResponse,
+    ReviewDatasheetDetailResponse,
     ReviewQueueResponse,
 )
 from app.modules.testing_execution.submission_service import SubmissionService
@@ -62,8 +66,14 @@ async def get_module8_review_queue(
     status: str | None = None,
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> ReviewQueueResponse:
-    """Returns submitted datasheets awaiting technical review and approval by Section Heads."""
+    """Returns submitted, returned, or approved datasheets for Technical Managers & Lab Admins."""
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Technical Managers, Quality Managers, Section Heads, or Lab Administrators can access the Review Queue."
+        )
     return await SubmissionService.get_review_queue(
         db=db,
         tenant_id=tenant_id,
@@ -71,6 +81,30 @@ async def get_module8_review_queue(
         page_size=page_size,
         section_id=section_id,
         status_filter=status,
+    )
+
+
+@datasheet_router.get(
+    "/{datasheet_id}/review-detail",
+    response_model=ReviewDatasheetDetailResponse,
+    summary="Inspect Submitted or Approved Datasheet Details for Technical Manager / Admin",
+)
+async def get_review_datasheet_detail(
+    datasheet_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> ReviewDatasheetDetailResponse:
+    """Returns full entered parameter values, AST calculations, observations, and audit timeline for inspection."""
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Technical Managers, Quality Managers, Section Heads, or Lab Administrators can inspect review datasheets."
+        )
+    return await SubmissionService.get_review_datasheet_detail(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
     )
 
 
@@ -224,6 +258,35 @@ async def submit_datasheet(
 
 
 @datasheet_router.post(
+    "/{datasheet_id}/approve",
+    summary="Technical Manager / Admin Approves Submitted Datasheet (Ready for Report)",
+)
+async def approve_datasheet(
+    datasheet_id: uuid.UUID,
+    payload: DatasheetApproveRequest | None = None,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    """Technical Manager / Quality Manager / Section Head accepts submitted datasheet and forwards to Lab Admin Ready-for-Report queue."""
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Technical Managers, Quality Managers, Section Heads, or Lab Administrators can approve datasheets."
+        )
+    result = await SubmissionService.approve_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+        is_supervisor=is_sup,
+    )
+    await db.commit()
+    return result
+
+
+@datasheet_router.post(
     "/{datasheet_id}/return",
     summary="Return Submitted Datasheet for Correction",
 )
@@ -235,12 +298,18 @@ async def return_datasheet_for_correction(
     user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> dict[str, Any]:
     """Unlocks datasheet, increments revision number, and returns to technician workbench with feedback."""
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Technical Managers, Quality Managers, Section Heads, or Lab Administrators can return datasheets."
+        )
     return await SubmissionService.return_for_correction(
         db=db,
         tenant_id=tenant_id,
         datasheet_id=datasheet_id,
         user_id=user_id,
         payload=payload,
+        is_supervisor=is_sup,
     )
 
 
@@ -256,12 +325,16 @@ async def reopen_datasheet(
     user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> dict[str, Any]:
     """Authorized supervisor reopens datasheet, unlocking it for amendment and incrementing version number."""
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError("Only supervisors or authorized reviewers can reopen datasheets.")
     return await SubmissionService.reopen_datasheet(
         db=db,
         tenant_id=tenant_id,
         datasheet_id=datasheet_id,
         user_id=user_id,
         payload=payload,
+        is_supervisor=is_sup,
     )
 
 

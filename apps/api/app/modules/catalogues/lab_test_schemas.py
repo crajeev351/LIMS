@@ -76,8 +76,25 @@ class LaboratoryEnabledTestResponse(BaseModel):
     is_accredited: bool
     turnaround_days: int
     is_enabled: bool
+    formula_id: uuid.UUID | None = None
+    formula_code: str | None = None
+    formula_name: str | None = None
+    formula_expression: str | None = None
+    formula_parameters: list[dict] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class AssignTestFormulaRequest(BaseModel):
+    """Links or overrides the calculation formula associated with an enabled laboratory test."""
+
+    formula_id: uuid.UUID | None = Field(
+        None, description="Calculation formula ID to link (null clears override)"
+    )
+    sync_active_drafts: bool = Field(
+        True,
+        description="Synchronize unlocked/unsubmitted test records and draft datasheets to this formula",
+    )
 
     model_config = ConfigDict(from_attributes=True)
 

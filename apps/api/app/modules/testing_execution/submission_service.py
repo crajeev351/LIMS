@@ -24,7 +24,6 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.infrastructure.db.rls import set_tenant_context
-from app.modules.access_control.models import Role, UserRole
 from app.modules.configuration.models import DatasheetTemplate
 from app.modules.formulas.models import CalculationRecord
 from app.modules.scheduling.models import ReasonCatalogue, TestRecord
@@ -39,16 +38,18 @@ from app.modules.testing_execution.models import (
     TestRetestRecord,
 )
 from app.modules.testing_execution.submission_schemas import (
+    DatasheetApproveRequest,
     DatasheetRecordVersionResponse,
     DatasheetReopenRequest,
     DatasheetReturnRequest,
     DatasheetSubmitRequest,
     RetestInitiationRequest,
     RetestInitiationResponse,
+    ReviewDatasheetDetailResponse,
     ReviewQueueItemResponse,
     ReviewQueueResponse,
 )
-from app.modules.users.models import User, UserTenantMembership
+from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
 
 __test__ = False
 
@@ -63,41 +64,10 @@ class SubmissionService:
         tenant_id: uuid.UUID,
         user_id: uuid.UUID,
     ) -> bool:
-        """Determines if the user holds supervisor, quality manager, or administrative privileges."""
-        membership = (
-            (
-                await db.execute(
-                    select(UserTenantMembership).where(
-                        UserTenantMembership.user_id == user_id,
-                        UserTenantMembership.tenant_id == tenant_id,
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if not membership:
-            return False
-        if membership.is_initial_admin:
-            return True
+        """Determines if the user holds supervisor, quality/technical manager, or admin privileges."""
+        from app.modules.testing_execution.service import ExecutionService
 
-        role_stmt = (
-            select(Role.code, Role.name)
-            .join(UserRole, UserRole.role_id == Role.id)
-            .where(
-                UserRole.membership_id == membership.id,
-                UserRole.tenant_id == tenant_id,
-            )
-        )
-        roles = (await db.execute(role_stmt)).fetchall()
-        for r_code, r_name in roles:
-            combined = f"{r_code or ''} {r_name or ''}".upper()
-            if any(
-                term in combined
-                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
-            ):
-                return True
-        return False
+        return await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
 
     @classmethod
     async def submit_datasheet(
@@ -140,7 +110,15 @@ class SubmissionService:
         if datasheet.is_locked:
             raise ConflictError("Datasheet is already locked and submitted.")
 
-        # 2. Execute full pre-submission validation inline
+        # 2. Optionally run AST formula calculation first, then execute pre-submission validation inline
+        if payload and payload.auto_validate:
+            await CalculationService.calculate_datasheet(
+                db=db,
+                tenant_id=tenant_id,
+                datasheet_id=datasheet.id,
+                user_id=user_id,
+            )
+
         val_res = await CalculationService.validate_datasheet(
             db=db,
             tenant_id=tenant_id,
@@ -332,14 +310,31 @@ class SubmissionService:
                 f"Datasheet cannot be returned in status '{datasheet.status}'. Must be 'SUBMITTED'."
             )
 
-        # Validate reason
-        reason_stmt = select(ReasonCatalogue).where(
-            ReasonCatalogue.id == payload.reason_id,
-            and_((ReasonCatalogue.tenant_id == tenant_id) | (ReasonCatalogue.tenant_id.is_(None))),
-        )
-        reason = (await db.execute(reason_stmt)).scalars().first()
-        if not reason:
-            raise NotFoundError("Reason catalogue code not found.")
+        # Validate reason (or pick default active RETURN_FOR_CORRECTION reason if omitted)
+        if payload.reason_id is not None:
+            reason_stmt = select(ReasonCatalogue).where(
+                ReasonCatalogue.id == payload.reason_id,
+                and_(
+                    (ReasonCatalogue.tenant_id == tenant_id) | (ReasonCatalogue.tenant_id.is_(None))
+                ),
+            )
+            reason = (await db.execute(reason_stmt)).scalars().first()
+            if not reason:
+                raise NotFoundError("Reason catalogue code not found.")
+        else:
+            reason_stmt = (
+                select(ReasonCatalogue)
+                .where(
+                    ReasonCatalogue.category == "RETURN_FOR_CORRECTION",
+                    and_(
+                        (ReasonCatalogue.tenant_id == tenant_id)
+                        | (ReasonCatalogue.tenant_id.is_(None))
+                    ),
+                )
+                .order_by(ReasonCatalogue.created_at.asc())
+            )
+            reason = (await db.execute(reason_stmt)).scalars().first()
+        resolved_reason_id = reason.id if reason else None
 
         now = datetime.now(UTC)
         prev_status = datasheet.status
@@ -360,12 +355,12 @@ class SubmissionService:
             to_status="RETURNED_FOR_CORRECTION",
             action_by_user_id=user_id,
             action_timestamp=now,
-            reason_id=payload.reason_id,
+            reason_id=resolved_reason_id,
             remarks=payload.remarks,
         )
         db.add(history)
 
-        # Synchronize TestRecord
+        # Synchronize TestRecord and TestExecution so technician immediately sees returned work
         tr_stmt = select(TestRecord).where(
             TestRecord.id == datasheet.test_record_id,
             TestRecord.tenant_id == tenant_id,
@@ -373,6 +368,16 @@ class SubmissionService:
         test_record = (await db.execute(tr_stmt)).scalars().first()
         if test_record:
             test_record.status = "RETURNED_FOR_CORRECTION"
+
+        if datasheet.execution_id:
+            exec_stmt = select(TestExecution).where(
+                TestExecution.id == datasheet.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            execution = (await db.execute(exec_stmt)).scalars().first()
+            if execution:
+                execution.status = "IN_PROGRESS"
+                execution.completed_at = None
 
         await db.flush()
         return {
@@ -382,6 +387,108 @@ class SubmissionService:
             "version": datasheet.version,
             "is_locked": datasheet.is_locked,
             "returned_at": now,
+        }
+
+    @classmethod
+    async def approve_datasheet(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+        user_id: uuid.UUID,
+        payload: DatasheetApproveRequest | None = None,
+        is_supervisor: bool = True,
+    ) -> dict[str, Any]:
+        """Technical Manager / Quality Manager / Admin approves datasheet and moves it to Ready-for-Report."""
+        await set_tenant_context(db, tenant_id)
+
+        if not is_supervisor:
+            raise ForbiddenError(
+                "Only Technical Managers, Quality Managers, Section Heads, or Lab Admins can approve datasheets."
+            )
+
+        stmt = (
+            select(DatasheetRecord)
+            .where(
+                DatasheetRecord.id == datasheet_id,
+                DatasheetRecord.tenant_id == tenant_id,
+            )
+            .with_for_update()
+        )
+        datasheet = (await db.execute(stmt)).scalars().first()
+        if not datasheet:
+            raise NotFoundError("Datasheet record not found.")
+
+        if datasheet.status != "SUBMITTED":
+            raise ConflictError(
+                f"Datasheet cannot be approved in status '{datasheet.status}'. Must be 'SUBMITTED'."
+            )
+
+        now = datetime.now(UTC)
+        prev_status = datasheet.status
+
+        datasheet.is_locked = True
+        datasheet.status = "APPROVED"
+        datasheet.approved_at = now
+        datasheet.approved_by_user_id = user_id
+        datasheet.updated_at = now
+
+        remarks_text = (
+            payload.remarks
+            if payload and payload.remarks
+            else "Approved by Technical Manager for Report Generation"
+        )
+        history = DatasheetSubmissionHistory(
+            tenant_id=tenant_id,
+            datasheet_record_id=datasheet.id,
+            action="APPROVE",
+            from_status=prev_status,
+            to_status="APPROVED",
+            action_by_user_id=user_id,
+            action_timestamp=now,
+            remarks=remarks_text,
+        )
+        db.add(history)
+
+        tr_stmt = select(TestRecord).where(
+            TestRecord.id == datasheet.test_record_id,
+            TestRecord.tenant_id == tenant_id,
+        )
+        test_record = (await db.execute(tr_stmt)).scalars().first()
+        if test_record:
+            prev_tr_status = test_record.status
+            test_record.status = "COMPLETED"
+            from app.modules.scheduling.models import TestStatusHistory
+
+            db.add(
+                TestStatusHistory(
+                    tenant_id=tenant_id,
+                    test_record_id=test_record.id,
+                    from_status=prev_tr_status,
+                    to_status="COMPLETED",
+                    changed_by_user_id=user_id,
+                    reason=remarks_text,
+                )
+            )
+
+        if datasheet.execution_id:
+            exec_stmt = select(TestExecution).where(
+                TestExecution.id == datasheet.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            execution = (await db.execute(exec_stmt)).scalars().first()
+            if execution:
+                execution.status = "COMPLETED"
+                if not execution.completed_at:
+                    execution.completed_at = now
+
+        await db.flush()
+        return {
+            "datasheet_id": datasheet.id,
+            "status": datasheet.status,
+            "test_record_id": datasheet.test_record_id,
+            "approved_at": now,
+            "approved_by_user_id": user_id,
         }
 
     @classmethod
@@ -473,14 +580,17 @@ class SubmissionService:
         section_id: uuid.UUID | None = None,
         status_filter: str | None = None,
     ) -> ReviewQueueResponse:
-        """Module 8 integration: Lists datasheets awaiting technical review."""
+        """Module 8 & Technical Manager Queue: Lists datasheets for review, returned items, or approved items ready for report."""
         await set_tenant_context(db, tenant_id)
 
-        target_status = status_filter or "SUBMITTED"
-        conditions = [
-            DatasheetRecord.tenant_id == tenant_id,
-            DatasheetRecord.status == target_status,
-        ]
+        norm_filter = (status_filter or "SUBMITTED").strip().upper()
+        conditions = [DatasheetRecord.tenant_id == tenant_id]
+        if norm_filter == "ALL":
+            conditions.append(
+                DatasheetRecord.status.in_(["SUBMITTED", "RETURNED_FOR_CORRECTION", "APPROVED"])
+            )
+        else:
+            conditions.append(DatasheetRecord.status == norm_filter)
 
         # Count total
         count_stmt = (
@@ -496,7 +606,7 @@ class SubmissionService:
         query = (
             select(
                 DatasheetRecord,
-                TestRecord.test_id_number,
+                TestRecord,
                 DatasheetTemplate.name.label("template_name"),
                 User.email.label("submitted_by_email"),
             )
@@ -509,19 +619,217 @@ class SubmissionService:
             query = query.where(TestRecord.section_id == section_id)
 
         query = (
-            query.order_by(DatasheetRecord.submitted_at.desc())
+            query.order_by(DatasheetRecord.updated_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
         rows = (await db.execute(query)).all()
 
+        # Batch enrich test names, samples, customers, field values, and calculation results
+        ds_ids = [ds.id for ds, _, _, _ in rows]
+        tr_ids = [tr.id for _, tr, _, _ in rows]
+
+        from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+        from app.modules.customers.models import Customer
+        from app.modules.inward.models import InwardEntry, Sample
+        from app.modules.scheduling.models import TestRecordSample
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+        from app.modules.testing_execution.models import TestResultRecord
+
+        test_meta_by_lab_test: dict[uuid.UUID, tuple[str, str]] = {}
+        lab_test_ids = list({tr.lab_test_id for _, tr, _, _ in rows if tr.lab_test_id})
+        if lab_test_ids:
+            mt_rows = (
+                await db.execute(
+                    select(LaboratoryEnabledTest.id, MasterTest.code, MasterTest.name)
+                    .join(MasterTest, MasterTest.id == LaboratoryEnabledTest.master_test_id)
+                    .where(LaboratoryEnabledTest.id.in_(lab_test_ids))
+                )
+            ).all()
+            for lt_id, mt_code, mt_name in mt_rows:
+                test_meta_by_lab_test[lt_id] = (mt_code, mt_name)
+
+        sample_by_tr: dict[uuid.UUID, str] = {}
+        if tr_ids:
+            s_rows = (
+                await db.execute(
+                    select(TestRecordSample.test_record_id, Sample.sample_number)
+                    .join(Sample, Sample.id == TestRecordSample.sample_id)
+                    .where(TestRecordSample.test_record_id.in_(tr_ids))
+                )
+            ).all()
+            for tr_id, s_num in s_rows:
+                if tr_id not in sample_by_tr:
+                    sample_by_tr[tr_id] = s_num
+
+        inward_ids = list({tr.inward_entry_id for _, tr, _, _ in rows if tr.inward_entry_id})
+        cust_by_inward: dict[uuid.UUID, str] = {}
+        if inward_ids:
+            c_rows = (
+                await db.execute(
+                    select(InwardEntry.id, Customer.organization_name, Customer.name)
+                    .join(Customer, Customer.id == InwardEntry.customer_id)
+                    .where(InwardEntry.id.in_(inward_ids))
+                )
+            ).all()
+            for inw_id, org_nm, disp_nm in c_rows:
+                cust_by_inward[inw_id] = org_nm or disp_nm
+
+        fvs_by_ds: dict[uuid.UUID, list[DatasheetFieldValue]] = {}
+        obs_cnt_by_ds: dict[uuid.UUID, int] = {}
+        res_by_tr: dict[uuid.UUID, TestResultRecord] = {}
+        hist_by_ds: dict[uuid.UUID, list[DatasheetSubmissionHistory]] = {}
+
+        if ds_ids:
+            all_fvs = (
+                (
+                    await db.execute(
+                        select(DatasheetFieldValue).where(
+                            DatasheetFieldValue.datasheet_record_id.in_(ds_ids),
+                            DatasheetFieldValue.tenant_id == tenant_id,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for fv in all_fvs:
+                fvs_by_ds.setdefault(fv.datasheet_record_id, []).append(fv)
+
+            obs_rows = (
+                await db.execute(
+                    select(
+                        DatasheetObservation.datasheet_record_id,
+                        func.count(DatasheetObservation.id),
+                    )
+                    .where(
+                        DatasheetObservation.datasheet_record_id.in_(ds_ids),
+                        DatasheetObservation.tenant_id == tenant_id,
+                    )
+                    .group_by(DatasheetObservation.datasheet_record_id)
+                )
+            ).all()
+            for ds_id, cnt in obs_rows:
+                obs_cnt_by_ds[ds_id] = cnt
+
+            hist_rows = (
+                (
+                    await db.execute(
+                        select(DatasheetSubmissionHistory)
+                        .where(
+                            DatasheetSubmissionHistory.datasheet_record_id.in_(ds_ids),
+                            DatasheetSubmissionHistory.tenant_id == tenant_id,
+                        )
+                        .order_by(DatasheetSubmissionHistory.action_timestamp.desc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for h in hist_rows:
+                hist_by_ds.setdefault(h.datasheet_record_id, []).append(h)
+
+        if tr_ids:
+            tr_res_rows = (
+                (
+                    await db.execute(
+                        select(TestResultRecord)
+                        .where(
+                            TestResultRecord.test_record_id.in_(tr_ids),
+                            TestResultRecord.tenant_id == tenant_id,
+                        )
+                        .order_by(TestResultRecord.created_at.desc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for rr in tr_res_rows:
+                if rr.test_record_id not in res_by_tr:
+                    res_by_tr[rr.test_record_id] = rr
+
+        submitter_ids = list(
+            {ds.submitted_by_user_id for ds, _, _, _ in rows if ds.submitted_by_user_id}
+        )
+        name_by_user: dict[uuid.UUID, str] = {}
+        if submitter_ids:
+            u_rows = (
+                await db.execute(
+                    select(UserTenantMembership.user_id, EmployeeProfile.full_name)
+                    .join(EmployeeProfile, EmployeeProfile.membership_id == UserTenantMembership.id)
+                    .where(
+                        UserTenantMembership.user_id.in_(submitter_ids),
+                        UserTenantMembership.tenant_id == tenant_id,
+                    )
+                )
+            ).all()
+            for u_id, full_name in u_rows:
+                name_by_user[u_id] = full_name
+
         items: list[ReviewQueueItemResponse] = []
-        for ds, test_num, tpl_name, user_email in rows:
+        for ds, tr, tpl_name, user_email in rows:
+            t_code, t_name = test_meta_by_lab_test.get(tr.lab_test_id, (None, None))
+            (
+                f_master,
+                f_ver,
+                out_u,
+            ) = await DatasheetService.resolve_effective_formula_for_test_record(
+                db=db,
+                tenant_id=tenant_id,
+                test_record=tr,
+                sync_if_unlocked=False,
+                datasheet_locked=ds.is_locked,
+            )
+            fv_list = fvs_by_ds.get(ds.id, [])
+            res_rec = res_by_tr.get(tr.id)
+            calc_val_str: str | None = None
+            if res_rec and (res_rec.formatted_result or res_rec.result_value is not None):
+                calc_val_str = res_rec.formatted_result or str(res_rec.result_value)
+            else:
+                for fv in fv_list:
+                    if fv.is_calculated and (fv.numeric_value is not None or fv.text_value):
+                        calc_val_str = (
+                            str(fv.numeric_value) if fv.numeric_value is not None else fv.text_value
+                        )
+                        break
+
+            summary_list = [
+                {
+                    "parameter_id": fv.parameter_id,
+                    "value": (
+                        str(fv.numeric_value)
+                        if fv.numeric_value is not None
+                        else (
+                            fv.text_value
+                            if fv.text_value is not None
+                            else (
+                                "Yes"
+                                if fv.boolean_value
+                                else "No"
+                                if fv.boolean_value is False
+                                else ""
+                            )
+                        )
+                    ),
+                    "unit_symbol": fv.unit_symbol or "",
+                    "is_calculated": fv.is_calculated,
+                }
+                for fv in fv_list
+            ]
+
+            ret_rem = None
+            app_rem = None
+            for h in hist_by_ds.get(ds.id, []):
+                if not ret_rem and h.action == "RETURN_FOR_CORRECTION":
+                    ret_rem = h.remarks
+                if not app_rem and h.action == "APPROVE":
+                    app_rem = h.remarks
+
             items.append(
                 ReviewQueueItemResponse(
                     datasheet_id=ds.id,
                     test_record_id=ds.test_record_id,
-                    test_id_number=test_num,
+                    test_id_number=tr.test_id_number,
                     template_name=tpl_name,
                     version_number=ds.current_version_number,
                     status=ds.status,
@@ -529,6 +837,27 @@ class SubmissionService:
                     submitted_by_email=user_email,
                     submitted_at=ds.submitted_at or ds.created_at,
                     requires_supervisor_approval=False,
+                    test_name=t_name,
+                    test_code=t_code,
+                    sample_reference=sample_by_tr.get(tr.id),
+                    customer_name=cust_by_inward.get(tr.inward_entry_id)
+                    if tr.inward_entry_id
+                    else None,
+                    technician_name=(
+                        name_by_user.get(ds.submitted_by_user_id)
+                        if ds.submitted_by_user_id
+                        else None
+                    )
+                    or user_email,
+                    formula_name=f_master.name if f_master else None,
+                    formula_expression=f_ver.expression if f_ver else None,
+                    calculated_result=calc_val_str,
+                    calculated_unit=out_u or (res_rec.unit_symbol if res_rec else None),
+                    field_values_summary=summary_list,
+                    observations_count=obs_cnt_by_ds.get(ds.id, 0),
+                    return_remarks=ret_rem,
+                    approval_remarks=app_rem,
+                    approved_at=ds.approved_at,
                 )
             )
 
@@ -537,6 +866,105 @@ class SubmissionService:
             total_count=total_count,
             page=page,
             page_size=page_size,
+        )
+
+    @classmethod
+    async def get_review_datasheet_detail(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+    ) -> ReviewDatasheetDetailResponse:
+        """Loads complete inspection view of a datasheet for Technical Manager / Lab Admin."""
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+        from app.modules.testing_execution.models import TestResultRecord
+        from app.modules.testing_execution.submission_schemas import (
+            DatasheetSubmissionHistoryResponse,
+        )
+
+        schema = await DatasheetService.get_datasheet_render_schema(db, tenant_id, datasheet_id)
+
+        tr_res = (
+            (
+                await db.execute(
+                    select(TestResultRecord)
+                    .where(
+                        TestResultRecord.test_record_id == schema.test_record_id,
+                        TestResultRecord.tenant_id == tenant_id,
+                    )
+                    .order_by(TestResultRecord.created_at.desc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+        calc_str: str | None = None
+        if tr_res and (tr_res.formatted_result or tr_res.result_value is not None):
+            calc_str = tr_res.formatted_result or str(tr_res.result_value)
+        else:
+            for fv in schema.field_values:
+                if fv.is_calculated:
+                    calc_str = (
+                        str(fv.numeric_value) if fv.numeric_value is not None else fv.text_value
+                    )
+                    break
+
+        hist_rows = (
+            await db.execute(
+                select(DatasheetSubmissionHistory, User.email, ReasonCatalogue.title)
+                .outerjoin(User, User.id == DatasheetSubmissionHistory.action_by_user_id)
+                .outerjoin(
+                    ReasonCatalogue, ReasonCatalogue.id == DatasheetSubmissionHistory.reason_id
+                )
+                .where(
+                    DatasheetSubmissionHistory.datasheet_record_id == datasheet_id,
+                    DatasheetSubmissionHistory.tenant_id == tenant_id,
+                )
+                .order_by(DatasheetSubmissionHistory.action_timestamp.desc())
+            )
+        ).all()
+
+        hist_items = [
+            DatasheetSubmissionHistoryResponse(
+                id=h.id,
+                action=h.action,
+                from_status=h.from_status,
+                to_status=h.to_status,
+                action_by_user_id=h.action_by_user_id,
+                action_by_email=u_email,
+                action_timestamp=h.action_timestamp,
+                reason_id=h.reason_id,
+                reason_title=r_title,
+                remarks=h.remarks,
+            )
+            for h, u_email, r_title in hist_rows
+        ]
+
+        return ReviewDatasheetDetailResponse(
+            datasheet_id=schema.datasheet_id,
+            test_record_id=schema.test_record_id,
+            execution_id=schema.execution_id,
+            test_id_number=schema.test_id_number or "-",
+            test_name=schema.test_name,
+            test_code=schema.test_code,
+            sample_reference=schema.sample_reference,
+            customer_name=schema.customer_name,
+            status=schema.status,
+            version=schema.version,
+            is_locked=schema.is_locked,
+            template_name=schema.template_name,
+            formula_code=schema.formula_code,
+            formula_name=schema.formula_name,
+            formula_expression=schema.formula_expression,
+            output_unit_symbol=schema.output_unit_symbol,
+            calculated_result=calc_str,
+            parameters=schema.parameters,
+            field_values=[fv.model_dump() for fv in schema.field_values],
+            observations=[ob.model_dump() for ob in schema.observations],
+            submission_history=hist_items,
+            submitted_at=schema.submitted_at,
+            approved_at=schema.approved_at,
         )
 
     @classmethod

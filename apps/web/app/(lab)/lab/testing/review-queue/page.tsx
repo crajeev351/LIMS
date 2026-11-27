@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, ClipboardList, Filter, RefreshCw, RotateCcw, Unlock } from "lucide-react";
-import { useLabAuth } from "@/modules/auth/LabAuthProvider";
-import { LabGuard } from "@/modules/auth/LabGuard";
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Eye,
+  FileCheck2,
+  FlaskConical,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Unlock,
+  X,
+} from "lucide-react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import { LabGuard } from "@/modules/auth/LabGuard";
+import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
+import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { api } from "@/services/api";
 
 interface ReviewQueueItem {
@@ -18,9 +29,28 @@ interface ReviewQueueItem {
   version_number: number;
   status: string;
   submitted_by_user_id: string;
-  submitted_by_email?: string | null;
+  submitted_by_email: string | null;
   submitted_at: string;
   requires_supervisor_approval: boolean;
+  test_name?: string | null;
+  test_code?: string | null;
+  sample_reference?: string | null;
+  customer_name?: string | null;
+  technician_name?: string | null;
+  formula_name?: string | null;
+  formula_expression?: string | null;
+  calculated_result?: string | null;
+  calculated_unit?: string | null;
+  field_values_summary?: Array<{
+    parameter_id: string;
+    value: string;
+    unit_symbol?: string;
+    is_calculated?: boolean;
+  }>;
+  observations_count?: number;
+  return_remarks?: string | null;
+  approval_remarks?: string | null;
+  approved_at?: string | null;
 }
 
 interface ReviewQueueResponse {
@@ -30,36 +60,91 @@ interface ReviewQueueResponse {
   page_size: number;
 }
 
-export default function ReviewQueueHandoffPage() {
+interface ReviewDetailPayload {
+  datasheet_id: string;
+  test_record_id: string;
+  execution_id: string;
+  test_id_number: string;
+  test_name?: string | null;
+  test_code?: string | null;
+  sample_reference?: string | null;
+  customer_name?: string | null;
+  status: string;
+  version: number;
+  is_locked: boolean;
+  template_name: string;
+  formula_code?: string | null;
+  formula_name?: string | null;
+  formula_expression?: string | null;
+  output_unit_symbol?: string | null;
+  calculated_result?: string | null;
+  parameters: Array<Record<string, any>>;
+  field_values: Array<Record<string, any>>;
+  observations: Array<Record<string, any>>;
+  submission_history: Array<{
+    id: string;
+    action: string;
+    from_status?: string | null;
+    to_status: string;
+    action_by_email?: string | null;
+    action_timestamp: string;
+    reason_title?: string | null;
+    remarks?: string | null;
+  }>;
+  submitted_at?: string | null;
+  approved_at?: string | null;
+}
+
+export default function DatasheetReviewQueuePage() {
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const { getStateMeta, getReasonsByCategory } = useTestingMetadata();
 
+  const roleCategory = getLabRoleCategory(user?.role);
+  const isAdmin = roleCategory === "ADMIN";
+
+  const [statusFilter, setStatusFilter] = useState<string>(isAdmin ? "APPROVED" : "SUBMITTED");
   const [queueData, setQueueData] = useState<ReviewQueueResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [filterText, setFilterText] = useState("");
 
-  // Return Modal State
+  // Inspect Modal
+  const [inspectDetail, setInspectDetail] = useState<ReviewDetailPayload | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+
+  // Approve Modal
+  const [approveTargetId, setApproveTargetId] = useState<string | null>(null);
+  const [approveRemarks, setApproveRemarks] = useState("");
+  const [isApproving, setIsApproving] = useState(false);
+
+  // Return for Correction Modal
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [activeDatasheetId, setActiveDatasheetId] = useState<string | null>(null);
   const [returnReasonId, setReturnReasonId] = useState("");
   const [returnRemarks, setReturnRemarks] = useState("");
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
-  // Reopen Modal State
+  // Reopen Modal
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [reopenReasonId, setReopenReasonId] = useState("");
   const [reopenRemarks, setReopenRemarks] = useState("");
   const [isSubmittingReopen, setIsSubmittingReopen] = useState(false);
 
-  const returnReasons = getReasonsByCategory("RETURN");
+  const returnReasons = getReasonsByCategory("RETURN_FOR_CORRECTION");
   const reopenReasons = getReasonsByCategory("REOPEN");
 
-  const loadQueue = async () => {
+  useEffect(() => {
+    setStatusFilter(roleCategory === "ADMIN" ? "APPROVED" : "SUBMITTED");
+  }, [roleCategory]);
+
+  const loadQueue = async (targetStatus?: string) => {
     try {
       setIsLoading(true);
+      const effectiveStatus = targetStatus ?? statusFilter;
       const res = (await api.get(
-        "/api/v1/lab/datasheets/module8/review-queue?page=1&page_size=50"
+        `/api/v1/lab/datasheets/module8/review-queue?page=1&page_size=50&status=${encodeURIComponent(
+          effectiveStatus
+        )}`
       )) as ReviewQueueResponse;
       setQueueData(res);
     } catch (err: unknown) {
@@ -70,25 +155,65 @@ export default function ReviewQueueHandoffPage() {
   };
 
   useEffect(() => {
-    loadQueue();
-  }, []);
+    loadQueue(statusFilter);
+  }, [statusFilter]);
+
+  const openInspector = async (datasheetId: string) => {
+    try {
+      setIsLoadingDetail(true);
+      const detail = (await api.get(
+        `/api/v1/lab/datasheets/${datasheetId}/review-detail`
+      )) as ReviewDetailPayload;
+      setInspectDetail(detail);
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to load datasheet details");
+    } finally {
+      setIsLoadingDetail(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    const targetId = approveTargetId || inspectDetail?.datasheet_id;
+    if (!targetId) return;
+    try {
+      setIsApproving(true);
+      await api.post(`/api/v1/lab/datasheets/${targetId}/approve`, {
+        remarks:
+          approveRemarks.trim() || "Verified and forwarded to Lab Admin for report generation",
+      });
+      toastSuccess("Datasheet Approved", "Forwarded to Lab Admin's Ready-for-Report queue.");
+      setApproveTargetId(null);
+      setApproveRemarks("");
+      setInspectDetail(null);
+      loadQueue(statusFilter);
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to approve datasheet");
+    } finally {
+      setIsApproving(false);
+    }
+  };
 
   const handleReturn = async () => {
-    if (!activeDatasheetId || !returnReasonId || !returnRemarks) {
-      toastError("Please select a reason and provide feedback for correction");
+    if (!activeDatasheetId || !returnRemarks.trim()) {
+      toastError("Please provide specific correction feedback for the technician.");
       return;
     }
     try {
       setIsSubmittingReturn(true);
       await api.post(`/api/v1/lab/datasheets/${activeDatasheetId}/return`, {
-        reason_id: returnReasonId,
-        remarks: returnRemarks,
+        reason_id: returnReasonId || undefined,
+        remarks: returnRemarks.trim(),
       });
-      toastSuccess("Datasheet returned to technician workbench for correction");
+      toastSuccess(
+        "Returned to Technician",
+        "Datasheet unlocked so the technician can re-test and resubmit."
+      );
       setShowReturnModal(false);
+      setReturnReasonId("");
       setReturnRemarks("");
       setActiveDatasheetId(null);
-      loadQueue();
+      setInspectDetail(null);
+      loadQueue(statusFilter);
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to return datasheet");
     } finally {
@@ -107,11 +232,12 @@ export default function ReviewQueueHandoffPage() {
         reason_id: reopenReasonId,
         remarks: reopenRemarks,
       });
-      toastSuccess("Datasheet reopened and unlocked for revision");
+      toastSuccess("Datasheet reopened for amendment");
       setShowReopenModal(false);
+      setReopenReasonId("");
       setReopenRemarks("");
       setActiveDatasheetId(null);
-      loadQueue();
+      loadQueue(statusFilter);
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to reopen datasheet");
     } finally {
@@ -119,14 +245,17 @@ export default function ReviewQueueHandoffPage() {
     }
   };
 
-  const filteredItems = (queueData?.items || []).filter((item) =>
-    filterText
-      ? item.test_id_number.toLowerCase().includes(filterText.toLowerCase()) ||
-        item.template_name.toLowerCase().includes(filterText.toLowerCase()) ||
-        (item.submitted_by_email &&
-          item.submitted_by_email.toLowerCase().includes(filterText.toLowerCase()))
-      : true
-  );
+  const filteredItems = (queueData?.items || []).filter((item) => {
+    if (!filterText) return true;
+    const q = filterText.toLowerCase();
+    return (
+      item.test_id_number.toLowerCase().includes(q) ||
+      (item.test_name || "").toLowerCase().includes(q) ||
+      (item.sample_reference || "").toLowerCase().includes(q) ||
+      (item.customer_name || "").toLowerCase().includes(q) ||
+      (item.technician_name || item.submitted_by_email || "").toLowerCase().includes(q)
+    );
+  });
 
   return (
     <LabGuard>
@@ -134,167 +263,455 @@ export default function ReviewQueueHandoffPage() {
         portalType="lab"
         portalTitle="Laboratory Portal"
         navItems={labNavItems}
-        userFullName={user?.fullName || "Staff"}
-        userEmail={user?.email || ""}
-        userRole="Staff"
+        userFullName={user?.fullName || "Reviewer"}
+        userEmail={user?.email || "reviewer@imperium.local"}
+        userRole={user?.role || "Manager"}
         onLogout={logout}
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#EDF0F3] shadow-2xs">
             <div>
-              <div className="flex items-center gap-3">
-                <ClipboardList className="w-6 h-6 text-[#003EED]" />
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
-                  Technical Review Queue (Module 8 Integration)
-                </h1>
-              </div>
+              <h1 className="text-lg font-bold text-[#1A202C] flex items-center gap-2">
+                <ClipboardCheck className="w-5 h-5 text-[#003EED]" />
+                {isAdmin
+                  ? "Approved Datasheets & Technical Review Queue"
+                  : "Technical Manager Datasheet Review Portal"}
+              </h1>
               <p className="text-xs text-[#718096] mt-0.5">
-                Submitted technician datasheets awaiting technical verification and sign-off.
+                {isAdmin
+                  ? "Inspect datasheets verified by the Technical Manager and ready for final Report Generation."
+                  : "Review submitted observations & AST formula results, approve for Lab Admin report generation, or return to technician for re-testing."}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => loadQueue(statusFilter)}
+              disabled={isLoading}
+              className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5 self-start"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              Refresh Queue
+            </button>
+          </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={loadQueue}
-                disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-                Refresh Queue
-              </button>
+          {/* Workflow Status Tabs + Search */}
+          <div className="bg-white p-3.5 rounded-xl border border-[#EDF0F3] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: "SUBMITTED", label: "Pending Review" },
+                { key: "RETURNED_FOR_CORRECTION", label: "Returned to Technician" },
+                { key: "APPROVED", label: "Approved (Ready for Report)" },
+                { key: "ALL", label: "All Datasheets" },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    statusFilter === tab.key
+                      ? "bg-[#003EED] text-white shadow-2xs"
+                      : "bg-[#F8FAFC] text-[#4A5568] hover:bg-[#EDF0F3]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full md:w-72">
+              <Search className="w-3.5 h-3.5 text-[#A0AEC0] absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="Search Test ID, sample, client, tech..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#EDF0F3] rounded-lg bg-[#F8FAFC]"
+              />
             </div>
           </div>
 
-          {/* Filter Bar */}
-          <div className="flex items-center gap-3 bg-white border border-[#EDF0F3] p-3 rounded-xl">
-            <Filter className="w-4 h-4 text-[#718096]" />
-            <input
-              type="text"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              placeholder="Filter by Test ID, Template Name, or Technician Email..."
-              className="w-full text-xs border-none focus:ring-0 text-[#1A202C] placeholder-[#718096]"
-            />
-          </div>
+          {/* Table */}
+          <div className="bg-white rounded-xl border border-[#EDF0F3] shadow-2xs overflow-x-auto">
+            {isLoading ? (
+              <div className="p-8 text-center text-xs text-[#718096]">Loading datasheets...</div>
+            ) : filteredItems.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#718096]">
+                No datasheets found under the selected filter.
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#EDF0F3] bg-[#F8FAFC] text-2xs text-[#718096] uppercase">
+                    <th className="p-3 font-semibold">Test & Sample</th>
+                    <th className="p-3 font-semibold">Formula & Result</th>
+                    <th className="p-3 font-semibold">Technician</th>
+                    <th className="p-3 font-semibold">Status</th>
+                    <th className="p-3 font-semibold text-right">Manager / Admin Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF0F3]">
+                  {filteredItems.map((item) => {
+                    const statusMeta = getStateMeta(item.status, "DATASHEET");
+                    return (
+                      <tr key={item.datasheet_id} className="hover:bg-[#F8FAFC]/60">
+                        <td className="p-3">
+                          <div className="font-mono font-bold text-xs text-[#1A202C]">
+                            {item.test_id_number}
+                          </div>
+                          <div className="text-xs font-semibold text-[#2D3748]">
+                            {item.test_name || item.template_name}
+                          </div>
+                          <div className="text-3xs text-[#718096] mt-0.5">
+                            {item.sample_reference ? `Sample: ${item.sample_reference}` : ""}
+                            {item.customer_name ? ` • ${item.customer_name}` : ""}
+                          </div>
+                        </td>
 
-          {/* Queue Table */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
-                Submitted Datasheets ({filteredItems.length})
-              </h2>
-            </div>
-
-            {filteredItems.length > 0 ? (
-              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
-                      <th className="p-3">Test Identifier</th>
-                      <th className="p-3">Template & Version</th>
-                      <th className="p-3">Submitted By</th>
-                      <th className="p-3">Submission Timestamp</th>
-                      <th className="p-3">Supervisor Approval?</th>
-                      <th className="p-3 text-right">Review Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EDF0F3]">
-                    {filteredItems.map((item) => {
-                      const statusMeta = getStateMeta(item.status, "DATASHEET");
-                      return (
-                        <tr key={item.datasheet_id} className="hover:bg-[#F8FAFC]/50">
-                          <td className="p-3">
-                            <span className="font-mono font-bold text-[#1A202C] block">
-                              {item.test_id_number}
-                            </span>
-                            <span
-                              className="inline-flex px-2 py-0.5 rounded text-3xs font-semibold mt-0.5"
-                              style={{
-                                backgroundColor: `${statusMeta.colorCode}15`,
-                                color: statusMeta.colorCode,
-                              }}
-                            >
-                              {statusMeta.displayName}
-                            </span>
-                          </td>
-                          <td className="p-3">
-                            <span className="font-semibold text-[#1A202C] block">
-                              {item.template_name}
-                            </span>
-                            <span className="text-3xs text-[#718096]">
-                              Revision Snapshot v{item.version_number}
-                            </span>
-                          </td>
-                          <td className="p-3 text-[#4A5568]">
-                            <span className="block font-medium">
-                              {item.submitted_by_email || "Technician"}
-                            </span>
-                            <span className="text-3xs font-mono text-[#718096]">
-                              ID:{" "}
-                              {item.submitted_by_user_id
-                                ? item.submitted_by_user_id.slice(0, 8)
-                                : "N/A"}
-                            </span>
-                          </td>
-                          <td className="p-3 text-[#4A5568]">
-                            {item.submitted_at
-                              ? new Date(item.submitted_at).toLocaleString()
-                              : "N/A"}
-                          </td>
-                          <td className="p-3">
-                            {item.requires_supervisor_approval ? (
-                              <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                                Required
+                        <td className="p-3">
+                          {item.calculated_result ? (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
+                              <span className="font-mono text-xs font-bold text-emerald-800">
+                                {item.calculated_result}
+                                {item.calculated_unit ? ` ${item.calculated_unit}` : ""}
                               </span>
-                            ) : (
-                              <span className="text-3xs text-[#718096]">Standard</span>
-                            )}
-                          </td>
-                          <td className="p-3 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveDatasheetId(item.datasheet_id);
-                                  setShowReturnModal(true);
-                                }}
-                                className="px-2.5 py-1 text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded hover:bg-amber-100 flex items-center gap-1"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                                Return
-                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-[#718096]">Manual / Pending Calc</span>
+                          )}
+                          {item.formula_name && (
+                            <div className="text-3xs text-[#718096] mt-1 font-mono">
+                              {item.formula_name}
+                            </div>
+                          )}
+                        </td>
 
+                        <td className="p-3 text-xs text-[#4A5568]">
+                          <div className="font-medium">
+                            {item.technician_name || item.submitted_by_email || "Technician"}
+                          </div>
+                          <div className="text-3xs text-[#718096]">
+                            v{item.version_number} •{" "}
+                            {item.submitted_at ? new Date(item.submitted_at).toLocaleString() : "-"}
+                          </div>
+                        </td>
+
+                        <td className="p-3">
+                          <span
+                            className="inline-flex px-2.5 py-0.5 rounded-full text-3xs font-semibold"
+                            style={{
+                              backgroundColor: `${statusMeta.colorCode}15`,
+                              color: statusMeta.colorCode,
+                            }}
+                          >
+                            {item.status === "APPROVED"
+                              ? "Approved — Ready for Report"
+                              : statusMeta.displayName}
+                          </span>
+                          {item.return_remarks && item.status === "RETURNED_FOR_CORRECTION" && (
+                            <div className="text-3xs text-amber-700 mt-1 max-w-[200px] truncate">
+                              Note: {item.return_remarks}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="p-3 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openInspector(item.datasheet_id)}
+                              className="px-2.5 py-1.5 text-2xs font-semibold bg-slate-100 text-slate-800 rounded-lg hover:bg-slate-200 inline-flex items-center gap-1"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Inspect
+                            </button>
+
+                            {item.status === "SUBMITTED" && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setApproveTargetId(item.datasheet_id);
+                                    setApproveRemarks("");
+                                  }}
+                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Approve & Send to Admin
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveDatasheetId(item.datasheet_id);
+                                    setReturnReasonId("");
+                                    setReturnRemarks("");
+                                    setShowReturnModal(true);
+                                  }}
+                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 inline-flex items-center gap-1"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Return
+                                </button>
+                              </>
+                            )}
+
+                            {item.status === "APPROVED" && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-2xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg">
+                                <FileCheck2 className="w-3.5 h-3.5" />
+                                Report Module Pending
+                              </span>
+                            )}
+
+                            {item.status === "SUBMITTED" || item.status === "APPROVED" ? (
                               <button
                                 type="button"
                                 onClick={() => {
                                   setActiveDatasheetId(item.datasheet_id);
                                   setShowReopenModal(true);
                                 }}
-                                className="px-2.5 py-1 text-2xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100 flex items-center gap-1"
+                                className="px-2 py-1.5 text-2xs font-medium text-blue-700 hover:bg-blue-50 rounded-lg inline-flex items-center gap-1"
+                                title="Reopen for revision"
                               >
-                                <Unlock className="w-3 h-3" />
-                                Reopen
+                                <Unlock className="w-3.5 h-3.5" />
                               </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl space-y-2">
-                <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500" />
-                <p className="text-xs text-[#718096]">
-                  Review queue is clear. No submitted datasheets pending review.
-                </p>
-              </div>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
         </div>
+
+        {/* Datasheet Inspector Modal */}
+        {(inspectDetail || isLoadingDetail) && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <FlaskConical className="w-5 h-5 text-[#003EED]" />
+                    Datasheet Inspection {inspectDetail ? `• ${inspectDetail.test_id_number}` : ""}
+                  </h3>
+                  {inspectDetail && (
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {inspectDetail.test_name || inspectDetail.template_name} • Sample{" "}
+                      {inspectDetail.sample_reference || "-"} • Client{" "}
+                      {inspectDetail.customer_name || "-"}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectDetail(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                {isLoadingDetail || !inspectDetail ? (
+                  <div className="py-12 text-center text-xs text-slate-500">
+                    Loading full datasheet parameters & calculation trail...
+                  </div>
+                ) : (
+                  <>
+                    {/* Formula & Computed Outcome Banner */}
+                    {(inspectDetail.formula_expression || inspectDetail.calculated_result) && (
+                      <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-bold text-emerald-900">
+                            Formula:{" "}
+                            {inspectDetail.formula_name ||
+                              inspectDetail.formula_code ||
+                              "Linked Formula"}
+                          </div>
+                          {inspectDetail.formula_expression && (
+                            <div className="font-mono text-xs text-emerald-700 mt-1">
+                              {inspectDetail.formula_expression}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <div className="text-2xs font-bold uppercase text-emerald-700">
+                            Computed Result
+                          </div>
+                          <div className="text-xl font-black font-mono text-emerald-900">
+                            {inspectDetail.calculated_result || "Not Evaluated"}{" "}
+                            {inspectDetail.output_unit_symbol || ""}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Parameters Grid */}
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                        Recorded Parameter Measurements
+                      </h4>
+                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                        {inspectDetail.parameters.length === 0 ? (
+                          <div className="p-4 text-xs text-slate-400">
+                            No parameter schema recorded.
+                          </div>
+                        ) : (
+                          inspectDetail.parameters.map((param) => {
+                            const pId = String(param.id || param.parameter_id);
+                            const fv = inspectDetail.field_values.find(
+                              (v) =>
+                                v.parameter_id === pId ||
+                                v.parameter_id?.toLowerCase() === pId.toLowerCase()
+                            );
+                            const displayVal = fv
+                              ? fv.numeric_value ??
+                                fv.text_value ??
+                                (fv.boolean_value !== null && fv.boolean_value !== undefined
+                                  ? String(fv.boolean_value)
+                                  : "—")
+                              : "—";
+                            return (
+                              <div
+                                key={pId}
+                                className="px-4 py-2.5 flex items-center justify-between text-xs"
+                              >
+                                <div>
+                                  <span className="font-semibold text-slate-800">
+                                    {param.label || param.name || pId}
+                                  </span>
+                                  <span className="ml-2 font-mono text-2xs text-slate-400">
+                                    ({pId})
+                                  </span>
+                                </div>
+                                <div className="font-mono font-bold text-slate-900">
+                                  {displayVal}{" "}
+                                  <span className="text-slate-500 font-normal">
+                                    {fv?.unit_symbol || param.unit_symbol || param.unit || ""}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Submission & Audit Trail */}
+                    {inspectDetail.submission_history.length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                          Review & Audit Timeline
+                        </h4>
+                        <div className="space-y-2">
+                          {inspectDetail.submission_history.map((h) => (
+                            <div
+                              key={h.id}
+                              className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start justify-between gap-3"
+                            >
+                              <div>
+                                <div className="font-bold text-slate-800">
+                                  {h.action} ({h.from_status || "NONE"} → {h.to_status})
+                                </div>
+                                {h.remarks && <p className="text-slate-600 mt-0.5">{h.remarks}</p>}
+                                <div className="text-2xs text-slate-400 mt-1">
+                                  By {h.action_by_email || "System"}
+                                </div>
+                              </div>
+                              <div className="text-2xs text-slate-400 shrink-0">
+                                {new Date(h.action_timestamp).toLocaleString()}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {inspectDetail && inspectDetail.status === "SUBMITTED" && (
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveDatasheetId(inspectDetail.datasheet_id);
+                      setReturnReasonId("");
+                      setReturnRemarks("");
+                      setShowReturnModal(true);
+                    }}
+                    className="px-4 py-2 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-100 inline-flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Return to Technician
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApproveTargetId(inspectDetail.datasheet_id);
+                      setApproveRemarks("");
+                    }}
+                    className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Approve & Forward to Lab Admin
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Approve Confirmation Modal */}
+        {approveTargetId && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 text-emerald-700">
+                <CheckCircle2 className="w-6 h-6" />
+                <h3 className="text-base font-bold text-[#1A202C]">Approve & Send to Lab Admin</h3>
+              </div>
+              <p className="text-xs text-[#718096]">
+                Confirm technical verification of observations and calculated result. This marks the
+                test completed and makes it visible to Lab Admin for Report Generation.
+              </p>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  Manager Verification Remarks{" "}
+                  <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={approveRemarks}
+                  onChange={(e) => setApproveRemarks(e.target.value)}
+                  placeholder="Optional technical review sign-off remarks..."
+                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setApproveTargetId(null)}
+                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApprove}
+                  disabled={isApproving}
+                  className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {isApproving ? "Approving..." : "Confirm & Forward"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Return for Correction Modal */}
         {showReturnModal && (
@@ -303,25 +720,25 @@ export default function ReviewQueueHandoffPage() {
               <div className="flex items-center gap-2 text-[#D97706]">
                 <RotateCcw className="w-6 h-6" />
                 <h3 className="text-base font-bold text-[#1A202C]">
-                  Return Datasheet for Correction
+                  Return Datasheet to Technician
                 </h3>
               </div>
               <p className="text-xs text-[#718096]">
-                Returning the datasheet unlocks it, increments the revision count, and directs the
-                technician to correct observations.
+                Unlock this datasheet and send it back to the technician workbench so they can
+                re-enter parameter values and resubmit.
               </p>
 
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Return Reason <span className="text-red-500">*</span>
+                    Return Reason <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
                   <select
                     value={returnReasonId}
                     onChange={(e) => setReturnReasonId(e.target.value)}
                     className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
                   >
-                    <option value="">Select reason from catalogue...</option>
+                    <option value="">Auto-select default return reason...</option>
                     {returnReasons.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.title} ({r.code})
@@ -338,7 +755,7 @@ export default function ReviewQueueHandoffPage() {
                     rows={3}
                     value={returnRemarks}
                     onChange={(e) => setReturnRemarks(e.target.value)}
-                    placeholder="Provide detailed guidance on parameters requiring re-measurement..."
+                    placeholder="Provide clear instructions on which parameter readings need re-testing..."
                     className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
                   />
                 </div>
@@ -358,7 +775,7 @@ export default function ReviewQueueHandoffPage() {
                   disabled={isSubmittingReturn}
                   className="px-4 py-2 text-xs font-semibold bg-[#D97706] text-white rounded-lg hover:bg-[#B45309]"
                 >
-                  {isSubmittingReturn ? "Returning..." : "Return for Correction"}
+                  {isSubmittingReturn ? "Returning..." : "Return to Technician"}
                 </button>
               </div>
             </div>
@@ -425,9 +842,9 @@ export default function ReviewQueueHandoffPage() {
                   type="button"
                   onClick={handleReopen}
                   disabled={isSubmittingReopen}
-                  className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3]"
+                  className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4]"
                 >
-                  {isSubmittingReopen ? "Reopening..." : "Authorize Reopening"}
+                  {isSubmittingReopen ? "Reopening..." : "Reopen Datasheet"}
                 </button>
               </div>
             </div>

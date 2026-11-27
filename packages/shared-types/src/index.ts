@@ -81,9 +81,18 @@ export interface LabUserIdentity {
   id: string;
   email: string;
   fullName: string;
+  full_name?: string;
   role: string;
+  roleName?: string;
+  role_name?: string;
+  permissions?: string[];
+  designation?: string | null;
+  mobile_number?: string | null;
+  is_initial_admin?: boolean;
   laboratoryId: string;
+  laboratory_id?: string;
   tenantId: string;
+  tenant_id?: string;
   laboratoryName?: string;
 }
 

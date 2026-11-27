@@ -95,7 +95,24 @@ export default function UnifiedLoginPage() {
           }
         }
         toastSuccess("Laboratory Authenticated", "Connecting to your diagnostic workspace...");
-        router.push("/lab/dashboard");
+        const rawRole = String(res.user?.role || "").toUpperCase();
+        if (
+          (rawRole.includes("TECH") || rawRole.includes("ANALYST")) &&
+          !rawRole.includes("MGR") &&
+          !rawRole.includes("MANAGER") &&
+          !rawRole.includes("ADMIN")
+        ) {
+          router.push("/lab/testing");
+        } else if (
+          rawRole.includes("TECHNICAL_MGR") ||
+          rawRole.includes("QUALITY_MGR") ||
+          rawRole.includes("SECTION_HEAD") ||
+          (rawRole.includes("MGR") && !rawRole.includes("ADMIN"))
+        ) {
+          router.push("/lab/testing/review-queue");
+        } else {
+          router.push("/lab/dashboard");
+        }
         return;
       }
 

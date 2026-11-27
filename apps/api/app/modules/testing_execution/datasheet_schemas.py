@@ -120,6 +120,20 @@ class DatasheetRenderSchemaResponse(BaseModel):
     field_values: list[DatasheetFieldValueResponse] = Field(default_factory=list)
     observations: list[DatasheetObservationResponse] = Field(default_factory=list)
     updated_at: datetime | None = None
+    test_id_number: str | None = None
+    test_name: str | None = None
+    test_code: str | None = None
+    sample_reference: str | None = None
+    customer_name: str | None = None
+    formula_id: uuid.UUID | None = None
+    formula_code: str | None = None
+    formula_name: str | None = None
+    formula_expression: str | None = None
+    formula_version: int | None = None
+    output_unit_symbol: str | None = None
+    return_remarks: str | None = None
+    submitted_at: datetime | None = None
+    approved_at: datetime | None = None
 
 
 class DatasheetFieldHistoryResponse(BaseModel):

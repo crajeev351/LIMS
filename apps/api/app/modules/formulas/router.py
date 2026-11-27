@@ -52,12 +52,6 @@ async def list_formulas(
     page_size: int = Query(default=50, ge=1, le=100),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
-        )
-    ),
 ) -> FormulaListResponse:
     return await FormulaLifecycleService.list_formulas(
         db=db,
@@ -79,12 +73,6 @@ async def get_formula(
     formula_id: uuid.UUID,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
-        )
-    ),
 ) -> FormulaResponse:
     return await FormulaLifecycleService.get_formula(
         db=db,

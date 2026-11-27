@@ -80,6 +80,16 @@ class CalculationService:
         if not test_record:
             raise NotFoundError("Associated TestRecord not found.")
 
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+
+        await DatasheetService.resolve_effective_formula_for_test_record(
+            db=db,
+            tenant_id=tenant_id,
+            test_record=test_record,
+            sync_if_unlocked=True,
+            datasheet_locked=datasheet.is_locked,
+        )
+
         if not test_record.pinned_formula_id or not test_record.pinned_formula_version:
             rounding_digits = (
                 payload.rounding_places if payload and payload.rounding_places is not None else 4
@@ -290,7 +300,7 @@ class CalculationService:
         if datasheet.is_locked:
             raise ConflictError("Datasheet is locked and cannot be validated.")
 
-        # 2. Load DatasheetTemplate
+        # 2. Load DatasheetTemplate + dynamic formula parameters
         tpl_stmt = select(DatasheetTemplate).where(
             DatasheetTemplate.id == datasheet.template_id,
             and_(
@@ -298,7 +308,40 @@ class CalculationService:
             ),
         )
         template = (await db.execute(tpl_stmt)).scalars().first()
-        parameters = template.parameters if template and template.parameters else []
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+
+        tr_row = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.id == datasheet.test_record_id,
+                        TestRecord.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        f_master, f_ver, out_u = (None, None, None)
+        if tr_row is not None:
+            (
+                f_master,
+                f_ver,
+                out_u,
+            ) = await DatasheetService.resolve_effective_formula_for_test_record(
+                db=db,
+                tenant_id=tenant_id,
+                test_record=tr_row,
+                template=template,
+                sync_if_unlocked=True,
+                datasheet_locked=datasheet.is_locked,
+            )
+        parameters = DatasheetService.build_effective_parameters(
+            template=template,
+            formula=f_master,
+            formula_version=f_ver,
+            output_unit_symbol=out_u,
+        )
 
         # 3. Load ValidationPolicy for this tenant
         pol_stmt = (

@@ -363,6 +363,8 @@ class ExecutionService:
     ) -> bool:
         """Determines if the user holds supervisor, quality manager, or administrative privileges."""
         await set_tenant_context(db, tenant_id)
+        privileged_terms = ("ADMIN", "MANAGER", "MGR", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD")
+
         membership = (
             (
                 await db.execute(
@@ -375,28 +377,64 @@ class ExecutionService:
             .scalars()
             .first()
         )
-        if not membership:
-            return False
-        if membership.is_initial_admin:
-            return True
-
-        role_stmt = (
-            select(Role.code, Role.name)
-            .join(UserRole, UserRole.role_id == Role.id)
-            .where(
-                UserRole.membership_id == membership.id,
-                UserRole.tenant_id == tenant_id,
-            )
-        )
-        roles = (await db.execute(role_stmt)).fetchall()
-        for r_code, r_name in roles:
-            combined = f"{r_code or ''} {r_name or ''}".upper()
-            if any(
-                term in combined
-                for term in ["ADMIN", "MANAGER", "MGR", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
-            ):
+        if membership:
+            if membership.is_initial_admin:
                 return True
-        return False
+
+            role_stmt = (
+                select(Role.code, Role.name)
+                .join(UserRole, UserRole.role_id == Role.id)
+                .where(
+                    UserRole.membership_id == membership.id,
+                    UserRole.tenant_id == tenant_id,
+                )
+            )
+            roles = (await db.execute(role_stmt)).fetchall()
+            for r_code, r_name in roles:
+                combined = f"{r_code or ''} {r_name or ''}".upper()
+                if any(term in combined for term in privileged_terms):
+                    return True
+            return False
+
+        # Fallback for legacy LabUser administrator / manager identities
+        from app.modules.laboratories.models import LabUser
+
+        lab_user = (
+            (
+                await db.execute(
+                    select(LabUser).where(
+                        LabUser.id == user_id,
+                        LabUser.tenant_id == tenant_id,
+                        LabUser.is_active.is_(True),
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not lab_user:
+            return False
+        if lab_user.is_initial_admin:
+            return True
+        lu_role = (lab_user.role or "").upper()
+        return any(term in lu_role for term in privileged_terms)
+
+    @classmethod
+    async def _ensure_assigned_or_supervisor(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        assigned_technician_id: uuid.UUID | None,
+        is_supervisor: bool,
+        forbidden_message: str,
+    ) -> bool:
+        """Verifies user is assigned technician or holds admin/supervisor privileges."""
+        if is_supervisor or assigned_technician_id is None or assigned_technician_id == user_id:
+            return is_supervisor
+        if await cls.is_user_supervisor_or_admin(db, tenant_id, user_id):
+            return True
+        raise ForbiddenError(forbidden_message)
 
     @classmethod
     async def get_job_card_execution_context(
@@ -420,11 +458,14 @@ class ExecutionService:
             raise NotFoundError("Job Card not found.")
 
         # Scoped access check: technician must be assigned to card unless supervisor
-        if not is_supervisor and card.technician_id and card.technician_id != user_id:
-            if await cls.is_user_supervisor_or_admin(db, tenant_id, user_id):
-                is_supervisor = True
-            else:
-                raise ForbiddenError("You are not assigned to this Job Card.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            card.technician_id,
+            is_supervisor,
+            "You are not assigned to this Job Card.",
+        )
 
         # Section name
         section_name = "Unknown Section"
@@ -596,11 +637,14 @@ class ExecutionService:
             raise NotFoundError("Job Card not found.")
 
         # Check authorization
-        if not is_supervisor and card.technician_id and card.technician_id != user_id:
-            if await cls.is_user_supervisor_or_admin(db, tenant_id, user_id):
-                is_supervisor = True
-            else:
-                raise ForbiddenError("You are not assigned to this Job Card.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            card.technician_id,
+            is_supervisor,
+            "You are not assigned to this Job Card.",
+        )
 
         # 2. Verify Test Record
         tr = (
@@ -780,8 +824,14 @@ class ExecutionService:
         if not execution:
             raise NotFoundError("Test execution not found.")
 
-        if not is_supervisor and execution.technician_id != user_id:
-            raise ForbiddenError("You are not authorized to pause this execution.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            execution.technician_id,
+            is_supervisor,
+            "You are not authorized to pause this execution.",
+        )
 
         if execution.status != "IN_PROGRESS":
             raise ConflictError(f"Cannot pause test execution in '{execution.status}' state.")
@@ -852,8 +902,14 @@ class ExecutionService:
         if not execution:
             raise NotFoundError("Test execution not found.")
 
-        if not is_supervisor and execution.technician_id != user_id:
-            raise ForbiddenError("You are not authorized to resume this execution.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            execution.technician_id,
+            is_supervisor,
+            "You are not authorized to resume this execution.",
+        )
 
         if execution.status != "PAUSED":
             raise ConflictError(f"Cannot resume test execution in '{execution.status}' state.")
@@ -908,8 +964,14 @@ class ExecutionService:
         if not execution:
             raise NotFoundError("Test execution not found.")
 
-        if not is_supervisor and execution.technician_id != user_id:
-            raise ForbiddenError("You are not authorized to complete this execution.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            execution.technician_id,
+            is_supervisor,
+            "You are not authorized to complete this execution.",
+        )
 
         if execution.status not in ("IN_PROGRESS", "DATASHEET_DRAFT"):
             raise ConflictError(f"Cannot complete execution in '{execution.status}' state.")
@@ -975,8 +1037,14 @@ class ExecutionService:
         if not execution:
             raise NotFoundError("Test execution not found.")
 
-        if not is_supervisor and execution.technician_id != user_id:
-            raise ForbiddenError("You are not authorized to update this execution.")
+        is_supervisor = await cls._ensure_assigned_or_supervisor(
+            db,
+            tenant_id,
+            user_id,
+            execution.technician_id,
+            is_supervisor,
+            "You are not authorized to update this execution.",
+        )
 
         # Validate reason exists
         reason = (

@@ -230,6 +230,38 @@ class WorkloadService:
             overloaded_count=overloaded_count,
         )
 
+    @classmethod
+    async def _ensure_section_access(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        section: LaboratorySection,
+        user_id: uuid.UUID | None,
+        is_admin: bool,
+    ) -> None:
+        """Authorizes admins/supervisors across all sections or section-assigned members."""
+        if not user_id or is_admin:
+            return
+        from app.modules.testing_execution.service import ExecutionService
+
+        if await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id):
+            return
+        auth_stmt = (
+            select(UserSectionAssignment)
+            .join(
+                UserTenantMembership,
+                UserSectionAssignment.membership_id == UserTenantMembership.id,
+            )
+            .where(
+                UserTenantMembership.user_id == user_id,
+                UserTenantMembership.tenant_id == tenant_id,
+                UserSectionAssignment.section_id == section.id,
+            )
+        )
+        has_access = (await db.execute(auth_stmt)).scalars().first()
+        if not has_access:
+            raise ForbiddenError(f"User is not authorized to access section '{section.name}'.")
+
     # =========================================================================
     # Section Dashboard Metrics
     # =========================================================================
@@ -253,29 +285,8 @@ class WorkloadService:
         if not sec or sec.tenant_id != tenant_id:
             raise NotFoundError(f"Laboratory section '{section_id}' not found.")
 
-        # 2. Section Manager Authorization Check
-        if user_id and not is_admin:
-            admin_stmt = select(UserTenantMembership.is_initial_admin).where(
-                UserTenantMembership.user_id == user_id,
-                UserTenantMembership.tenant_id == tenant_id,
-            )
-            user_is_admin = (await db.execute(admin_stmt)).scalar() or False
-            if not user_is_admin:
-                auth_stmt = (
-                    select(UserSectionAssignment)
-                    .join(
-                        UserTenantMembership,
-                        UserSectionAssignment.membership_id == UserTenantMembership.id,
-                    )
-                    .where(
-                        UserTenantMembership.user_id == user_id,
-                        UserTenantMembership.tenant_id == tenant_id,
-                        UserSectionAssignment.section_id == section_id,
-                    )
-                )
-                has_access = (await db.execute(auth_stmt)).scalars().first()
-                if not has_access:
-                    raise ForbiddenError(f"User is not authorized to access section '{sec.name}'.")
+        # 2. Section Manager / Admin Authorization Check
+        await cls._ensure_section_access(db, tenant_id, sec, user_id, is_admin)
 
         # 3. Scheduled Today
         sched_today_stmt = select(func.count(TestSchedule.id)).where(
@@ -400,29 +411,8 @@ class WorkloadService:
         if not sec or sec.tenant_id != tenant_id:
             raise NotFoundError(f"Laboratory section '{section_id}' not found.")
 
-        # Section Manager Authorization Check
-        if user_id and not is_admin:
-            admin_stmt = select(UserTenantMembership.is_initial_admin).where(
-                UserTenantMembership.user_id == user_id,
-                UserTenantMembership.tenant_id == tenant_id,
-            )
-            user_is_admin = (await db.execute(admin_stmt)).scalar() or False
-            if not user_is_admin:
-                auth_stmt = (
-                    select(UserSectionAssignment)
-                    .join(
-                        UserTenantMembership,
-                        UserSectionAssignment.membership_id == UserTenantMembership.id,
-                    )
-                    .where(
-                        UserTenantMembership.user_id == user_id,
-                        UserTenantMembership.tenant_id == tenant_id,
-                        UserSectionAssignment.section_id == section_id,
-                    )
-                )
-                has_access = (await db.execute(auth_stmt)).scalars().first()
-                if not has_access:
-                    raise ForbiddenError(f"User is not authorized to access section '{sec.name}'.")
+        # Section Manager / Admin Authorization Check
+        await cls._ensure_section_access(db, tenant_id, sec, user_id, is_admin)
 
         # 1. Fetch settings for competency enforcement check
         settings_stmt = select(SchedulingSettings).where(SchedulingSettings.tenant_id == tenant_id)

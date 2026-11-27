@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
-from app.modules.access_control.models import Role, UserRole
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, MeasurementUnit
 from app.modules.configuration.models import DatasheetTemplate, LaboratoryOperationalSettings
 from app.modules.formulas.models import CalculationFormula, FormulaVersion
@@ -41,7 +40,7 @@ from app.modules.testing_execution.models import (
     DatasheetSubmissionHistory,
     TestExecution,
 )
-from app.modules.users.models import User, UserTenantMembership
+from app.modules.users.models import User
 
 __test__ = False
 
@@ -357,40 +356,9 @@ class DatasheetService:
         user_id: uuid.UUID,
     ) -> bool:
         """Determines if the user holds supervisor, quality manager, or administrative privileges."""
-        membership = (
-            (
-                await db.execute(
-                    select(UserTenantMembership).where(
-                        UserTenantMembership.user_id == user_id,
-                        UserTenantMembership.tenant_id == tenant_id,
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if not membership:
-            return False
-        if membership.is_initial_admin:
-            return True
+        from app.modules.testing_execution.service import ExecutionService
 
-        role_stmt = (
-            select(Role.code, Role.name)
-            .join(UserRole, UserRole.role_id == Role.id)
-            .where(
-                UserRole.membership_id == membership.id,
-                UserRole.tenant_id == tenant_id,
-            )
-        )
-        roles = (await db.execute(role_stmt)).fetchall()
-        for r_code, r_name in roles:
-            combined = f"{r_code or ''} {r_name or ''}".upper()
-            if any(
-                term in combined
-                for term in ["ADMIN", "MANAGER", "SUPERVISOR", "HEAD", "DIRECTOR", "LEAD"]
-            ):
-                return True
-        return False
+        return await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
 
     @classmethod
     async def ensure_datasheet_record_for_execution(

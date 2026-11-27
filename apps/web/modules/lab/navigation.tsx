@@ -2,7 +2,9 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  Boxes,
   Building2,
+  Calendar,
   ClipboardCheck,
   ClipboardList,
   Cpu,
@@ -13,6 +15,7 @@ import {
   History,
   Inbox,
   KeyRound,
+  PackagePlus,
   Settings,
   UserPlus,
   Users,
@@ -146,9 +149,14 @@ export const labNavItems: NavItem[] = [
     defaultOpen: true,
     children: [
       {
-        label: "Material Inward",
+        label: "Material Inward Register",
         href: "/lab/inward",
         icon: <Inbox className="w-4 h-4" />,
+      },
+      {
+        label: "Counter Inward Intake",
+        href: "/lab/inward/new",
+        icon: <PackagePlus className="w-4 h-4" />,
       },
       {
         label: "Test Requests & Dispatch",
@@ -156,14 +164,34 @@ export const labNavItems: NavItem[] = [
         icon: <ClipboardList className="w-4 h-4" />,
       },
       {
-        label: "Sample Handover & Custody",
-        href: "/lab/sample-handovers",
-        icon: <Activity className="w-4 h-4" />,
+        label: "Test Scheduling & Calendar",
+        href: "/lab/scheduling",
+        icon: <Calendar className="w-4 h-4" />,
       },
       {
-        label: "Approved Datasheets & Review",
-        href: "/lab/testing/review-queue",
+        label: "Section Workload & Capacity",
+        href: "/lab/workload",
+        icon: <Gauge className="w-4 h-4" />,
+      },
+      {
+        label: "Job Cards",
+        href: "/lab/job-cards",
         icon: <FileSpreadsheet className="w-4 h-4" />,
+      },
+      {
+        label: "Sample Handover & Custody",
+        href: "/lab/sample-handovers",
+        icon: <Boxes className="w-4 h-4" />,
+      },
+      {
+        label: "Testing Execution Workbench",
+        href: "/lab/testing",
+        icon: <FlaskConical className="w-4 h-4" />,
+      },
+      {
+        label: "Datasheet Review & Approval",
+        href: "/lab/testing/review-queue",
+        icon: <ClipboardCheck className="w-4 h-4" />,
       },
     ],
   },

@@ -103,7 +103,7 @@ export default function DatasheetReviewQueuePage() {
   const roleCategory = getLabRoleCategory(user?.role);
   const isAdmin = roleCategory === "ADMIN";
 
-  const [statusFilter, setStatusFilter] = useState<string>(isAdmin ? "APPROVED" : "SUBMITTED");
+  const [statusFilter, setStatusFilter] = useState<string>(isAdmin ? "ALL" : "SUBMITTED");
   const [queueData, setQueueData] = useState<ReviewQueueResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [filterText, setFilterText] = useState("");
@@ -134,7 +134,7 @@ export default function DatasheetReviewQueuePage() {
   const reopenReasons = getReasonsByCategory("REOPEN");
 
   useEffect(() => {
-    setStatusFilter(roleCategory === "ADMIN" ? "APPROVED" : "SUBMITTED");
+    setStatusFilter(roleCategory === "ADMIN" ? "ALL" : "SUBMITTED");
   }, [roleCategory]);
 
   const loadQueue = async (targetStatus?: string) => {

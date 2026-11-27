@@ -672,3 +672,15 @@ async def test_unified_employee_me_role_dispatch_formula_and_approval_flow(
         assert len(approved_items) == 1
         assert approved_items[0]["status"] == "APPROVED"
         assert float(approved_items[0]["calculated_result"]) == pytest.approx(20.0)
+
+        # 13. Lab Admin also has full access across every testing/scheduling/workload workflow API
+        admin_wb = await client.get("/api/v1/lab/technician/dashboard", headers=admin_hdr)
+        assert admin_wb.status_code == 200, admin_wb.text
+        assert (
+            await client.get(
+                f"/api/v1/lab/job-cards/{job_card_id}/execution-context", headers=admin_hdr
+            )
+        ).status_code == 200
+        assert (
+            await client.get(f"/api/v1/lab/datasheets/by-execution/{exec_id}", headers=admin_hdr)
+        ).status_code == 200

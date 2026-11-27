@@ -286,6 +286,42 @@ class EmailService:
 
         return subject, html_content, text_content
 
+    def render_customer_portal_invitation_email(
+        self,
+        laboratory_name: str,
+        customer_name: str,
+        customer_code: str,
+        contact_name: str,
+        activation_url: str,
+        expires_at: str,
+        invitation_type: str = "ONBOARDING",
+        personal_message: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the customer portal onboarding / password setup invitation email."""
+        subject = (
+            f"Reset Your Customer Portal Password - {laboratory_name}"
+            if invitation_type == "PASSWORD_RESET"
+            else f"Your Customer Portal Login Access for {laboratory_name}"
+        )
+        context = {
+            "laboratory_name": laboratory_name,
+            "customer_name": customer_name,
+            "customer_code": customer_code,
+            "contact_name": contact_name,
+            "activation_url": activation_url,
+            "expires_at": expires_at,
+            "invitation_type": invitation_type,
+            "personal_message": personal_message,
+        }
+
+        html_template = self.jinja_env.get_template("customer_portal_invitation.html")
+        text_template = self.jinja_env.get_template("customer_portal_invitation.txt")
+
+        html_content = html_template.render(**context)
+        text_content = text_template.render(**context)
+
+        return subject, html_content, text_content
+
     def render_payment_confirmation_email(
         self,
         laboratory_name: str,

@@ -18,6 +18,7 @@ from app.modules.catalogues.models import (
 from app.modules.common.enums import (
     AccessAuditEventType,
     ActorType,
+    CustomerPortalAccountStatus,
     EmailLogStatus,
     EmploymentStatus,
     InvitationStatus,
@@ -49,6 +50,9 @@ from app.modules.customers.models import (
     CustomerDocument,
     CustomerMergeHistory,
     CustomerNote,
+    CustomerPortalAccount,
+    CustomerPortalInvitation,
+    CustomerPortalSession,
     CustomerTypeMaster,
     PaymentTermMaster,
 )
@@ -124,6 +128,7 @@ __all__ = [
     # Enums
     "AccessAuditEventType",
     "ActorType",
+    "CustomerPortalAccountStatus",
     "EmailLogStatus",
     "EmploymentStatus",
     "InvitationStatus",
@@ -205,6 +210,9 @@ __all__ = [
     "CustomerAddress",
     "CustomerDocument",
     "CustomerNote",
+    "CustomerPortalAccount",
+    "CustomerPortalInvitation",
+    "CustomerPortalSession",
     "CustomerMergeHistory",
     "CustomerActivityLog",
     "CustomerTypeMaster",

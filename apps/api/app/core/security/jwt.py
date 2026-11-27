@@ -21,7 +21,8 @@ from app.core.config import Settings, get_settings
 # Portal Audience Constants
 AUDIENCE_SUPER_ADMIN: Final[str] = "imperium:super-admin"
 AUDIENCE_LAB: Final[str] = "imperium:lab"
-ALLOWED_AUDIENCES: Final[set[str]] = {AUDIENCE_SUPER_ADMIN, AUDIENCE_LAB}
+AUDIENCE_CUSTOMER: Final[str] = "imperium:customer"
+ALLOWED_AUDIENCES: Final[set[str]] = {AUDIENCE_SUPER_ADMIN, AUDIENCE_LAB, AUDIENCE_CUSTOMER}
 TOKEN_ISSUER: Final[str] = "imperium:auth"  # noqa: S105
 
 # Forbidden sensitive fields that must never exist in JWT claims

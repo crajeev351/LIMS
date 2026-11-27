@@ -101,6 +101,7 @@ class ActorType(enum.StrEnum):
 
     PLATFORM_ADMIN = "PLATFORM_ADMIN"
     LAB_USER = "LAB_USER"
+    CUSTOMER_USER = "CUSTOMER_USER"
     SYSTEM = "SYSTEM"
 
 
@@ -117,6 +118,16 @@ class UserType(enum.StrEnum):
 
     PLATFORM_ADMIN = "PLATFORM_ADMIN"
     LAB_USER = "LAB_USER"
+    CUSTOMER_USER = "CUSTOMER_USER"
+
+
+class CustomerPortalAccountStatus(enum.StrEnum):
+    """Lifecycle statuses for a customer portal login account."""
+
+    INVITED = "INVITED"
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    REVOKED = "REVOKED"
 
 
 class MembershipStatus(enum.StrEnum):

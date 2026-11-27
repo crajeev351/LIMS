@@ -26,7 +26,7 @@ class UnifiedLoginRequest(BaseModel):
 class UnifiedLoginResponse(BaseModel):
     """Response returned by unified gateway authentication."""
 
-    portal: Literal["super-admin", "lab"] = Field(
+    portal: Literal["super-admin", "lab", "customer"] = Field(
         ..., description="Resolved portal destination for the authenticated credentials"
     )
     mfa_required: bool = Field(

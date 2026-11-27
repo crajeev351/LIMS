@@ -540,7 +540,7 @@ export interface UnifiedLoginInput {
 }
 
 export interface UnifiedLoginResponse {
-  portal: "super-admin" | "lab";
+  portal: "super-admin" | "lab" | "customer";
   mfa_required: boolean;
   mfa_enrolled?: boolean;
   mfa_token?: string | null;

@@ -17,6 +17,13 @@ export const api = createApiClient({
         null
       );
     }
+    if (path.startsWith("/customer")) {
+      return (
+        sessionStorage.getItem("lims_customer_access_token") ||
+        localStorage.getItem("lims_customer_access_token") ||
+        null
+      );
+    }
     return (
       sessionStorage.getItem("lims_lab_access_token") ||
       localStorage.getItem("lims_lab_access_token") ||

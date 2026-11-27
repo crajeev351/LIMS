@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -333,6 +334,11 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="customer",
         cascade="all, delete-orphan",
     )
+    portal_accounts: Mapped[list["CustomerPortalAccount"]] = relationship(
+        "CustomerPortalAccount",
+        back_populates="customer",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         Index("ix_customers_tenant_code", "tenant_id", "customer_code", unique=True),
@@ -655,4 +661,246 @@ class CustomerActivityLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ip_address: Mapped[str | None] = mapped_column(
         String(45),
         nullable=True,
+    )
+
+
+class CustomerPortalAccount(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """External Customer Portal login account strictly isolated from internal lab staff."""
+
+    __tablename__ = "customer_portal_accounts"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    laboratory_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("laboratories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    normalized_email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True,
+    )
+    contact_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    password_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        comment="Argon2id hash; random cryptographic placeholder until customer activates account",
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="INVITED",
+        server_default=text("'INVITED'"),
+        nullable=False,
+        index=True,
+        comment="Lifecycle status: INVITED, ACTIVE, SUSPENDED, REVOKED",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+    )
+    activated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    invited_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    customer: Mapped["Customer"] = relationship("Customer", back_populates="portal_accounts")
+    invitations: Mapped[list["CustomerPortalInvitation"]] = relationship(
+        "CustomerPortalInvitation",
+        back_populates="portal_account",
+        cascade="all, delete-orphan",
+        order_by="CustomerPortalInvitation.created_at.desc()",
+    )
+    sessions: Mapped[list["CustomerPortalSession"]] = relationship(
+        "CustomerPortalSession",
+        back_populates="portal_account",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('INVITED', 'ACTIVE', 'SUSPENDED', 'REVOKED')",
+            name="ck_customer_portal_accounts_status",
+        ),
+        Index(
+            "uq_customer_portal_tenant_email",
+            "tenant_id",
+            "normalized_email",
+            unique=True,
+        ),
+        Index("ix_customer_portal_tenant_customer", "tenant_id", "customer_id"),
+    )
+
+
+class CustomerPortalInvitation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Single-use cryptographic onboarding / password-setup invitation link for a customer."""
+
+    __tablename__ = "customer_portal_invitations"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    laboratory_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("laboratories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    portal_account_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customer_portal_accounts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    normalized_email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True,
+    )
+    invitation_type: Mapped[str] = mapped_column(
+        String(30),
+        default="ONBOARDING",
+        server_default=text("'ONBOARDING'"),
+        nullable=False,
+        comment="ONBOARDING or PASSWORD_RESET",
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+        comment="SHA-256 hex digest of single-use cryptographic setup token",
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="PENDING",
+        server_default=text("'PENDING'"),
+        nullable=False,
+        index=True,
+        comment="PENDING, ACCEPTED, REVOKED, EXPIRED",
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    invited_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    personal_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    portal_account: Mapped["CustomerPortalAccount"] = relationship(
+        "CustomerPortalAccount", back_populates="invitations"
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED')",
+            name="ck_customer_portal_invitations_status",
+        ),
+        CheckConstraint(
+            "invitation_type IN ('ONBOARDING', 'PASSWORD_RESET')",
+            name="ck_customer_portal_invitations_type",
+        ),
+    )
+
+
+class CustomerPortalSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Refresh session tracking with SHA-256 rotation for Customer Portal logins."""
+
+    __tablename__ = "customer_portal_sessions"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    portal_account_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customer_portal_accounts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    refresh_token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    is_revoked: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    client_ip: Mapped[str | None] = mapped_column(
+        String(45),
+        nullable=True,
+    )
+    user_agent: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
+    portal_account: Mapped["CustomerPortalAccount"] = relationship(
+        "CustomerPortalAccount", back_populates="sessions"
     )

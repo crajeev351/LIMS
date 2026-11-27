@@ -91,10 +91,29 @@ export default function UnifiedLoginPage() {
           api.setAccessToken(res.access_token);
           if (typeof window !== "undefined") {
             sessionStorage.setItem("lims_lab_access_token", res.access_token);
+            localStorage.setItem("lims_lab_access_token", res.access_token);
           }
         }
         toastSuccess("Laboratory Authenticated", "Connecting to your diagnostic workspace...");
         router.push("/lab/dashboard");
+        return;
+      }
+
+      // Branch C: Customer Portal User detected
+      if (res.portal === "customer") {
+        if (res.access_token) {
+          api.setAccessToken(res.access_token);
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("lims_customer_access_token", res.access_token);
+            localStorage.setItem("lims_customer_access_token", res.access_token);
+            if (res.refresh_token) {
+              sessionStorage.setItem("lims_customer_refresh_token", res.refresh_token);
+              localStorage.setItem("lims_customer_refresh_token", res.refresh_token);
+            }
+          }
+        }
+        toastSuccess("Customer Portal Authenticated", "Opening your client tracking portal...");
+        router.push("/customer/dashboard");
         return;
       }
 

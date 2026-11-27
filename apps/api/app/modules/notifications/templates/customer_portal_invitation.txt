@@ -1,0 +1,25 @@
+Customer Portal Access — {{ laboratory_name }}
+
+Hello {{ contact_name or "Valued Client" }},
+
+Client Organization: {{ customer_name }} ({{ customer_code }})
+
+{% if invitation_type == "PASSWORD_RESET" %}
+{{ laboratory_name }} has issued a secure single-use link to set a new password for your Customer Portal account.
+{% else %}
+{{ laboratory_name }} has invited you to access the Imperium LIMS Customer Portal to track your consignments, samples, and test results.
+{% endif %}
+
+{% if personal_message %}
+Message from the laboratory:
+"{{ personal_message }}"
+{% endif %}
+
+For security reasons, we do not send passwords via email. Please open the single-use link below to create your own strong password and activate your login:
+{{ activation_url }}
+
+Notice: This single-use link expires on {{ expires_at }}.
+
+Regards,
+{{ laboratory_name }}
+Powered by Imperium LIMS

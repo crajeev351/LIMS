@@ -1,7 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Building2, Filter, Plus, Search } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  Check,
+  Copy,
+  ExternalLink,
+  Filter,
+  KeyRound,
+  Mail,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+} from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -25,6 +40,56 @@ interface CustomerRow {
   status: string;
   is_active: boolean;
   created_at: string;
+  portal_access_status?: string;
+  portal_account_email?: string | null;
+}
+
+interface PortalInvitationSummary {
+  id: string;
+  email: string;
+  invitation_type: string;
+  status: string;
+  expires_at: string;
+  accepted_at?: string | null;
+  personal_message?: string | null;
+  created_at: string;
+}
+
+interface PortalAccountSummary {
+  id: string;
+  customer_id: string;
+  email: string;
+  contact_name: string;
+  status: string;
+  is_active: boolean;
+  activated_at?: string | null;
+  last_login_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  latest_invitation?: PortalInvitationSummary | null;
+}
+
+interface PortalAccessState {
+  customer_id: string;
+  customer_code: string;
+  customer_name: string;
+  suggested_email?: string | null;
+  suggested_contact_name?: string | null;
+  accounts: PortalAccountSummary[];
+}
+
+interface PortalInviteResult {
+  invitation_id: string;
+  portal_account_id: string;
+  customer_id: string;
+  email: string;
+  contact_name: string;
+  invitation_type: string;
+  status: string;
+  expires_at: string;
+  activation_url: string;
+  email_sent: boolean;
+  email_error?: string | null;
 }
 
 export default function LabCustomersPage() {
@@ -52,10 +117,27 @@ export default function LabCustomersPage() {
   const [billingAddress, setBillingAddress] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
+  const [sendPortalInvite, setSendPortalInvite] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Duplicate Warning
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+
+  // Customer Portal Access Modal State
+  const [portalModalCustomer, setPortalModalCustomer] = useState<CustomerRow | null>(null);
+  const [portalState, setPortalState] = useState<PortalAccessState | null>(null);
+  const [isLoadingPortal, setIsLoadingPortal] = useState(false);
+  const [portalEmail, setPortalEmail] = useState("");
+  const [portalContactName, setPortalContactName] = useState("");
+  const [portalPersonalMessage, setPortalPersonalMessage] = useState("");
+  const [portalExpiresHours, setPortalExpiresHours] = useState(72);
+  const [portalInvitationType, setPortalInvitationType] = useState<"ONBOARDING" | "PASSWORD_RESET">(
+    "ONBOARDING"
+  );
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
+  const [isUpdatingPortalStatus, setIsUpdatingPortalStatus] = useState(false);
+  const [latestInviteResult, setLatestInviteResult] = useState<PortalInviteResult | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const loadData = async () => {
     try {
@@ -134,6 +216,30 @@ export default function LabCustomersPage() {
 
       const res = (await api.post("/api/v1/lab/customers", payload)) as any;
       toastSuccess(`Customer created: ${res.name} (${res.customer_code})`);
+
+      if (sendPortalInvite && email.trim() && res?.id) {
+        try {
+          const inviteRes = (await api.post(
+            `/api/v1/lab/customers/${res.id}/portal-access/invite`,
+            {
+              email: email.trim(),
+              contact_name: customerName.trim(),
+              expires_in_hours: 72,
+              invitation_type: "ONBOARDING",
+            }
+          )) as PortalInviteResult;
+          if (inviteRes.email_sent) {
+            toastSuccess(`Customer Portal password-setup link emailed to ${inviteRes.email}.`);
+          } else {
+            toastSuccess(
+              "Customer created & portal setup link generated (open Manage Portal to copy link)."
+            );
+          }
+        } catch (inviteErr: any) {
+          toastError(inviteErr?.message || "Customer created, but failed to dispatch portal link.");
+        }
+      }
+
       setIsModalOpen(false);
       resetForm();
       loadData();
@@ -156,7 +262,106 @@ export default function LabCustomersPage() {
     setBillingAddress("");
     setCity("");
     setState("");
+    setSendPortalInvite(false);
     setDuplicateWarning(null);
+  };
+
+  const fetchPortalAccessState = async (customerId: string, fallbackName: string) => {
+    try {
+      setIsLoadingPortal(true);
+      const stateRes = (await api.get(
+        `/api/v1/lab/customers/${customerId}/portal-access`
+      )) as PortalAccessState;
+      setPortalState(stateRes);
+      const existing = stateRes.accounts?.[0];
+      setPortalEmail(existing?.email || stateRes.suggested_email || "");
+      setPortalContactName(
+        existing?.contact_name || stateRes.suggested_contact_name || fallbackName
+      );
+      setPortalInvitationType(existing?.status === "ACTIVE" ? "PASSWORD_RESET" : "ONBOARDING");
+    } catch (err: any) {
+      toastError(err?.message || "Failed to load customer portal access status.");
+    } finally {
+      setIsLoadingPortal(false);
+    }
+  };
+
+  const openPortalModal = (row: CustomerRow) => {
+    setPortalModalCustomer(row);
+    setPortalState(null);
+    setLatestInviteResult(null);
+    setCopiedLink(false);
+    setPortalPersonalMessage("");
+    setPortalExpiresHours(72);
+    void fetchPortalAccessState(row.id, row.name);
+  };
+
+  const handleSendPortalInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!portalModalCustomer) return;
+    if (!portalEmail.trim()) {
+      toastError("Customer email address is required to send login link.");
+      return;
+    }
+
+    try {
+      setIsSendingInvite(true);
+      const inviteRes = (await api.post(
+        `/api/v1/lab/customers/${portalModalCustomer.id}/portal-access/invite`,
+        {
+          email: portalEmail.trim(),
+          contact_name: portalContactName.trim() || undefined,
+          personal_message: portalPersonalMessage.trim() || undefined,
+          expires_in_hours: portalExpiresHours,
+          invitation_type: portalInvitationType,
+        }
+      )) as PortalInviteResult;
+
+      setLatestInviteResult(inviteRes);
+      setCopiedLink(false);
+      if (inviteRes.email_sent) {
+        toastSuccess(`Password-setup link emailed to ${inviteRes.email}.`);
+      } else {
+        toastSuccess("Setup link generated! Copy the link below to share with the customer.");
+      }
+
+      await fetchPortalAccessState(portalModalCustomer.id, portalModalCustomer.name);
+      loadData();
+    } catch (err: any) {
+      toastError(err?.message || "Failed to generate customer portal login link.");
+    } finally {
+      setIsSendingInvite(false);
+    }
+  };
+
+  const handleUpdatePortalStatus = async (action: "suspend" | "reactivate" | "revoke") => {
+    if (!portalModalCustomer) return;
+    try {
+      setIsUpdatingPortalStatus(true);
+      await api.post(`/api/v1/lab/customers/${portalModalCustomer.id}/portal-access/${action}`, {
+        reason: `Updated by Lab Admin via Customer Directory (${action})`,
+      });
+      const verb =
+        action === "suspend" ? "suspended" : action === "reactivate" ? "reactivated" : "revoked";
+      toastSuccess(`Customer portal access ${verb}.`);
+      await fetchPortalAccessState(portalModalCustomer.id, portalModalCustomer.name);
+      loadData();
+    } catch (err: any) {
+      toastError(err?.message || `Failed to ${action} customer portal access.`);
+    } finally {
+      setIsUpdatingPortalStatus(false);
+    }
+  };
+
+  const handleCopyActivationUrl = async () => {
+    if (!latestInviteResult?.activation_url) return;
+    try {
+      await navigator.clipboard.writeText(latestInviteResult.activation_url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toastError("Unable to copy automatically — please copy from the text box.");
+    }
   };
 
   const columns: Column<CustomerRow>[] = [
@@ -209,6 +414,39 @@ export default function LabCustomersPage() {
       header: "Status",
       key: "status",
       render: (row: CustomerRow) => <StatusBadge status={row.status} />,
+    },
+    {
+      header: "Portal Access",
+      key: "portal_access_status",
+      render: (row: CustomerRow) => (
+        <div className="space-y-0.5">
+          <StatusBadge status={row.portal_access_status || "NOT_INVITED"} size="sm" />
+          {row.portal_account_email && (
+            <div className="text-[10px] text-slate-500 font-medium truncate max-w-[170px]">
+              {row.portal_account_email}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: "Portal Login",
+      key: "actions",
+      render: (row: CustomerRow) => {
+        const portalStatus = row.portal_access_status || "NOT_INVITED";
+        const isManage = portalStatus === "ACTIVE" || portalStatus === "SUSPENDED";
+        const isResend = portalStatus === "INVITED";
+        return (
+          <button
+            type="button"
+            onClick={() => openPortalModal(row)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors whitespace-nowrap"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>{isManage ? "Manage Portal" : isResend ? "Resend / Manage" : "Send Login"}</span>
+          </button>
+        );
+      },
     },
   ];
 
@@ -483,6 +721,26 @@ export default function LabCustomersPage() {
                   </div>
                 </div>
 
+                <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sendPortalInvite}
+                      disabled={!email.trim()}
+                      onChange={(e) => setSendPortalInvite(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-xs leading-relaxed text-slate-700">
+                      <span className="font-semibold text-slate-900 block">
+                        Send Customer Portal login invitation after saving
+                      </span>
+                      {email.trim()
+                        ? "Dispatches a single-use cryptographic link (72h expiry) to the Billing Email so the customer can set their own password securely."
+                        : "Enter a Billing Email above to automatically dispatch a Customer Portal password-setup link."}
+                    </span>
+                  </label>
+                </div>
+
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t">
                   <button
                     type="button"
@@ -500,6 +758,302 @@ export default function LabCustomersPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Send / Manage Customer Portal Login */}
+        {portalModalCustomer && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-5 max-h-[92vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <KeyRound className="w-5 h-5 text-blue-600" />
+                    Customer Portal Login Access
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {portalModalCustomer.name} •{" "}
+                    <span className="font-mono font-semibold text-blue-600">
+                      {portalModalCustomer.customer_code}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPortalModalCustomer(null)}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-start gap-2.5 text-xs text-emerald-900">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold">
+                    Single-Use Password-Setup Link (No Plaintext Email Passwords):
+                  </span>{" "}
+                  Customers receive an email with a SHA-256 single-use activation link to create
+                  their own password stored with Argon2id hashing.
+                </div>
+              </div>
+
+              {isLoadingPortal ? (
+                <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+                  Loading customer portal state...
+                </div>
+              ) : (
+                <>
+                  {portalState?.accounts && portalState.accounts.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                      {(() => {
+                        const acc = portalState.accounts[0];
+                        if (!acc) return null;
+                        return (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="text-xs font-bold text-slate-900">
+                                  {acc.contact_name}{" "}
+                                  <span className="font-normal text-slate-500">({acc.email})</span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  {acc.activated_at
+                                    ? `Activated: ${new Date(acc.activated_at).toLocaleString()}`
+                                    : "Awaiting customer password setup"}
+                                  {acc.last_login_at
+                                    ? ` • Last login: ${new Date(
+                                        acc.last_login_at
+                                      ).toLocaleString()}`
+                                    : ""}
+                                </div>
+                              </div>
+                              <StatusBadge status={acc.status} size="sm" />
+                            </div>
+
+                            {acc.latest_invitation && (
+                              <div className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                  Latest Invite:{" "}
+                                  <strong className="text-slate-800">
+                                    {acc.latest_invitation.invitation_type}
+                                  </strong>{" "}
+                                  ({acc.latest_invitation.status})
+                                </span>
+                                <span>
+                                  Expires:{" "}
+                                  {new Date(acc.latest_invitation.expires_at).toLocaleString()}
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              {(acc.status === "ACTIVE" || acc.status === "INVITED") && (
+                                <button
+                                  type="button"
+                                  disabled={isUpdatingPortalStatus}
+                                  onClick={() => handleUpdatePortalStatus("suspend")}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold disabled:opacity-60"
+                                >
+                                  <ShieldAlert className="w-3.5 h-3.5" />
+                                  Suspend Login
+                                </button>
+                              )}
+                              {(acc.status === "SUSPENDED" || acc.status === "REVOKED") && (
+                                <button
+                                  type="button"
+                                  disabled={isUpdatingPortalStatus}
+                                  onClick={() => handleUpdatePortalStatus("reactivate")}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold disabled:opacity-60"
+                                >
+                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                  Reactivate Login
+                                </button>
+                              )}
+                              {acc.status !== "REVOKED" && (
+                                <button
+                                  type="button"
+                                  disabled={isUpdatingPortalStatus}
+                                  onClick={() => handleUpdatePortalStatus("revoke")}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold disabled:opacity-60"
+                                >
+                                  <ShieldOff className="w-3.5 h-3.5" />
+                                  Revoke Access
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSendPortalInvite} className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                          Customer Login Email <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={portalEmail}
+                          onChange={(e) => setPortalEmail(e.target.value)}
+                          placeholder="client@company.com"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[42px]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                          Contact Name
+                        </label>
+                        <input
+                          type="text"
+                          value={portalContactName}
+                          onChange={(e) => setPortalContactName(e.target.value)}
+                          placeholder="Primary customer contact"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[42px]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                          Invitation Purpose
+                        </label>
+                        <select
+                          value={portalInvitationType}
+                          onChange={(e) =>
+                            setPortalInvitationType(
+                              e.target.value as "ONBOARDING" | "PASSWORD_RESET"
+                            )
+                          }
+                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white min-h-[42px]"
+                        >
+                          <option value="ONBOARDING">Initial Login & Set Password</option>
+                          <option value="PASSWORD_RESET">Password Reset Setup Link</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                          Link Validity
+                        </label>
+                        <select
+                          value={portalExpiresHours}
+                          onChange={(e) => setPortalExpiresHours(Number(e.target.value))}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white min-h-[42px]"
+                        >
+                          <option value={24}>24 Hours</option>
+                          <option value={72}>72 Hours (Recommended)</option>
+                          <option value={168}>7 Days</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                        Optional Message to Customer
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={portalPersonalMessage}
+                        onChange={(e) => setPortalPersonalMessage(e.target.value)}
+                        placeholder="Welcome to our Customer Portal — use this link to set up your password and track sample progress."
+                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setPortalModalCustomer(null)}
+                        className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[42px]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSendingInvite}
+                        className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 min-h-[42px] disabled:opacity-60"
+                      >
+                        <Mail className="w-4 h-4" />
+                        <span>
+                          {isSendingInvite
+                            ? "Dispatching Setup Link..."
+                            : portalState?.accounts?.length
+                              ? "Send New Setup Link"
+                              : "Send Login Request"}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {latestInviteResult && (
+                    <div
+                      className={`rounded-xl border p-4 space-y-2.5 ${
+                        latestInviteResult.email_sent
+                          ? "border-emerald-200 bg-emerald-50/60"
+                          : "border-amber-200 bg-amber-50/70"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          {latestInviteResult.email_sent
+                            ? `Setup email dispatched to ${latestInviteResult.email}`
+                            : "Setup link generated (SMTP unavailable — copy & share link directly)"}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-500">
+                          Expires {new Date(latestInviteResult.expires_at).toLocaleString()}
+                        </span>
+                      </div>
+
+                      {!latestInviteResult.email_sent && latestInviteResult.email_error && (
+                        <p className="text-[11px] text-amber-800">
+                          SMTP note: {latestInviteResult.email_error}
+                        </p>
+                      )}
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          readOnly
+                          value={latestInviteResult.activation_url}
+                          className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-700"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCopyActivationUrl}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                        >
+                          {copiedLink ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                        <a
+                          href={latestInviteResult.activation_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white"
+                        >
+                          <span>Open</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
         )}

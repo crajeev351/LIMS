@@ -223,6 +223,8 @@ class CustomerListItemResponse(BaseModel):
     masked_gstin: str | None = None
     masked_email: str | None = None
     masked_mobile: str | None = None
+    portal_access_status: str = "NOT_INVITED"
+    portal_account_email: str | None = None
     created_at: datetime
 
 

@@ -25,6 +25,7 @@ from app.modules.customers.models import (
     CustomerContact,
     CustomerDocument,
     CustomerMergeHistory,
+    CustomerPortalAccount,
     CustomerTypeMaster,
     PaymentTermMaster,
 )
@@ -686,11 +687,28 @@ class CustomerService:
         items_res = await db.execute(items_q)
         records = items_res.scalars().all()
 
+        # Fetch portal account status map for these customers
+        portal_map: dict[uuid.UUID, CustomerPortalAccount] = {}
+        if records:
+            c_ids = [r.id for r in records]
+            p_res = await db.execute(
+                select(CustomerPortalAccount)
+                .where(
+                    CustomerPortalAccount.tenant_id == tenant_id,
+                    CustomerPortalAccount.customer_id.in_(c_ids),
+                )
+                .order_by(CustomerPortalAccount.updated_at.desc())
+            )
+            for acc in p_res.scalars().all():
+                if acc.customer_id not in portal_map or acc.status == "ACTIVE":
+                    portal_map[acc.customer_id] = acc
+
         list_items = []
         for r in records:
             dec_gstin = CustomerCrypto.decrypt_field(r.encrypted_gstin)
             dec_email = CustomerCrypto.decrypt_field(r.encrypted_email)
             dec_mobile = CustomerCrypto.decrypt_field(r.encrypted_mobile)
+            portal_acc = portal_map.get(r.id)
 
             list_items.append(
                 CustomerListItemResponse(
@@ -707,6 +725,8 @@ class CustomerService:
                     masked_gstin=CustomerCrypto.mask_field(dec_gstin, "GSTIN"),
                     masked_email=CustomerCrypto.mask_field(dec_email, "EMAIL"),
                     masked_mobile=CustomerCrypto.mask_field(dec_mobile, "MOBILE"),
+                    portal_access_status=portal_acc.status if portal_acc else "NOT_INVITED",
+                    portal_account_email=portal_acc.email if portal_acc else None,
                     created_at=r.created_at,
                 )
             )

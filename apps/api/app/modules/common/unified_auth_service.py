@@ -25,6 +25,8 @@ from app.modules.common.unified_auth_schemas import (
     UnifiedLoginRequest,
     UnifiedLoginResponse,
 )
+from app.modules.customers.models import CustomerPortalAccount
+from app.modules.customers.portal_service import CustomerPortalService
 from app.modules.laboratories.auth_schemas import LabLoginRequest
 from app.modules.laboratories.auth_service import LabAuthService
 from app.modules.laboratories.models import LabUser
@@ -203,7 +205,46 @@ class UnifiedAuthService:
                 message="Laboratory authentication successful.",
             )
 
-        # 4. Identity not found or credentials mismatch: constant-time dummy verification
+        # 4. Check External Customer Portal Directory (CustomerPortalAccount)
+        cust_acc = (
+            (
+                await db.execute(
+                    select(CustomerPortalAccount)
+                    .where(CustomerPortalAccount.normalized_email == canonical_email)
+                    .order_by(CustomerPortalAccount.updated_at.desc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+        if cust_acc:
+            logger.info(
+                "Resolving unified login as Customer Portal User for email: %s", canonical_email
+            )
+            cust_svc = CustomerPortalService(self.settings)
+            cust_res = await cust_svc.login(
+                db=db,
+                email=canonical_email,
+                password=payload.password,
+                client_ip=client_ip,
+                user_agent=user_agent,
+            )
+            return UnifiedLoginResponse(
+                portal="customer",
+                mfa_required=False,
+                access_token=cust_res.access_token,
+                refresh_token=cust_res.refresh_token,
+                token_type=cust_res.token_type,
+                expires_in=cust_res.expires_in,
+                user=cust_res.user.model_dump(mode="json"),
+                laboratory_status="ACTIVE",
+                subscription_status="ACTIVE",
+                is_active=True,
+                message="Customer Portal authentication successful.",
+            )
+
+        # 5. Identity not found or credentials mismatch: constant-time dummy verification
         PasswordService.dummy_verify()
         logger.warning("Unified login failed for email: %s", canonical_email)
         raise UnauthorizedError("Invalid email or password.")

@@ -120,6 +120,62 @@ const statusConfig: Record<
     border: "border-[#8794A2]/30",
     dot: "bg-[#8794A2]",
   },
+  NOT_INVITED: {
+    label: "Not Invited",
+    bg: "bg-slate-100",
+    text: "text-slate-600",
+    border: "border-slate-200",
+    dot: "bg-slate-400",
+  },
+  INVITED: {
+    label: "Invite Sent",
+    bg: "bg-[#FDC603]/15",
+    text: "text-[#92400E]",
+    border: "border-[#FDC603]/40",
+    dot: "bg-[#FDC603]",
+  },
+  RECEIVED: {
+    label: "Received",
+    bg: "bg-indigo-50",
+    text: "text-indigo-700",
+    border: "border-indigo-200",
+    dot: "bg-indigo-500",
+  },
+  SCHEDULED: {
+    label: "Scheduled",
+    bg: "bg-sky-50",
+    text: "text-sky-700",
+    border: "border-sky-200",
+    dot: "bg-sky-500",
+  },
+  IN_PROGRESS: {
+    label: "In Progress",
+    bg: "bg-[#003EED]/10",
+    text: "text-[#003EED]",
+    border: "border-[#003EED]/30",
+    dot: "bg-[#003EED]",
+  },
+  COMPLETED: {
+    label: "Completed",
+    bg: "bg-[#10B981]/10",
+    text: "text-[#047857]",
+    border: "border-[#10B981]/30",
+    dot: "bg-[#10B981]",
+  },
+  APPROVED: {
+    label: "Approved",
+    bg: "bg-[#10B981]/10",
+    text: "text-[#047857]",
+    border: "border-[#10B981]/30",
+    dot: "bg-[#10B981]",
+  },
+  ACCEPTED: {
+    label: "Accepted",
+    bg: "bg-[#10B981]/10",
+    text: "text-[#047857]",
+    border: "border-[#10B981]/30",
+    dot: "bg-[#10B981]",
+  },
 };
 
 export function StatusBadge({

@@ -1,0 +1,17 @@
+{{ laboratory_name }} — Test Report Ready
+
+Dear {{ customer_name }},
+
+Your signed test report has been released and is now available on the Customer Portal.
+
+Report Number: {{ report_number }}
+ULR Number: {{ ulr_number }}
+Version: v{{ version_number }}
+{% if sample_code %}Sample Code: {{ sample_code }}
+{% endif %}Released At: {{ released_at }}
+
+View & Download Report: {{ portal_url }}
+Verify Certificate Authenticity: {{ verify_url }}
+SHA-256 Checksum: {{ pdf_hash_sha256 }}
+
+Issued by {{ laboratory_name }}.

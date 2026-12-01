@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
+  ArrowRight,
   BarChart3,
   Calculator,
   CheckCircle2,
@@ -15,16 +17,22 @@ import {
   RotateCcw,
   Search,
   Shield,
+  ShieldCheck,
   Unlock,
   X,
 } from "lucide-react";
-import type { FieldDiff, VersionDiffResponse, VersionSectionDiff } from "@lims/shared-types";
+import type {
+  FieldDiff,
+  ReportTemplateItem,
+  VersionDiffResponse,
+  VersionSectionDiff,
+} from "@lims/shared-types";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
-import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
+import { getLabNavItemsForRole, getLabRoleCategory } from "@/modules/lab/navigation";
 import { api } from "@/services/api";
 
 interface ReviewQueueItem {
@@ -57,6 +65,10 @@ interface ReviewQueueItem {
   return_remarks?: string | null;
   approval_remarks?: string | null;
   approved_at?: string | null;
+  job_card_id?: string | null;
+  job_card_number?: string | null;
+  existing_report_id?: string | null;
+  existing_report_number?: string | null;
 }
 
 // L8.4 Version comparison types
@@ -166,6 +178,13 @@ export default function DatasheetReviewQueuePage() {
   const [reopenReasonId, setReopenReasonId] = useState("");
   const [reopenRemarks, setReopenRemarks] = useState("");
   const [isSubmittingReopen, setIsSubmittingReopen] = useState(false);
+
+  // Quality Verification & Report Generation state
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [reportTemplates, setReportTemplates] = useState<ReportTemplateItem[]>([]);
+  const [generateModalItem, setGenerateModalItem] = useState<ReviewQueueItem | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
 
   const returnReasons = getReasonsByCategory("RETURN_FOR_CORRECTION");
   const reopenReasons = getReasonsByCategory("REOPEN");
@@ -348,6 +367,69 @@ export default function DatasheetReviewQueuePage() {
     }
   };
 
+  const handleVerifyDatasheet = async (datasheetId: string) => {
+    try {
+      setVerifyingId(datasheetId);
+      await api.verifyDatasheetForReport(
+        datasheetId,
+        "Verified technical calculations and records for report generation"
+      );
+      toastSuccess(
+        "Quality Verification Complete",
+        "Datasheet is now verified and ready to generate the Official Test Report."
+      );
+      setInspectDetail(null);
+      loadQueue(statusFilter);
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Quality verification failed");
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  const openGenerateReportModal = async (item: ReviewQueueItem) => {
+    if (!item.job_card_id) {
+      toastError("This test is not linked to a Job Card yet.");
+      return;
+    }
+    setGenerateModalItem(item);
+    try {
+      const resp = await api.listLabReportTemplates({ page_size: 100 });
+      const activeList = (resp.items || []).filter((t) => t.status === "ACTIVE" || t.is_active);
+      const listToUse = activeList.length > 0 ? activeList : resp.items || [];
+      setReportTemplates(listToUse);
+      if (listToUse[0]) {
+        setSelectedTemplateId(listToUse[0].id);
+      }
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to load report templates");
+    }
+  };
+
+  const handleGenerateReport = async () => {
+    if (!generateModalItem?.job_card_id || !selectedTemplateId) {
+      toastError("Choose a Report Template before generating.");
+      return;
+    }
+    try {
+      setIsGeneratingReport(true);
+      const result = await api.generateTestReport({
+        job_card_id: generateModalItem.job_card_id,
+        template_id: selectedTemplateId,
+      });
+      toastSuccess(
+        `Generated ${result.report_number}`,
+        `ULR ${result.ulr_number} created cleanly. Open Report Preview & Signing next.`
+      );
+      setGenerateModalItem(null);
+      loadQueue(statusFilter);
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Report generation failed");
+    } finally {
+      setIsGeneratingReport(false);
+    }
+  };
+
   const filteredItems = (queueData?.items || []).filter((item) => {
     if (!filterText) return true;
     const q = filterText.toLowerCase();
@@ -360,12 +442,14 @@ export default function DatasheetReviewQueuePage() {
     );
   });
 
+  const navItems = getLabNavItemsForRole(user?.role, user?.roleName);
+
   return (
     <LabGuard>
       <DashboardShell
         portalType="lab"
         portalTitle="Laboratory Portal"
-        navItems={labNavItems}
+        navItems={navItems}
         userFullName={user?.fullName || "Reviewer"}
         userEmail={user?.email || "reviewer@imperium.local"}
         userRole={user?.role || "Manager"}
@@ -378,24 +462,68 @@ export default function DatasheetReviewQueuePage() {
               <h1 className="text-lg font-bold text-[#1A202C] flex items-center gap-2">
                 <ClipboardCheck className="w-5 h-5 text-[#003EED]" />
                 {isAdmin
-                  ? "Approved Datasheets & Technical Review Queue"
-                  : "Technical Manager Datasheet Review Portal"}
+                  ? "Datasheet Review, Verification & Report Hand-Off"
+                  : "Technical Review & Verification Queue"}
               </h1>
               <p className="text-xs text-[#718096] mt-0.5">
-                {isAdmin
-                  ? "Inspect datasheets verified by the Technical Manager and ready for final Report Generation."
-                  : "Review submitted observations & AST formula results, approve for Lab Admin report generation, or return to technician for re-testing."}
+                Follow the 4-step workflow: Review submitted readings, verify calculations, generate
+                official test reports, then preview and sign.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => loadQueue(statusFilter)}
-              disabled={isLoading}
-              className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5 self-start"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-              Refresh Queue
-            </button>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <Link
+                href="/lab/reports/preview"
+                className="px-3 py-1.5 text-xs font-semibold text-[#003EED] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 inline-flex items-center gap-1.5"
+              >
+                Reports Preview &amp; Sign
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => loadQueue(statusFilter)}
+                disabled={isLoading}
+                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          {/* Simple 4-Step Workflow Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+            {[
+              {
+                step: "1. Pending Review",
+                filter: "SUBMITTED",
+                desc: "Inspect & approve or return",
+              },
+              { step: "2. Quality Verify", filter: "APPROVED", desc: "Confirm for report output" },
+              {
+                step: "3. Generate Report",
+                filter: "QUALITY_VERIFIED",
+                desc: "Create official PDF draft",
+              },
+              {
+                step: "4. Returned Rework",
+                filter: "RETURNED_FOR_CORRECTION",
+                desc: "Awaiting technician fix",
+              },
+            ].map((s) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => setStatusFilter(s.filter)}
+                className={`text-left p-3 rounded-xl border transition ${
+                  statusFilter === s.filter
+                    ? "bg-blue-50/70 border-[#003EED] text-[#003EED]"
+                    : "bg-white border-[#EDF0F3] text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <div className="font-bold">{s.step}</div>
+                <div className="text-[11px] opacity-75 mt-0.5">{s.desc}</div>
+              </button>
+            ))}
           </div>
 
           {/* Workflow Status Tabs + Search */}
@@ -403,8 +531,9 @@ export default function DatasheetReviewQueuePage() {
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: "SUBMITTED", label: "Pending Review" },
-                { key: "RETURNED_FOR_CORRECTION", label: "Returned to Technician" },
-                { key: "APPROVED", label: "Approved (Ready for Report)" },
+                { key: "APPROVED", label: "Approved (Needs Verify)" },
+                { key: "QUALITY_VERIFIED", label: "Ready for Report" },
+                { key: "RETURNED_FOR_CORRECTION", label: "Returned" },
                 { key: "ALL", label: "All Datasheets" },
               ].map((tab) => (
                 <button
@@ -560,11 +689,38 @@ export default function DatasheetReviewQueuePage() {
                             )}
 
                             {item.status === "APPROVED" && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-2xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg">
-                                <FileCheck2 className="w-3.5 h-3.5" />
-                                Report Module Pending
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyDatasheet(item.datasheet_id)}
+                                disabled={verifyingId === item.datasheet_id}
+                                className="px-2.5 py-1.5 text-2xs font-bold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4] inline-flex items-center gap-1 disabled:opacity-50"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                {verifyingId === item.datasheet_id
+                                  ? "Verifying..."
+                                  : "Verify for Report"}
+                              </button>
                             )}
+
+                            {item.status === "QUALITY_VERIFIED" &&
+                              (item.existing_report_id ? (
+                                <Link
+                                  href={`/lab/reports/preview?reportId=${item.existing_report_id}`}
+                                  className="px-2.5 py-1.5 text-2xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 inline-flex items-center gap-1"
+                                >
+                                  <FileCheck2 className="w-3.5 h-3.5" />
+                                  {item.existing_report_number || "Open Report"} →
+                                </Link>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openGenerateReportModal(item)}
+                                  className="px-2.5 py-1.5 text-2xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1"
+                                >
+                                  <FileCheck2 className="w-3.5 h-3.5" />
+                                  Generate Report
+                                </button>
+                              ))}
 
                             {item.status === "SUBMITTED" || item.status === "APPROVED" ? (
                               <button
@@ -786,6 +942,92 @@ export default function DatasheetReviewQueuePage() {
                   </button>
                 </div>
               )}
+              {inspectDetail && inspectDetail.status === "APPROVED" && (
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyDatasheet(inspectDetail.datasheet_id)}
+                    disabled={verifyingId === inspectDetail.datasheet_id}
+                    className="px-4 py-2 text-xs font-bold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4] inline-flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {verifyingId === inspectDetail.datasheet_id
+                      ? "Verifying..."
+                      : "Verify for Official Report"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Generate Official Test Report Modal */}
+        {generateModalItem && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 text-[#003EED]">
+                <FileCheck2 className="w-6 h-6" />
+                <h3 className="text-base font-bold text-[#1A202C]">
+                  Generate Official Test Report
+                </h3>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                <div>
+                  <span className="text-slate-500">Job Card:</span>{" "}
+                  <span className="font-mono font-bold text-slate-900">
+                    {generateModalItem.job_card_number || generateModalItem.job_card_id}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Test:</span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {generateModalItem.test_name || generateModalItem.template_name}
+                  </span>
+                </div>
+                {generateModalItem.customer_name && (
+                  <div>
+                    <span className="text-slate-500">Customer:</span>{" "}
+                    <span className="font-medium text-slate-800">
+                      {generateModalItem.customer_name}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  Report Template
+                </label>
+                <select
+                  value={selectedTemplateId}
+                  onChange={(e) => setSelectedTemplateId(e.target.value)}
+                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                >
+                  {reportTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} ({tpl.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setGenerateModalItem(null)}
+                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerateReport}
+                  disabled={isGeneratingReport || !selectedTemplateId}
+                  className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {isGeneratingReport ? "Generating PDF..." : "Generate Report PDF"}
+                </button>
+              </div>
             </div>
           </div>
         )}

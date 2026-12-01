@@ -109,7 +109,18 @@ class ReportGenerationService:
         if not verified_datasheets:
             raise ValidationError("No quality verified datasheets found for this job card")
 
-        # 4. Allocate ULR and Report Number via NumberingService
+        # 4. Allocate ULR and Report Number via NumberingService (or revision suffix for amendments)
+        prev_version_obj: TestReportVersion | None = None
+        if previous_version_id is not None:
+            prev_version_obj = (
+                await self.session.execute(
+                    select(TestReportVersion).where(
+                        TestReportVersion.id == previous_version_id,
+                        TestReportVersion.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar_one_or_none()
+
         ulr_number = await NumberingService.allocate_next_number(
             db=self.session,
             tenant_id=tenant_id,
@@ -119,7 +130,26 @@ class ReportGenerationService:
         year_str = str(datetime.now(UTC).year)
         sequence_num = ulr_number.sequence_number
         ulr_formatted = f"ULR-{lab_code}-{year_str}-{sequence_num:06d}"
-        report_number = f"RPT-{year_str}-{sequence_num:06d}"
+        if prev_version_obj is not None:
+            parent_report = (
+                await self.session.execute(
+                    select(TestReport).where(
+                        TestReport.id == prev_version_obj.report_id,
+                        TestReport.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            prior_label = (
+                prev_version_obj.revision_number_label
+                or (parent_report.report_number if parent_report else None)
+                or f"RPT-{year_str}-{sequence_num:06d}"
+            )
+            base_report_no = prior_label.split("-R")[0]
+            revision_index = prev_version_obj.version_number
+            report_number = f"{base_report_no}-R{revision_index}"
+        else:
+            prior_label = None
+            report_number = f"RPT-{year_str}-{sequence_num:06d}"
 
         # 5. Assemble data snapshot
         assembler = ReportDataAssembler(self.session)
@@ -128,6 +158,19 @@ class ReportGenerationService:
             template_id=template_id,
             tenant_id=tenant_id,
         )
+        if prev_version_obj is not None:
+            snapshot["revision_info"] = {
+                "revision_index": prev_version_obj.version_number,
+                "revision_label": report_number,
+                "previous_version_id": str(prev_version_obj.id),
+                "previous_version_number": prev_version_obj.version_number,
+                "previous_revision_label": prior_label,
+                "revision_reason": amendment_reason,
+                "revision_banner": (
+                    f"Controlled Revision R{prev_version_obj.version_number} "
+                    f"— Supersedes {prior_label}"
+                ),
+            }
 
         # 6. Update quality invariants with actual ULR
         snapshot["quality_invariants"]["ulr_number"] = ulr_formatted
@@ -137,8 +180,8 @@ class ReportGenerationService:
         validation_errors = self._validate_quality_invariants(snapshot["quality_invariants"])
         quality_validated = len(validation_errors) == 0
 
-        # 8. Get authorized signatory
-        signatory = await self._get_active_signatory(tenant_id)
+        # 8. Get authorized signatory (template-bound first, then active tenant fallback)
+        signatory = await self._get_active_signatory(tenant_id, template_id=template_id)
 
         # 9. Render HTML from template
         html_content = await self._render_html(
@@ -199,10 +242,24 @@ class ReportGenerationService:
             signatory=signatory,
             previous_version_id=previous_version_id,
             amendment_reason=amendment_reason,
+            revision_number_label=report_number,
         )
 
-        # 14. Create ReportSignature if signatory available
-        if signatory and signatory.digital_signature_url:
+        # Link supersede chain if amending/revising a previous version
+        if prev_version_obj is not None:
+            prev_version_obj.is_superseded = True
+            prev_version_obj.superseded_by_version_id = version.id
+            prev_version_obj.superseded_at = datetime.now(UTC)
+            if prev_version_obj.status == "RELEASED":
+                prev_version_obj.status = "SUPERSEDED"
+            await self.session.flush()
+
+        # 14. Create ReportSignature only on initial generation (revisions require fresh authorization)
+        if (
+            signatory
+            and previous_version_id is None
+            and (signatory.digital_signature_url or signatory.digital_signature_base64)
+        ):
             await self._create_report_signature(
                 report_version=version,
                 signatory=signatory,
@@ -230,8 +287,8 @@ class ReportGenerationService:
         return result.scalar_one_or_none()
 
     async def _get_lab_code(self, tenant_id: uuid.UUID) -> str:
-        """Get laboratory code for ULR generation (e.g., derived from tenant ID)."""
-        return f"TC{tenant_id.hex[:4].upper()}"
+        """Get laboratory code for ULR generation (8-hex tenant discriminator avoids collisions)."""
+        return f"TC{tenant_id.hex[:8].upper()}"
 
     def _validate_quality_invariants(self, invariants: dict[str, Any]) -> list[str]:
         """Validate the 5 quality invariants: ULR, JOB_CARD_NO, SAMPLE_ID, TEST_DATE, AUTHORIZED_SIGNATORY."""
@@ -271,26 +328,19 @@ class ReportGenerationService:
 
         return errors
 
-    async def _get_active_signatory(self, tenant_id: uuid.UUID) -> AuthorizedSignatory | None:
-        """Get active authorized signatory for tenant."""
-        from datetime import date
+    async def _get_active_signatory(
+        self,
+        tenant_id: uuid.UUID,
+        template_id: uuid.UUID | None = None,
+    ) -> AuthorizedSignatory | None:
+        """Get active authorized signatory for tenant, preferring template bindings."""
+        from app.modules.reports.signatory_service import SignatoryService
 
-        today = date.today()
-        stmt = (
-            select(AuthorizedSignatory)
-            .where(
-                AuthorizedSignatory.tenant_id == tenant_id,
-                AuthorizedSignatory.is_active.is_(True),
-                AuthorizedSignatory.valid_from <= today,
-                (
-                    AuthorizedSignatory.valid_until.is_(None)
-                    | (AuthorizedSignatory.valid_until >= today)
-                ),
-            )
-            .order_by(AuthorizedSignatory.created_at.desc())
+        return await SignatoryService.resolve_effective_signatory(
+            db=self.session,
+            tenant_id=tenant_id,
+            template_id=template_id,
         )
-        result = await self.session.execute(stmt)
-        return result.scalars().first()
 
     async def _render_html(
         self,
@@ -300,7 +350,14 @@ class ReportGenerationService:
         ulr_number: str,
         report_number: str,
     ) -> str:
-        """Render HTML content from Jinja2 template."""
+        """Render HTML content from Jinja2 template with parent inheritance support."""
+        from app.modules.catalogues.report_template_service import ReportTemplateService
+
+        resolved = await ReportTemplateService.resolve_effective_template(
+            db=self.session,
+            template_id=template.id,
+            tenant_id=template.tenant_id,
+        )
         lab_info = snapshot.get("laboratory") or snapshot.get("laboratory_info") or {}
         customer = snapshot.get("customer") or snapshot.get("customer_info") or {}
         context = {
@@ -311,12 +368,23 @@ class ReportGenerationService:
             "report_number": report_number,
             "signatory": signatory,
             "template": template,
+            "header_config": resolved.effective_header_config,
+            "footer_config": resolved.effective_footer_config,
+            "watermark_config": resolved.effective_watermark_config,
+            "mandatory_statements": resolved.effective_mandatory_statements,
+            "paper_size": resolved.effective_paper_size,
+            "orientation": resolved.effective_orientation,
+            "styles_css": resolved.effective_styles_css or "",
             "generation_date": datetime.now(UTC).strftime("%d %B %Y"),
             "generation_time": datetime.now(UTC).strftime("%H:%M:%S"),
         }
 
+        if resolved.effective_body_template_html:
+            body_tpl = self.jinja_env.from_string(resolved.effective_body_template_html)
+            return await body_tpl.render_async(context)
+
         template_obj = self.jinja_env.get_template("report_base.html")
-        return await template_obj.render_async(**context)
+        return await template_obj.render_async(context)
 
     async def _generate_pdf(self, html_content: str) -> tuple[bytes, str, int]:
         """Generate PDF from HTML using WeasyPrint (with pure-Python fallback if unavailable)."""
@@ -433,6 +501,7 @@ class ReportGenerationService:
         signatory: AuthorizedSignatory | None,
         previous_version_id: uuid.UUID | None = None,
         amendment_reason: str | None = None,
+        revision_number_label: str | None = None,
     ) -> TestReportVersion:
         """Create TestReportVersion record."""
         stmt = (
@@ -464,6 +533,7 @@ class ReportGenerationService:
             status="DRAFT",
             previous_version_id=previous_version_id,
             amendment_reason=amendment_reason,
+            revision_number_label=revision_number_label or test_report.report_number,
         )
         self.session.add(version)
         await self.session.flush()
@@ -479,11 +549,16 @@ class ReportGenerationService:
         tenant_id: uuid.UUID,
     ) -> ReportSignature:
         """Create ReportSignature record linking version to signatory."""
+        sig_ref = signatory.digital_signature_url or (
+            f"sha256://{signatory.digital_signature_hash}"
+            if signatory.digital_signature_hash
+            else "base64-inline"
+        )
         signature = ReportSignature(
             tenant_id=tenant_id,
             report_version_id=report_version.id,
             signatory_id=signatory.id,
-            signature_image_url=signatory.digital_signature_url,
+            signature_image_url=sig_ref[:500],
             signature_image_hash=signatory.digital_signature_hash or "",
             signed_by_user_id=user_id,
             signed_at=datetime.now(UTC),

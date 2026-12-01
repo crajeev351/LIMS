@@ -1,0 +1,156 @@
+{
+  "notification_channels": [
+    {
+      "code": "IN_APP",
+      "label": "In-App Real-Time Alert",
+      "description": "Persistent inbox and WebSocket notification inside Laboratory Workspace."
+    },
+    {
+      "code": "EMAIL",
+      "label": "Official SMTP Email",
+      "description": "Audited transactional email tracked in email_logs."
+    },
+    {
+      "code": "WHATSAPP",
+      "label": "WhatsApp Business Alert",
+      "description": "Urgent operational alert dispatched via configured business messaging webhook."
+    }
+  ],
+  "severity_levels": [
+    {
+      "code": "INFO",
+      "label": "Informational",
+      "description": "Routine workflow progression notice."
+    },
+    {
+      "code": "WARNING",
+      "label": "Warning",
+      "description": "Action required or Level 1 review SLA threshold reached."
+    },
+    {
+      "code": "HIGH",
+      "label": "High Priority",
+      "description": "Returned datasheet, delivery failure, or Level 2 Quality Manager escalation."
+    },
+    {
+      "code": "CRITICAL",
+      "label": "Critical Escalation",
+      "description": "Level 3 Lab Director release SLA breach or recalled report notice."
+    }
+  ],
+  "escalation_levels": [
+    {
+      "code": "LEVEL_1",
+      "label": "Level 1 — Section Head",
+      "default_target_role": "SECTION_HEAD",
+      "description": "First escalation tier for overdue technical datasheet reviews."
+    },
+    {
+      "code": "LEVEL_2",
+      "label": "Level 2 — Quality Manager",
+      "default_target_role": "QUALITY_MANAGER",
+      "description": "Second escalation tier for overdue quality manager verifications."
+    },
+    {
+      "code": "LEVEL_3",
+      "label": "Level 3 — Lab Director",
+      "default_target_role": "LAB_DIRECTOR",
+      "description": "Executive escalation tier for overdue signatory authorization or report release."
+    }
+  ],
+  "notification_events": [
+    {
+      "code": "DATASHEET_SUBMITTED",
+      "label": "Datasheet Submitted for Review",
+      "default_severity": "INFO",
+      "target_role": "TECHNICAL_REVIEWER"
+    },
+    {
+      "code": "DATASHEET_RETURNED",
+      "label": "Datasheet Returned for Correction",
+      "default_severity": "HIGH",
+      "target_role": "TECHNICIAN"
+    },
+    {
+      "code": "TECHNICAL_REVIEW_APPROVED",
+      "label": "Technical Review Completed",
+      "default_severity": "INFO",
+      "target_role": "QUALITY_MANAGER"
+    },
+    {
+      "code": "QUALITY_VERIFICATION_COMPLETED",
+      "label": "Quality Verification Completed",
+      "default_severity": "INFO",
+      "target_role": "LAB_MANAGER"
+    },
+    {
+      "code": "REPORT_SUBMITTED_FOR_SIGNATORY",
+      "label": "Report Pending Signatory",
+      "default_severity": "INFO",
+      "target_role": "AUTHORIZED_SIGNATORY"
+    },
+    {
+      "code": "REPORT_SUBMITTED_FOR_RELEASE",
+      "label": "Report Pending Final Release",
+      "default_severity": "INFO",
+      "target_role": "LAB_DIRECTOR"
+    },
+    {
+      "code": "REPORT_RELEASED",
+      "label": "Report Officially Released",
+      "default_severity": "INFO",
+      "target_role": "LAB_ADMIN"
+    },
+    {
+      "code": "REPORT_REJECTED",
+      "label": "Report Rejected Prior to Release",
+      "default_severity": "HIGH",
+      "target_role": "LAB_ENGINEER"
+    },
+    {
+      "code": "REPORT_REVISED",
+      "label": "Controlled Report Revision Created",
+      "default_severity": "WARNING",
+      "target_role": "AUTHORIZED_SIGNATORY"
+    },
+    {
+      "code": "REPORT_WITHDRAWN",
+      "label": "Released Report Withdrawn",
+      "default_severity": "CRITICAL",
+      "target_role": "LAB_DIRECTOR"
+    },
+    {
+      "code": "DELIVERY_FAILED",
+      "label": "Customer Delivery Failed",
+      "default_severity": "HIGH",
+      "target_role": "LAB_ADMIN"
+    },
+    {
+      "code": "SLA_ESCALATION_TECHNICAL_REVIEW",
+      "label": "Technical Review SLA Breach",
+      "default_severity": "WARNING",
+      "target_role": "SECTION_HEAD"
+    },
+    {
+      "code": "SLA_ESCALATION_QUALITY_VERIFICATION",
+      "label": "Quality Verification SLA Breach",
+      "default_severity": "HIGH",
+      "target_role": "QUALITY_MANAGER"
+    },
+    {
+      "code": "SLA_ESCALATION_REPORT_RELEASE",
+      "label": "Report Release SLA Breach",
+      "default_severity": "CRITICAL",
+      "target_role": "LAB_DIRECTOR"
+    }
+  ],
+  "default_sla_rules": {
+    "technical_review_overdue_hours": 24,
+    "quality_verification_overdue_hours": 48,
+    "report_release_overdue_hours": 72,
+    "escalation_cooldown_hours": 12,
+    "auto_in_app_enabled": true,
+    "auto_email_on_escalation": true,
+    "auto_whatsapp_on_escalation": false
+  }
+}

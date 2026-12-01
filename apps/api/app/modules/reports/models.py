@@ -111,6 +111,90 @@ class TestReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         comment="Timestamp of final release",
     )
+    submitted_for_signatory_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp submitted for signatory authorization (L8.9)",
+    )
+    submitted_for_release_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp submitted for final release approval (L8.9)",
+    )
+    rejected_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who rejected report prior to release",
+    )
+    rejected_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp of report rejection",
+    )
+    rejection_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Mandatory justification when rejecting a report",
+    )
+    withdrawn_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who recalled/withdrew a released report",
+    )
+    withdrawn_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp of formal withdrawal",
+    )
+    withdrawal_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Mandatory audit reason when withdrawing a released report",
+    )
+    archive_status: Mapped[str] = mapped_column(
+        String(30),
+        default="ACTIVE",
+        server_default=text("'ACTIVE'"),
+        nullable=False,
+        index=True,
+        comment="Archival lifecycle status (ACTIVE, ARCHIVED, LEGAL_HOLD)",
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when report was archived for long-term retention",
+    )
+    archived_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who archived this report",
+    )
+    archive_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Archival or legal hold justification",
+    )
+    retention_policy_code: Mapped[str] = mapped_column(
+        String(50),
+        default="ISO_17025_DEFAULT",
+        server_default=text("'ISO_17025_DEFAULT'"),
+        nullable=False,
+        comment="Configured retention policy code (from L8.10 archival config)",
+    )
+    retention_until_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+        index=True,
+        comment="Computed retention expiry date (max of policy & sample retention)",
+    )
+    sample_retention_expiry_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+        comment="Maximum retention_expiry_date across linked Sample records",
+    )
     customer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("customers.id", ondelete="SET NULL"),
@@ -300,6 +384,72 @@ class TestReportVersion(UUIDPrimaryKeyMixin, Base):
         nullable=True,
         comment="Previous version ID if this is an amendment",
     )
+    release_remarks: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Final release approval remarks (L8.9)",
+    )
+    release_checklist_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Checklist confirmations recorded upon release approval (L8.9)",
+    )
+    rejected_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who rejected this report version",
+    )
+    rejected_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when version was rejected",
+    )
+    rejection_reason_code: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Reason code from reason_catalogue for rejection",
+    )
+    rejection_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Human-readable rejection explanation",
+    )
+    revision_number_label: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+        comment="Controlled revision label (e.g. RPT-2026-000001 or RPT-2026-000001-R1)",
+    )
+    is_superseded: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="True when a subsequent authorized revision supersedes this version",
+    )
+    superseded_by_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("test_report_versions.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="ID of the newer version that supersedes this version",
+    )
+    superseded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when superseded by a newer revision",
+    )
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="True if archived under retention policy",
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when version was archived",
+    )
 
     # Relationships
     report: Mapped["TestReport"] = relationship(
@@ -318,6 +468,11 @@ class TestReportVersion(UUIDPrimaryKeyMixin, Base):
         "TestReportVersion",
         remote_side="TestReportVersion.id",
         foreign_keys=[previous_version_id],
+    )
+    superseded_by: Mapped["TestReportVersion | None"] = relationship(
+        "TestReportVersion",
+        remote_side="TestReportVersion.id",
+        foreign_keys=[superseded_by_version_id],
     )
 
     __table_args__ = (
@@ -457,6 +612,28 @@ class AuthorizedSignatory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         comment="SHA256 of signature image for integrity",
     )
+    signature_method: Mapped[str] = mapped_column(
+        String(30),
+        default="IMAGE_UPLOAD",
+        server_default=text("'IMAGE_UPLOAD'"),
+        nullable=False,
+        comment="Signature capture method code (from L8.7 config metadata)",
+    )
+    digital_signature_base64: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Base64-encoded signature image payload (fallback / captured pad)",
+    )
+    stamp_image_url: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        comment="S3 key/URL of official laboratory stamp image",
+    )
+    stamp_image_hash: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="SHA256 of official laboratory stamp image",
+    )
     valid_from: Mapped[date] = mapped_column(
         Date,
         nullable=False,
@@ -474,6 +651,13 @@ class AuthorizedSignatory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Active status",
     )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="ACTIVE",
+        server_default=text("'ACTIVE'"),
+        nullable=False,
+        comment="Lifecycle status code (ACTIVE, INACTIVE, REVOKED, EXPIRED)",
+    )
     approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -490,6 +674,22 @@ class AuthorizedSignatory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         comment="Approval notes",
     )
+    revoked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="User who revoked signatory authorization",
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp of signatory revocation",
+    )
+    revoked_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Audit reason for revoking signatory authorization",
+    )
 
     # Relationships
     employee: Mapped[Any] = relationship(
@@ -500,10 +700,15 @@ class AuthorizedSignatory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "User",
         foreign_keys=[approved_by_user_id],
     )
+    revoked_by: Mapped[Any | None] = relationship(
+        "User",
+        foreign_keys=[revoked_by_user_id],
+    )
 
     __table_args__ = (
         Index("ix_auth_signatories_tenant_employee", "tenant_id", "employee_id"),
         Index("ix_auth_signatories_tenant_active", "tenant_id", "is_active"),
+        Index("ix_auth_signatories_tenant_status", "tenant_id", "status"),
         Index("ix_auth_signatories_validity", "valid_from", "valid_until"),
     )
 
@@ -577,6 +782,45 @@ class ReportSignature(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         comment="Signature validity (can be revoked if signatory authorization lapsed)",
     )
+    signature_method: Mapped[str] = mapped_column(
+        String(30),
+        default="STORED_PROFILE",
+        server_default=text("'STORED_PROFILE'"),
+        nullable=False,
+        comment="Signature capture mode used (from L8.8 signature config)",
+    )
+    captured_signature_base64: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Optional live-captured base64 signature PNG/JPEG bound to this report version",
+    )
+    document_hash_sha256: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="SHA-256 integrity hash binding HTML, PDF hash, and snapshot at signing time",
+    )
+    signature_digest: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="Cryptographic verification digest binding version, signatory, timestamp, and document hash",
+    )
+    signing_remarks: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Signatory authorization remarks recorded at sign-off",
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(30),
+        default="VERIFIED",
+        server_default=text("'VERIFIED'"),
+        nullable=False,
+        comment="Cryptographic verification status (VERIFIED, HASH_MISMATCH, SIGNATORY_REVOKED)",
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp of last cryptographic signature verification",
+    )
 
     # Relationships
     report_version: Mapped["TestReportVersion"] = relationship(
@@ -595,4 +839,204 @@ class ReportSignature(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         Index("ix_report_signatures_report_version", "report_version_id"),
         Index("ix_report_signatures_signatory_time", "signatory_id", "signed_at"),
+    )
+
+
+class ReportTemplateSignatory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Association binding Authorized Signatories to Report Templates (Part L8.7).
+
+    Supports ordered multi-signatory assignment, default signatory selection,
+    and mandatory signature enforcement per report template with RLS isolation.
+    """
+
+    __tablename__ = "report_template_signatories"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Tenant ID for RLS isolation",
+    )
+    template_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("report_templates.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        comment="Target report template",
+    )
+    signatory_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("authorized_signatories.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        comment="Bound authorized signatory",
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+        nullable=False,
+        comment="Display / signing sequence order on report footer",
+    )
+    is_default: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+        comment="Whether this signatory is automatically selected by default for the template",
+    )
+    is_required: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+        comment="Whether signature from this signatory is mandatory for release",
+    )
+    assigned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Lab Admin who assigned this signatory to the template",
+    )
+
+    # Relationships
+    template: Mapped[Any] = relationship(
+        "ReportTemplate",
+        foreign_keys=[template_id],
+    )
+    signatory: Mapped["AuthorizedSignatory"] = relationship(
+        "AuthorizedSignatory",
+        foreign_keys=[signatory_id],
+    )
+    assigned_by: Mapped[Any | None] = relationship(
+        "User",
+        foreign_keys=[assigned_by_user_id],
+    )
+
+    __table_args__ = (
+        UniqueConstraint("template_id", "signatory_id", name="uq_report_template_signatory"),
+        Index("ix_report_tpl_sig_tenant_tpl", "tenant_id", "template_id"),
+    )
+
+
+class ReportDeliveryLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Audit trail of report delivery, portal download, and customer acknowledgement (Part L8.11).
+
+    Captures delivery across Customer Portal, Email, WhatsApp, and signed PDF downloads
+    with PostgreSQL RLS tenant isolation.
+    """
+
+    __tablename__ = "report_delivery_logs"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Tenant ID for RLS isolation",
+    )
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("test_reports.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        comment="Target test report",
+    )
+    report_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("test_report_versions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Delivered report version snapshot",
+    )
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Recipient customer account",
+    )
+    delivery_channel: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        comment="Delivery channel (CUSTOMER_PORTAL, EMAIL, WHATSAPP, PDF_DOWNLOAD)",
+    )
+    delivery_status: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        comment="Delivery lifecycle status (PENDING, SENT, DELIVERY_FAILED, ACKNOWLEDGED)",
+    )
+    recipient_address: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Destination email address, phone number, or portal account email",
+    )
+    email_log_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("email_logs.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Linked EmailLog record when dispatched via email",
+    )
+    sent_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Lab user who triggered delivery (NULL for system/self-service)",
+    )
+    acknowledged_by_portal_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customer_portal_accounts.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Customer portal account that viewed/downloaded/acknowledged",
+    )
+    client_ip: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="Client IP address captured on portal download or acknowledgement",
+    )
+    user_agent: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="HTTP User-Agent captured during customer portal action",
+    )
+    remarks: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Delivery note or customer acknowledgement remarks",
+    )
+    error_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Failure reason if delivery_status is DELIVERY_FAILED",
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="UTC timestamp when delivery or download occurred",
+    )
+    acknowledged_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="UTC timestamp when customer formally acknowledged receipt",
+    )
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Structured metadata (e.g. sha256, filename, url_ttl_seconds)",
+    )
+
+    # Relationships
+    report: Mapped["TestReport"] = relationship(
+        "TestReport",
+        foreign_keys=[report_id],
+    )
+    report_version: Mapped["TestReportVersion | None"] = relationship(
+        "TestReportVersion",
+        foreign_keys=[report_version_id],
+    )
+
+    __table_args__ = (
+        Index("ix_report_delivery_logs_tenant_report", "tenant_id", "report_id"),
+        Index("ix_report_delivery_logs_customer_status", "customer_id", "delivery_status"),
     )

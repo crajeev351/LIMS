@@ -8,7 +8,9 @@ import {
   Building2,
   CalendarCheck2,
   CheckCircle2,
+  ClipboardCheck,
   Cpu,
+  FileCheck2,
   FlaskConical,
   Gauge,
   Mail,
@@ -71,6 +73,22 @@ export default function LabDashboardPage() {
       href: "/technical/equipment",
       icon: <Gauge className="w-5 h-5 text-teal-600" />,
       badge: "Calibration Health",
+    },
+    {
+      title: "Datasheet Review & Verification",
+      description:
+        "Inspect submitted datasheets, approve results, and trigger official report generation.",
+      href: "/lab/testing/review-queue",
+      icon: <ClipboardCheck className="w-5 h-5 text-emerald-600" />,
+      badge: "Module 8 Step 1–2",
+    },
+    {
+      title: "Test Reports, Signing & Release",
+      description:
+        "Preview generated PDFs, apply signatory approval, and release certificates to customers.",
+      href: "/lab/reports/release-queue",
+      icon: <FileCheck2 className="w-5 h-5 text-blue-600" />,
+      badge: "Module 8 Step 3–4",
     },
     {
       title: "Employees & Roles",

@@ -84,6 +84,34 @@ class ReportListResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ReadyJobCardReportItem(BaseModel):
+    """Job card with quality-verified datasheets ready for test report generation."""
+
+    job_card_id: uuid.UUID
+    job_card_number: str
+    scheduled_date: str | None = None
+    customer_name: str | None = None
+    sample_numbers: list[str] = Field(default_factory=list)
+    test_names: list[str] = Field(default_factory=list)
+    verified_datasheet_count: int = 0
+    approved_pending_verify_count: int = 0
+    has_existing_report: bool = False
+    existing_report_id: uuid.UUID | None = None
+    existing_report_number: str | None = None
+    existing_report_status: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReadyJobCardReportListResponse(BaseModel):
+    """List of job cards ready for report generation."""
+
+    items: list[ReadyJobCardReportItem] = Field(default_factory=list)
+    total: int = 0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class TestReportVersionResponse(BaseModel):
     """Test report version response."""
 

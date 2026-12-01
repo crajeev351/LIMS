@@ -177,8 +177,16 @@ class ReportDataAssembler:
             }
             test_results.append(test_result)
 
-        # 6. Load authorized signatory for tenant
-        signatory = await self._get_authorized_signatory(tenant_id)
+        # 6. Load authorized signatory for template / tenant
+        signatory = await self._get_authorized_signatory(tenant_id, template_id=template.id)
+        signatory_name: str | None = None
+        if signatory is not None:
+            from app.modules.reports.signatory_service import SignatoryService
+
+            emp_map = await SignatoryService._get_employee_info_map(
+                self.session, tenant_id, [signatory.employee_id]
+            )
+            signatory_name = emp_map.get(signatory.employee_id, (None, None))[0]
 
         # 7. Build quality invariants
         quality_invariants = self._build_quality_invariants(
@@ -186,6 +194,7 @@ class ReportDataAssembler:
             test_records=test_records,
             samples_list=samples_list,
             signatory=signatory,
+            signatory_name=signatory_name,
         )
 
         # 8. Laboratory and Customer Info
@@ -203,7 +212,9 @@ class ReportDataAssembler:
             "deviations": all_deviations,
             "formula_calculations": all_formula_calculations,
             "quality_invariants": quality_invariants,
-            "signatory": self._serialize_signatory(signatory) if signatory else None,
+            "signatory": self._serialize_signatory(signatory, signatory_name=signatory_name)
+            if signatory
+            else None,
             "laboratory": lab_info,
             "laboratory_info": lab_info,
             "lab_info": lab_info,
@@ -410,27 +421,19 @@ class ReportDataAssembler:
 
         return deviations
 
-    async def _get_authorized_signatory(self, tenant_id: uuid.UUID) -> AuthorizedSignatory | None:
-        """Get active authorized signatory for the tenant."""
-        today = date.today()
-        stmt = (
-            select(AuthorizedSignatory)
-            .options(selectinload(AuthorizedSignatory.employee))
-            .where(
-                and_(
-                    AuthorizedSignatory.tenant_id == tenant_id,
-                    AuthorizedSignatory.is_active.is_(True),
-                    AuthorizedSignatory.valid_from <= today,
-                    (
-                        AuthorizedSignatory.valid_until.is_(None)
-                        | (AuthorizedSignatory.valid_until >= today)
-                    ),
-                )
-            )
-            .order_by(AuthorizedSignatory.created_at.desc())
+    async def _get_authorized_signatory(
+        self,
+        tenant_id: uuid.UUID,
+        template_id: uuid.UUID | None = None,
+    ) -> AuthorizedSignatory | None:
+        """Get active authorized signatory, preferring template-bound signatories."""
+        from app.modules.reports.signatory_service import SignatoryService
+
+        return await SignatoryService.resolve_effective_signatory(
+            db=self.session,
+            tenant_id=tenant_id,
+            template_id=template_id,
         )
-        result = await self.session.execute(stmt)
-        return result.scalars().first()
 
     def _build_quality_invariants(
         self,
@@ -438,6 +441,7 @@ class ReportDataAssembler:
         test_records: list[TestRecord],
         samples_list: list[dict[str, Any]],
         signatory: AuthorizedSignatory | None,
+        signatory_name: str | None = None,
     ) -> dict[str, Any]:
         """Build quality invariants validation data."""
         sample_ids = [s["sample_id"] for s in samples_list]
@@ -452,7 +456,11 @@ class ReportDataAssembler:
                 test_dates.append(date.today().isoformat())
 
         ulr_number = f"PENDING-ULR-{job_card.job_card_number}"
-        serialized_signatory = self._serialize_signatory(signatory) if signatory else None
+        serialized_signatory = (
+            self._serialize_signatory(signatory, signatory_name=signatory_name)
+            if signatory
+            else None
+        )
 
         return {
             "ulr_number": ulr_number,
@@ -498,10 +506,14 @@ class ReportDataAssembler:
             "footer_config": template.footer_config,
         }
 
-    def _serialize_signatory(self, signatory: AuthorizedSignatory) -> dict[str, Any]:
+    def _serialize_signatory(
+        self,
+        signatory: AuthorizedSignatory,
+        signatory_name: str | None = None,
+    ) -> dict[str, Any]:
         """Serialize signatory for snapshot."""
-        employee_name = "Authorized Signatory"
-        if signatory and signatory.employee:
+        employee_name = signatory_name or "Authorized Signatory"
+        if not signatory_name and signatory and signatory.employee:
             employee_name = (
                 getattr(signatory.employee, "full_name", None)
                 or getattr(signatory.employee, "email", None)
@@ -515,7 +527,10 @@ class ReportDataAssembler:
             "designation": signatory.designation,
             "qualification": signatory.qualification,
             "scope_category": signatory.scope_category,
+            "signature_method": signatory.signature_method,
             "digital_signature_url": signatory.digital_signature_url,
+            "digital_signature_base64": signatory.digital_signature_base64,
+            "stamp_image_url": signatory.stamp_image_url,
             "valid_from": signatory.valid_from.isoformat() if signatory.valid_from else None,
             "valid_until": signatory.valid_until.isoformat() if signatory.valid_until else None,
         }

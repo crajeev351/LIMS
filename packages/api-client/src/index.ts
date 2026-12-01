@@ -1828,6 +1828,795 @@ export class ApiClient {
     );
   }
 
+  // -------------------------------------------------------------------------
+  // Module 8: Report Template Configuration API (L8.6)
+  // -------------------------------------------------------------------------
+
+  public async getReportTemplateMetadata(): Promise<
+    import("@lims/shared-types").TemplateMetadataOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").TemplateMetadataOptionsResponse>(
+      "/api/v1/lab/report-templates/metadata/options"
+    );
+  }
+
+  public async listLabReportTemplates(params?: {
+    category?: string;
+    layout_type?: string;
+    search?: string;
+    is_active?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<{ items: import("@lims/shared-types").ReportTemplateItem[]; total: number }> {
+    return this.get<{ items: import("@lims/shared-types").ReportTemplateItem[]; total: number }>(
+      "/api/v1/lab/report-templates",
+      { params }
+    );
+  }
+
+  public async createLabReportTemplate(
+    payload: import("@lims/shared-types").CreateReportTemplateInput
+  ): Promise<import("@lims/shared-types").ReportTemplateItem> {
+    return this.post<import("@lims/shared-types").ReportTemplateItem>(
+      "/api/v1/lab/report-templates",
+      payload
+    );
+  }
+
+  public async updateLabReportTemplate(
+    templateId: string,
+    payload: import("@lims/shared-types").UpdateReportTemplateInput
+  ): Promise<import("@lims/shared-types").ReportTemplateItem> {
+    return this.put<import("@lims/shared-types").ReportTemplateItem>(
+      `/api/v1/lab/report-templates/${templateId}`,
+      payload
+    );
+  }
+
+  public async forkLabReportTemplate(
+    templateId: string,
+    newCode?: string
+  ): Promise<import("@lims/shared-types").ReportTemplateItem> {
+    return this.post<import("@lims/shared-types").ReportTemplateItem>(
+      `/api/v1/lab/report-templates/${templateId}/fork`,
+      undefined,
+      newCode ? { params: { new_code: newCode } } : undefined
+    );
+  }
+
+  public async createLabReportTemplateVersion(
+    templateId: string,
+    payload: import("@lims/shared-types").UpdateReportTemplateInput
+  ): Promise<import("@lims/shared-types").ReportTemplateItem> {
+    return this.post<import("@lims/shared-types").ReportTemplateItem>(
+      `/api/v1/lab/report-templates/${templateId}/versions`,
+      payload
+    );
+  }
+
+  public async getEffectiveReportTemplate(
+    templateId: string
+  ): Promise<import("@lims/shared-types").ResolvedReportTemplateResponse> {
+    return this.get<import("@lims/shared-types").ResolvedReportTemplateResponse>(
+      `/api/v1/lab/report-templates/${templateId}/effective`
+    );
+  }
+
+  public async previewReportTemplate(
+    templateId: string,
+    payload?: {
+      overrides?: import("@lims/shared-types").UpdateReportTemplateInput;
+      sample_data?: Record<string, unknown>;
+      include_draft_watermark?: boolean;
+    }
+  ): Promise<import("@lims/shared-types").ReportTemplatePreviewResponse> {
+    if (payload) {
+      return this.post<import("@lims/shared-types").ReportTemplatePreviewResponse>(
+        `/api/v1/lab/report-templates/${templateId}/preview`,
+        payload
+      );
+    }
+    return this.get<import("@lims/shared-types").ReportTemplatePreviewResponse>(
+      `/api/v1/lab/report-templates/${templateId}/preview`
+    );
+  }
+
+  public async validateReportTemplatePlaceholders(payload: {
+    category: string;
+    mandatory_quality_fields?: string[];
+    body_template_html?: string | null;
+    custom_header_html?: string | null;
+    custom_footer_html?: string | null;
+    strict_html_placeholders?: boolean;
+  }): Promise<import("@lims/shared-types").PlaceholderValidationResult> {
+    return this.post<import("@lims/shared-types").PlaceholderValidationResult>(
+      "/api/v1/lab/report-templates/validate-placeholders",
+      payload
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 8 Part L8.7: Authorized Signatory Management
+  // -------------------------------------------------------------------------
+
+  public async getSignatoryMetadataOptions(): Promise<
+    import("@lims/shared-types").SignatoryMetadataOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").SignatoryMetadataOptionsResponse>(
+      "/api/v1/lab/reports/signatories/metadata/options"
+    );
+  }
+
+  public async listAuthorizedSignatories(params?: {
+    status?: string;
+    scope_category?: string;
+    active_only?: boolean;
+  }): Promise<import("@lims/shared-types").AuthorizedSignatoryListResponse> {
+    return this.get<import("@lims/shared-types").AuthorizedSignatoryListResponse>(
+      "/api/v1/lab/reports/signatories",
+      { params }
+    );
+  }
+
+  public async getAuthorizedSignatory(
+    signatoryId: string
+  ): Promise<import("@lims/shared-types").AuthorizedSignatoryItem> {
+    return this.get<import("@lims/shared-types").AuthorizedSignatoryItem>(
+      `/api/v1/lab/reports/signatories/${signatoryId}`
+    );
+  }
+
+  public async createAuthorizedSignatory(
+    payload: import("@lims/shared-types").CreateAuthorizedSignatoryInput
+  ): Promise<import("@lims/shared-types").AuthorizedSignatoryItem> {
+    return this.post<import("@lims/shared-types").AuthorizedSignatoryItem>(
+      "/api/v1/lab/reports/signatories",
+      payload
+    );
+  }
+
+  public async updateAuthorizedSignatory(
+    signatoryId: string,
+    payload: import("@lims/shared-types").UpdateAuthorizedSignatoryInput
+  ): Promise<import("@lims/shared-types").AuthorizedSignatoryItem> {
+    return this.put<import("@lims/shared-types").AuthorizedSignatoryItem>(
+      `/api/v1/lab/reports/signatories/${signatoryId}`,
+      payload
+    );
+  }
+
+  public async revokeAuthorizedSignatory(
+    signatoryId: string,
+    reason: string
+  ): Promise<import("@lims/shared-types").AuthorizedSignatoryItem> {
+    return this.post<import("@lims/shared-types").AuthorizedSignatoryItem>(
+      `/api/v1/lab/reports/signatories/${signatoryId}/revoke`,
+      { reason }
+    );
+  }
+
+  public async uploadSignatorySignatureFile(
+    signatoryId: string,
+    file: File,
+    assetType: "signature" | "stamp" = "signature"
+  ): Promise<import("@lims/shared-types").SignatureAssetUploadResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("asset_type", assetType);
+    return this.post<import("@lims/shared-types").SignatureAssetUploadResponse>(
+      `/api/v1/lab/reports/signatories/${signatoryId}/signature`,
+      formData
+    );
+  }
+
+  public async uploadSignatorySignatureBase64(
+    signatoryId: string,
+    imageBase64: string,
+    assetType: "signature" | "stamp" = "signature",
+    filename = "signature.png"
+  ): Promise<import("@lims/shared-types").SignatureAssetUploadResponse> {
+    return this.post<import("@lims/shared-types").SignatureAssetUploadResponse>(
+      `/api/v1/lab/reports/signatories/${signatoryId}/signature`,
+      {
+        asset_type: assetType,
+        image_base64: imageBase64,
+        filename,
+      }
+    );
+  }
+
+  public async getSignatorySignatureAsset(
+    signatoryId: string,
+    assetType: "signature" | "stamp" = "signature"
+  ): Promise<import("@lims/shared-types").SignatureAssetAccessResponse> {
+    return this.get<import("@lims/shared-types").SignatureAssetAccessResponse>(
+      `/api/v1/lab/reports/signatories/${signatoryId}/signature`,
+      { params: { asset_type: assetType } }
+    );
+  }
+
+  public async validateAuthorizedSignatory(
+    signatoryId: string,
+    payload: {
+      template_id?: string;
+      test_category?: string;
+      test_ids?: string[];
+      as_of_date?: string;
+    } = {}
+  ): Promise<import("@lims/shared-types").ValidateSignatoryResult> {
+    return this.post<import("@lims/shared-types").ValidateSignatoryResult>(
+      `/api/v1/lab/reports/signatories/${signatoryId}/validate`,
+      payload
+    );
+  }
+
+  public async assignTemplateSignatories(
+    templateId: string,
+    signatories: import("@lims/shared-types").TemplateSignatoryAssignmentItem[],
+    replaceExisting = true
+  ): Promise<import("@lims/shared-types").TemplateSignatoryBindingItem[]> {
+    return this.post<import("@lims/shared-types").TemplateSignatoryBindingItem[]>(
+      `/api/v1/lab/reports/templates/${templateId}/signatories`,
+      {
+        signatories,
+        replace_existing: replaceExisting,
+      }
+    );
+  }
+
+  public async listTemplateSignatories(
+    templateId: string
+  ): Promise<import("@lims/shared-types").TemplateSignatoryBindingItem[]> {
+    return this.get<import("@lims/shared-types").TemplateSignatoryBindingItem[]>(
+      `/api/v1/lab/reports/templates/${templateId}/signatories`
+    );
+  }
+
+  public async removeTemplateSignatory(templateId: string, signatoryId: string): Promise<void> {
+    await this.delete<void>(
+      `/api/v1/lab/reports/templates/${templateId}/signatories/${signatoryId}`
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 8 Part L8.8: Report Preview & Digital Signature Capture
+  // -------------------------------------------------------------------------
+
+  public async listTestReports(params?: {
+    status?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").TestReportListResponse> {
+    return this.get<import("@lims/shared-types").TestReportListResponse>("/api/v1/lab/reports", {
+      params,
+    });
+  }
+
+  public async listReadyJobCardsForReport(params?: {
+    pending_only?: boolean;
+  }): Promise<import("@lims/shared-types").ReadyJobCardReportListResponse> {
+    return this.get<import("@lims/shared-types").ReadyJobCardReportListResponse>(
+      "/api/v1/lab/reports/ready-job-cards",
+      { params }
+    );
+  }
+
+  public async generateTestReport(payload: {
+    job_card_id: string;
+    template_id: string;
+  }): Promise<import("@lims/shared-types").ReportGenerationResult> {
+    return this.post<import("@lims/shared-types").ReportGenerationResult>(
+      "/api/v1/lab/reports/generate",
+      payload
+    );
+  }
+
+  public async verifyDatasheetForReport(
+    datasheetId: string,
+    remarks?: string
+  ): Promise<Record<string, unknown>> {
+    return this.post<Record<string, unknown>>(`/api/v1/lab/datasheets/${datasheetId}/verify`, {
+      remarks: remarks || "Verified for official test report generation",
+    });
+  }
+
+  public async getReportVersionPdfDownload(versionId: string): Promise<{
+    download_url: string;
+    filename: string;
+    size_bytes?: number | null;
+    sha256?: string | null;
+  }> {
+    return this.get(`/api/v1/lab/reports/versions/${versionId}/pdf`);
+  }
+
+  public async getSignatureConfigOptions(): Promise<
+    import("@lims/shared-types").SignatureConfigOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").SignatureConfigOptionsResponse>(
+      "/api/v1/lab/reports/signature-config/options"
+    );
+  }
+
+  public async previewLiveReport(payload: {
+    job_card_id: string;
+    template_id: string;
+    signatory_id?: string | null;
+    watermark_code?: string | null;
+    custom_watermark_text?: string | null;
+    include_draft_watermark?: boolean;
+  }): Promise<import("@lims/shared-types").ReportPreviewResponse> {
+    return this.post<import("@lims/shared-types").ReportPreviewResponse>(
+      "/api/v1/lab/reports/preview",
+      payload
+    );
+  }
+
+  public async previewReport(
+    reportId: string,
+    params?: { watermark_code?: string; include_draft_watermark?: boolean }
+  ): Promise<import("@lims/shared-types").ReportPreviewResponse> {
+    return this.get<import("@lims/shared-types").ReportPreviewResponse>(
+      `/api/v1/lab/reports/${reportId}/preview`,
+      { params }
+    );
+  }
+
+  public async previewReportVersion(
+    versionId: string,
+    params?: { watermark_code?: string; include_draft_watermark?: boolean }
+  ): Promise<import("@lims/shared-types").ReportPreviewResponse> {
+    return this.get<import("@lims/shared-types").ReportPreviewResponse>(
+      `/api/v1/lab/reports/versions/${versionId}/preview`,
+      { params }
+    );
+  }
+
+  public async signReport(
+    reportId: string,
+    payload: import("@lims/shared-types").SignReportVersionInput
+  ): Promise<import("@lims/shared-types").SignReportVersionResponse> {
+    return this.post<import("@lims/shared-types").SignReportVersionResponse>(
+      `/api/v1/lab/reports/${reportId}/sign`,
+      payload
+    );
+  }
+
+  public async signReportVersion(
+    versionId: string,
+    payload: import("@lims/shared-types").SignReportVersionInput
+  ): Promise<import("@lims/shared-types").SignReportVersionResponse> {
+    return this.post<import("@lims/shared-types").SignReportVersionResponse>(
+      `/api/v1/lab/reports/versions/${versionId}/sign`,
+      payload
+    );
+  }
+
+  public async listReportVersionSignatures(
+    versionId: string
+  ): Promise<import("@lims/shared-types").ReportSignatureRecordItem[]> {
+    return this.get<import("@lims/shared-types").ReportSignatureRecordItem[]>(
+      `/api/v1/lab/reports/versions/${versionId}/signatures`
+    );
+  }
+
+  public async verifyReportVersionSignature(
+    versionId: string
+  ): Promise<import("@lims/shared-types").VerifyReportSignatureResponse> {
+    return this.post<import("@lims/shared-types").VerifyReportSignatureResponse>(
+      `/api/v1/lab/reports/versions/${versionId}/verify-signature`,
+      {}
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 8 Part L8.9: Report Final Approval & Release Workflow
+  // -------------------------------------------------------------------------
+
+  public async getReleaseWorkflowMetadata(): Promise<
+    import("@lims/shared-types").ReleaseWorkflowMetadataResponse
+  > {
+    return this.get<import("@lims/shared-types").ReleaseWorkflowMetadataResponse>(
+      "/api/v1/lab/reports/release-workflow/metadata/options"
+    );
+  }
+
+  public async updateReleaseWorkflowPolicy(
+    payload: Partial<import("@lims/shared-types").ReportReleaseSegregationPolicy> & {
+      change_reason?: string;
+    }
+  ): Promise<import("@lims/shared-types").ReportReleaseSegregationPolicy> {
+    return this.put<import("@lims/shared-types").ReportReleaseSegregationPolicy>(
+      "/api/v1/lab/reports/release-workflow/policy",
+      payload
+    );
+  }
+
+  public async listReportReleaseQueue(params?: {
+    status?: string;
+    pending_only?: boolean;
+  }): Promise<import("@lims/shared-types").ReleaseQueueListResponse> {
+    return this.get<import("@lims/shared-types").ReleaseQueueListResponse>(
+      "/api/v1/lab/reports/release-queue",
+      { params }
+    );
+  }
+
+  public async submitReportForSignatory(
+    reportId: string,
+    payload: { signatory_id?: string | null; remarks?: string | null } = {}
+  ): Promise<import("@lims/shared-types").ReportWorkflowTransitionResponse> {
+    return this.post<import("@lims/shared-types").ReportWorkflowTransitionResponse>(
+      `/api/v1/lab/reports/${reportId}/submit-for-signatory`,
+      payload
+    );
+  }
+
+  public async submitReportForRelease(
+    reportId: string,
+    payload: { remarks?: string | null } = {}
+  ): Promise<import("@lims/shared-types").ReportWorkflowTransitionResponse> {
+    return this.post<import("@lims/shared-types").ReportWorkflowTransitionResponse>(
+      `/api/v1/lab/reports/${reportId}/submit-for-release`,
+      payload
+    );
+  }
+
+  public async approveAndReleaseReport(
+    reportId: string,
+    payload: {
+      release_remarks?: string | null;
+      checklist_confirmations?: Record<string, boolean>;
+    } = {}
+  ): Promise<import("@lims/shared-types").ReportWorkflowTransitionResponse> {
+    return this.post<import("@lims/shared-types").ReportWorkflowTransitionResponse>(
+      `/api/v1/lab/reports/${reportId}/approve-release`,
+      payload
+    );
+  }
+
+  public async rejectReport(
+    reportId: string,
+    payload: {
+      reason_id?: string | null;
+      reason_code?: string | null;
+      reason_text?: string | null;
+    }
+  ): Promise<import("@lims/shared-types").ReportWorkflowTransitionResponse> {
+    return this.post<import("@lims/shared-types").ReportWorkflowTransitionResponse>(
+      `/api/v1/lab/reports/${reportId}/reject`,
+      payload
+    );
+  }
+
+  public async withdrawReport(
+    reportId: string,
+    withdrawalReason: string
+  ): Promise<import("@lims/shared-types").ReportWorkflowTransitionResponse> {
+    return this.post<import("@lims/shared-types").ReportWorkflowTransitionResponse>(
+      `/api/v1/lab/reports/${reportId}/withdraw`,
+      { withdrawal_reason: withdrawalReason }
+    );
+  }
+
+  public async getReportWorkflowHistory(
+    reportId: string
+  ): Promise<import("@lims/shared-types").ReportWorkflowHistoryResponse> {
+    return this.get<import("@lims/shared-types").ReportWorkflowHistoryResponse>(
+      `/api/v1/lab/reports/${reportId}/workflow-history`
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Module 8 Part L8.10: Report Archival, Retention & Controlled Versioning
+  // -------------------------------------------------------------------------
+
+  public async getArchivalMetadataOptions(): Promise<
+    import("@lims/shared-types").ArchivalMetadataOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").ArchivalMetadataOptionsResponse>(
+      "/api/v1/lab/reports/archival/metadata/options"
+    );
+  }
+
+  public async searchReportRegister(params?: {
+    search?: string;
+    status?: string;
+    archive_status?: string;
+    include_archived?: boolean;
+    from_date?: string;
+    to_date?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").ReportRegisterListResponse> {
+    return this.get<import("@lims/shared-types").ReportRegisterListResponse>(
+      "/api/v1/lab/reports/register",
+      { params }
+    );
+  }
+
+  public async getReportVersionHistory(
+    reportId: string
+  ): Promise<import("@lims/shared-types").ReportVersionHistoryResponse> {
+    return this.get<import("@lims/shared-types").ReportVersionHistoryResponse>(
+      `/api/v1/lab/reports/${reportId}/versions/history`
+    );
+  }
+
+  public async compareReportVersions(
+    reportId: string,
+    versionAId: string,
+    versionBId: string
+  ): Promise<import("@lims/shared-types").ReportVersionCompareResponse> {
+    return this.get<import("@lims/shared-types").ReportVersionCompareResponse>(
+      `/api/v1/lab/reports/${reportId}/versions/compare`,
+      { params: { version_a_id: versionAId, version_b_id: versionBId } }
+    );
+  }
+
+  public async createControlledReportRevision(
+    reportId: string,
+    revisionReason: string
+  ): Promise<Record<string, unknown>> {
+    return this.post<Record<string, unknown>>(`/api/v1/lab/reports/${reportId}/revise`, {
+      revision_reason: revisionReason,
+    });
+  }
+
+  public async archiveReport(
+    reportId: string,
+    payload: {
+      retention_policy_code?: string | null;
+      archive_status?: string;
+      archive_reason?: string | null;
+    }
+  ): Promise<import("@lims/shared-types").ReportArchivalStatusResponse> {
+    return this.post<import("@lims/shared-types").ReportArchivalStatusResponse>(
+      `/api/v1/lab/reports/${reportId}/archive`,
+      payload
+    );
+  }
+
+  public async updateReportRetention(
+    reportId: string,
+    payload: {
+      retention_policy_code?: string | null;
+      archive_status?: string | null;
+      change_reason?: string | null;
+    }
+  ): Promise<import("@lims/shared-types").ReportArchivalStatusResponse> {
+    return this.put<import("@lims/shared-types").ReportArchivalStatusResponse>(
+      `/api/v1/lab/reports/${reportId}/retention`,
+      payload
+    );
+  }
+
+  // ==========================================
+  // Module 8 - L8.11 Customer Portal Report Access, Delivery & Certificate Verification
+  // ==========================================
+
+  public async getCustomerPortalDeliveryMetadata(): Promise<
+    import("@lims/shared-types").PortalDeliveryMetadataOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").PortalDeliveryMetadataOptionsResponse>(
+      "/api/v1/customer-portal/reports/metadata/options"
+    );
+  }
+
+  public async listCustomerPortalReports(params?: {
+    search?: string;
+    status?: string;
+    test_name?: string;
+    from_date?: string;
+    to_date?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").CustomerReportListResponse> {
+    return this.get<import("@lims/shared-types").CustomerReportListResponse>(
+      "/api/v1/customer-portal/reports",
+      { params }
+    );
+  }
+
+  public async getCustomerPortalReportDetail(
+    reportId: string
+  ): Promise<import("@lims/shared-types").CustomerReportDetailResponse> {
+    return this.get<import("@lims/shared-types").CustomerReportDetailResponse>(
+      `/api/v1/customer-portal/reports/${reportId}`
+    );
+  }
+
+  public async getCustomerPortalReportDownload(
+    reportId: string
+  ): Promise<import("@lims/shared-types").CustomerReportDownloadResponse> {
+    return this.get<import("@lims/shared-types").CustomerReportDownloadResponse>(
+      `/api/v1/customer-portal/reports/${reportId}/download`
+    );
+  }
+
+  public async downloadCustomerPortalReportPdfBlob(inlinePdfPath: string): Promise<Blob> {
+    const headers = await this.buildHeaders(undefined, inlinePdfPath);
+    headers.delete("Content-Type");
+    const response = await fetch(this.buildUrl(inlinePdfPath), { headers });
+    if (!response.ok) {
+      throw new Error(`Failed to download report PDF (HTTP ${response.status})`);
+    }
+    return response.blob();
+  }
+
+  public async acknowledgeCustomerPortalReport(
+    reportId: string,
+    payload?: { remarks?: string | null }
+  ): Promise<import("@lims/shared-types").CustomerAcknowledgeResponse> {
+    return this.post<import("@lims/shared-types").CustomerAcknowledgeResponse>(
+      `/api/v1/customer-portal/reports/${reportId}/acknowledge`,
+      payload || {}
+    );
+  }
+
+  public async verifyCertificateByUlr(
+    ulrNumber: string,
+    version?: number
+  ): Promise<import("@lims/shared-types").PublicCertificateVerifyResponse> {
+    return this.get<import("@lims/shared-types").PublicCertificateVerifyResponse>(
+      `/api/v1/portal/verify/${encodeURIComponent(ulrNumber)}`,
+      { params: version ? { version } : undefined }
+    );
+  }
+
+  public async sendReportToCustomer(
+    reportId: string,
+    payload: {
+      channels: string[];
+      recipient_email?: string | null;
+      recipient_phone?: string | null;
+      remarks?: string | null;
+    }
+  ): Promise<import("@lims/shared-types").SendReportResponse> {
+    return this.post<import("@lims/shared-types").SendReportResponse>(
+      `/api/v1/lab/reports/${reportId}/send`,
+      payload
+    );
+  }
+
+  public async getReportDeliveryHistory(
+    reportId: string
+  ): Promise<import("@lims/shared-types").ReportDeliveryHistoryResponse> {
+    return this.get<import("@lims/shared-types").ReportDeliveryHistoryResponse>(
+      `/api/v1/lab/reports/${reportId}/delivery-history`
+    );
+  }
+
+  // ==========================================
+  // Module 8 - L8.12 Notification & Escalation Pipeline
+  // ==========================================
+
+  public async getNotificationMetadataOptions(): Promise<
+    import("@lims/shared-types").NotificationEscalationMetadataResponse
+  > {
+    return this.get<import("@lims/shared-types").NotificationEscalationMetadataResponse>(
+      "/api/v1/notifications/metadata/options"
+    );
+  }
+
+  public async listNotifications(params?: {
+    unread_only?: boolean;
+    severity?: string;
+    event_code?: string;
+    include_all_tenant?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").NotificationListResponse> {
+    return this.get<import("@lims/shared-types").NotificationListResponse>(
+      "/api/v1/notifications",
+      { params }
+    );
+  }
+
+  public async markNotificationRead(
+    notificationId: string
+  ): Promise<import("@lims/shared-types").MarkNotificationsReadResponse> {
+    return this.post<import("@lims/shared-types").MarkNotificationsReadResponse>(
+      `/api/v1/notifications/${notificationId}/read`,
+      {}
+    );
+  }
+
+  public async markAllNotificationsRead(): Promise<
+    import("@lims/shared-types").MarkNotificationsReadResponse
+  > {
+    return this.post<import("@lims/shared-types").MarkNotificationsReadResponse>(
+      "/api/v1/notifications/mark-all-read",
+      {}
+    );
+  }
+
+  public async getEscalationRules(): Promise<
+    import("@lims/shared-types").NotificationEscalationRulesResponse
+  > {
+    return this.get<import("@lims/shared-types").NotificationEscalationRulesResponse>(
+      "/api/v1/notifications/escalation-rules"
+    );
+  }
+
+  public async updateEscalationRules(payload: {
+    technical_review_overdue_hours?: number;
+    quality_verification_overdue_hours?: number;
+    report_release_overdue_hours?: number;
+    escalation_cooldown_hours?: number;
+    auto_in_app_enabled?: boolean;
+    auto_email_on_escalation?: boolean;
+    auto_whatsapp_on_escalation?: boolean;
+    change_reason?: string;
+  }): Promise<import("@lims/shared-types").NotificationEscalationRulesResponse> {
+    return this.put<import("@lims/shared-types").NotificationEscalationRulesResponse>(
+      "/api/v1/notifications/escalation-rules",
+      payload
+    );
+  }
+
+  public async listEscalationLogs(params?: {
+    rule_code?: string;
+    is_resolved?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<import("@lims/shared-types").EscalationLogListResponse> {
+    return this.get<import("@lims/shared-types").EscalationLogListResponse>(
+      "/api/v1/notifications/escalations",
+      { params }
+    );
+  }
+
+  public async runEscalationSweep(): Promise<
+    import("@lims/shared-types").RunEscalationSweepResponse
+  > {
+    return this.post<import("@lims/shared-types").RunEscalationSweepResponse>(
+      "/api/v1/notifications/escalations/run",
+      {}
+    );
+  }
+
+  // ==========================================
+  // Module 8 - L8.13 Audit Trail & Compliance Export
+  // ==========================================
+
+  public async getAuditExportMetadataOptions(): Promise<
+    import("@lims/shared-types").AuditExportMetadataOptionsResponse
+  > {
+    return this.get<import("@lims/shared-types").AuditExportMetadataOptionsResponse>(
+      "/api/v1/lab/reports/audit-export/metadata/options"
+    );
+  }
+
+  public async getReportAuditTrail(
+    reportId: string,
+    params?: { include_snapshots?: boolean; category?: string }
+  ): Promise<import("@lims/shared-types").ReportAuditTrailResponse> {
+    return this.get<import("@lims/shared-types").ReportAuditTrailResponse>(
+      `/api/v1/lab/reports/${reportId}/audit-trail`,
+      { params }
+    );
+  }
+
+  public async downloadReportAuditExport(
+    reportId: string,
+    format: "json" | "csv" = "json"
+  ): Promise<{ blob: Blob; filename: string; bundleSha256: string | null }> {
+    const path = `/api/v1/lab/reports/${reportId}/audit-export`;
+    const headers = await this.buildHeaders(undefined, path);
+    headers.delete("Content-Type");
+    const response = await fetch(this.buildUrl(path, { format }), { headers });
+    if (!response.ok) {
+      throw new Error(`Failed to export compliance audit dossier (HTTP ${response.status})`);
+    }
+    const cd = response.headers.get("content-disposition") || "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] || `audit_trail_${reportId}.${format}`,
+      bundleSha256: response.headers.get("x-audit-bundle-sha256"),
+    };
+  }
+
   private buildUrl(
     path: string,
     params?: Record<string, string | number | boolean | undefined>

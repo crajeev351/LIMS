@@ -1,0 +1,46 @@
+{
+  "export_formats": [
+    {
+      "code": "JSON",
+      "label": "Signed ISO 17025 JSON Bundle",
+      "content_type": "application/json",
+      "description": "Complete hash-chained compliance dossier including version lineage, datasheets, equipment, signatures, and deliveries."
+    },
+    {
+      "code": "CSV",
+      "label": "Chronological Audit Timeline (CSV)",
+      "content_type": "text/csv",
+      "description": "Spreadsheet-ready flat audit event register with SHA-256 event hash chain columns."
+    }
+  ],
+  "audit_source_categories": [
+    {
+      "code": "INWARD_AND_CUSTODY",
+      "label": "Sample Intake & Quality Acceptance",
+      "description": "InwardStatusHistory and InwardAcceptanceRecord lineage."
+    },
+    {
+      "code": "TESTING_AND_REVIEW",
+      "label": "Execution, Equipment & Datasheet Review",
+      "description": "TestingAuditLog, TestEquipmentUsage, TestDeviationRecord, DatasheetSubmissionHistory, and FormulaApproval."
+    },
+    {
+      "code": "REPORT_LIFECYCLE",
+      "label": "Report Generation, Signature & Release",
+      "description": "TestReportVersion, ReportSignature, ConfigurationAuditLog, and TestingAuditLog events."
+    },
+    {
+      "code": "DELIVERY_AND_PORTAL",
+      "label": "Customer Delivery & Portal Access",
+      "description": "ReportDeliveryLog, EmailLog, and CustomerActivityLog."
+    },
+    {
+      "code": "SLA_ESCALATION",
+      "label": "SLA Turnaround & Escalations",
+      "description": "EscalationLog tiered breach & resolution records."
+    }
+  ],
+  "hash_chain_algorithm": "SHA-256",
+  "include_data_snapshots_in_json": true,
+  "include_equipment_and_deviations": true
+}

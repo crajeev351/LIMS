@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ ulr_number }} - Test Report</title>
     <style>
-        /* Page setup for A4 */
+        /* Page setup driven by template configuration */
         @page {
-            size: A4;
+            size: {{ paper_size|default('A4') }} {{ (orientation|default('PORTRAIT'))|lower }};
             margin: 20mm 15mm 25mm 15mm;
             @top-center {
                 content: element(header);
@@ -470,38 +470,96 @@
             font-style: italic;
             padding: 20px;
         }
+
+        /* Watermark overlay */
+        .watermark-overlay {
+            position: fixed;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate({{ watermark_config.angle_deg|default(-35) if watermark_config else -35 }}deg);
+            font-size: 48pt;
+            font-weight: 700;
+            color: rgba(44, 62, 80, {{ watermark_config.opacity|default(0.12) if watermark_config else 0.12 }});
+            pointer-events: none;
+            z-index: 9999;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+
+        .mandatory-statements {
+            border-top: 1px solid #d0d7de;
+            margin-top: 16px;
+            padding-top: 10px;
+            font-size: 8pt;
+            color: #444;
+        }
+
+        .mandatory-statements ul {
+            margin: 4px 0 0 16px;
+            padding: 0;
+        }
+
+        {{ styles_css|default('') }}
     </style>
 </head>
 <body>
+    {% if watermark_config and watermark_config.enabled and watermark_config.text %}
+    <div class="watermark-overlay">{{ watermark_config.text }}</div>
+    {% endif %}
+
     <!-- Header (repeated on every page) -->
     <div id="header">
+        {% if header_config and header_config.custom_header_html %}
+            {{ header_config.custom_header_html|safe }}
+        {% else %}
         <div class="header-left">
-            <div class="lab-name">{{ lab_info.name }}</div>
+            <div class="lab-name">{{ header_config.lab_name if header_config and header_config.lab_name else lab_info.name }}</div>
             <div class="lab-accreditation">{{ lab_info.accreditation }}</div>
-            <div class="lab-address">{{ lab_info.address }}</div>
+            <div class="lab-address">{{ header_config.contact_details if header_config and header_config.contact_details else lab_info.address }}</div>
         </div>
         <div class="header-right">
-            <div class="report-title">Test Report</div>
+            <div class="report-title">{{ report_title|default('Test Report') }}</div>
             <div class="ulr-number">{{ ulr_number }}</div>
             <div class="report-number">Report No: {{ report_number }}</div>
+            {% if revision_info %}
+            <div style="font-size: 7.5pt; color: #b45309; font-weight: 600; margin-top: 3px;">
+                {{ revision_info.revision_banner }}
+            </div>
+            {% endif %}
         </div>
+        {% endif %}
     </div>
 
     <!-- Footer (repeated on every page) -->
     <div id="footer">
+        {% if footer_config and footer_config.custom_footer_html %}
+            {{ footer_config.custom_footer_html|safe }}
+        {% else %}
         <div class="footer-left">
-            {{ lab_info.name }} | {{ lab_info.email }} | {{ lab_info.phone }}
+            {{ lab_info.name }} | {{ lab_info.email|default('') }} | {{ lab_info.phone|default('') }}
         </div>
         <div class="footer-center">
+            {% if not footer_config or footer_config.show_pagination is not defined or footer_config.show_pagination %}
             Page <span class="page-counter"></span>
+            {% endif %}
         </div>
         <div class="footer-right">
             Generated: {{ generation_date }} {{ generation_time }} | {{ ulr_number }}
         </div>
+        {% endif %}
     </div>
 
     <!-- Report Body -->
     <div class="report-body">
+        {% if revision_info %}
+        <div style="background: #fffbeb; border: 1px solid #f59e0b; padding: 6px 10px; margin-bottom: 12px; font-size: 8.5pt; color: #92400e;">
+            <strong>{{ revision_info.revision_banner }}</strong>
+            {% if revision_info.revision_reason %}
+            — Reason: {{ revision_info.revision_reason }}
+            {% endif %}
+        </div>
+        {% endif %}
         <!-- Quality Invariants Validation Box -->
         {% if quality_invariants %}
         <div class="quality-box {% if not quality_invariants.validation.all_valid %}failed{% endif %}">
@@ -751,15 +809,21 @@
         {% if signatory %}
         <div class="signatory-block">
             <div class="signatory-left">
-                {% if signatory.digital_signature_url %}
-                <img src="{{ signatory.digital_signature_url }}" alt="Digital Signature" class="signature-image" />
+                {% set sig_img = signatory.captured_signature_base64 or signatory.digital_signature_base64 or signatory.digital_signature_url %}
+                {% if sig_img %}
+                <img src="{{ sig_img }}" alt="Digital Signature" class="signature-image" />
                 {% endif %}
                 <div class="signatory-name">{{ signatory.employee_name }}</div>
                 <div class="signatory-designation">{{ signatory.designation }}</div>
+                {% if signatory.qualification %}
                 <div class="signatory-designation">{{ signatory.qualification }}</div>
+                {% endif %}
                 <div class="signatory-date">Signed: {{ generation_date }}</div>
             </div>
             <div class="signatory-right">
+                {% if signatory.stamp_image_url and (signatory.stamp_image_url.startswith('data:') or signatory.stamp_image_url.startswith('http')) %}
+                <img src="{{ signatory.stamp_image_url }}" alt="Official Lab Stamp" style="max-height: 48px; margin-bottom: 4px;" />
+                {% endif %}
                 <div style="font-size: 8pt; color: #666;">Authorized Signatory</div>
                 <div style="font-size: 7pt; color: #999; margin-top: 4px;">
                     {{ ulr_number }} | {{ report_number }}
@@ -772,6 +836,32 @@
                 <div style="color: #dc3545; font-weight: 600;">⚠ No Authorized Signatory Assigned</div>
                 <div style="font-size: 8pt; color: #666; margin-top: 4px;">This report requires an authorized signatory before release.</div>
             </div>
+        </div>
+        {% endif %}
+        <!-- Custom Configured Sections -->
+        {% if custom_sections %}
+            {% for sec in custom_sections %}
+            <div class="section" data-section-key="{{ sec.section_key }}">
+                <div class="section-title">{{ sec.display_name }}</div>
+                {% if sec.rendered_html %}
+                    {{ sec.rendered_html|safe }}
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Mandatory Statements & Legal Disclaimers -->
+        {% if mandatory_statements or (footer_config and footer_config.disclaimer_text) %}
+        <div class="mandatory-statements">
+            <strong>Notes &amp; Mandatory Statements:</strong>
+            <ul>
+                {% for stmt in mandatory_statements|default([]) %}
+                <li>{{ stmt.text }}</li>
+                {% endfor %}
+                {% if footer_config and footer_config.disclaimer_text %}
+                <li>{{ footer_config.disclaimer_text }}</li>
+                {% endif %}
+            </ul>
         </div>
         {% endif %}
     </div>

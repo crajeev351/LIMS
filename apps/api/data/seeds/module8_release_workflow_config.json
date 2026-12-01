@@ -1,0 +1,135 @@
+{
+  "workflow_states": [
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "DRAFT",
+      "display_name": "Draft Report Generated",
+      "display_order": 1,
+      "color_code": "slate",
+      "is_terminal": false,
+      "locks_editing": false,
+      "counts_as_overdue": false,
+      "counts_as_completed": false
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "PENDING_SIGNATORY",
+      "display_name": "Awaiting Authorized Signatory",
+      "display_order": 2,
+      "color_code": "amber",
+      "is_terminal": false,
+      "locks_editing": false,
+      "counts_as_overdue": true,
+      "counts_as_completed": false
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "SIGNED",
+      "display_name": "Digitally Signed",
+      "display_order": 3,
+      "color_code": "blue",
+      "is_terminal": false,
+      "locks_editing": false,
+      "counts_as_overdue": false,
+      "counts_as_completed": false
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "PENDING_RELEASE",
+      "display_name": "Pending Final Release Approval",
+      "display_order": 4,
+      "color_code": "purple",
+      "is_terminal": false,
+      "locks_editing": false,
+      "counts_as_overdue": true,
+      "counts_as_completed": false
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "RELEASED",
+      "display_name": "Officially Released",
+      "display_order": 5,
+      "color_code": "emerald",
+      "is_terminal": true,
+      "locks_editing": true,
+      "counts_as_overdue": false,
+      "counts_as_completed": true
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "REJECTED",
+      "display_name": "Rejected Prior to Release",
+      "display_order": 6,
+      "color_code": "rose",
+      "is_terminal": true,
+      "locks_editing": true,
+      "counts_as_overdue": false,
+      "counts_as_completed": false
+    },
+    {
+      "workflow_code": "TEST_REPORT",
+      "state_code": "WITHDRAWN",
+      "display_name": "Withdrawn / Recalled",
+      "display_order": 7,
+      "color_code": "orange",
+      "is_terminal": true,
+      "locks_editing": true,
+      "counts_as_overdue": false,
+      "counts_as_completed": false
+    }
+  ],
+  "rejection_reasons": [
+    {
+      "category": "REPORT_REJECTION",
+      "code": "RPT_REJ_SIGNATORY_SCOPE",
+      "title": "Signatory Scope or Validity Mismatch",
+      "description": "Assigned signatory lacks authorization for the tested category or authorization has lapsed.",
+      "requires_explanation": true
+    },
+    {
+      "category": "REPORT_REJECTION",
+      "code": "RPT_REJ_QUALITY_INVARIANT",
+      "title": "Mandatory Quality Invariant Defect",
+      "description": "Missing ULR, sample identification, testing dates, or mandatory accreditation statement.",
+      "requires_explanation": true
+    },
+    {
+      "category": "REPORT_REJECTION",
+      "code": "RPT_REJ_RESULT_DISCREPANCY",
+      "title": "Test Result or Calculation Discrepancy",
+      "description": "Rendered report values do not align with verified datasheet calculations or deviations.",
+      "requires_explanation": true
+    },
+    {
+      "category": "REPORT_REJECTION",
+      "code": "RPT_REJ_CUSTOMER_INFO",
+      "title": "Incorrect Customer or Sample Metadata",
+      "description": "Client address, PO reference, or sample conditioning details require revision.",
+      "requires_explanation": false
+    }
+  ],
+  "release_checklist_items": [
+    {
+      "code": "VERIFY_QUALITY_INVARIANTS",
+      "label": "Confirm ULR, Job Card, Sample IDs, Testing Dates, and Authorized Signatory are complete",
+      "is_required": true
+    },
+    {
+      "code": "VERIFY_SIGNATURE_DIGEST",
+      "label": "Confirm digital signature cryptographic integrity passes verification",
+      "is_required": true
+    },
+    {
+      "code": "VERIFY_CUSTOMER_METADATA",
+      "label": "Confirm customer identification, accreditation scope, and mandatory statements",
+      "is_required": true
+    }
+  ],
+  "default_segregation_rules": {
+    "require_releaser_distinct_from_generator": true,
+    "require_releaser_distinct_from_signatory": true,
+    "require_cryptographic_verification_before_release": true,
+    "require_quality_invariants_before_release": true,
+    "allow_direct_release_from_signed": true
+  }
+}

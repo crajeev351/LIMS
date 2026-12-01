@@ -9,8 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.deps import get_current_tenant_id as get_tenant_id
 from app.common.deps import get_current_user_id, get_db
 from app.core.exceptions import NotFoundError, ValidationError
+from app.modules.catalogues.report_template_schemas import (
+    ReportTemplatePreviewRequest,
+    ReportTemplatePreviewResponse,
+    ResolvedReportTemplateResponse,
+    TemplateMetadataOptionsResponse,
+)
+from app.modules.catalogues.report_template_service import ReportTemplateService
+from app.modules.reports.archival_versioning_router import archival_versioning_router
+from app.modules.reports.audit_router import audit_export_router
+from app.modules.reports.delivery_router import lab_report_delivery_router
 from app.modules.reports.models import TestReport, TestReportVersion
+from app.modules.reports.preview_signature_router import preview_signature_router
+from app.modules.reports.release_workflow_router import release_workflow_router
 from app.modules.reports.schemas import (
+    ReadyJobCardReportItem,
+    ReadyJobCardReportListResponse,
     ReportAmendRequest,
     ReportGenerationRequest,
     ReportGenerationResponse,
@@ -20,8 +34,15 @@ from app.modules.reports.schemas import (
     TestReportVersionResponse,
 )
 from app.modules.reports.service import ReportGenerationService
+from app.modules.reports.signatory_router import signatory_router
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+router.include_router(signatory_router)
+router.include_router(preview_signature_router)
+router.include_router(release_workflow_router)
+router.include_router(archival_versioning_router)
+router.include_router(lab_report_delivery_router)
+router.include_router(audit_export_router)
 
 
 @router.post(
@@ -146,6 +167,220 @@ async def list_reports(
         page_size=page_size,
         total_pages=(total + page_size - 1) // page_size,
     )
+
+
+@router.get(
+    "/templates/metadata/options",
+    response_model=TemplateMetadataOptionsResponse,
+    summary="Get report template categories and configuration metadata (L8.6)",
+)
+async def get_report_template_metadata_options(
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> TemplateMetadataOptionsResponse:
+    """Delegates to ReportTemplateService.get_metadata_options."""
+    return await ReportTemplateService.get_metadata_options(db=db, tenant_id=tenant_id)
+
+
+@router.get(
+    "/templates/{template_id}/effective",
+    response_model=ResolvedReportTemplateResponse,
+    summary="Resolve effective report template with parent inheritance (L8.6)",
+)
+async def get_effective_report_template(
+    template_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> ResolvedReportTemplateResponse:
+    """Delegates to ReportTemplateService.resolve_effective_template."""
+    return await ReportTemplateService.resolve_effective_template(
+        db=db,
+        template_id=template_id,
+        tenant_id=tenant_id,
+    )
+
+
+@router.get(
+    "/templates/{template_id}/preview",
+    response_model=ReportTemplatePreviewResponse,
+    summary="Preview report template HTML with sample data (L8.6)",
+)
+async def preview_report_template_get(
+    template_id: uuid.UUID,
+    include_draft_watermark: bool = Query(default=True),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> ReportTemplatePreviewResponse:
+    """Delegates to ReportTemplateService.preview_template."""
+    return await ReportTemplateService.preview_template(
+        db=db,
+        template_id=template_id,
+        tenant_id=tenant_id,
+        preview_req=ReportTemplatePreviewRequest(include_draft_watermark=include_draft_watermark),
+    )
+
+
+@router.post(
+    "/templates/{template_id}/preview",
+    response_model=ReportTemplatePreviewResponse,
+    summary="Live preview report template HTML with transient overrides (L8.6)",
+)
+async def preview_report_template_post(
+    template_id: uuid.UUID,
+    payload: ReportTemplatePreviewRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> ReportTemplatePreviewResponse:
+    """Delegates to ReportTemplateService.preview_template."""
+    return await ReportTemplateService.preview_template(
+        db=db,
+        template_id=template_id,
+        tenant_id=tenant_id,
+        preview_req=payload,
+    )
+
+
+@router.get(
+    "/ready-job-cards",
+    response_model=ReadyJobCardReportListResponse,
+    summary="List job cards ready for report generation or quality verification",
+)
+async def list_ready_job_cards(
+    pending_only: bool = Query(
+        default=False, description="Only return job cards without a report yet"
+    ),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> ReadyJobCardReportListResponse:
+    """List tenant job cards that have QUALITY_VERIFIED datasheets ready for report generation."""
+    from sqlalchemy import select
+
+    from app.infrastructure.db.rls import set_tenant_context
+    from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+    from app.modules.customers.models import Customer
+    from app.modules.inward.models import InwardEntry, Sample
+    from app.modules.scheduling.models import JobCard, JobCardItem, TestRecord
+    from app.modules.testing_execution.models import DatasheetRecord
+
+    await set_tenant_context(db, tenant_id)
+
+    rows = (
+        await db.execute(
+            select(JobCard, JobCardItem, DatasheetRecord, TestRecord)
+            .join(JobCardItem, JobCardItem.job_card_id == JobCard.id)
+            .join(DatasheetRecord, DatasheetRecord.test_record_id == JobCardItem.test_record_id)
+            .join(TestRecord, TestRecord.id == JobCardItem.test_record_id)
+            .where(
+                JobCard.tenant_id == tenant_id,
+                DatasheetRecord.tenant_id == tenant_id,
+                DatasheetRecord.status.in_(["QUALITY_VERIFIED", "APPROVED"]),
+            )
+            .order_by(JobCard.scheduled_date.desc(), JobCard.created_at.desc())
+        )
+    ).all()
+
+    if not rows:
+        return ReadyJobCardReportListResponse(items=[], total=0)
+
+    jc_ids = list({jc.id for jc, _, _, _ in rows})
+    sample_ids = list({jci.sample_id for _, jci, _, _ in rows if jci.sample_id})
+    inward_ids = list({tr.inward_entry_id for _, _, _, tr in rows if tr.inward_entry_id})
+    lab_test_ids = list({tr.lab_test_id for _, _, _, tr in rows if tr.lab_test_id})
+
+    sample_nums: dict[uuid.UUID, str] = {}
+    if sample_ids:
+        for s_id, s_num in (
+            await db.execute(
+                select(Sample.id, Sample.sample_number).where(Sample.id.in_(sample_ids))
+            )
+        ).all():
+            sample_nums[s_id] = s_num
+
+    cust_names: dict[uuid.UUID, str] = {}
+    if inward_ids:
+        for inw_id, org_nm, disp_nm in (
+            await db.execute(
+                select(InwardEntry.id, Customer.organization_name, Customer.name)
+                .join(Customer, Customer.id == InwardEntry.customer_id)
+                .where(InwardEntry.id.in_(inward_ids))
+            )
+        ).all():
+            cust_names[inw_id] = org_nm or disp_nm
+
+    test_names_map: dict[uuid.UUID, str] = {}
+    if lab_test_ids:
+        for lt_id, mt_name in (
+            await db.execute(
+                select(LaboratoryEnabledTest.id, MasterTest.name)
+                .join(MasterTest, MasterTest.id == LaboratoryEnabledTest.master_test_id)
+                .where(LaboratoryEnabledTest.id.in_(lab_test_ids))
+            )
+        ).all():
+            test_names_map[lt_id] = mt_name
+
+    rpt_by_jc: dict[uuid.UUID, tuple[uuid.UUID, str, str]] = {}
+    for r_jc_id, r_id, r_num, r_status in (
+        await db.execute(
+            select(
+                TestReport.job_card_id, TestReport.id, TestReport.report_number, TestReport.status
+            )
+            .where(TestReport.job_card_id.in_(jc_ids), TestReport.tenant_id == tenant_id)
+            .order_by(TestReport.generated_at.desc().nullslast())
+        )
+    ).all():
+        if r_jc_id not in rpt_by_jc:
+            rpt_by_jc[r_jc_id] = (r_id, r_num, r_status)
+
+    grouped: dict[uuid.UUID, dict[str, Any]] = {}
+    for jc, jci, ds, tr in rows:
+        entry = grouped.setdefault(
+            jc.id,
+            {
+                "job_card": jc,
+                "samples": set(),
+                "tests": set(),
+                "customer_name": cust_names.get(tr.inward_entry_id) if tr.inward_entry_id else None,
+                "verified_count": 0,
+                "approved_count": 0,
+            },
+        )
+        if not entry["customer_name"] and tr.inward_entry_id:
+            entry["customer_name"] = cust_names.get(tr.inward_entry_id)
+        if jci.sample_id and jci.sample_id in sample_nums:
+            entry["samples"].add(sample_nums[jci.sample_id])
+        if tr.lab_test_id and tr.lab_test_id in test_names_map:
+            entry["tests"].add(test_names_map[tr.lab_test_id])
+        if ds.status == "QUALITY_VERIFIED":
+            entry["verified_count"] += 1
+        elif ds.status == "APPROVED":
+            entry["approved_count"] += 1
+
+    items: list[ReadyJobCardReportItem] = []
+    for jc_id, data in grouped.items():
+        if data["verified_count"] == 0:
+            continue
+        jc_obj = data["job_card"]
+        rpt_info = rpt_by_jc.get(jc_id)
+        if pending_only and rpt_info is not None:
+            continue
+        items.append(
+            ReadyJobCardReportItem(
+                job_card_id=jc_obj.id,
+                job_card_number=jc_obj.job_card_number,
+                scheduled_date=jc_obj.scheduled_date.isoformat() if jc_obj.scheduled_date else None,
+                customer_name=data["customer_name"],
+                sample_numbers=sorted(data["samples"]),
+                test_names=sorted(data["tests"]),
+                verified_datasheet_count=data["verified_count"],
+                approved_pending_verify_count=data["approved_count"],
+                has_existing_report=rpt_info is not None,
+                existing_report_id=rpt_info[0] if rpt_info else None,
+                existing_report_number=rpt_info[1] if rpt_info else None,
+                existing_report_status=rpt_info[2] if rpt_info else None,
+            )
+        )
+
+    return ReadyJobCardReportListResponse(items=items, total=len(items))
 
 
 @router.get(

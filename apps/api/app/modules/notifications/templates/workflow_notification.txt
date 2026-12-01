@@ -1,0 +1,7 @@
+{{ laboratory_name }} [{{ severity }}] - {{ title }}
+
+{{ message }}
+
+Event Code: {{ event_code }}
+Target Entity: {{ entity_type }} ({{ entity_reference }})
+{% if action_url %}Open in LIMS: {{ action_url }}{% endif %}

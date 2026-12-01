@@ -179,6 +179,10 @@ class ReviewQueueItemResponse(BaseModel):
     approval_remarks: str | None = None
     approved_at: datetime | None = None
     stage: ReviewStage | None = None
+    job_card_id: uuid.UUID | None = None
+    job_card_number: str | None = None
+    existing_report_id: uuid.UUID | None = None
+    existing_report_number: str | None = None
 
 
 class ReviewQueueResponse(BaseModel):

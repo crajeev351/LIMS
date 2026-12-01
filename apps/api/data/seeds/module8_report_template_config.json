@@ -1,0 +1,594 @@
+{
+  "categories": [
+    {
+      "code": "TEST_REPORT",
+      "display_name": "Laboratory Test Report",
+      "description": "Official accredited or non-accredited customer test report generated from verified datasheets.",
+      "display_order": 1,
+      "is_active": true,
+      "required_placeholders": [
+        {
+          "key": "ULR",
+          "aliases": ["ulr_number", "ulr_no", "ulr"],
+          "label": "Unique Lab Report Number (ULR)",
+          "source_path": "ulr_number",
+          "description": "Unique lab report identifier allocated by numbering engine"
+        },
+        {
+          "key": "JOB_CARD_NO",
+          "aliases": ["job_card_number", "job_card_no", "job_card"],
+          "label": "Job Card Reference",
+          "source_path": "job_card.job_card_number",
+          "description": "Scheduled laboratory execution job card identifier"
+        },
+        {
+          "key": "SAMPLE_ID",
+          "aliases": ["sample_ids", "sample_code", "sample_no", "sample_id"],
+          "label": "Sample Identification",
+          "source_path": "samples",
+          "description": "Unique sample identifiers covered by the report"
+        },
+        {
+          "key": "TEST_DATE",
+          "aliases": ["test_dates", "testing_date", "date_of_testing", "test_date"],
+          "label": "Testing Date(s)",
+          "source_path": "quality_invariants.test_dates",
+          "description": "Actual dates when laboratory testing occurred"
+        },
+        {
+          "key": "AUTHORIZED_SIGNATORY",
+          "aliases": ["signatory", "approver", "authorized_signatory"],
+          "label": "Authorized Signatory",
+          "source_path": "signatory",
+          "description": "Authorized personnel releasing and authenticating the test report"
+        }
+      ],
+      "optional_placeholders": [
+        {
+          "key": "REPORT_NUMBER",
+          "aliases": ["report_number"],
+          "label": "Report Number",
+          "source_path": "report_number",
+          "description": "Formatted sequence number for the issued report"
+        },
+        {
+          "key": "CUSTOMER_INFO",
+          "aliases": ["customer", "customer_name"],
+          "label": "Customer Details",
+          "source_path": "customer",
+          "description": "Organization name, address, and reference details"
+        },
+        {
+          "key": "EQUIPMENT_USED",
+          "aliases": ["equipment_used"],
+          "label": "Equipment & Calibration",
+          "source_path": "equipment_used",
+          "description": "Traceable instruments and calibration references"
+        },
+        {
+          "key": "DEVIATIONS",
+          "aliases": ["deviations"],
+          "label": "Method Deviations",
+          "source_path": "deviations",
+          "description": "Documented deviations recorded during test execution"
+        },
+        {
+          "key": "FORMULA_CALCULATIONS",
+          "aliases": ["formula_calculations"],
+          "label": "Formula Calculations",
+          "source_path": "formula_calculations",
+          "description": "Approved formula version and computed result lineage"
+        }
+      ],
+      "default_mandatory_statements": [
+        {
+          "code": "SAMPLE_SCOPE_STATEMENT",
+          "text": "The test results relate only to the items received and tested under the specified method.",
+          "is_required": true
+        },
+        {
+          "code": "PARTIAL_REPRODUCTION_RESTRICTION",
+          "text": "This report shall not be reproduced except in full without prior written approval of the laboratory.",
+          "is_required": true
+        }
+      ],
+      "sample_preview_data": {
+        "ulr_number": "PREVIEW-ULR-0001",
+        "report_number": "PREVIEW-RPT-0001",
+        "generation_date": "Preview Date",
+        "generation_time": "00:00:00 UTC",
+        "laboratory": {
+          "name": "Preview Testing Laboratory",
+          "code": "LABCODE",
+          "address": "Laboratory Street, Preview City",
+          "city": "Preview City",
+          "state": "Preview State",
+          "pincode": "000000",
+          "email": "preview@laboratory.local",
+          "phone": "+00-0000-000000",
+          "accreditation": "ISO/IEC 17025 Quality System",
+          "accreditation_number": "ACCR-PREVIEW"
+        },
+        "customer": {
+          "name": "Preview Client Organization",
+          "code": "CLIENT-PREVIEW",
+          "reference": "CLIENT-REF-PREVIEW",
+          "address": "Client Address Line",
+          "contact_person": "Authorized Client Contact"
+        },
+        "job_card": {
+          "job_card_number": "PREVIEW-JOB-0001",
+          "job_card_date": "Preview Schedule Date",
+          "scheduled_date": "Preview Schedule Date",
+          "project_name": "Preview Verification Scope",
+          "status": "COMPLETED"
+        },
+        "samples": [
+          {
+            "sample_id": "PREVIEW-SMP-0001",
+            "sample_code": "PREVIEW-SMP-0001",
+            "description": "Preview Specimen Sample",
+            "sample_type": "Specimen",
+            "received_date": "Preview Receipt Date",
+            "condition": "Intact",
+            "location": "Lab Receiving Rack",
+            "specimen_sub_index": 1,
+            "contribution_role": "PRIMARY"
+          }
+        ],
+        "test_executions": [
+          {
+            "sample_id": "PREVIEW-SMP-0001",
+            "test_name": "Standard Physical Parameter Determination",
+            "method_standard": "Configured Test Method",
+            "execution_date": "Preview Test Date",
+            "status": "COMPLETED",
+            "technician": "Preview Technician",
+            "result_summary": "24.80 MPa"
+          }
+        ],
+        "test_results": [
+          {
+            "test_id": "PREVIEW-TST-0001",
+            "test_name": "Standard Physical Parameter Determination",
+            "datasheet_id": "00000000-0000-0000-0000-000000000002",
+            "status": "QUALITY_VERIFIED",
+            "field_values": {
+              "observed_reading": {
+                "value": "42.5",
+                "unit": "unit"
+              }
+            },
+            "calculated_values": {
+              "computed_result": {
+                "value": "24.80",
+                "unit": "MPa"
+              }
+            }
+          }
+        ],
+        "equipment": [
+          {
+            "name": "Primary Apparatus",
+            "code": "EQ-PREVIEW-01",
+            "calibration_due": "Preview Due Date",
+            "calibration_status": "VALID",
+            "used_for": "Standard Physical Parameter Determination",
+            "operator": "Preview Technician"
+          }
+        ],
+        "equipment_used": ["Primary Apparatus (EQ-PREVIEW-01)"],
+        "deviations": [],
+        "formula_calculations": [
+          {
+            "formula_version_id": "00000000-0000-0000-0000-000000000003",
+            "formula_version": 1,
+            "outputs": {
+              "computed_result": "24.80"
+            }
+          }
+        ],
+        "signatory": {
+          "employee_name": "Preview Authorized Signatory",
+          "designation": "Technical Reviewer & Signatory",
+          "qualification": "Accredited Domain Specialist"
+        },
+        "quality_invariants": {
+          "ulr_number": "PREVIEW-ULR-0001",
+          "job_card_number": "PREVIEW-JOB-0001",
+          "sample_ids": ["PREVIEW-SMP-0001"],
+          "test_dates": ["Preview Test Date"],
+          "authorized_signatory": {
+            "name": "Preview Authorized Signatory",
+            "designation": "Technical Reviewer & Signatory"
+          },
+          "validation": {
+            "all_valid": true,
+            "ulr_present": true,
+            "job_card_no_present": true,
+            "sample_ids_present": true,
+            "test_dates_present": true,
+            "signatory_present": true,
+            "signatory_valid": true
+          }
+        }
+      }
+    },
+    {
+      "code": "CALIBRATION_CERTIFICATE",
+      "display_name": "Equipment Calibration Certificate",
+      "description": "Traceable calibration certificate documenting uncertainty budgets, reference standards, and validity interval.",
+      "display_order": 2,
+      "is_active": true,
+      "required_placeholders": [
+        {
+          "key": "ULR",
+          "aliases": ["ulr_number", "certificate_number", "ulr"],
+          "label": "Certificate / ULR Identifier",
+          "source_path": "ulr_number",
+          "description": "Unique calibration certificate identifier"
+        },
+        {
+          "key": "JOB_CARD_NO",
+          "aliases": ["job_card_number", "job_card_no"],
+          "label": "Calibration Job Reference",
+          "source_path": "job_card.job_card_number",
+          "description": "Calibration workflow job reference"
+        },
+        {
+          "key": "SAMPLE_ID",
+          "aliases": ["sample_ids", "instrument_id", "unit_under_test"],
+          "label": "Instrument / Item Under Calibration",
+          "source_path": "samples",
+          "description": "Asset identifier of the calibrated instrument"
+        },
+        {
+          "key": "TEST_DATE",
+          "aliases": ["test_dates", "calibration_date", "next_due_date"],
+          "label": "Calibration & Due Dates",
+          "source_path": "quality_invariants.test_dates",
+          "description": "Date of calibration execution and validity due date"
+        },
+        {
+          "key": "AUTHORIZED_SIGNATORY",
+          "aliases": ["signatory", "authorized_signatory"],
+          "label": "Authorized Metrology Signatory",
+          "source_path": "signatory",
+          "description": "Signatory certifying metrological traceability"
+        }
+      ],
+      "optional_placeholders": [
+        {
+          "key": "UNCERTAINTY_STATEMENT",
+          "aliases": ["uncertainty_of_measurement"],
+          "label": "Expanded Measurement Uncertainty",
+          "source_path": "formula_calculations",
+          "description": "Expanded uncertainty statement at 95% confidence level (k=2)"
+        },
+        {
+          "key": "ENVIRONMENTAL_CONDITIONS",
+          "aliases": ["ambient_conditions"],
+          "label": "Environmental Conditions",
+          "source_path": "deviations",
+          "description": "Temperature and humidity during calibration"
+        }
+      ],
+      "default_mandatory_statements": [
+        {
+          "code": "TRACEABILITY_STATEMENT",
+          "text": "Measurements are traceable to national/international standards via unbroken chain of comparisons.",
+          "is_required": true
+        },
+        {
+          "code": "CALIBRATION_VALIDITY_NOTE",
+          "text": "The reported expanded uncertainty of measurement is stated as the standard uncertainty multiplied by coverage factor k=2 at approximately 95% confidence level.",
+          "is_required": true
+        }
+      ],
+      "sample_preview_data": {
+        "ulr_number": "PREVIEW-CAL-0001",
+        "report_number": "PREVIEW-CRT-0001",
+        "generation_date": "Preview Date",
+        "generation_time": "00:00:00 UTC",
+        "laboratory": {
+          "name": "Preview Metrology Laboratory",
+          "code": "METCODE",
+          "address": "Calibration Wing, Preview City",
+          "city": "Preview City",
+          "state": "Preview State",
+          "pincode": "000000",
+          "email": "metrology@laboratory.local",
+          "phone": "+00-0000-000000",
+          "accreditation": "ISO/IEC 17025 Calibration Scope",
+          "accreditation_number": "CAL-PREVIEW"
+        },
+        "customer": {
+          "name": "Preview Asset Owner",
+          "code": "OWNER-PREVIEW",
+          "reference": "ASSET-REF-PREVIEW",
+          "address": "Facility Site Address",
+          "contact_person": "Metrology Coordinator"
+        },
+        "job_card": {
+          "job_card_number": "PREVIEW-CAL-JOB-01",
+          "job_card_date": "Preview Calibration Date",
+          "scheduled_date": "Preview Calibration Date",
+          "project_name": "Metrology Traceability Verification",
+          "status": "COMPLETED"
+        },
+        "samples": [
+          {
+            "sample_id": "PREVIEW-INST-001",
+            "sample_code": "PREVIEW-INST-001",
+            "description": "Precision Analytical Balance",
+            "sample_type": "Instrument",
+            "received_date": "Preview Receipt Date",
+            "condition": "Functional",
+            "location": "Metrology Bench",
+            "specimen_sub_index": 1,
+            "contribution_role": "UNIT_UNDER_CALIBRATION"
+          }
+        ],
+        "test_executions": [
+          {
+            "sample_id": "PREVIEW-INST-001",
+            "test_name": "Multi-Point Calibration Verification",
+            "method_standard": "Configured Calibration Method",
+            "execution_date": "Preview Calibration Date",
+            "status": "COMPLETED",
+            "technician": "Preview Metrologist",
+            "result_summary": "0.01 g deviation"
+          }
+        ],
+        "test_results": [
+          {
+            "test_id": "PREVIEW-CAL-01",
+            "test_name": "Multi-Point Calibration Verification",
+            "datasheet_id": "00000000-0000-0000-0000-000000000012",
+            "status": "QUALITY_VERIFIED",
+            "field_values": {
+              "nominal_value": { "value": "100.00", "unit": "g" }
+            },
+            "calculated_values": {
+              "deviation_error": { "value": "0.01", "unit": "g" }
+            }
+          }
+        ],
+        "equipment": [
+          {
+            "name": "Reference Weight Set Class E2",
+            "code": "REF-PREVIEW-01",
+            "calibration_due": "Preview Due Date",
+            "calibration_status": "VALID",
+            "used_for": "Multi-Point Calibration Verification",
+            "operator": "Preview Metrologist"
+          }
+        ],
+        "equipment_used": ["Reference Weight Set Class E2 (REF-PREVIEW-01)"],
+        "deviations": [],
+        "formula_calculations": [],
+        "signatory": {
+          "employee_name": "Preview Calibration Signatory",
+          "designation": "Head of Calibration",
+          "qualification": "Metrology Specialist"
+        },
+        "quality_invariants": {
+          "ulr_number": "PREVIEW-CAL-0001",
+          "job_card_number": "PREVIEW-CAL-JOB-01",
+          "sample_ids": ["PREVIEW-INST-001"],
+          "test_dates": ["Preview Calibration Date"],
+          "authorized_signatory": {
+            "name": "Preview Calibration Signatory",
+            "designation": "Head of Calibration"
+          },
+          "validation": {
+            "all_valid": true,
+            "ulr_present": true,
+            "job_card_no_present": true,
+            "sample_ids_present": true,
+            "test_dates_present": true,
+            "signatory_present": true,
+            "signatory_valid": true
+          }
+        }
+      }
+    },
+    {
+      "code": "SAMPLING_REPORT",
+      "display_name": "Field Sampling Report",
+      "description": "Report capturing field sampling plan, environmental conditions, chain of custody, and specimen preparation.",
+      "display_order": 3,
+      "is_active": true,
+      "required_placeholders": [
+        {
+          "key": "ULR",
+          "aliases": ["ulr_number", "sampling_record_no", "ulr"],
+          "label": "Sampling Report / ULR Number",
+          "source_path": "ulr_number",
+          "description": "Unique sampling report reference"
+        },
+        {
+          "key": "JOB_CARD_NO",
+          "aliases": ["job_card_number", "job_card_no"],
+          "label": "Sampling Plan / Job Reference",
+          "source_path": "job_card.job_card_number",
+          "description": "Field execution job card reference"
+        },
+        {
+          "key": "SAMPLE_ID",
+          "aliases": ["sample_ids", "sample_code"],
+          "label": "Collected Specimen IDs",
+          "source_path": "samples",
+          "description": "Unique identifiers of collected field specimens"
+        },
+        {
+          "key": "TEST_DATE",
+          "aliases": ["test_dates", "sampling_date"],
+          "label": "Sampling Date",
+          "source_path": "quality_invariants.test_dates",
+          "description": "Date and time when field sampling was conducted"
+        },
+        {
+          "key": "AUTHORIZED_SIGNATORY",
+          "aliases": ["signatory", "authorized_signatory"],
+          "label": "Authorized Signatory",
+          "source_path": "signatory",
+          "description": "Authorized reviewer confirming sampling compliance"
+        }
+      ],
+      "optional_placeholders": [
+        {
+          "key": "LOCATION",
+          "aliases": ["sampling_location", "site_coordinates"],
+          "label": "Sampling Location",
+          "source_path": "customer.address",
+          "description": "Site location or GPS coordinates where sample was collected"
+        },
+        {
+          "key": "SAMPLING_PLAN",
+          "aliases": ["sampling_method", "sampling_plan"],
+          "label": "Sampling Plan & Method",
+          "source_path": "test_results",
+          "description": "Standard sampling procedure followed on site"
+        }
+      ],
+      "default_mandatory_statements": [
+        {
+          "code": "SAMPLING_RESPONSIBILITY_STATEMENT",
+          "text": "Sampling was conducted in accordance with the referenced sampling procedure; results apply to the sample as collected.",
+          "is_required": true
+        }
+      ],
+      "sample_preview_data": {
+        "ulr_number": "PREVIEW-SMP-RPT-01",
+        "report_number": "PREVIEW-SRT-0001",
+        "generation_date": "Preview Date",
+        "generation_time": "00:00:00 UTC",
+        "laboratory": {
+          "name": "Preview Field Sampling Unit",
+          "code": "SMPCODE",
+          "address": "Field Operations Center, Preview City",
+          "city": "Preview City",
+          "state": "Preview State",
+          "pincode": "000000",
+          "email": "sampling@laboratory.local",
+          "phone": "+00-0000-000000",
+          "accreditation": "ISO/IEC 17025 Sampling Scope",
+          "accreditation_number": "SMP-PREVIEW"
+        },
+        "customer": {
+          "name": "Preview Site Client",
+          "code": "SITE-PREVIEW",
+          "reference": "SITE-REF-PREVIEW",
+          "address": "Sampling Project Location",
+          "contact_person": "Site Representative"
+        },
+        "job_card": {
+          "job_card_number": "PREVIEW-SMP-JOB-01",
+          "job_card_date": "Preview Sampling Date",
+          "scheduled_date": "Preview Sampling Date",
+          "project_name": "Field Specimen Collection",
+          "status": "COMPLETED"
+        },
+        "samples": [
+          {
+            "sample_id": "PREVIEW-FIELD-001",
+            "sample_code": "PREVIEW-FIELD-001",
+            "description": "Composite Field Sample",
+            "sample_type": "Field Sample",
+            "received_date": "Preview Sampling Date",
+            "condition": "Sealed",
+            "location": "Site Point A",
+            "specimen_sub_index": 1,
+            "contribution_role": "FIELD_COMPOSITE"
+          }
+        ],
+        "test_executions": [
+          {
+            "sample_id": "PREVIEW-FIELD-001",
+            "test_name": "Composite Specimen Field Collection",
+            "method_standard": "Configured Sampling Protocol",
+            "execution_date": "Preview Sampling Date",
+            "status": "COMPLETED",
+            "technician": "Preview Field Sampler",
+            "result_summary": "27.0 C"
+          }
+        ],
+        "test_results": [
+          {
+            "test_id": "PREVIEW-SMP-01",
+            "test_name": "Composite Specimen Field Collection",
+            "datasheet_id": "00000000-0000-0000-0000-000000000022",
+            "status": "QUALITY_VERIFIED",
+            "field_values": {
+              "ambient_temp_c": { "value": "27.0", "unit": "C" }
+            },
+            "calculated_values": {}
+          }
+        ],
+        "equipment": [
+          {
+            "name": "Calibrated Field Sampling Kit",
+            "code": "FSK-PREVIEW-01",
+            "calibration_due": "Preview Due Date",
+            "calibration_status": "VALID",
+            "used_for": "Composite Specimen Field Collection",
+            "operator": "Preview Field Sampler"
+          }
+        ],
+        "equipment_used": ["Calibrated Field Sampling Kit (FSK-PREVIEW-01)"],
+        "deviations": [],
+        "formula_calculations": [],
+        "signatory": {
+          "employee_name": "Preview Sampling Lead",
+          "designation": "Authorized Sampling Reviewer",
+          "qualification": "Environmental & Field Specialist"
+        },
+        "quality_invariants": {
+          "ulr_number": "PREVIEW-SMP-RPT-01",
+          "job_card_number": "PREVIEW-SMP-JOB-01",
+          "sample_ids": ["PREVIEW-FIELD-001"],
+          "test_dates": ["Preview Sampling Date"],
+          "authorized_signatory": {
+            "name": "Preview Sampling Lead",
+            "designation": "Authorized Sampling Reviewer"
+          },
+          "validation": {
+            "all_valid": true,
+            "ulr_present": true,
+            "job_card_no_present": true,
+            "sample_ids_present": true,
+            "test_dates_present": true,
+            "signatory_present": true,
+            "signatory_valid": true
+          }
+        }
+      }
+    }
+  ],
+  "paper_sizes": [
+    { "code": "A4", "label": "A4 (210 x 297 mm)", "width_mm": 210, "height_mm": 297 },
+    { "code": "LETTER", "label": "US Letter (216 x 279 mm)", "width_mm": 216, "height_mm": 279 },
+    { "code": "LEGAL", "label": "US Legal (216 x 356 mm)", "width_mm": 216, "height_mm": 356 }
+  ],
+  "orientations": [
+    { "code": "PORTRAIT", "label": "Portrait (Vertical)" },
+    { "code": "LANDSCAPE", "label": "Landscape (Horizontal)" }
+  ],
+  "layout_types": [
+    { "code": "STANDARD_PORTRAIT", "label": "Standard Portrait Certificate" },
+    { "code": "COMPACT_LANDSCAPE", "label": "Compact Landscape Table" },
+    { "code": "DETAILED_TABULAR", "label": "Detailed Multi-Section Tabular" }
+  ],
+  "template_statuses": [
+    { "code": "DRAFT", "label": "Draft", "is_editable": true },
+    { "code": "ACTIVE", "label": "Active / Published", "is_editable": false },
+    { "code": "ARCHIVED", "label": "Archived", "is_editable": false }
+  ],
+  "section_types": [
+    { "code": "STATIC_HTML", "label": "Static Rich Text / HTML Block" },
+    { "code": "DYNAMIC_TABLE", "label": "Dynamic Test Results / Observations Table" },
+    { "code": "SIGNATORY_BLOCK", "label": "Authorized Signatory Block" },
+    { "code": "QUALITY_INVARIANTS", "label": "Accreditation & Quality Invariants Block" }
+  ]
+}

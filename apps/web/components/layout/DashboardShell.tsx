@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
+import { Activity, Bell, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { useOptionalLabAuth } from "@/modules/auth/LabAuthProvider";
@@ -465,6 +465,17 @@ export function DashboardShell({
 
           {/* Topbar Right Badges */}
           <div className="flex items-center gap-3">
+            {portalType === "lab" && (
+              <Link
+                href="/lab/notifications"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:border-[#003EED]/40 hover:text-[#003EED] px-2.5 py-1.5 rounded-full shadow-2xs transition-colors"
+                title="Notifications & SLA Escalations"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#003EED]" />
+                <span className="hidden sm:inline">Alerts</span>
+              </Link>
+            )}
+
             <span className="hidden sm:inline-flex text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] shadow-2xs">
               {env.NEXT_PUBLIC_APP_ENV}
             </span>

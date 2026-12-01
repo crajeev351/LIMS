@@ -1,0 +1,95 @@
+{
+  "scope_categories": [
+    {
+      "code": "ALL",
+      "label": "All Laboratory Scopes",
+      "description": "Authorized across all accredited and non-accredited test categories configured for the laboratory."
+    },
+    {
+      "code": "CHEMICAL",
+      "label": "Chemical Testing",
+      "description": "Authorized for chemical composition, wet chemistry, spectroscopy, and chromatography reports."
+    },
+    {
+      "code": "MECHANICAL",
+      "label": "Mechanical Testing",
+      "description": "Authorized for tensile, compression, hardness, impact, and structural mechanical reports."
+    },
+    {
+      "code": "CIVIL_MATERIALS",
+      "label": "Civil & Construction Materials",
+      "description": "Authorized for cement, concrete, aggregate, soil, and bitumen test reports."
+    },
+    {
+      "code": "ELECTRICAL",
+      "label": "Electrical Testing",
+      "description": "Authorized for dielectric, insulation resistance, high-voltage, and safety test reports."
+    },
+    {
+      "code": "BIOLOGICAL",
+      "label": "Biological & Microbiological",
+      "description": "Authorized for sterility, microbial limit, pathogen, and biological assay reports."
+    },
+    {
+      "code": "CALIBRATION",
+      "label": "Calibration Certificates",
+      "description": "Authorized for metrological calibration certificates and measurement uncertainty schedules."
+    }
+  ],
+  "signature_methods": [
+    {
+      "code": "IMAGE_UPLOAD",
+      "label": "Uploaded Signature Image (S3 / Local)",
+      "description": "Scanned wet signature image stored securely in object storage with SHA-256 verification.",
+      "supports_file_upload": true,
+      "supports_base64": true
+    },
+    {
+      "code": "DRAWN_BASE64",
+      "label": "Captured Digital Signature Pad",
+      "description": "Signature captured as PNG/JPEG image data with integrity checksum.",
+      "supports_file_upload": false,
+      "supports_base64": true
+    },
+    {
+      "code": "STAMP_AND_SIGNATURE",
+      "label": "Signature + Official Laboratory Stamp",
+      "description": "Combines authorized signatory signature graphic with an official laboratory stamp/seal image.",
+      "supports_file_upload": true,
+      "supports_base64": true
+    },
+    {
+      "code": "DIGITAL_CERTIFICATE",
+      "label": "PKI / Digital Certificate Reference",
+      "description": "Cryptographic signature certificate hash linked to verified report release.",
+      "supports_file_upload": true,
+      "supports_base64": true
+    }
+  ],
+  "signatory_statuses": [
+    {
+      "code": "ACTIVE",
+      "label": "Active",
+      "description": "Authorized to sign and release laboratory reports within configured validity dates and scope."
+    },
+    {
+      "code": "INACTIVE",
+      "label": "Inactive",
+      "description": "Temporarily suspended or deactivated; cannot authorize new report releases."
+    },
+    {
+      "code": "REVOKED",
+      "label": "Revoked",
+      "description": "Permanently revoked with audit reason; blocked from report signing and template defaults."
+    },
+    {
+      "code": "EXPIRED",
+      "label": "Expired",
+      "description": "Authorization validity end date has passed and requires renewal before report signing."
+    }
+  ],
+  "allowed_image_mimes": ["image/png", "image/jpeg"],
+  "max_signature_file_size_mb": 2,
+  "default_signatories_per_report": 1,
+  "presigned_url_expiry_seconds": 300
+}

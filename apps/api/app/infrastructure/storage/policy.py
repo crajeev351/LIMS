@@ -52,6 +52,7 @@ ALLOWED_MIME_TYPES: set[str] = {mime for mimes in EXTENSION_MIME_MAP.values() fo
 
 ALLOWED_CATEGORIES: set[str] = {
     "reports",
+    "signatures",
     "attachments",
     "instruments",
     "exports",

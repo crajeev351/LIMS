@@ -1,0 +1,60 @@
+{
+  "revision_numbering": {
+    "revision_suffix_pattern": "-R{revision_index}",
+    "revision_banner_template": "Controlled Revision R{revision_index} — Supersedes {previous_revision_label}",
+    "superseded_notice_template": "SUPERSEDED by {superseding_revision_label} ({superseding_version_number}) on {superseded_at}"
+  },
+  "retention_policies": [
+    {
+      "code": "ISO_17025_DEFAULT",
+      "label": "ISO/IEC 17025 Standard (5 Years)",
+      "retention_days": 1825,
+      "auto_archive_after_days": 365,
+      "respect_sample_retention": true,
+      "description": "Minimum 5-year immutable certificate & technical record retention aligned with ISO 17025."
+    },
+    {
+      "code": "NABL_EXTENDED_7Y",
+      "label": "Extended Accreditation Archive (7 Years)",
+      "retention_days": 2555,
+      "auto_archive_after_days": 365,
+      "respect_sample_retention": true,
+      "description": "7-year compliance retention for structural, calibration, and accredited infrastructure reports."
+    },
+    {
+      "code": "REGULATORY_10Y",
+      "label": "Statutory Regulatory Retention (10 Years)",
+      "retention_days": 3650,
+      "auto_archive_after_days": 180,
+      "respect_sample_retention": true,
+      "description": "10-year long-term regulatory & litigation hold archival retention."
+    },
+    {
+      "code": "SAMPLE_LINKED",
+      "label": "Linked to Specimen Retention + 5 Years",
+      "retention_days": 1825,
+      "auto_archive_after_days": 90,
+      "respect_sample_retention": true,
+      "description": "Computes retention expiry as max(policy expiry, linked Sample.retention_expiry_date)."
+    }
+  ],
+  "archive_statuses": [
+    {
+      "code": "ACTIVE",
+      "label": "Active Certificate",
+      "description": "Live report accessible in operational register and customer portal."
+    },
+    {
+      "code": "ARCHIVED",
+      "label": "Archived (Immutable Long-Term)",
+      "description": "Formally archived under retention policy; preserved read-only for compliance audits."
+    },
+    {
+      "code": "LEGAL_HOLD",
+      "label": "Legal / Accreditation Hold",
+      "description": "Protected against disposal past scheduled retention expiry."
+    }
+  ],
+  "default_retention_policy_code": "ISO_17025_DEFAULT",
+  "retain_superseded_versions_for_auditors": true
+}

@@ -1,0 +1,50 @@
+{
+  "delivery_channels": [
+    {
+      "code": "CUSTOMER_PORTAL",
+      "label": "Customer Portal",
+      "description": "Authenticated customer portal access to released PDF and HTML reports."
+    },
+    {
+      "code": "EMAIL",
+      "label": "Official Email Delivery",
+      "description": "Secure notification email with expiring portal link sent to customer contact email."
+    },
+    {
+      "code": "WHATSAPP",
+      "label": "WhatsApp Business Notification",
+      "description": "Approved business messaging notification containing ULR & portal retrieval link."
+    },
+    {
+      "code": "PDF_DOWNLOAD",
+      "label": "Signed S3 PDF Download",
+      "description": "Direct short-lived presigned PDF download audited per user session."
+    }
+  ],
+  "delivery_statuses": [
+    {
+      "code": "PENDING",
+      "label": "Pending Dispatch",
+      "description": "Queued for customer delivery."
+    },
+    {
+      "code": "SENT",
+      "label": "Delivered / Sent",
+      "description": "Successfully dispatched to recipient channel."
+    },
+    {
+      "code": "DELIVERY_FAILED",
+      "label": "Delivery Failed",
+      "description": "Delivery attempt failed; check logged failure reason."
+    },
+    {
+      "code": "ACKNOWLEDGED",
+      "label": "Customer Acknowledged",
+      "description": "Customer confirmed receipt of official report via portal."
+    }
+  ],
+  "presigned_url_ttl_seconds": 900,
+  "portal_visible_statuses": ["RELEASED", "WITHDRAWN"],
+  "portal_downloadable_statuses": ["RELEASED"],
+  "email_notification_enabled_on_release": true
+}

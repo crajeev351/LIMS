@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  Bell,
   BookOpen,
   Boxes,
   Building2,
@@ -15,6 +16,7 @@ import {
   Inbox,
   KeyRound,
   Settings,
+  ShieldCheck,
   UserPlus,
   Users,
   Workflow,
@@ -24,6 +26,8 @@ import type { NavItem } from "@/components/layout/DashboardShell";
 export type LabRoleCategory =
   | "ADMIN"
   | "MANAGER"
+  | "SIGNATORY"
+  | "AUDITOR"
   | "TECHNICIAN"
   | "SAMPLE_RECEIVER"
   | "BILLING"
@@ -44,9 +48,16 @@ export function getLabRoleCategory(
   ) {
     return "ADMIN";
   }
+  if (combined.includes("SIGNATORY") || combined.includes("AUTHORIZED_SIGNATORY")) {
+    return "SIGNATORY";
+  }
+  if (combined.includes("AUDITOR") || combined.includes("VIEWER")) {
+    return "AUDITOR";
+  }
   if (
     combined.includes("TECHNICAL_MGR") ||
     combined.includes("QUALITY_MGR") ||
+    combined.includes("REPORT_MGR") ||
     combined.includes("SECTION_HEAD") ||
     combined.includes("MGR") ||
     combined.includes("MANAGER") ||
@@ -88,6 +99,8 @@ export function getLabPortalHome(role?: string | null, roleName?: string | null)
   if (cat === "ADMIN") return "/lab/dashboard";
   if (cat === "TECHNICIAN") return "/lab/testing";
   if (cat === "MANAGER") return "/lab/testing/review-queue";
+  if (cat === "SIGNATORY") return "/lab/reports/preview";
+  if (cat === "AUDITOR") return "/lab/reports/register";
   if (cat === "SAMPLE_RECEIVER") return "/lab/inward";
   return "/employee/dashboard";
 }
@@ -99,11 +112,14 @@ export function getLabRoleDisplayName(role?: string | null, roleName?: string | 
   if (r === "LAB_DIRECTOR") return "Lab Director";
   if (r === "TECHNICAL_MGR") return "Technical Manager";
   if (r === "QUALITY_MGR") return "Quality Manager";
+  if (r === "REPORT_MGR") return "Report Manager";
+  if (r === "AUTHORIZED_SIGNATORY") return "Authorized Signatory";
   if (r === "SECTION_HEAD") return "Section Head";
   if (r === "SENIOR_TECH") return "Senior Technician";
   if (r === "JUNIOR_TECH") return "Testing Technician";
   if (r === "SAMPLE_RECEIVER") return "Sample Receiver";
   if (r === "BILLING_EXEC") return "Billing Executive";
+  if (r === "VIEWER" || r === "AUDITOR") return "Viewer / Auditor";
   return r ? r.replace(/_/g, " ") : "Laboratory User";
 }
 
@@ -131,17 +147,40 @@ export function canAccessLabPath(
     return (
       path === "/lab/testing" ||
       path.startsWith("/lab/testing/job-cards/") ||
-      path.startsWith("/lab/testing/executions/")
+      path.startsWith("/lab/testing/executions/") ||
+      path === "/lab/notifications"
     );
   }
 
   if (cat === "MANAGER") {
     return (
       path === "/lab/testing/review-queue" ||
+      path === "/lab/reports/preview" ||
+      path === "/lab/reports/release-queue" ||
+      path === "/lab/reports/register" ||
+      path === "/lab/notifications" ||
       path === "/lab/catalogue/tests" ||
       path === "/technical/tests" ||
       path === "/technical/equipment" ||
       path.startsWith("/lab/testing/executions/")
+    );
+  }
+
+  if (cat === "SIGNATORY") {
+    return (
+      path === "/lab/reports/preview" ||
+      path === "/lab/reports/release-queue" ||
+      path === "/lab/reports/register" ||
+      path === "/lab/notifications"
+    );
+  }
+
+  if (cat === "AUDITOR") {
+    return (
+      path === "/lab/reports/register" ||
+      path === "/lab/audit-logs" ||
+      path === "/lab/testing/review-queue" ||
+      path === "/lab/notifications"
     );
   }
 
@@ -207,6 +246,21 @@ export const labNavItems: NavItem[] = [
         href: "/lab/testing/review-queue",
         icon: <ClipboardCheck className="w-4 h-4" />,
       },
+      {
+        label: "Report Preview & Signing",
+        href: "/lab/reports/preview",
+        icon: <ShieldCheck className="w-4 h-4" />,
+      },
+      {
+        label: "Report Release & Delivery",
+        href: "/lab/reports/release-queue",
+        icon: <ClipboardCheck className="w-4 h-4" />,
+      },
+      {
+        label: "Report Register & Archive",
+        href: "/lab/reports/register",
+        icon: <FolderTree className="w-4 h-4" />,
+      },
     ],
   },
   {
@@ -262,6 +316,21 @@ export const labNavItems: NavItem[] = [
     href: "/lab/settings",
     icon: <Settings className="w-4 h-4" />,
   },
+  {
+    label: "Report Templates",
+    href: "/lab/settings/report-templates",
+    icon: <FileSpreadsheet className="w-4 h-4" />,
+  },
+  {
+    label: "Authorized Signatories",
+    href: "/lab/settings/signatories",
+    icon: <ShieldCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Notifications & Escalations",
+    href: "/lab/notifications",
+    icon: <Bell className="w-4 h-4" />,
+  },
 ];
 
 export const technicianNavItems: NavItem[] = [
@@ -282,6 +351,26 @@ export const managerNavItems: NavItem[] = [
     label: "Test Catalogue & Formulas",
     href: "/lab/catalogue/tests",
     icon: <FileSpreadsheet className="w-4 h-4" />,
+  },
+  {
+    label: "Report Preview & Signing",
+    href: "/lab/reports/preview",
+    icon: <ShieldCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Report Approval & Release",
+    href: "/lab/reports/release-queue",
+    icon: <ClipboardCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Report Register & Archive",
+    href: "/lab/reports/register",
+    icon: <FolderTree className="w-4 h-4" />,
+  },
+  {
+    label: "Notifications & Escalations",
+    href: "/lab/notifications",
+    icon: <Bell className="w-4 h-4" />,
   },
 ];
 
@@ -321,11 +410,54 @@ export const restrictedEmployeeNavItems: NavItem[] = [
   },
 ];
 
+export const signatoryNavItems: NavItem[] = [
+  {
+    label: "Report Preview & Signing",
+    href: "/lab/reports/preview",
+    icon: <ShieldCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Report Release & Delivery",
+    href: "/lab/reports/release-queue",
+    icon: <ClipboardCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Report Register & Archive",
+    href: "/lab/reports/register",
+    icon: <FolderTree className="w-4 h-4" />,
+  },
+  {
+    label: "Notifications",
+    href: "/lab/notifications",
+    icon: <Bell className="w-4 h-4" />,
+  },
+];
+
+export const auditorNavItems: NavItem[] = [
+  {
+    label: "Report Register & Archive",
+    href: "/lab/reports/register",
+    icon: <FolderTree className="w-4 h-4" />,
+  },
+  {
+    label: "Datasheet Review History",
+    href: "/lab/testing/review-queue",
+    icon: <ClipboardCheck className="w-4 h-4" />,
+  },
+  {
+    label: "Audit Logs",
+    href: "/lab/audit-logs",
+    icon: <History className="w-4 h-4" />,
+  },
+];
+
 export function getLabNavItemsForRole(role?: string | null, roleName?: string | null): NavItem[] {
   const cat = getLabRoleCategory(role, roleName);
   if (cat === "ADMIN") return labNavItems;
   if (cat === "TECHNICIAN") return technicianNavItems;
   if (cat === "MANAGER") return managerNavItems;
+  if (cat === "SIGNATORY") return signatoryNavItems;
+  if (cat === "AUDITOR") return auditorNavItems;
   if (cat === "SAMPLE_RECEIVER") return sampleReceiverNavItems;
   return restrictedEmployeeNavItems;
 }

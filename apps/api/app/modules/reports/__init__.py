@@ -2,8 +2,10 @@
 
 from app.modules.reports.models import (
     AuthorizedSignatory,
+    ReportDeliveryLog,
     ReportSection,
     ReportSignature,
+    ReportTemplateSignatory,
     TestReport,
     TestReportVersion,
 )
@@ -32,6 +34,8 @@ __all__ = [
     "TestReportVersion",
     "ReportSection",
     "AuthorizedSignatory",
+    "ReportDeliveryLog",
+    "ReportTemplateSignatory",
     "ReportSignature",
     # Service
     "ReportGenerationService",

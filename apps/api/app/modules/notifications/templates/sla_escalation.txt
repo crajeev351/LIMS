@@ -1,0 +1,8 @@
+{{ laboratory_name }} [{{ escalation_level }} SLA BREACH] - Overdue {{ stage_label }}
+
+Reference: {{ entity_reference }}
+Current Status: {{ current_status }}
+Configured SLA Threshold: {{ threshold_hours }} hours
+Elapsed Pending Time: {{ elapsed_hours }} hours
+Escalated To Role: {{ escalated_to_role }}
+{% if action_url %}Review Overdue Item: {{ action_url }}{% endif %}

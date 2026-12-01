@@ -516,6 +516,93 @@ class EmailService:
         html_template = self.jinja_env.get_template("payment_receipt.html")
         return html_template.render(**context)
 
+    def render_report_ready_email(
+        self,
+        customer_name: str,
+        laboratory_name: str,
+        report_number: str,
+        ulr_number: str,
+        version_number: int,
+        released_at: str,
+        pdf_hash_sha256: str,
+        portal_url: str,
+        verify_url: str,
+        sample_code: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders the customer notification email when a signed test report is released (L8.11)."""
+        subject = f"Test Report Ready: {report_number} ({ulr_number}) - {laboratory_name}"
+        context = {
+            "customer_name": customer_name,
+            "laboratory_name": laboratory_name,
+            "report_number": report_number,
+            "ulr_number": ulr_number,
+            "version_number": version_number,
+            "released_at": released_at,
+            "pdf_hash_sha256": pdf_hash_sha256,
+            "portal_url": portal_url,
+            "verify_url": verify_url,
+            "sample_code": sample_code,
+        }
+        html_template = self.jinja_env.get_template("report_ready.html")
+        text_template = self.jinja_env.get_template("report_ready.txt")
+        return subject, html_template.render(**context), text_template.render(**context)
+
+    def render_workflow_notification_email(
+        self,
+        laboratory_name: str,
+        title: str,
+        message: str,
+        event_code: str,
+        severity: str,
+        entity_type: str,
+        entity_reference: str,
+        action_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders internal workflow alert emails for lab staff (L8.12)."""
+        subject = f"[{severity}] {title} - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "title": title,
+            "message": message,
+            "event_code": event_code,
+            "severity": severity,
+            "entity_type": entity_type,
+            "entity_reference": entity_reference,
+            "action_url": action_url,
+        }
+        html_template = self.jinja_env.get_template("workflow_notification.html")
+        text_template = self.jinja_env.get_template("workflow_notification.txt")
+        return subject, html_template.render(**context), text_template.render(**context)
+
+    def render_sla_escalation_email(
+        self,
+        laboratory_name: str,
+        escalation_level: str,
+        stage_label: str,
+        entity_reference: str,
+        current_status: str,
+        threshold_hours: int,
+        elapsed_hours: float,
+        escalated_to_role: str,
+        action_url: str | None = None,
+    ) -> tuple[str, str, str]:
+        """Renders SLA breach escalation emails for Section Head / QM / Lab Director (L8.12)."""
+        subject = f"SLA Escalation ({escalation_level}): Overdue {stage_label} [{entity_reference}] - {laboratory_name}"
+        context = {
+            "laboratory_name": laboratory_name,
+            "escalation_level": escalation_level,
+            "stage_label": stage_label,
+            "entity_reference": entity_reference,
+            "current_status": current_status,
+            "threshold_hours": threshold_hours,
+            "elapsed_hours": round(elapsed_hours, 1),
+            "escalated_to_role": escalated_to_role,
+            "action_url": action_url,
+        }
+        html_template = self.jinja_env.get_template("sla_escalation.html")
+        text_template = self.jinja_env.get_template("sla_escalation.txt")
+        return subject, html_template.render(**context), text_template.render(**context)
+
     def send_smtp_email(
         self,
         recipient_email: str,

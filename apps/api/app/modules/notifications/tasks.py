@@ -1,16 +1,23 @@
-"""Celery Background Worker Tasks for Notifications and Email Delivery."""
+"""Celery Background Worker Tasks for Notifications, Report Events & SLA Escalations (L8.12)."""
 
+import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.celery.app import celery_app
-from app.infrastructure.db.engine import get_sync_session_factory
+from app.infrastructure.celery.tasks import BaseRetryingTask
+from app.infrastructure.db.engine import get_session_factory, get_sync_session_factory
+from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.common.enums import EmailLogStatus
+from app.modules.laboratories.models import Tenant
 from app.modules.licenses.models import EmailLog
 from app.modules.notifications.email_service import get_email_service
+from app.modules.notifications.escalation_service import NotificationEscalationService
 
 logger = logging.getLogger("app.notifications.worker")
 
@@ -97,3 +104,156 @@ def send_email_task(
 
         # Retry with exponential backoff
         raise self.retry(exc=exc) from exc
+
+
+async def run_escalate_overdue_workflows(
+    tenant_id: uuid.UUID | None = None,
+    session: AsyncSession | None = None,
+    evaluate_at: datetime | None = None,
+) -> dict[str, Any]:
+    """Evaluate SLA thresholds across active tenants and emit tiered escalations (L8.12)."""
+
+    async def _execute(s: AsyncSession) -> dict[str, Any]:
+        if tenant_id is not None:
+            tenant_ids = [tenant_id]
+        else:
+            await set_super_admin_context(s, True)
+            tenant_ids = list(
+                (await s.execute(select(Tenant.id).where(Tenant.is_active.is_(True))))
+                .scalars()
+                .all()
+            )
+
+        summary: dict[str, Any] = {
+            "tenants_processed": len(tenant_ids),
+            "total_escalations_triggered": 0,
+            "auto_resolved_count": 0,
+            "tenant_results": {},
+        }
+        for tid in tenant_ids:
+            res = await NotificationEscalationService.check_and_escalate_overdue_workflows(
+                db=s,
+                tenant_id=tid,
+                evaluate_at=evaluate_at,
+            )
+            summary["total_escalations_triggered"] += res.total_escalations_triggered
+            summary["auto_resolved_count"] += res.auto_resolved_count
+            summary["tenant_results"][str(tid)] = {
+                "technical_review": res.technical_review_escalations,
+                "quality_verification": res.quality_verification_escalations,
+                "report_release": res.report_release_escalations,
+                "auto_resolved": res.auto_resolved_count,
+            }
+        return summary
+
+    if session is not None:
+        return await _execute(session)
+
+    factory = get_session_factory()
+    async with factory() as s:
+        res = await _execute(s)
+        await s.commit()
+        return res
+
+
+async def run_notify_report_event(
+    tenant_id: uuid.UUID,
+    event_code: str,
+    title: str,
+    message: str,
+    entity_type: str = "TEST_REPORT",
+    entity_id: uuid.UUID | None = None,
+    entity_reference: str | None = None,
+    channels: list[str] | None = None,
+    action_url: str | None = None,
+    session: AsyncSession | None = None,
+) -> dict[str, Any]:
+    """Dispatch multi-channel notification for a report lifecycle event."""
+
+    async def _execute(s: AsyncSession) -> dict[str, Any]:
+        created = await NotificationEscalationService.dispatch_event_notification(
+            db=s,
+            tenant_id=tenant_id,
+            event_code=event_code,
+            title=title,
+            message=message,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            entity_reference=entity_reference,
+            channels=channels,
+            action_url=action_url,
+        )
+        return {"notifications_created": len(created), "event_code": event_code}
+
+    if session is not None:
+        return await _execute(session)
+
+    factory = get_session_factory()
+    async with factory() as s:
+        res = await _execute(s)
+        await s.commit()
+        return res
+
+
+def _run_coro(coro: Any) -> Any:
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            import concurrent.futures
+
+            with concurrent.futures.ThreadPoolExecutor() as pool:
+                return pool.submit(asyncio.run, coro).result()
+    except RuntimeError:
+        pass
+    return asyncio.run(coro)
+
+
+@celery_app.task(
+    bind=True,
+    base=BaseRetryingTask,
+    name="notifications.escalate_overdue_workflows",
+    queue="scheduled",
+)
+def escalate_overdue_workflows_task(
+    self: Any,
+    tenant_id_str: str | None = None,
+) -> dict[str, Any]:
+    """Celery Beat hourly task checking overdue Technical Reviews, Quality Verifications & Releases."""
+    t_id = uuid.UUID(tenant_id_str) if tenant_id_str else None
+    return dict(_run_coro(run_escalate_overdue_workflows(tenant_id=t_id)))
+
+
+@celery_app.task(
+    bind=True,
+    base=BaseRetryingTask,
+    name="reports.notify_report_event",
+    queue="notifications",
+)
+def notify_report_event_task(
+    self: Any,
+    tenant_id_str: str,
+    event_code: str,
+    title: str,
+    message: str,
+    entity_type: str = "TEST_REPORT",
+    entity_id_str: str | None = None,
+    entity_reference: str | None = None,
+    channels: list[str] | None = None,
+    action_url: str | None = None,
+) -> dict[str, Any]:
+    """Asynchronous Celery task dispatching report lifecycle notifications."""
+    return dict(
+        _run_coro(
+            run_notify_report_event(
+                tenant_id=uuid.UUID(tenant_id_str),
+                event_code=event_code,
+                title=title,
+                message=message,
+                entity_type=entity_type,
+                entity_id=uuid.UUID(entity_id_str) if entity_id_str else None,
+                entity_reference=entity_reference,
+                channels=channels,
+                action_url=action_url,
+            )
+        )
+    )

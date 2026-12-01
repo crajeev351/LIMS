@@ -58,6 +58,9 @@ def create_celery_app() -> Celery:
         "scheduling.check_overdue_schedules": {"queue": "scheduled"},
         "scheduling.send_upcoming_deadline_reminders": {"queue": "scheduled"},
         "scheduling.sync_calibration_lockout": {"queue": "scheduled"},
+        "notifications.send_email": {"queue": "notifications"},
+        "notifications.escalate_overdue_workflows": {"queue": "scheduled"},
+        "reports.notify_report_event": {"queue": "notifications"},
     }
 
     # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
@@ -121,6 +124,10 @@ def create_celery_app() -> Celery:
         "scheduling-sync-calibration-lockout-daily": {
             "task": "scheduling.sync_calibration_lockout",
             "schedule": 86400.0,
+        },
+        "notifications-escalate-overdue-workflows-hourly": {
+            "task": "notifications.escalate_overdue_workflows",
+            "schedule": 3600.0,
         },
     }
 

@@ -10,6 +10,7 @@ Compliance:
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -65,6 +66,7 @@ from app.modules.testing_execution.submission_schemas import (
 )
 from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
 
+logger = logging.getLogger("app.testing_execution.submission")
 __test__ = False
 
 
@@ -276,6 +278,26 @@ class SubmissionService:
 
         await db.flush()
 
+        # L8.12: Notify Technical Reviewer / Section Head of submitted datasheet
+        try:
+            from app.modules.notifications.escalation_service import NotificationEscalationService
+
+            await NotificationEscalationService.dispatch_event_notification(
+                db=db,
+                tenant_id=tenant_id,
+                event_code="DATASHEET_SUBMITTED",
+                title="Datasheet Submitted for Technical Review",
+                message=f"Datasheet {str(datasheet.id)[:8].upper()} was submitted for technical review.",
+                entity_type="DATASHEET",
+                entity_id=datasheet.id,
+                entity_reference=test_record.test_id_number
+                if test_record
+                else str(datasheet.id)[:8].upper(),
+                action_url="/lab/notifications",
+            )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal notification error on submit_datasheet: %s", exc)
+
         return DatasheetRecordVersionResponse(
             id=version_rec.id,
             datasheet_record_id=datasheet.id,
@@ -394,6 +416,31 @@ class SubmissionService:
                 execution.completed_at = None
 
         await db.flush()
+
+        # L8.12: Notify Technician when datasheet is returned for correction
+        try:
+            from app.modules.notifications.escalation_service import NotificationEscalationService
+
+            target_ids = (
+                [datasheet.submitted_by_user_id] if datasheet.submitted_by_user_id else None
+            )
+            await NotificationEscalationService.dispatch_event_notification(
+                db=db,
+                tenant_id=tenant_id,
+                event_code="DATASHEET_RETURNED",
+                title="Datasheet Returned for Correction",
+                message=f"Datasheet {str(datasheet.id)[:8].upper()} was returned: {payload.remarks}",
+                entity_type="DATASHEET",
+                entity_id=datasheet.id,
+                entity_reference=test_record.test_id_number
+                if test_record
+                else str(datasheet.id)[:8].upper(),
+                recipient_user_ids=target_ids,
+                action_url="/lab/notifications",
+            )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal notification error on return_for_correction: %s", exc)
+
         return {
             "datasheet_id": datasheet.id,
             "status": datasheet.status,
@@ -497,6 +544,27 @@ class SubmissionService:
                     execution.completed_at = now
 
         await db.flush()
+
+        # L8.12: Notify Quality Manager when datasheet is approved in technical review
+        try:
+            from app.modules.notifications.escalation_service import NotificationEscalationService
+
+            await NotificationEscalationService.dispatch_event_notification(
+                db=db,
+                tenant_id=tenant_id,
+                event_code="TECHNICAL_REVIEW_APPROVED",
+                title="Technical Review Approved — Pending Quality Verification",
+                message=f"Datasheet {str(datasheet.id)[:8].upper()} passed technical review.",
+                entity_type="DATASHEET",
+                entity_id=datasheet.id,
+                entity_reference=test_record.test_id_number
+                if test_record
+                else str(datasheet.id)[:8].upper(),
+                action_url="/lab/notifications",
+            )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal notification error on approve_datasheet: %s", exc)
+
         return {
             "datasheet_id": datasheet.id,
             "status": datasheet.status,
@@ -667,6 +735,45 @@ class SubmissionService:
 
         await db.flush()
 
+        # L8.12: Notify Quality Manager or Technician after technical review decision
+        try:
+            from app.modules.notifications.escalation_service import NotificationEscalationService
+
+            if payload.decision == TechnicalReviewDecision.APPROVE:
+                await NotificationEscalationService.dispatch_event_notification(
+                    db=db,
+                    tenant_id=tenant_id,
+                    event_code="TECHNICAL_REVIEW_APPROVED",
+                    title="Technical Review Approved — Pending Quality Verification",
+                    message=f"Datasheet {str(datasheet.id)[:8].upper()} passed technical review.",
+                    entity_type="DATASHEET",
+                    entity_id=datasheet.id,
+                    entity_reference=test_record.test_id_number
+                    if test_record
+                    else str(datasheet.id)[:8].upper(),
+                    action_url="/lab/notifications",
+                )
+            elif payload.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION:
+                target_ids = (
+                    [datasheet.submitted_by_user_id] if datasheet.submitted_by_user_id else None
+                )
+                await NotificationEscalationService.dispatch_event_notification(
+                    db=db,
+                    tenant_id=tenant_id,
+                    event_code="DATASHEET_RETURNED",
+                    title="Datasheet Returned by Technical Reviewer",
+                    message=f"Datasheet {str(datasheet.id)[:8].upper()} returned: {remarks_text}",
+                    entity_type="DATASHEET",
+                    entity_id=datasheet.id,
+                    entity_reference=test_record.test_id_number
+                    if test_record
+                    else str(datasheet.id)[:8].upper(),
+                    recipient_user_ids=target_ids,
+                    action_url="/lab/notifications",
+                )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal notification error on technical_review_decision: %s", exc)
+
         return TechnicalReviewDecisionResponse(
             datasheet_id=datasheet.id,
             decision=payload.decision,
@@ -748,6 +855,7 @@ class SubmissionService:
             test_record.status = "REOPENED"
 
         await db.flush()
+
         return {
             "datasheet_id": datasheet.id,
             "status": datasheet.status,
@@ -791,7 +899,9 @@ class SubmissionService:
         conditions = [DatasheetRecord.tenant_id == tenant_id]
         if norm_filter == "ALL":
             conditions.append(
-                DatasheetRecord.status.in_(["SUBMITTED", "RETURNED_FOR_CORRECTION", "APPROVED"])
+                DatasheetRecord.status.in_(
+                    ["SUBMITTED", "RETURNED_FOR_CORRECTION", "APPROVED", "QUALITY_VERIFIED"]
+                )
             )
         else:
             conditions.append(DatasheetRecord.status == norm_filter)
@@ -970,6 +1080,43 @@ class SubmissionService:
             for u_id, full_name in u_rows:
                 name_by_user[u_id] = full_name
 
+        # Map TestRecord -> JobCard -> TestReport so UI can launch Report Generation cleanly
+        from app.modules.reports.models import TestReport
+        from app.modules.scheduling.models import JobCard, JobCardItem
+
+        jc_by_tr: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+        report_by_jc: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+        if tr_ids:
+            jc_rows = (
+                await db.execute(
+                    select(JobCardItem.test_record_id, JobCard.id, JobCard.job_card_number)
+                    .join(JobCard, JobCard.id == JobCardItem.job_card_id)
+                    .where(
+                        JobCardItem.test_record_id.in_(tr_ids),
+                        JobCardItem.tenant_id == tenant_id,
+                    )
+                )
+            ).all()
+            for tr_id, jc_id, jc_num in jc_rows:
+                if tr_id not in jc_by_tr:
+                    jc_by_tr[tr_id] = (jc_id, jc_num)
+
+            jc_ids = list({jc_id for jc_id, _ in jc_by_tr.values()})
+            if jc_ids:
+                rpt_rows = (
+                    await db.execute(
+                        select(TestReport.job_card_id, TestReport.id, TestReport.report_number)
+                        .where(
+                            TestReport.job_card_id.in_(jc_ids),
+                            TestReport.tenant_id == tenant_id,
+                        )
+                        .order_by(TestReport.generated_at.desc().nullslast())
+                    )
+                ).all()
+                for jc_id, rpt_id, rpt_num in rpt_rows:
+                    if jc_id not in report_by_jc:
+                        report_by_jc[jc_id] = (rpt_id, rpt_num)
+
         items: list[ReviewQueueItemResponse] = []
         for ds, tr, tpl_name, user_email in rows:
             t_code, t_name = test_meta_by_lab_test.get(tr.lab_test_id, (None, None))
@@ -1070,6 +1217,18 @@ class SubmissionService:
                     approval_remarks=app_rem,
                     approved_at=ds.approved_at,
                     stage=stage_value,
+                    job_card_id=jc_by_tr[tr.id][0] if tr.id in jc_by_tr else None,
+                    job_card_number=jc_by_tr[tr.id][1] if tr.id in jc_by_tr else None,
+                    existing_report_id=(
+                        report_by_jc[jc_by_tr[tr.id][0]][0]
+                        if tr.id in jc_by_tr and jc_by_tr[tr.id][0] in report_by_jc
+                        else None
+                    ),
+                    existing_report_number=(
+                        report_by_jc[jc_by_tr[tr.id][0]][1]
+                        if tr.id in jc_by_tr and jc_by_tr[tr.id][0] in report_by_jc
+                        else None
+                    ),
                 )
             )
 
@@ -1886,6 +2045,24 @@ class SubmissionService:
         db.add(history)
 
         await db.flush()
+
+        # L8.12: Notify Report Manager on Quality Manager verification completion
+        try:
+            from app.modules.notifications.escalation_service import NotificationEscalationService
+
+            await NotificationEscalationService.dispatch_event_notification(
+                db=db,
+                tenant_id=tenant_id,
+                event_code="QUALITY_VERIFICATION_COMPLETED",
+                title="Quality Verification Completed — Ready for Report Generation",
+                message=f"Datasheet {str(datasheet.id)[:8].upper()} is QUALITY_VERIFIED.",
+                entity_type="DATASHEET",
+                entity_id=datasheet.id,
+                entity_reference=str(datasheet.id)[:8].upper(),
+                action_url="/lab/reports/release-queue",
+            )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal notification error on verify_datasheet: %s", exc)
 
         return QualityVerificationResponse(
             datasheet_id=datasheet.id,

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SLA Escalation Notice — {{ entity_reference }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f6f8;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:10px;border:1px solid #fca5a5;overflow:hidden;">
+          <tr>
+            <td style="background:#b91c1c;padding:20px 28px;color:#ffffff;">
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.9;">{{ laboratory_name }} · {{ escalation_level }} SLA BREACH</div>
+              <h1 style="margin:6px 0 0;font-size:18px;font-weight:600;">Overdue {{ stage_label }} Alert</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 28px;font-size:14px;line-height:1.6;">
+              <p style="margin:0 0 14px;">An ISO/IEC 17025 quality workflow item has exceeded its configured SLA turnaround threshold and requires supervisor attention.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:14px 18px;font-size:13px;line-height:1.7;">
+                    <div><strong>Reference:</strong> {{ entity_reference }}</div>
+                    <div><strong>Current Status:</strong> {{ current_status }}</div>
+                    <div><strong>Configured SLA Threshold:</strong> {{ threshold_hours }} hours</div>
+                    <div><strong>Elapsed Pending Time:</strong> {{ elapsed_hours }} hours</div>
+                    <div><strong>Escalated To Role:</strong> {{ escalated_to_role }}</div>
+                  </td>
+                </tr>
+              </table>
+              {% if action_url %}
+              <a href="{{ action_url }}" style="display:inline-block;background:#b91c1c;color:#ffffff;text-decoration:none;font-weight:600;font-size:13px;padding:10px 20px;border-radius:6px;">Review Overdue Item</a>
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

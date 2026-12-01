@@ -1,0 +1,80 @@
+{
+  "preview_watermarks": [
+    {
+      "code": "DRAFT_PREVIEW",
+      "label": "DRAFT — PREVIEW ONLY",
+      "text": "DRAFT - NOT FOR OFFICIAL RELEASE",
+      "description": "Default diagonal watermark rendered on live unapproved previews."
+    },
+    {
+      "code": "SIGNATORY_REVIEW",
+      "label": "FOR SIGNATORY REVIEW",
+      "text": "SIGNATORY REVIEW COPY",
+      "description": "Watermark displayed while an authorized signatory inspects report layout and results."
+    },
+    {
+      "code": "CONFIDENTIAL",
+      "label": "CONFIDENTIAL",
+      "text": "CONFIDENTIAL - INTERNAL USE ONLY",
+      "description": "Internal review watermark prior to formal release."
+    },
+    {
+      "code": "NONE",
+      "label": "No Watermark",
+      "text": "",
+      "description": "Render preview cleanly without overlay watermark text."
+    }
+  ],
+  "capture_modes": [
+    {
+      "code": "STORED_PROFILE",
+      "label": "Use Stored Signatory Profile Image",
+      "description": "Sign report version using the signatory's verified profile signature and official stamp."
+    },
+    {
+      "code": "DRAWN_PAD",
+      "label": "Capture Live Signature Pad",
+      "description": "Sign with a freshly drawn PNG canvas signature bound specifically to this report version."
+    },
+    {
+      "code": "UPLOADED_IMAGE",
+      "label": "Upload Session Signature Image",
+      "description": "Attach a PNG/JPEG signature image payload verified via magic bytes and SHA-256."
+    },
+    {
+      "code": "CERTIFICATE_HASH",
+      "label": "Cryptographic Digest Sign-Off",
+      "description": "Bind signatory identity and cryptographic document digest without graphical override."
+    }
+  ],
+  "verification_statuses": [
+    {
+      "code": "VERIFIED",
+      "label": "Cryptographically Verified",
+      "description": "Document hash, signature digest, and signatory authorization all match and remain valid."
+    },
+    {
+      "code": "HASH_MISMATCH",
+      "label": "Document Integrity Mismatch",
+      "description": "Rendered report HTML/PDF/snapshot no longer matches the cryptographic hash captured at signing."
+    },
+    {
+      "code": "SIGNATORY_REVOKED",
+      "label": "Signatory Revoked or Expired",
+      "description": "Signature was captured legitimately, but the signatory authorization has since been revoked or expired."
+    },
+    {
+      "code": "UNSIGNED",
+      "label": "Unsigned Draft",
+      "description": "Report version does not yet carry an authorized digital signature."
+    }
+  ],
+  "segregation_policy": {
+    "require_signatory_identity_match": true,
+    "allow_admin_proxy_sign": false,
+    "enforce_author_signatory_segregation": false,
+    "require_fresh_auth_on_amendment": true
+  },
+  "max_captured_signature_kb": 1024,
+  "allowed_image_mimes": ["image/png", "image/jpeg"]
+}

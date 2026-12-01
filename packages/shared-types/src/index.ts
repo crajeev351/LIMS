@@ -548,11 +548,30 @@ export interface UnifiedLoginInput {
   password: string;
 }
 
+export interface UnifiedMembershipChoice {
+  membership_id: string;
+  tenant_id: string;
+  laboratory_id: string;
+  laboratory_name: string;
+  facility_slug: string;
+  role_name: string;
+  role_code: string;
+  designation?: string | null;
+  department?: string | null;
+  employee_id: string;
+  full_name: string;
+  status: string;
+  is_initial_admin: boolean;
+}
+
 export interface UnifiedLoginResponse {
   portal: "super-admin" | "lab" | "customer";
   mfa_required: boolean;
   mfa_enrolled?: boolean;
   mfa_token?: string | null;
+  requires_membership_selection?: boolean;
+  selection_token?: string | null;
+  memberships?: UnifiedMembershipChoice[];
   access_token?: string | null;
   refresh_token?: string | null;
   token_type?: string;
@@ -577,6 +596,58 @@ export interface MasterSettingsProfile {
   last_login_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Module 8 L8.4 Datasheet Version Comparison Types
+// ---------------------------------------------------------------------------
+
+export interface FieldDiff {
+  field_path: string;
+  field_name: string;
+  version_a_value: any;
+  version_b_value: any;
+  diff_type: "ADDED" | "REMOVED" | "MODIFIED" | string;
+  severity: "INFO" | "WARNING" | "CRITICAL" | string;
+}
+
+export interface VersionSectionDiff {
+  added: FieldDiff[];
+  removed: FieldDiff[];
+  modified: FieldDiff[];
+}
+
+export type VersionFieldValuesDiff = VersionSectionDiff;
+export type VersionObservationsDiff = VersionSectionDiff;
+export type VersionCalculationsDiff = VersionSectionDiff;
+export type VersionValidationDiff = VersionSectionDiff;
+
+export interface DatasheetRecordVersionResponse {
+  id: string;
+  datasheet_record_id: string;
+  version_number: number;
+  field_values_snapshot: Record<string, any>[];
+  observations_snapshot: Record<string, any>[];
+  calculations_snapshot: Record<string, any> | null;
+  validation_snapshot: Record<string, any> | null;
+  submitted_by_user_id: string;
+  submitted_at: string;
+  submission_remarks: string | null;
+}
+
+export interface VersionDiffResponse {
+  datasheet_id: string;
+  version_a: number;
+  version_b: number;
+  version_a_timestamp: string;
+  version_b_timestamp: string;
+  version_a_submitted_by: string;
+  version_b_submitted_by: string;
+  field_values_diff: VersionFieldValuesDiff;
+  observations_diff: VersionObservationsDiff;
+  calculations_diff: VersionCalculationsDiff;
+  validation_diff: VersionValidationDiff;
+  summary: Record<string, number>;
 }
 
 export interface MasterSettingsCredentialsInput {

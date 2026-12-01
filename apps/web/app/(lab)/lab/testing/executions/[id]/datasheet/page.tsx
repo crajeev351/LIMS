@@ -409,8 +409,10 @@ export default function DynamicDatasheetEditorPage() {
 
   const statusMeta = getStateMeta(datasheet?.status || "DRAFT", "DATASHEET");
   const dsMeta = datasheet as any;
-  const backHref = getLabPortalHome(user?.role);
-  const roleCategory = getLabRoleCategory(user?.role);
+  const backHref = getLabPortalHome(user?.role, user?.roleName);
+  const roleCategory = getLabRoleCategory(user?.role, user?.roleName);
+  const isManagerViewOnly = roleCategory === "MANAGER";
+  const isReadOnly = Boolean(datasheet?.is_locked) || isManagerViewOnly;
 
   return (
     <LabGuard>
@@ -506,7 +508,7 @@ export default function DynamicDatasheetEditorPage() {
                 )}
               </div>
 
-              {!datasheet?.is_locked && (
+              {!isReadOnly && (
                 <>
                   <button
                     type="button"
@@ -680,7 +682,7 @@ export default function DynamicDatasheetEditorPage() {
                   const paramUnit = p.unit_symbol || p.unit || "";
                   const isReq = p.is_required ?? p.required;
                   const val = fieldValues[paramId] ?? fieldValues[p.code] ?? "";
-                  const isLocked = Boolean(datasheet.is_locked);
+                  const isLocked = isReadOnly;
                   const isCalculated = paramType === "CALCULATED";
 
                   return (
@@ -816,136 +818,181 @@ export default function DynamicDatasheetEditorPage() {
             )}
           </div>
 
-          {/* Section 2: Optional Bench Replicate Observations */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
+          {/* Section 2: Replicate Bench Observations */}
+          <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#F8FAFC] to-white border-b border-[#E2E8F0] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setShowObservations((prev) => !prev)}
-                className="flex items-center gap-2 text-left"
+                className="flex items-center gap-2.5 text-left group focus:outline-none"
               >
-                {showObservations ? (
-                  <ChevronDown className="w-4 h-4 text-[#718096]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#718096]" />
-                )}
+                <div className="w-7 h-7 rounded-lg bg-[#003EED]/10 text-[#003EED] flex items-center justify-center font-bold text-xs group-hover:bg-[#003EED]/20 transition-colors">
+                  {showObservations ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </div>
                 <div>
-                  <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
-                    Optional: Replicate Bench Observations ({observations.length})
-                  </h2>
-                  <p className="text-3xs text-[#718096] mt-0.5">
-                    Optional multi-specimen repeat notes (expand only if recording multiple
-                    replicate sub-readings).
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+                      Replicate Bench Observations
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-slate-100 text-slate-700">
+                      {observations.length} {observations.length === 1 ? "specimen" : "specimens"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Optional multi-specimen repeat notes and sub-readings for quality control or
+                    retest verification.
                   </p>
                 </div>
               </button>
 
-              {!datasheet?.is_locked && (
+              {!isReadOnly && (
                 <button
                   type="button"
                   onClick={() => {
                     setShowObservations(true);
                     handleAddObservationRow();
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold bg-[#003EED]/10 text-[#003EED] rounded-lg hover:bg-[#003EED]/20 flex items-center gap-1.5"
+                  className="px-3.5 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0032c2] shadow-2xs flex items-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Add Replicate Reading
+                  Add Specimen Reading
                 </button>
               )}
             </div>
 
-            {showObservations &&
-              (observations.length > 0 ? (
-                <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
-                        <th className="p-3 w-16">Row #</th>
-                        <th className="p-3 w-40">Specimen Code</th>
-                        <th className="p-3">Observation Data (JSON / Value)</th>
-                        <th className="p-3 w-28">Retest?</th>
-                        {!datasheet?.is_locked && <th className="p-3 w-20 text-center">Action</th>}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EDF0F3]">
-                      {observations.map((row) => (
-                        <tr key={row.row_index} className="hover:bg-[#F8FAFC]/50">
-                          <td className="p-3 font-mono text-[#718096]">{row.row_index}</td>
-                          <td className="p-3">
-                            <input
-                              type="text"
-                              value={row.specimen_identifier || ""}
-                              readOnly={Boolean(datasheet?.is_locked)}
-                              onChange={(e) => {
-                                const nextObs = observations.map((r) =>
-                                  r.row_index === row.row_index
-                                    ? { ...r, specimen_identifier: e.target.value }
-                                    : r
-                                );
-                                setObservations(nextObs);
-                              }}
-                              className="w-full text-xs border border-[#EDF0F3] rounded p-1.5 bg-white font-mono"
-                            />
-                          </td>
-                          <td className="p-3">
-                            <input
-                              type="text"
-                              value={
-                                typeof row.observation_data === "object"
-                                  ? JSON.stringify(row.observation_data)
-                                  : String(row.observation_data || "")
-                              }
-                              readOnly={Boolean(datasheet?.is_locked)}
-                              onChange={(e) => {
-                                try {
-                                  const parsed = JSON.parse(e.target.value);
-                                  handleObservationCellChange(row.row_index, "raw", parsed);
-                                } catch {
-                                  handleObservationCellChange(
-                                    row.row_index,
-                                    "reading",
-                                    e.target.value
+            {showObservations && (
+              <div className="p-6 space-y-4">
+                {observations.length > 0 ? (
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold">
+                          <th className="py-3 px-4 w-16 text-center">#</th>
+                          <th className="py-3 px-4 w-48">Specimen Code</th>
+                          <th className="py-3 px-4">Observation Data / Key-Value Readings</th>
+                          <th className="py-3 px-4 w-32">Status / Type</th>
+                          {!isReadOnly && <th className="py-3 px-4 w-20 text-center">Action</th>}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {observations.map((row) => (
+                          <tr
+                            key={row.row_index}
+                            className="hover:bg-slate-50/60 transition-colors"
+                          >
+                            <td className="py-3.5 px-4 font-mono text-center font-semibold text-slate-500">
+                              {row.row_index}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <input
+                                type="text"
+                                value={row.specimen_identifier || ""}
+                                readOnly={isReadOnly}
+                                placeholder="e.g. SP-1"
+                                onChange={(e) => {
+                                  const nextObs = observations.map((r) =>
+                                    r.row_index === row.row_index
+                                      ? { ...r, specimen_identifier: e.target.value }
+                                      : r
                                   );
-                                }
-                              }}
-                              placeholder='{"reading": 45.2, "unit": "MPa"}'
-                              className="w-full text-xs font-mono border border-[#EDF0F3] rounded p-1.5 bg-white"
-                            />
-                          </td>
-                          <td className="p-3">
-                            <span
-                              className={`inline-flex px-2 py-0.5 rounded text-2xs font-semibold ${
-                                row.is_retest
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-gray-100 text-gray-700"
-                              }`}
-                            >
-                              {row.is_retest ? "Retest" : "Original"}
-                            </span>
-                          </td>
-                          {!datasheet?.is_locked && (
-                            <td className="p-3 text-center">
+                                  setObservations(nextObs);
+                                }}
+                                className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono focus:border-[#003EED] focus:ring-1 focus:ring-[#003EED] outline-none transition-all shadow-2xs"
+                              />
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="space-y-1">
+                                <input
+                                  type="text"
+                                  value={
+                                    typeof row.observation_data === "object"
+                                      ? JSON.stringify(row.observation_data)
+                                      : String(row.observation_data || "")
+                                  }
+                                  readOnly={isReadOnly}
+                                  onChange={(e) => {
+                                    try {
+                                      const parsed = JSON.parse(e.target.value);
+                                      handleObservationCellChange(row.row_index, "raw", parsed);
+                                    } catch {
+                                      handleObservationCellChange(
+                                        row.row_index,
+                                        "reading",
+                                        e.target.value
+                                      );
+                                    }
+                                  }}
+                                  placeholder='e.g. {"reading": 45.2, "unit": "MPa"}'
+                                  className="w-full text-xs font-mono border border-slate-200 rounded-lg px-3 py-2 bg-white focus:border-[#003EED] focus:ring-1 focus:ring-[#003EED] outline-none transition-all shadow-2xs text-slate-800"
+                                />
+                                <div className="text-3xs text-slate-400 pl-0.5">
+                                  Enter raw JSON object or comma-separated bench reading values.
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
                               <button
                                 type="button"
-                                onClick={() => handleDeleteObservationRow(row.row_index)}
-                                className="text-red-500 hover:text-red-700 p-1"
-                                title="Delete Row"
+                                disabled={isReadOnly}
+                                onClick={() => {
+                                  if (isReadOnly) return;
+                                  const nextObs = observations.map((r) =>
+                                    r.row_index === row.row_index
+                                      ? { ...r, is_retest: !r.is_retest }
+                                      : r
+                                  );
+                                  setObservations(nextObs);
+                                  triggerSave(fieldValues, nextObs, true);
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                                  row.is_retest
+                                    ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+                                    : "bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
+                                }`}
+                                title="Click to toggle Retest / Original status"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    row.is_retest ? "bg-amber-500" : "bg-slate-400"
+                                  }`}
+                                />
+                                {row.is_retest ? "Retest" : "Original"}
                               </button>
                             </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="p-6 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl">
-                  <p className="text-xs text-[#718096]">No observation readings added yet.</p>
-                </div>
-              ))}
+                            {!isReadOnly && (
+                              <td className="py-3.5 px-4 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteObservationRow(row.row_index)}
+                                  className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Delete Specimen Row"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                    <p className="text-xs font-medium text-slate-600">
+                      No replicate observation specimens added yet.
+                    </p>
+                    <p className="text-3xs text-slate-400 mt-1">
+                      Click &ldquo;Add Specimen Reading&rdquo; above to record multiple replicate
+                      sub-readings.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

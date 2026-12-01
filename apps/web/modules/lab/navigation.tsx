@@ -29,44 +29,67 @@ export type LabRoleCategory =
   | "BILLING"
   | "OTHER";
 
-export function getLabRoleCategory(role?: string | null): LabRoleCategory {
-  const r = String(role || "")
-    .trim()
-    .toUpperCase();
-  if (!r) return "ADMIN";
-  if (r === "LAB_ADMIN" || r === "LAB_DIRECTOR" || r.includes("ADMIN") || r.includes("DIRECTOR")) {
+export function getLabRoleCategory(
+  role?: string | null,
+  roleName?: string | null
+): LabRoleCategory {
+  const combined = `${role || ""} ${roleName || ""}`.trim().toUpperCase();
+  if (!combined) return "OTHER";
+  if (
+    combined.includes("LAB_ADMIN") ||
+    combined.includes("LAB_DIRECTOR") ||
+    /\bADMIN\b/.test(combined) ||
+    combined.includes("ADMINISTRATOR") ||
+    /\bDIRECTOR\b/.test(combined)
+  ) {
     return "ADMIN";
   }
   if (
-    r === "TECHNICAL_MGR" ||
-    r === "QUALITY_MGR" ||
-    r === "SECTION_HEAD" ||
-    r.includes("MGR") ||
-    r.includes("MANAGER") ||
-    r.includes("HEAD") ||
-    r.includes("SUPERVISOR") ||
-    r.includes("LEAD")
+    combined.includes("TECHNICAL_MGR") ||
+    combined.includes("QUALITY_MGR") ||
+    combined.includes("SECTION_HEAD") ||
+    combined.includes("MGR") ||
+    combined.includes("MANAGER") ||
+    combined.includes("HEAD") ||
+    combined.includes("SUPERVISOR") ||
+    combined.includes("LEAD")
   ) {
     return "MANAGER";
   }
-  if (r === "SENIOR_TECH" || r === "JUNIOR_TECH" || r.includes("TECH") || r.includes("ANALYST")) {
+  if (
+    combined.includes("SENIOR_TECH") ||
+    combined.includes("JUNIOR_TECH") ||
+    combined.includes("TECH") ||
+    combined.includes("ANALYST") ||
+    combined.includes("OPERATOR")
+  ) {
     return "TECHNICIAN";
   }
-  if (r === "SAMPLE_RECEIVER" || r.includes("RECEIVER") || r.includes("INTAKE")) {
+  if (
+    combined.includes("SAMPLE_RECEIVER") ||
+    combined.includes("RECEIVER") ||
+    combined.includes("INTAKE")
+  ) {
     return "SAMPLE_RECEIVER";
   }
-  if (r === "BILLING_EXEC" || r.includes("BILL")) {
+  if (
+    combined.includes("BILLING_EXEC") ||
+    combined.includes("BILL") ||
+    combined.includes("FINANCE") ||
+    combined.includes("ACCOUNT")
+  ) {
     return "BILLING";
   }
   return "OTHER";
 }
 
-export function getLabPortalHome(role?: string | null): string {
-  const cat = getLabRoleCategory(role);
+export function getLabPortalHome(role?: string | null, roleName?: string | null): string {
+  const cat = getLabRoleCategory(role, roleName);
+  if (cat === "ADMIN") return "/lab/dashboard";
   if (cat === "TECHNICIAN") return "/lab/testing";
   if (cat === "MANAGER") return "/lab/testing/review-queue";
   if (cat === "SAMPLE_RECEIVER") return "/lab/inward";
-  return "/lab/dashboard";
+  return "/employee/dashboard";
 }
 
 export function getLabRoleDisplayName(role?: string | null, roleName?: string | null): string {
@@ -84,12 +107,16 @@ export function getLabRoleDisplayName(role?: string | null, roleName?: string | 
   return r ? r.replace(/_/g, " ") : "Laboratory User";
 }
 
-export function canAccessLabPath(role: string | undefined | null, pathname: string): boolean {
+export function canAccessLabPath(
+  role: string | undefined | null,
+  pathname: string,
+  roleName?: string | null
+): boolean {
   const path = pathname || "/";
   if (path.startsWith("/employee/profile") || path.startsWith("/lab/forgot-password")) {
     return true;
   }
-  const cat = getLabRoleCategory(role);
+  const cat = getLabRoleCategory(role, roleName);
   if (cat === "ADMIN") return true;
 
   if (cat === "TECHNICIAN") {
@@ -112,6 +139,8 @@ export function canAccessLabPath(role: string | undefined | null, pathname: stri
     return (
       path === "/lab/testing/review-queue" ||
       path === "/lab/catalogue/tests" ||
+      path === "/technical/tests" ||
+      path === "/technical/equipment" ||
       path.startsWith("/lab/testing/executions/")
     );
   }
@@ -128,7 +157,7 @@ export function canAccessLabPath(role: string | undefined | null, pathname: stri
     );
   }
 
-  return path === "/lab/testing" || path.startsWith("/lab/testing/") || path === "/lab/dashboard";
+  return path === "/employee/dashboard" || path.startsWith("/employee/profile");
 }
 
 // Streamlined Lab Admin Navigation (clean workflow without fragmented clicks)
@@ -279,10 +308,24 @@ export const sampleReceiverNavItems: NavItem[] = [
   },
 ];
 
-export function getLabNavItemsForRole(role?: string | null): NavItem[] {
-  const cat = getLabRoleCategory(role);
+export const restrictedEmployeeNavItems: NavItem[] = [
+  {
+    label: "Workspace Overview",
+    href: "/employee/dashboard",
+    icon: <Activity className="w-4 h-4" />,
+  },
+  {
+    label: "My Profile",
+    href: "/employee/profile",
+    icon: <Users className="w-4 h-4" />,
+  },
+];
+
+export function getLabNavItemsForRole(role?: string | null, roleName?: string | null): NavItem[] {
+  const cat = getLabRoleCategory(role, roleName);
+  if (cat === "ADMIN") return labNavItems;
   if (cat === "TECHNICIAN") return technicianNavItems;
   if (cat === "MANAGER") return managerNavItems;
   if (cat === "SAMPLE_RECEIVER") return sampleReceiverNavItems;
-  return labNavItems;
+  return restrictedEmployeeNavItems;
 }

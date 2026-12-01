@@ -22,7 +22,7 @@ import {
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
 import { api } from "@/services/api";
@@ -181,6 +181,7 @@ export default function TestExecutionDetailPage() {
   };
 
   const statusMeta = getStateMeta(execution?.status || "PENDING", "TEST_EXECUTION");
+  const isManagerViewOnly = getLabRoleCategory(user?.role, user?.roleName) === "MANAGER";
 
   return (
     <LabGuard>
@@ -190,7 +191,7 @@ export default function TestExecutionDetailPage() {
         navItems={labNavItems}
         userFullName={user?.fullName || "Technician"}
         userEmail={user?.email || ""}
-        userRole="Staff"
+        userRole={user?.role || "Staff"}
         onLogout={logout}
       >
         <div className="space-y-6">
@@ -240,7 +241,7 @@ export default function TestExecutionDetailPage() {
                 Refresh
               </button>
 
-              {execution?.status === "IN_PROGRESS" && (
+              {!isManagerViewOnly && execution?.status === "IN_PROGRESS" && (
                 <>
                   <button
                     type="button"
@@ -269,7 +270,7 @@ export default function TestExecutionDetailPage() {
                 </>
               )}
 
-              {execution?.status === "PAUSED" && (
+              {!isManagerViewOnly && execution?.status === "PAUSED" && (
                 <button
                   type="button"
                   onClick={() => setShowResumeModal(true)}
@@ -280,7 +281,7 @@ export default function TestExecutionDetailPage() {
                 </button>
               )}
 
-              {execution?.status === "ON_HOLD" && (
+              {!isManagerViewOnly && execution?.status === "ON_HOLD" && (
                 <button
                   type="button"
                   onClick={() => setShowResumeModal(true)}

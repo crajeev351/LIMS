@@ -200,16 +200,40 @@ class FormulaVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class FormulaApproval(UUIDPrimaryKeyMixin, Base):
-    """Formal Review, Verification, and Approval Audit Trail for Formula Versions."""
+    """Formal Review, Verification, and Approval Audit Trail for Formula Versions and Test Reports.
+
+    Generic approval engine that supports:
+    - DATASHEET_APPROVAL: Technical review approval of datasheet (L8.2)
+    - TEST_REPORT: Quality verification approval for test report generation (L8.3)
+    """
 
     __tablename__ = "formula_approvals"
 
-    formula_version_id: Mapped[uuid.UUID] = mapped_column(
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=True,
+        comment="Tenant ID for RLS isolation (NULL for platform-level approvals)",
+    )
+    entity_type: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="DATASHEET_APPROVAL",
+        comment="Entity type for FormulaApproval record (DATASHEET_APPROVAL, TEST_REPORT)",
+    )
+    datasheet_record_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("datasheet_records.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Associated datasheet record ID (for TEST_REPORT entity type)",
+    )
+    formula_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("formula_versions.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
-        comment="Target formula version under review",
+        comment="Target formula version under review (for DATASHEET_APPROVAL entity type)",
     )
     stage: Mapped[str] = mapped_column(
         String(50),
@@ -228,7 +252,7 @@ class FormulaApproval(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         comment="Timestamp when stage transition was executed",
     )
-    comments: Mapped[str | None] = mapped_column(
+    remarks: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
         comment="Review notes, verification findings, or rejection justification",
@@ -245,7 +269,9 @@ class FormulaApproval(UUIDPrimaryKeyMixin, Base):
     )
 
     __table_args__ = (
+        Index("ix_formula_approvals_entity_type", "entity_type"),
         Index("ix_formula_approvals_version_time", "formula_version_id", "action_timestamp"),
+        Index("ix_formula_approvals_datasheet", "datasheet_record_id", "tenant_id"),
     )
 
 

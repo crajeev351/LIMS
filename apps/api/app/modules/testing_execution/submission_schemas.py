@@ -11,11 +11,57 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 __test__ = False
+
+
+class ReviewStage(StrEnum):
+    """Review stage for Module 8 queue filtering."""
+
+    TECHNICAL_REVIEW = "TECHNICAL_REVIEW"
+    QUALITY_VERIFICATION = "QUALITY_VERIFICATION"
+
+
+class TechnicalReviewDecision(StrEnum):
+    """Decision options for Technical Review (Module 8 L8.2)."""
+
+    APPROVE = "APPROVE"
+    RETURN_FOR_CORRECTION = "RETURN_FOR_CORRECTION"
+    REQUEST_CLARIFICATION = "REQUEST_CLARIFICATION"
+
+
+class TechnicalReviewDecisionRequest(BaseModel):
+    """Payload for technical review decision endpoint."""
+
+    decision: TechnicalReviewDecision = Field(
+        ..., description="Review decision: APPROVE, RETURN_FOR_CORRECTION, or REQUEST_CLARIFICATION"
+    )
+    reason_id: uuid.UUID | None = Field(
+        None,
+        description="Reason catalogue identifier (required for RETURN_FOR_CORRECTION if standard reason not used)",
+    )
+    remarks: str | None = Field(
+        None,
+        max_length=1000,
+        description="Comments or feedback for the technician or audit trail",
+    )
+
+
+class TechnicalReviewDecisionResponse(BaseModel):
+    """Outcome payload for technical review decision."""
+
+    datasheet_id: uuid.UUID
+    decision: TechnicalReviewDecision
+    status: str
+    version: int
+    is_locked: bool
+    action_by_user_id: uuid.UUID
+    action_timestamp: datetime
+    remarks: str | None = None
 
 
 class DatasheetSubmitRequest(BaseModel):
@@ -132,6 +178,7 @@ class ReviewQueueItemResponse(BaseModel):
     return_remarks: str | None = None
     approval_remarks: str | None = None
     approved_at: datetime | None = None
+    stage: ReviewStage | None = None
 
 
 class ReviewQueueResponse(BaseModel):
@@ -181,3 +228,121 @@ class RetestInitiationResponse(BaseModel):
     retest_type: str
     status: str
     initiated_at: datetime
+
+
+class QualityVerificationRequest(BaseModel):
+    """Payload for Quality Manager verification of a datasheet.
+
+    Quality Manager verifies the technical review outcome and approves
+    the datasheet for test report generation.
+    """
+
+    remarks: str | None = Field(
+        None,
+        max_length=1000,
+        description="Quality Manager verification comments and sign-off remarks",
+    )
+
+
+class QualityVerificationResponse(BaseModel):
+    """Outcome payload for Quality Manager verification."""
+
+    datasheet_id: uuid.UUID
+    status: str  # QUALITY_VERIFIED
+    version: int
+    is_locked: bool
+    action_by_user_id: uuid.UUID
+    action_timestamp: datetime
+    entity_type: str = Field(
+        default="TEST_REPORT", description="Entity type for FormulaApproval record"
+    )
+    remarks: str | None = None
+
+
+class TestReportApprovalResponse(BaseModel):
+    """Response payload for test report approval status."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    datasheet_id: uuid.UUID
+    test_record_id: uuid.UUID
+    status: str  # QUALITY_VERIFIED
+    approved_at: datetime | None = None
+    approved_by_user_id: uuid.UUID | None = None
+    test_report_ready: bool = True
+
+
+# ============================================================================
+# L8.4 Datasheet Version Comparison Schemas
+# ============================================================================
+
+
+class FieldDiff(BaseModel):
+    """Represents a difference in a single field between two versions."""
+
+    field_path: str = Field(
+        ..., description="Dot-notation path to the field (e.g., 'field_values.0.numeric_value')"
+    )
+    field_name: str = Field(..., description="Human-readable field name")
+    version_a_value: Any = Field(None, description="Value in version A")
+    version_b_value: Any = Field(None, description="Value in version B")
+    diff_type: str = Field(..., description="Type of difference: ADDED, REMOVED, MODIFIED")
+    severity: str = Field(default="INFO", description="Severity: INFO, WARNING, CRITICAL")
+
+
+class VersionFieldValuesDiff(BaseModel):
+    """Diff for field values snapshot between two versions."""
+
+    added: list[FieldDiff] = Field(default_factory=list)
+    removed: list[FieldDiff] = Field(default_factory=list)
+    modified: list[FieldDiff] = Field(default_factory=list)
+
+
+class VersionObservationsDiff(BaseModel):
+    """Diff for observations snapshot between two versions."""
+
+    added: list[FieldDiff] = Field(default_factory=list)
+    removed: list[FieldDiff] = Field(default_factory=list)
+    modified: list[FieldDiff] = Field(default_factory=list)
+
+
+class VersionCalculationsDiff(BaseModel):
+    """Diff for calculations snapshot between two versions."""
+
+    added: list[FieldDiff] = Field(default_factory=list)
+    removed: list[FieldDiff] = Field(default_factory=list)
+    modified: list[FieldDiff] = Field(default_factory=list)
+
+
+class VersionValidationDiff(BaseModel):
+    """Diff for validation snapshot between two versions."""
+
+    added: list[FieldDiff] = Field(default_factory=list)
+    removed: list[FieldDiff] = Field(default_factory=list)
+    modified: list[FieldDiff] = Field(default_factory=list)
+
+
+class VersionDiffResponse(BaseModel):
+    """Complete structured diff between two datasheet versions.
+
+    Compares field_values_snapshot, observations_snapshot,
+    calculations_snapshot, and validation_snapshot.
+    """
+
+    datasheet_id: uuid.UUID
+    version_a: int = Field(..., description="First version number (older)")
+    version_b: int = Field(..., description="Second version number (newer)")
+    version_a_timestamp: datetime
+    version_b_timestamp: datetime
+    version_a_submitted_by: uuid.UUID
+    version_b_submitted_by: uuid.UUID
+
+    field_values_diff: VersionFieldValuesDiff = Field(default_factory=VersionFieldValuesDiff)
+    observations_diff: VersionObservationsDiff = Field(default_factory=VersionObservationsDiff)
+    calculations_diff: VersionCalculationsDiff = Field(default_factory=VersionCalculationsDiff)
+    validation_diff: VersionValidationDiff = Field(default_factory=VersionValidationDiff)
+
+    summary: dict[str, int] = Field(
+        default_factory=dict,
+        description="Summary counts: total_changes, field_values_changes, observations_changes, calculations_changes, validation_changes",
+    )

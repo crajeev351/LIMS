@@ -5,7 +5,12 @@ import { ArrowRight, Building2, FlaskConical, FolderTree, KeyRound, Shield } fro
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import {
+  getLabPortalHome,
+  getLabRoleCategory,
+  getLabRoleDisplayName,
+  labNavItems,
+} from "@/modules/lab/navigation";
 
 export default function EmployeeDashboardPage() {
   const { user, laboratory, logout } = useLabAuth();
@@ -71,7 +76,7 @@ export default function EmployeeDashboardPage() {
                   Assigned Role
                 </span>
                 <h3 className="text-base font-bold text-slate-900 mt-1">
-                  {user?.role || "Laboratory Staff"}
+                  {getLabRoleDisplayName(user?.role, user?.roleName)}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Scope-enforced permissions active</p>
               </div>
@@ -108,12 +113,21 @@ export default function EmployeeDashboardPage() {
                   measurement standards are configured for this laboratory.
                 </p>
                 <div className="pt-3 flex items-center gap-4">
-                  <Link
-                    href="/lab/users"
-                    className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-800"
-                  >
-                    View Colleague Directory <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Link>
+                  {getLabRoleCategory(user?.role, user?.roleName) === "ADMIN" ? (
+                    <Link
+                      href="/lab/users"
+                      className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                    >
+                      View Colleague Directory <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href={getLabPortalHome(user?.role, user?.roleName)}
+                      className="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                    >
+                      Open Assigned Workspace <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Link>
+                  )}
                   <Link
                     href="/employee/profile"
                     className="inline-flex items-center text-xs font-medium text-slate-600 hover:text-slate-800"

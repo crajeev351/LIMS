@@ -25,7 +25,7 @@ from app.core.exceptions import (
 )
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.configuration.models import DatasheetTemplate
-from app.modules.formulas.models import CalculationRecord
+from app.modules.formulas.models import CalculationRecord, FormulaApproval
 from app.modules.scheduling.models import ReasonCatalogue, TestRecord
 from app.modules.testing_execution.calculation_service import CalculationService
 from app.modules.testing_execution.models import (
@@ -37,17 +37,31 @@ from app.modules.testing_execution.models import (
     TestExecution,
     TestRetestRecord,
 )
+from app.modules.testing_execution.service import ExecutionService
 from app.modules.testing_execution.submission_schemas import (
     DatasheetApproveRequest,
     DatasheetRecordVersionResponse,
     DatasheetReopenRequest,
     DatasheetReturnRequest,
     DatasheetSubmitRequest,
+    FieldDiff,
+    QualityVerificationRequest,
+    QualityVerificationResponse,
     RetestInitiationRequest,
     RetestInitiationResponse,
     ReviewDatasheetDetailResponse,
     ReviewQueueItemResponse,
     ReviewQueueResponse,
+    ReviewStage,
+    TechnicalReviewDecision,
+    TechnicalReviewDecisionRequest,
+    TechnicalReviewDecisionResponse,
+    TestReportApprovalResponse,
+    VersionCalculationsDiff,
+    VersionDiffResponse,
+    VersionFieldValuesDiff,
+    VersionObservationsDiff,
+    VersionValidationDiff,
 )
 from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
 
@@ -492,6 +506,179 @@ class SubmissionService:
         }
 
     @classmethod
+    async def technical_review_decision(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+        user_id: uuid.UUID,
+        payload: TechnicalReviewDecisionRequest,
+        is_supervisor: bool = True,
+    ) -> TechnicalReviewDecisionResponse:
+        """Technical Reviewer decision on submitted datasheet: APPROVE, RETURN_FOR_CORRECTION, or REQUEST_CLARIFICATION.
+
+        Enforces segregation of duties: reviewer cannot be the original submitter.
+        """
+        await set_tenant_context(db, tenant_id)
+
+        if not is_supervisor:
+            raise ForbiddenError(
+                "Only Technical Managers, Section Heads, or Lab Administrators can perform technical review decisions."
+            )
+
+        stmt = (
+            select(DatasheetRecord)
+            .where(
+                DatasheetRecord.id == datasheet_id,
+                DatasheetRecord.tenant_id == tenant_id,
+            )
+            .with_for_update()
+        )
+        datasheet = (await db.execute(stmt)).scalars().first()
+        if not datasheet:
+            raise NotFoundError("Datasheet record not found.")
+
+        # Must be in SUBMITTED status for technical review
+        if datasheet.status != "SUBMITTED":
+            raise ConflictError(
+                f"Datasheet cannot be reviewed in status '{datasheet.status}'. Must be 'SUBMITTED'."
+            )
+
+        # Segregation of duties: reviewer cannot be the submitter
+        if datasheet.submitted_by_user_id and datasheet.submitted_by_user_id == user_id:
+            raise ForbiddenError(
+                "Segregation of duties violation: You cannot review a datasheet you submitted."
+            )
+
+        now = datetime.now(UTC)
+        prev_status = datasheet.status
+
+        # Resolve reason if provided or required
+        resolved_reason_id = payload.reason_id
+        if payload.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION:
+            if resolved_reason_id is None:
+                # Pick default active RETURN_FOR_CORRECTION reason
+                reason_stmt = (
+                    select(ReasonCatalogue)
+                    .where(
+                        ReasonCatalogue.category == "RETURN_FOR_CORRECTION",
+                        and_(
+                            (ReasonCatalogue.tenant_id == tenant_id)
+                            | (ReasonCatalogue.tenant_id.is_(None))
+                        ),
+                    )
+                    .order_by(ReasonCatalogue.created_at.asc())
+                )
+                reason = (await db.execute(reason_stmt)).scalars().first()
+                resolved_reason_id = reason.id if reason else None
+            else:
+                # Validate provided reason
+                reason_stmt = select(ReasonCatalogue).where(
+                    ReasonCatalogue.id == resolved_reason_id,
+                    and_(
+                        (ReasonCatalogue.tenant_id == tenant_id)
+                        | (ReasonCatalogue.tenant_id.is_(None))
+                    ),
+                )
+                reason = (await db.execute(reason_stmt)).scalars().first()
+                if not reason:
+                    raise NotFoundError("Reason catalogue code not found.")
+
+        if payload.decision == TechnicalReviewDecision.APPROVE:
+            # Approve: lock and move to APPROVED (ready for Quality Verification)
+            datasheet.is_locked = True
+            datasheet.status = "APPROVED"
+            datasheet.approved_at = now
+            datasheet.approved_by_user_id = user_id
+            datasheet.updated_at = now
+
+            remarks_text = (
+                payload.remarks
+                if payload and payload.remarks
+                else "Approved by Technical Reviewer for Quality Verification"
+            )
+            history_action = "TECHNICAL_REVIEW_APPROVE"
+
+        elif payload.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION:
+            # Return for correction: unlock, increment version, return to technician
+            datasheet.is_locked = False
+            datasheet.status = "RETURNED_FOR_CORRECTION"
+            datasheet.current_version_number += 1
+            datasheet.version += 1
+            datasheet.updated_at = now
+
+            remarks_text = payload.remarks or "Returned for correction by Technical Reviewer"
+            history_action = "TECHNICAL_REVIEW_RETURN"
+
+        elif payload.decision == TechnicalReviewDecision.REQUEST_CLARIFICATION:
+            # Request clarification: keep locked but mark status for clarification
+            datasheet.status = "CLARIFICATION_REQUESTED"
+            datasheet.updated_at = now
+
+            remarks_text = payload.remarks or "Clarification requested by Technical Reviewer"
+            history_action = "TECHNICAL_REVIEW_CLARIFICATION"
+
+        else:
+            raise ValidationError(f"Unknown technical review decision: {payload.decision}")
+
+        # Append submission history
+        history = DatasheetSubmissionHistory(
+            tenant_id=tenant_id,
+            datasheet_record_id=datasheet.id,
+            action=history_action,
+            from_status=prev_status,
+            to_status=datasheet.status,
+            action_by_user_id=user_id,
+            action_timestamp=now,
+            reason_id=resolved_reason_id,
+            remarks=remarks_text,
+        )
+        db.add(history)
+
+        # Synchronize TestRecord and TestExecution
+        tr_stmt = select(TestRecord).where(
+            TestRecord.id == datasheet.test_record_id,
+            TestRecord.tenant_id == tenant_id,
+        )
+        test_record = (await db.execute(tr_stmt)).scalars().first()
+        if test_record:
+            if payload.decision == TechnicalReviewDecision.APPROVE:
+                test_record.status = "COMPLETED"
+            elif payload.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION:
+                test_record.status = "RETURNED_FOR_CORRECTION"
+            elif payload.decision == TechnicalReviewDecision.REQUEST_CLARIFICATION:
+                test_record.status = "CLARIFICATION_REQUESTED"
+
+        if datasheet.execution_id:
+            exec_stmt = select(TestExecution).where(
+                TestExecution.id == datasheet.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            execution = (await db.execute(exec_stmt)).scalars().first()
+            if execution:
+                if payload.decision == TechnicalReviewDecision.APPROVE:
+                    execution.status = "COMPLETED"
+                    if not execution.completed_at:
+                        execution.completed_at = now
+                elif payload.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION:
+                    execution.status = "IN_PROGRESS"
+                    execution.completed_at = None
+                # For CLARIFICATION_REQUESTED, execution stays as-is (completed but awaiting clarification)
+
+        await db.flush()
+
+        return TechnicalReviewDecisionResponse(
+            datasheet_id=datasheet.id,
+            decision=payload.decision,
+            status=datasheet.status,
+            version=datasheet.current_version_number,
+            is_locked=datasheet.is_locked,
+            action_by_user_id=user_id,
+            action_timestamp=now,
+            remarks=payload.remarks,
+        )
+
+    @classmethod
     async def reopen_datasheet(
         cls,
         db: AsyncSession,
@@ -579,11 +766,28 @@ class SubmissionService:
         page_size: int = 20,
         section_id: uuid.UUID | None = None,
         status_filter: str | None = None,
+        stage: str | None = None,
     ) -> ReviewQueueResponse:
-        """Module 8 & Technical Manager Queue: Lists datasheets for review, returned items, or approved items ready for report."""
+        """Module 8 & Technical Manager Queue: Lists datasheets for review, returned items, or approved items ready for report.
+
+        Stage filtering:
+        - TECHNICAL_REVIEW: shows datasheets with status SUBMITTED (awaiting technical review)
+        - QUALITY_VERIFICATION: shows datasheets with status APPROVED (awaiting quality verification)
+        """
         await set_tenant_context(db, tenant_id)
 
-        norm_filter = (status_filter or "SUBMITTED").strip().upper()
+        # Determine status filter based on stage if provided
+        if stage:
+            stage_upper = stage.strip().upper()
+            if stage_upper == "TECHNICAL_REVIEW":
+                norm_filter = "SUBMITTED"
+            elif stage_upper == "QUALITY_VERIFICATION":
+                norm_filter = "APPROVED"
+            else:
+                norm_filter = (status_filter or "SUBMITTED").strip().upper()
+        else:
+            norm_filter = (status_filter or "SUBMITTED").strip().upper()
+
         conditions = [DatasheetRecord.tenant_id == tenant_id]
         if norm_filter == "ALL":
             conditions.append(
@@ -825,6 +1029,13 @@ class SubmissionService:
                 if not app_rem and h.action == "APPROVE":
                     app_rem = h.remarks
 
+            # Determine stage based on datasheet status
+            stage_value = None
+            if ds.status == "SUBMITTED":
+                stage_value = ReviewStage.TECHNICAL_REVIEW
+            elif ds.status == "APPROVED":
+                stage_value = ReviewStage.QUALITY_VERIFICATION
+
             items.append(
                 ReviewQueueItemResponse(
                     datasheet_id=ds.id,
@@ -858,6 +1069,7 @@ class SubmissionService:
                     return_remarks=ret_rem,
                     approval_remarks=app_rem,
                     approved_at=ds.approved_at,
+                    stage=stage_value,
                 )
             )
 
@@ -1010,6 +1222,466 @@ class SubmissionService:
         return DatasheetRecordVersionResponse.model_validate(version_rec)
 
     @classmethod
+    async def compare_versions(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+        version_a: int,
+        version_b: int,
+    ) -> VersionDiffResponse:
+        """Compare two datasheet versions and return structured diff.
+
+        Returns a comprehensive diff covering:
+        - field_values_snapshot (parameter values, units, calculated flags)
+        - observations_snapshot (specimen observations, tabular data)
+        - calculations_snapshot (formula inputs, outputs, status)
+        - validation_snapshot (validation errors, warnings, out-of-range status)
+
+        Args:
+            db: Database session
+            tenant_id: Tenant ID for RLS isolation
+            datasheet_id: Datasheet record ID
+            version_a: First version number (older/baseline)
+            version_b: Second version number (newer/comparison)
+
+        Returns:
+            VersionDiffResponse with structured field-level differences
+        """
+        await set_tenant_context(db, tenant_id)
+
+        # Validate datasheet exists
+        ds_stmt = select(DatasheetRecord).where(
+            DatasheetRecord.id == datasheet_id,
+            DatasheetRecord.tenant_id == tenant_id,
+        )
+        datasheet = (await db.execute(ds_stmt)).scalars().first()
+        if not datasheet:
+            raise NotFoundError(f"Datasheet {datasheet_id} not found.")
+
+        # Load both versions
+        v_a_stmt = select(DatasheetRecordVersion).where(
+            DatasheetRecordVersion.datasheet_record_id == datasheet_id,
+            DatasheetRecordVersion.version_number == version_a,
+            DatasheetRecordVersion.tenant_id == tenant_id,
+        )
+        v_b_stmt = select(DatasheetRecordVersion).where(
+            DatasheetRecordVersion.datasheet_record_id == datasheet_id,
+            DatasheetRecordVersion.version_number == version_b,
+            DatasheetRecordVersion.tenant_id == tenant_id,
+        )
+
+        version_a_rec = (await db.execute(v_a_stmt)).scalars().first()
+        version_b_rec = (await db.execute(v_b_stmt)).scalars().first()
+
+        if not version_a_rec:
+            raise NotFoundError(f"Version {version_a} not found for datasheet {datasheet_id}.")
+        if not version_b_rec:
+            raise NotFoundError(f"Version {version_b} not found for datasheet {datasheet_id}.")
+
+        # Perform diffs for each snapshot type
+        field_values_diff = cls._diff_field_values(
+            version_a_rec.field_values_snapshot, version_b_rec.field_values_snapshot
+        )
+        observations_diff = cls._diff_observations(
+            version_a_rec.observations_snapshot, version_b_rec.observations_snapshot
+        )
+        calculations_diff = cls._diff_calculations(
+            version_a_rec.calculations_snapshot, version_b_rec.calculations_snapshot
+        )
+        validation_diff = cls._diff_validation(
+            version_a_rec.validation_snapshot, version_b_rec.validation_snapshot
+        )
+
+        # Build summary
+        summary = {
+            "total_changes": (
+                len(field_values_diff.added)
+                + len(field_values_diff.removed)
+                + len(field_values_diff.modified)
+                + len(observations_diff.added)
+                + len(observations_diff.removed)
+                + len(observations_diff.modified)
+                + len(calculations_diff.added)
+                + len(calculations_diff.removed)
+                + len(calculations_diff.modified)
+                + len(validation_diff.added)
+                + len(validation_diff.removed)
+                + len(validation_diff.modified)
+            ),
+            "field_values_changes": len(field_values_diff.added)
+            + len(field_values_diff.removed)
+            + len(field_values_diff.modified),
+            "observations_changes": len(observations_diff.added)
+            + len(observations_diff.removed)
+            + len(observations_diff.modified),
+            "calculations_changes": len(calculations_diff.added)
+            + len(calculations_diff.removed)
+            + len(calculations_diff.modified),
+            "validation_changes": len(validation_diff.added)
+            + len(validation_diff.removed)
+            + len(validation_diff.modified),
+        }
+
+        return VersionDiffResponse(
+            datasheet_id=datasheet_id,
+            version_a=version_a,
+            version_b=version_b,
+            version_a_timestamp=version_a_rec.submitted_at,
+            version_b_timestamp=version_b_rec.submitted_at,
+            version_a_submitted_by=version_a_rec.submitted_by_user_id,
+            version_b_submitted_by=version_b_rec.submitted_by_user_id,
+            field_values_diff=field_values_diff,
+            observations_diff=observations_diff,
+            calculations_diff=calculations_diff,
+            validation_diff=validation_diff,
+            summary=summary,
+        )
+
+    @classmethod
+    def _diff_field_values(
+        cls,
+        snapshot_a: list[dict[str, Any]],
+        snapshot_b: list[dict[str, Any]],
+    ) -> VersionFieldValuesDiff:
+        """Diff two field_values_snapshot arrays."""
+        # Index by parameter_id for comparison
+        a_by_param = {item.get("parameter_id"): item for item in snapshot_a}
+        b_by_param = {item.get("parameter_id"): item for item in snapshot_b}
+
+        all_params = set(a_by_param.keys()) | set(b_by_param.keys())
+
+        added: list[FieldDiff] = []
+        removed: list[FieldDiff] = []
+        modified: list[FieldDiff] = []
+
+        for param_id in all_params:
+            item_a = a_by_param.get(param_id)
+            item_b = b_by_param.get(param_id)
+
+            if item_a is None:
+                # Added in version B
+                added.append(
+                    FieldDiff(
+                        field_path=f"field_values.{param_id}",
+                        field_name=f"Parameter {param_id}",
+                        version_a_value=None,
+                        version_b_value=item_b,
+                        diff_type="ADDED",
+                        severity="INFO",
+                    )
+                )
+            elif item_b is None:
+                # Removed in version B
+                removed.append(
+                    FieldDiff(
+                        field_path=f"field_values.{param_id}",
+                        field_name=f"Parameter {param_id}",
+                        version_a_value=item_a,
+                        version_b_value=None,
+                        diff_type="REMOVED",
+                        severity="WARNING",
+                    )
+                )
+            else:
+                # Compare individual fields within the parameter
+                field_diffs = cls._diff_dict_items(
+                    item_a,
+                    item_b,
+                    prefix=f"field_values.{param_id}",
+                )
+                for diff in field_diffs:
+                    # Upgrade severity for critical fields
+                    if diff.field_path.endswith(
+                        (".numeric_value", ".is_out_of_range", ".out_of_range_reason")
+                    ):
+                        diff.severity = "CRITICAL"
+                    elif diff.field_path.endswith((".unit_symbol", ".is_calculated")):
+                        diff.severity = "WARNING"
+                    modified.append(diff)
+
+        return VersionFieldValuesDiff(added=added, removed=removed, modified=modified)
+
+    @classmethod
+    def _diff_observations(
+        cls,
+        snapshot_a: list[dict[str, Any]],
+        snapshot_b: list[dict[str, Any]],
+    ) -> VersionObservationsDiff:
+        """Diff two observations_snapshot arrays by row_index."""
+        a_by_row = {item.get("row_index"): item for item in snapshot_a}
+        b_by_row = {item.get("row_index"): item for item in snapshot_b}
+
+        all_rows = set(a_by_row.keys()) | set(b_by_row.keys())
+
+        added: list[FieldDiff] = []
+        removed: list[FieldDiff] = []
+        modified: list[FieldDiff] = []
+
+        for row_idx in all_rows:
+            item_a = a_by_row.get(row_idx)
+            item_b = b_by_row.get(row_idx)
+
+            if item_a is None:
+                added.append(
+                    FieldDiff(
+                        field_path=f"observations.{row_idx}",
+                        field_name=f"Observation Row {row_idx}",
+                        version_a_value=None,
+                        version_b_value=item_b,
+                        diff_type="ADDED",
+                        severity="INFO",
+                    )
+                )
+            elif item_b is None:
+                removed.append(
+                    FieldDiff(
+                        field_path=f"observations.{row_idx}",
+                        field_name=f"Observation Row {row_idx}",
+                        version_a_value=item_a,
+                        version_b_value=None,
+                        diff_type="REMOVED",
+                        severity="WARNING",
+                    )
+                )
+            else:
+                field_diffs = cls._diff_dict_items(
+                    item_a,
+                    item_b,
+                    prefix=f"observations.{row_idx}",
+                )
+                for diff in field_diffs:
+                    if diff.field_path.endswith(".observation_data"):
+                        diff.severity = "CRITICAL"
+                    elif diff.field_path.endswith(".specimen_identifier"):
+                        diff.severity = "WARNING"
+                    modified.append(diff)
+
+        return VersionObservationsDiff(added=added, removed=removed, modified=modified)
+
+    @classmethod
+    def _diff_calculations(
+        cls,
+        snapshot_a: dict[str, Any] | None,
+        snapshot_b: dict[str, Any] | None,
+    ) -> VersionCalculationsDiff:
+        """Diff two calculations_snapshot objects."""
+        if snapshot_a is None and snapshot_b is None:
+            return VersionCalculationsDiff()
+
+        if snapshot_a is None:
+            # All fields added in version B
+            added = [
+                FieldDiff(
+                    field_path=f"calculations.{k}",
+                    field_name=f"Calculation {k}",
+                    version_a_value=None,
+                    version_b_value=v,
+                    diff_type="ADDED",
+                    severity="CRITICAL" if k in ("inputs", "outputs", "status") else "INFO",
+                )
+                for k, v in (snapshot_b or {}).items()
+            ]
+            return VersionCalculationsDiff(added=added)
+
+        if snapshot_b is None:
+            # All fields removed in version B
+            removed = [
+                FieldDiff(
+                    field_path=f"calculations.{k}",
+                    field_name=f"Calculation {k}",
+                    version_a_value=v,
+                    version_b_value=None,
+                    diff_type="REMOVED",
+                    severity="CRITICAL" if k in ("inputs", "outputs", "status") else "WARNING",
+                )
+                for k, v in (snapshot_a or {}).items()
+            ]
+            return VersionCalculationsDiff(removed=removed)
+
+        # Both exist, diff individual keys
+        field_diffs = cls._diff_dict_items(snapshot_a, snapshot_b, prefix="calculations")
+        for diff in field_diffs:
+            if diff.field_path.endswith((".inputs", ".outputs", ".status")):
+                diff.severity = "CRITICAL"
+            elif diff.field_path.endswith(".rounding_places"):
+                diff.severity = "WARNING"
+
+        return VersionCalculationsDiff(
+            added=[d for d in field_diffs if d.diff_type == "ADDED"],
+            removed=[d for d in field_diffs if d.diff_type == "REMOVED"],
+            modified=[d for d in field_diffs if d.diff_type == "MODIFIED"],
+        )
+
+    @classmethod
+    def _diff_validation(
+        cls,
+        snapshot_a: dict[str, Any] | None,
+        snapshot_b: dict[str, Any] | None,
+    ) -> VersionValidationDiff:
+        """Diff two validation_snapshot objects."""
+        if snapshot_a is None and snapshot_b is None:
+            return VersionValidationDiff()
+
+        if snapshot_a is None:
+            added = [
+                FieldDiff(
+                    field_path=f"validation.{k}",
+                    field_name=f"Validation {k}",
+                    version_a_value=None,
+                    version_b_value=v,
+                    diff_type="ADDED",
+                    severity="CRITICAL" if k in ("is_valid", "blocking_errors") else "INFO",
+                )
+                for k, v in (snapshot_b or {}).items()
+            ]
+            return VersionValidationDiff(added=added)
+
+        if snapshot_b is None:
+            removed = [
+                FieldDiff(
+                    field_path=f"validation.{k}",
+                    field_name=f"Validation {k}",
+                    version_a_value=v,
+                    version_b_value=None,
+                    diff_type="REMOVED",
+                    severity="CRITICAL" if k in ("is_valid", "blocking_errors") else "WARNING",
+                )
+                for k, v in (snapshot_a or {}).items()
+            ]
+            return VersionValidationDiff(removed=removed)
+
+        field_diffs = cls._diff_dict_items(snapshot_a, snapshot_b, prefix="validation")
+        for diff in field_diffs:
+            if diff.field_path.endswith(
+                (".is_valid", ".blocking_errors", ".warnings", ".out_of_range_action")
+            ):
+                diff.severity = "CRITICAL"
+            elif diff.field_path.endswith(".requires_supervisor_approval"):
+                diff.severity = "WARNING"
+
+        return VersionValidationDiff(
+            added=[d for d in field_diffs if d.diff_type == "ADDED"],
+            removed=[d for d in field_diffs if d.diff_type == "REMOVED"],
+            modified=[d for d in field_diffs if d.diff_type == "MODIFIED"],
+        )
+
+    @classmethod
+    def _diff_dict_items(
+        cls,
+        dict_a: dict[str, Any],
+        dict_b: dict[str, Any],
+        prefix: str = "",
+    ) -> list[FieldDiff]:
+        """Recursively diff two dictionaries, returning list of FieldDiff."""
+        diffs: list[FieldDiff] = []
+        all_keys = set(dict_a.keys()) | set(dict_b.keys())
+
+        for key in all_keys:
+            path = f"{prefix}.{key}" if prefix else key
+            val_a = dict_a.get(key)
+            val_b = dict_b.get(key)
+
+            if val_a is None:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=key,
+                        version_a_value=None,
+                        version_b_value=val_b,
+                        diff_type="ADDED",
+                        severity="INFO",
+                    )
+                )
+            elif val_b is None:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=key,
+                        version_a_value=val_a,
+                        version_b_value=None,
+                        diff_type="REMOVED",
+                        severity="WARNING",
+                    )
+                )
+            elif isinstance(val_a, dict) and isinstance(val_b, dict):
+                # Recurse into nested dicts
+                nested_diffs = cls._diff_dict_items(val_a, val_b, prefix=path)
+                diffs.extend(nested_diffs)
+            elif isinstance(val_a, list) and isinstance(val_b, list):
+                # Diff lists by index
+                list_diffs = cls._diff_lists(val_a, val_b, path)
+                diffs.extend(list_diffs)
+            elif val_a != val_b:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=key,
+                        version_a_value=val_a,
+                        version_b_value=val_b,
+                        diff_type="MODIFIED",
+                        severity="INFO",
+                    )
+                )
+
+        return diffs
+
+    @classmethod
+    def _diff_lists(
+        cls,
+        list_a: list[Any],
+        list_b: list[Any],
+        prefix: str,
+    ) -> list[FieldDiff]:
+        """Diff two lists by index."""
+        diffs: list[FieldDiff] = []
+        max_len = max(len(list_a), len(list_b))
+
+        for i in range(max_len):
+            path = f"{prefix}[{i}]"
+            val_a = list_a[i] if i < len(list_a) else None
+            val_b = list_b[i] if i < len(list_b) else None
+
+            if val_a is None:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=f"Index {i}",
+                        version_a_value=None,
+                        version_b_value=val_b,
+                        diff_type="ADDED",
+                        severity="INFO",
+                    )
+                )
+            elif val_b is None:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=f"Index {i}",
+                        version_a_value=val_a,
+                        version_b_value=None,
+                        diff_type="REMOVED",
+                        severity="WARNING",
+                    )
+                )
+            elif isinstance(val_a, dict) and isinstance(val_b, dict):
+                nested_diffs = cls._diff_dict_items(val_a, val_b, prefix=path)
+                diffs.extend(nested_diffs)
+            elif val_a != val_b:
+                diffs.append(
+                    FieldDiff(
+                        field_path=path,
+                        field_name=f"Index {i}",
+                        version_a_value=val_a,
+                        version_b_value=val_b,
+                        diff_type="MODIFIED",
+                        severity="INFO",
+                    )
+                )
+
+        return diffs
+
+    @classmethod
     async def initiate_retest(
         cls,
         db: AsyncSession,
@@ -1101,4 +1773,171 @@ class SubmissionService:
             retest_type=payload.retest_type,
             status=retest_rec.status,
             initiated_at=now,
+        )
+
+    @classmethod
+    async def verify_datasheet(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+        user_id: uuid.UUID,
+        payload: QualityVerificationRequest,
+    ) -> QualityVerificationResponse:
+        """Quality Manager verifies technical review outcome and approves datasheet for report generation.
+
+        L8.3 Quality Manager Verification Workflow:
+        - Validates datasheet is in APPROVED status (from technical review)
+        - Enforces segregation of duties: verifier ≠ submitter ≠ technical reviewer
+        - Creates FormulaApproval record with entity_type="TEST_REPORT"
+        - Updates datasheet status to QUALITY_VERIFIED
+        - Returns immutable snapshot for report generation
+
+        Status Flow: SUBMITTED → APPROVED (technical review) → QUALITY_VERIFIED (quality manager)
+        """
+
+        await set_tenant_context(db, tenant_id)
+
+        # 1. Load DatasheetRecord with row lock for concurrency control
+        stmt = (
+            select(DatasheetRecord)
+            .where(
+                DatasheetRecord.id == datasheet_id,
+                DatasheetRecord.tenant_id == tenant_id,
+            )
+            .with_for_update()
+        )
+        datasheet = (await db.execute(stmt)).scalars().first()
+        if not datasheet:
+            raise NotFoundError("Datasheet record not found.")
+
+        # 2. Segregation of duties: Verifier cannot be the original submitter
+        if datasheet.submitted_by_user_id and datasheet.submitted_by_user_id == user_id:
+            raise ForbiddenError(
+                "Segregation of duties violation: You cannot verify a datasheet you submitted."
+            )
+
+        # 3. Check user is Quality Manager, Technical Manager, or Lab Admin
+        user_role = await ExecutionService.get_user_role(db, tenant_id, user_id)
+        if user_role not in ("quality_manager", "technical_manager", "lab_admin"):
+            raise ForbiddenError(
+                "Only Quality Managers, Technical Managers, or Lab Administrators can verify datasheets."
+            )
+
+        # 4. Validate status is APPROVED (must come from technical review)
+        if datasheet.status != "APPROVED":
+            raise ConflictError(
+                f"Cannot be quality-verified in status '{datasheet.status}'. Must be 'APPROVED'."
+            )
+
+        # Get technical reviewer info from approval history
+        tech_review_stmt = (
+            select(DatasheetSubmissionHistory)
+            .where(
+                DatasheetSubmissionHistory.datasheet_record_id == datasheet_id,
+                DatasheetSubmissionHistory.action == "TECHNICAL_REVIEW_APPROVE",
+                DatasheetSubmissionHistory.tenant_id == tenant_id,
+            )
+            .order_by(DatasheetSubmissionHistory.action_timestamp.desc())
+            .limit(1)
+        )
+        tech_review_rec = (await db.execute(tech_review_stmt)).scalars().first()
+
+        # Verifier cannot be the technical reviewer
+        if tech_review_rec and tech_review_rec.action_by_user_id == user_id:
+            raise ForbiddenError(
+                "Segregation of duties violation: You cannot verify a datasheet you approved technically."
+            )
+
+        # 5. Get tenant_id for the datasheet (for RLS and FormulaApproval)
+        # Already have from datasheet.tenant_id
+        ds_tenant_id = datasheet.tenant_id
+
+        now = datetime.now(UTC)
+
+        # 6. Create FormulaApproval record with entity_type="TEST_REPORT"
+        formula_approval = FormulaApproval(
+            tenant_id=ds_tenant_id,
+            entity_type="TEST_REPORT",
+            datasheet_record_id=datasheet.id,
+            stage="VERIFIED",
+            action_by_user_id=user_id,
+            remarks=payload.remarks,
+        )
+        db.add(formula_approval)
+        await db.flush()
+
+        # 7. Update datasheet status to QUALITY_VERIFIED
+        prev_status = datasheet.status
+        datasheet.status = "QUALITY_VERIFIED"
+        datasheet.updated_at = now
+
+        # 8. Append to submission history
+        history = DatasheetSubmissionHistory(
+            tenant_id=tenant_id,
+            datasheet_record_id=datasheet.id,
+            action="QUALITY_VERIFIED",
+            from_status=prev_status,
+            to_status="QUALITY_VERIFIED",
+            action_by_user_id=user_id,
+            action_timestamp=now,
+            remarks=payload.remarks or "Verified by Quality Manager for test report generation",
+        )
+        db.add(history)
+
+        await db.flush()
+
+        return QualityVerificationResponse(
+            datasheet_id=datasheet.id,
+            status=datasheet.status,
+            version=datasheet.current_version_number,
+            is_locked=datasheet.is_locked,
+            action_by_user_id=user_id,
+            action_timestamp=now,
+            entity_type="TEST_REPORT",
+            remarks=payload.remarks,
+        )
+
+    @classmethod
+    async def get_test_report_approval(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        datasheet_id: uuid.UUID,
+    ) -> TestReportApprovalResponse:
+        """Check if a datasheet has been quality-verified and is ready for test report generation."""
+        await set_tenant_context(db, tenant_id)
+
+        # 1. Load DatasheetRecord
+        stmt = select(DatasheetRecord).where(
+            DatasheetRecord.id == datasheet_id,
+            DatasheetRecord.tenant_id == tenant_id,
+        )
+        datasheet = (await db.execute(stmt)).scalars().first()
+        if not datasheet:
+            raise NotFoundError("Datasheet record not found.")
+
+        # 2. Check for QUALITY_VERIFIED status and FormulaApproval with entity_type=TEST_REPORT
+        fa_stmt = (
+            select(FormulaApproval)
+            .where(
+                FormulaApproval.datasheet_record_id == datasheet_id,
+                FormulaApproval.entity_type == "TEST_REPORT",
+                FormulaApproval.tenant_id == tenant_id,
+                FormulaApproval.stage == "VERIFIED",
+            )
+            .order_by(FormulaApproval.action_timestamp.desc())
+            .limit(1)
+        )
+        fa_rec = (await db.execute(fa_stmt)).scalars().first()
+
+        is_verified = datasheet.status == "QUALITY_VERIFIED" and fa_rec is not None
+
+        return TestReportApprovalResponse(
+            datasheet_id=datasheet.id,
+            test_record_id=datasheet.test_record_id,
+            status=datasheet.status,
+            approved_at=fa_rec.action_timestamp if (is_verified and fa_rec) else None,
+            approved_by_user_id=fa_rec.action_by_user_id if (is_verified and fa_rec) else None,
+            test_report_ready=is_verified,
         )

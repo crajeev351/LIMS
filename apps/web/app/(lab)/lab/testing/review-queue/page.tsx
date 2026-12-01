@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertCircle,
+  BarChart3,
+  Calculator,
   CheckCircle2,
   ClipboardCheck,
   Eye,
   FileCheck2,
   FlaskConical,
+  History,
   RefreshCw,
   RotateCcw,
   Search,
+  Shield,
   Unlock,
   X,
 } from "lucide-react";
+import type { FieldDiff, VersionDiffResponse, VersionSectionDiff } from "@lims/shared-types";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
@@ -51,6 +57,20 @@ interface ReviewQueueItem {
   return_remarks?: string | null;
   approval_remarks?: string | null;
   approved_at?: string | null;
+}
+
+// L8.4 Version comparison types
+interface VersionSummary {
+  id: string;
+  datasheet_record_id: string;
+  version_number: number;
+  field_values_snapshot: Record<string, any>[];
+  observations_snapshot: Record<string, any>[];
+  calculations_snapshot: Record<string, any> | null;
+  validation_snapshot: Record<string, any> | null;
+  submitted_by_user_id: string;
+  submitted_at: string;
+  submission_remarks: string | null;
 }
 
 interface ReviewQueueResponse {
@@ -111,6 +131,23 @@ export default function DatasheetReviewQueuePage() {
   // Inspect Modal
   const [inspectDetail, setInspectDetail] = useState<ReviewDetailPayload | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [datasheetVersions, setDatasheetVersions] = useState<VersionSummary[]>([]);
+  const [isLoadingVersions, setIsLoadingVersions] = useState(false);
+  const [versionCompareModal, setVersionCompareModal] = useState<{
+    open: boolean;
+    versionA: number | null;
+    versionB: number | null;
+    diffData: VersionDiffResponse | null;
+    loading: boolean;
+    versionLabelA?: string;
+    versionLabelB?: string;
+  }>({
+    open: false,
+    versionA: null,
+    versionB: null,
+    diffData: null,
+    loading: false,
+  });
 
   // Approve Modal
   const [approveTargetId, setApproveTargetId] = useState<string | null>(null);
@@ -165,11 +202,77 @@ export default function DatasheetReviewQueuePage() {
         `/api/v1/lab/datasheets/${datasheetId}/review-detail`
       )) as ReviewDetailPayload;
       setInspectDetail(detail);
+
+      // Load versions for comparison (L8.4)
+      setIsLoadingVersions(true);
+      try {
+        const versionsRes = (await api.get(
+          `/api/v1/lab/datasheets/${datasheetId}/versions`
+        )) as VersionSummary[];
+        setDatasheetVersions(versionsRes || []);
+      } catch {
+        // Versions might not be available for all datasheets
+        setDatasheetVersions([]);
+      }
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to load datasheet details");
     } finally {
       setIsLoadingDetail(false);
+      setIsLoadingVersions(false);
     }
+  };
+
+  // L8.4 Version comparison
+  const loadVersionComparison = async (datasheetId: string, versionA: number, versionB: number) => {
+    try {
+      const diff = (await api.get(
+        `/api/v1/lab/datasheets/${datasheetId}/versions/${versionA}/compare/${versionB}`
+      )) as VersionDiffResponse;
+      return diff;
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to load version comparison");
+      return null;
+    }
+  };
+
+  const openVersionCompare = (versionANumber: number, versionBNumber: number) => {
+    const versionAData = datasheetVersions.find((v) => v.version_number === versionANumber);
+    const versionBData = datasheetVersions.find((v) => v.version_number === versionBNumber);
+
+    const versionALabel = versionAData
+      ? getVersionDisplayLabel(versionAData)
+      : `v${versionANumber}`;
+    const versionBLabel = versionBData
+      ? getVersionDisplayLabel(versionBData)
+      : `v${versionBNumber}`;
+
+    setVersionCompareModal({
+      open: true,
+      versionA: versionANumber,
+      versionB: versionBNumber,
+      diffData: null,
+      loading: true,
+      versionLabelA: versionALabel,
+      versionLabelB: versionBLabel,
+    });
+
+    if (inspectDetail?.datasheet_id) {
+      loadVersionComparison(inspectDetail.datasheet_id, versionANumber, versionBNumber).then(
+        (diff) => {
+          setVersionCompareModal((prev) => ({
+            ...prev,
+            diffData: diff || null,
+            loading: false,
+          }));
+        }
+      );
+    }
+  };
+
+  // Helper to get display names for versions
+  const getVersionDisplayLabel = (v: VersionSummary) => {
+    const dateStr = v.submitted_at ? new Date(v.submitted_at).toLocaleDateString() : "No date";
+    return `v${v.version_number} (${dateStr})`;
   };
 
   const handleApprove = async () => {
@@ -505,13 +608,35 @@ export default function DatasheetReviewQueuePage() {
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setInspectDetail(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {isLoadingVersions && (
+                    <RefreshCw className="w-4 h-4 animate-spin text-slate-400" />
+                  )}
+                  {datasheetVersions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sorted = [...datasheetVersions].sort(
+                          (a, b) => b.version_number - a.version_number
+                        );
+                        if (sorted.length >= 2 && sorted[0] && sorted[1]) {
+                          openVersionCompare(sorted[1].version_number, sorted[0].version_number);
+                        }
+                      }}
+                      className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                      title="Compare versions (side-by-side diff)"
+                    >
+                      <History className="w-5 h-5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInspectDetail(null)}
+                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-6 overflow-y-auto space-y-5 flex-1">
@@ -850,7 +975,265 @@ export default function DatasheetReviewQueuePage() {
             </div>
           </div>
         )}
+
+        {/* Version Comparison Modal (L8.4) */}
+        {versionCompareModal.open && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+              {/* Modal Header */}
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <History className="w-5 h-5 text-[#003EED]" />
+                    Version Comparison
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {versionCompareModal.versionLabelA} → {versionCompareModal.versionLabelB}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVersionCompareModal((prev) => ({
+                      ...prev,
+                      open: false,
+                      diffData: null,
+                    }))
+                  }
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                {versionCompareModal.loading ? (
+                  <div className="py-12 text-center text-xs text-slate-500">
+                    <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#003EED]" />
+                    Computing version differences...
+                  </div>
+                ) : !versionCompareModal.diffData ? (
+                  <div className="py-12 text-center text-xs text-slate-500">
+                    No comparison data available.
+                  </div>
+                ) : (
+                  <>
+                    {/* Version Info Header */}
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-xs font-medium text-emerald-700">
+                            Version A (Original)
+                          </span>
+                          <div className="font-bold text-emerald-900">
+                            v{versionCompareModal.versionA}
+                            <div className="text-xs text-emerald-700">
+                              {new Date(
+                                versionCompareModal.diffData.version_a_timestamp
+                              ).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-xs font-medium text-emerald-700">
+                            Version B (Updated)
+                          </span>
+                          <div className="font-bold text-emerald-900">
+                            v{versionCompareModal.versionB}
+                            <div className="text-xs text-emerald-700">
+                              {new Date(
+                                versionCompareModal.diffData.version_b_timestamp
+                              ).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Summary Stats */}
+                    <div className="bg-[#EDF0F3]/30 rounded-lg p-3">
+                      <div className="flex flex-wrap gap-4 text-xs">
+                        <div>
+                          <span className="font-semibold text-[#1A202C]">Total Changes: </span>
+                          <span className="text-[#003EED]">
+                            {versionCompareModal.diffData.summary?.total_changes || 0}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-[#1A202C]">Field Values: </span>
+                          <span className="text-[#003EED]">
+                            {versionCompareModal.diffData.summary?.field_values_changes || 0}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-[#1A202C]">Observations: </span>
+                          <span className="text-[#003EED]">
+                            {versionCompareModal.diffData.summary?.observations_changes || 0}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-[#1A202C]">Calculations: </span>
+                          <span className="text-[#003EED]">
+                            {versionCompareModal.diffData.summary?.calculations_changes || 0}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-[#1A202C]">Validation: </span>
+                          <span className="text-[#003EED]">
+                            {versionCompareModal.diffData.summary?.validation_changes || 0}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Diff Sections */}
+                    {renderDiffSectionContent(
+                      "field_values_diff",
+                      versionCompareModal.diffData.field_values_diff,
+                      "Field Values"
+                    )}
+                    {renderDiffSectionContent(
+                      "observations_diff",
+                      versionCompareModal.diffData.observations_diff,
+                      "Observations"
+                    )}
+                    {renderDiffSectionContent(
+                      "calculations_diff",
+                      versionCompareModal.diffData.calculations_diff,
+                      "Calculations"
+                    )}
+                    {renderDiffSectionContent(
+                      "validation_diff",
+                      versionCompareModal.diffData.validation_diff,
+                      "Validation"
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </DashboardShell>
     </LabGuard>
+  );
+}
+
+// Helper function to render diff sections (L8.4)
+function renderDiffSectionContent(
+  key: string,
+  section: VersionSectionDiff | undefined,
+  sectionTitle: string
+): React.ReactElement | null {
+  if (!section) return null;
+
+  const allItems = [
+    ...section.added.map((d: FieldDiff) => ({ ...d, _changeType: "ADDED" as const })),
+    ...section.removed.map((d: FieldDiff) => ({ ...d, _changeType: "REMOVED" as const })),
+    ...section.modified.map((d: FieldDiff) => ({ ...d, _changeType: d.diff_type })),
+  ];
+
+  if (allItems.length === 0) return null;
+
+  const getSectionIcon = (key: string) => {
+    switch (key) {
+      case "field_values_diff":
+        return <Calculator className="w-4 h-4" />;
+      case "observations_diff":
+        return <Eye className="w-4 h-4" />;
+      case "calculations_diff":
+        return <BarChart3 className="w-4 h-4" />;
+      case "validation_diff":
+        return <Shield className="w-4 h-4" />;
+      default:
+        return <AlertCircle className="w-4 h-4" />;
+    }
+  };
+
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case "INFO":
+        return "bg-blue-50 border-blue-200 text-blue-700";
+      case "WARNING":
+        return "bg-amber-50 border-amber-200 text-amber-700";
+      case "CRITICAL":
+        return "bg-red-50 border-red-200 text-red-700";
+      default:
+        return "bg-gray-50 border-gray-200 text-gray-700";
+    }
+  };
+
+  const formatValue = (value: any): string => {
+    if (value === null) return "null";
+    if (value === undefined) return "undefined";
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+  };
+
+  const changeTypeLabel = (type: string, changeType: string) => {
+    if (changeType === "MODIFIED") return "Modified";
+    if (type === "ADDED") return "Added";
+    if (type === "REMOVED") return "Removed";
+    return changeType;
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+      <div className="p-4 sm:p-6 border-b border-slate-200">
+        <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+          {getSectionIcon(key)}
+          {sectionTitle}
+        </h3>
+      </div>
+      <div className="p-4 sm:p-6">
+        <div className="space-y-3">
+          {allItems.map((item, idx) => (
+            <div
+              key={`${key}-${idx}-${item.field_path}`}
+              className={`rounded-lg border p-3 text-xs ${getSeverityColor(item.severity)}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                  <div className="font-medium mb-1.5">
+                    <span
+                      className={
+                        item.severity === "INFO"
+                          ? "text-blue-700"
+                          : item.severity === "WARNING"
+                            ? "text-amber-700"
+                            : "text-red-700"
+                      }
+                    >
+                      [{item.severity}] {changeTypeLabel(item._changeType, item.diff_type)}
+                    </span>
+                  </div>
+                  {item.field_path && (
+                    <div className="font-mono text-2xs text-slate-600 mb-2">{item.field_path}</div>
+                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                    {item.version_a_value !== undefined && (
+                      <div>
+                        <span className="opacity-70">Version A:</span>
+                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-slate-50 p-2 rounded">
+                          {formatValue(item.version_a_value)}
+                        </pre>
+                      </div>
+                    )}
+                    {item.version_b_value !== undefined && (
+                      <div>
+                        <span className="opacity-70">Version B:</span>
+                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-slate-50 p-2 rounded">
+                          {formatValue(item.version_b_value)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

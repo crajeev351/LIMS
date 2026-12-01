@@ -1114,3 +1114,122 @@ class ExecutionService:
         )
         events = (await db.execute(stmt)).scalars().all()
         return [TestExecutionEventResponse.model_validate(ev) for ev in events]
+
+    @classmethod
+    async def get_user_role(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+    ) -> str | None:
+        """Determines the user's primary laboratory role for Module 8 stage-based access control.
+
+        Returns one of: 'technical_manager', 'quality_manager', 'section_head', 'lab_admin', 'technician', or None
+        """
+        await set_tenant_context(db, tenant_id)
+
+        membership = (
+            (
+                await db.execute(
+                    select(UserTenantMembership).where(
+                        UserTenantMembership.user_id == user_id,
+                        UserTenantMembership.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+        if not membership:
+            # Check legacy LabUser
+            from app.modules.laboratories.models import LabUser
+
+            lab_user = (
+                (
+                    await db.execute(
+                        select(LabUser).where(
+                            LabUser.id == user_id,
+                            LabUser.tenant_id == tenant_id,
+                            LabUser.is_active.is_(True),
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if lab_user:
+                if lab_user.is_initial_admin:
+                    return "lab_admin"
+                lu_role = (lab_user.role or "").upper()
+                if "QUALITY" in lu_role and "MANAGER" in lu_role:
+                    return "quality_manager"
+                if "TECHNICAL" in lu_role and ("MANAGER" in lu_role or "MGR" in lu_role):
+                    return "technical_manager"
+                if "SECTION" in lu_role and "HEAD" in lu_role:
+                    return "section_head"
+                if "ADMIN" in lu_role or "DIRECTOR" in lu_role:
+                    return "lab_admin"
+                return "technician"
+            return None
+
+        if membership.is_initial_admin:
+            return "lab_admin"
+
+        role_stmt = (
+            select(Role.code, Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(
+                UserRole.membership_id == membership.id,
+                UserRole.tenant_id == tenant_id,
+            )
+        )
+        roles = (await db.execute(role_stmt)).fetchall()
+
+        # Priority order: quality_manager > technical_manager > section_head > lab_admin > technician
+        has_quality_manager = False
+        has_technical_manager = False
+        has_section_head = False
+        has_lab_admin = False
+
+        for r_code, r_name in roles:
+            combined = f"{r_code or ''} {r_name or ''}".upper()
+
+            # Quality Manager check
+            if "QUALITY" in combined and ("MANAGER" in combined or "MGR" in combined):
+                has_quality_manager = True
+            # Technical Manager check
+            elif "TECHNICAL" in combined and ("MANAGER" in combined or "MGR" in combined):
+                has_technical_manager = True
+            # Section Head check
+            elif "SECTION" in combined and "HEAD" in combined:
+                has_section_head = True
+            # Lab Admin / Director check
+            elif "ADMIN" in combined or "DIRECTOR" in combined or "LEAD" in combined:
+                has_lab_admin = True
+
+        if has_quality_manager:
+            return "quality_manager"
+        if has_technical_manager:
+            return "technical_manager"
+        if has_section_head:
+            return "section_head"
+        if has_lab_admin:
+            return "lab_admin"
+
+        # Check if user has section assignment (technician role)
+        from app.modules.users.models import UserSectionAssignment
+
+        usa = (
+            await db.execute(
+                select(UserSectionAssignment).where(
+                    UserSectionAssignment.membership_id == membership.id,
+                    UserSectionAssignment.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+        if usa:
+            return "technician"
+
+        return "technician"

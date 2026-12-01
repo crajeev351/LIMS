@@ -49,6 +49,8 @@ from app.modules.testing_execution.submission_schemas import (
     DatasheetReturnRequest,
     DatasheetSubmitRequest,
     RetestInitiationRequest,
+    TechnicalReviewDecision,
+    TechnicalReviewDecisionRequest,
 )
 from app.modules.testing_execution.submission_service import SubmissionService
 from app.modules.users.models import LaboratorySection, User
@@ -764,3 +766,400 @@ async def test_retest_initiation_full_test_repeat(
     rec = await db_session.get(TestRetestRecord, retest_resp.retest_record_id)
     assert rec is not None
     assert rec.replacement_test_record_id == retest_resp.new_test_record_id
+
+
+@pytest.mark.asyncio
+async def test_technical_review_decision_approve(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Technical Reviewer approves submitted datasheet -> APPROVED, locked, ready for Quality Verification."""
+    # 1. Prepare and submit datasheet
+    p = DatasheetDraftSaveRequest(
+        version=1,
+        field_values=[
+            FieldValueInput(
+                parameter_id="load_kn", text_value="500.0", numeric_value=Decimal("500.0")
+            ),
+            FieldValueInput(
+                parameter_id="area_mm2", text_value="25000.0", numeric_value=Decimal("25000.0")
+            ),
+        ],
+    )
+    await DatasheetService.save_draft(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+        payload=p,
+    )
+    await CalculationService.calculate_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+    await SubmissionService.submit_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+
+    # 2. Technical Reviewer approves
+    decision_resp = await SubmissionService.technical_review_decision(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["reviewer_id"],
+        payload=TechnicalReviewDecisionRequest(
+            decision=TechnicalReviewDecision.APPROVE,
+            remarks="Results within specification limits, methodology sound.",
+        ),
+    )
+
+    assert decision_resp.decision == TechnicalReviewDecision.APPROVE
+    assert decision_resp.status == "APPROVED"
+    assert decision_resp.is_locked is True
+    assert decision_resp.version == 1
+
+    # 3. Verify datasheet state
+    await set_tenant_context(db_session, sub_env["tenant_id"])
+    ds = await db_session.get(DatasheetRecord, sub_env["datasheet_id"])
+    assert ds is not None
+    assert ds.status == "APPROVED"
+    assert ds.is_locked is True
+    assert ds.approved_by_user_id == sub_env["reviewer_id"]
+
+    # 4. Verify TestRecord and TestExecution sync
+    tr = await db_session.get(TestRecord, sub_env["test_record_id"])
+    assert tr is not None
+    assert tr.status == "COMPLETED"
+
+    exec_rec = await db_session.get(TestExecution, sub_env["execution_id"])
+    assert exec_rec is not None
+    assert exec_rec.status == "COMPLETED"
+
+    # 5. Verify audit history
+    hist_stmt = select(DatasheetSubmissionHistory).where(
+        DatasheetSubmissionHistory.datasheet_record_id == sub_env["datasheet_id"],
+        DatasheetSubmissionHistory.action == "TECHNICAL_REVIEW_APPROVE",
+    )
+    hist = (await db_session.execute(hist_stmt)).scalars().first()
+    assert hist is not None
+    assert hist.from_status == "SUBMITTED"
+    assert hist.to_status == "APPROVED"
+    assert hist.action_by_user_id == sub_env["reviewer_id"]
+
+
+@pytest.mark.asyncio
+async def test_technical_review_decision_return_for_correction(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Technical Reviewer returns datasheet for correction -> unlocked, version incremented, returned to technician."""
+    # 1. Prepare and submit datasheet
+    p = DatasheetDraftSaveRequest(
+        version=1,
+        field_values=[
+            FieldValueInput(
+                parameter_id="load_kn", text_value="500.0", numeric_value=Decimal("500.0")
+            ),
+            FieldValueInput(
+                parameter_id="area_mm2", text_value="25000.0", numeric_value=Decimal("25000.0")
+            ),
+        ],
+    )
+    await DatasheetService.save_draft(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+        payload=p,
+    )
+    await CalculationService.calculate_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+    await SubmissionService.submit_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+
+    # 2. Technical Reviewer returns for correction
+    decision_resp = await SubmissionService.technical_review_decision(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["reviewer_id"],
+        payload=TechnicalReviewDecisionRequest(
+            decision=TechnicalReviewDecision.RETURN_FOR_CORRECTION,
+            reason_id=sub_env["return_reason_id"],
+            remarks="Area measurement does not match physical core diameter. Please re-measure.",
+        ),
+    )
+
+    assert decision_resp.decision == TechnicalReviewDecision.RETURN_FOR_CORRECTION
+    assert decision_resp.status == "RETURNED_FOR_CORRECTION"
+    assert decision_resp.is_locked is False
+    assert decision_resp.version == 2  # version incremented
+
+    # 3. Verify datasheet state
+    await set_tenant_context(db_session, sub_env["tenant_id"])
+    ds = await db_session.get(DatasheetRecord, sub_env["datasheet_id"])
+    assert ds is not None
+    assert ds.status == "RETURNED_FOR_CORRECTION"
+    assert ds.is_locked is False
+    assert ds.current_version_number == 2
+
+    # 4. Verify TestRecord and TestExecution sync
+    tr = await db_session.get(TestRecord, sub_env["test_record_id"])
+    assert tr is not None
+    assert tr.status == "RETURNED_FOR_CORRECTION"
+
+    exec_rec = await db_session.get(TestExecution, sub_env["execution_id"])
+    assert exec_rec is not None
+    assert exec_rec.status == "IN_PROGRESS"
+    assert exec_rec.completed_at is None
+
+    # 5. Verify audit history
+    hist_stmt = select(DatasheetSubmissionHistory).where(
+        DatasheetSubmissionHistory.datasheet_record_id == sub_env["datasheet_id"],
+        DatasheetSubmissionHistory.action == "TECHNICAL_REVIEW_RETURN",
+    )
+    hist = (await db_session.execute(hist_stmt)).scalars().first()
+    assert hist is not None
+    assert hist.from_status == "SUBMITTED"
+    assert hist.to_status == "RETURNED_FOR_CORRECTION"
+    assert hist.reason_id == sub_env["return_reason_id"]
+
+
+@pytest.mark.asyncio
+async def test_technical_review_decision_request_clarification(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Technical Reviewer requests clarification -> status CLARIFICATION_REQUESTED, stays locked."""
+    # 1. Prepare and submit datasheet
+    p = DatasheetDraftSaveRequest(
+        version=1,
+        field_values=[
+            FieldValueInput(
+                parameter_id="load_kn", text_value="500.0", numeric_value=Decimal("500.0")
+            ),
+            FieldValueInput(
+                parameter_id="area_mm2", text_value="25000.0", numeric_value=Decimal("25000.0")
+            ),
+        ],
+    )
+    await DatasheetService.save_draft(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+        payload=p,
+    )
+    await CalculationService.calculate_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+    await SubmissionService.submit_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+
+    # 2. Technical Reviewer requests clarification
+    decision_resp = await SubmissionService.technical_review_decision(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["reviewer_id"],
+        payload=TechnicalReviewDecisionRequest(
+            decision=TechnicalReviewDecision.REQUEST_CLARIFICATION,
+            remarks="Please clarify the loading rate units used in observation row 3.",
+        ),
+    )
+
+    assert decision_resp.decision == TechnicalReviewDecision.REQUEST_CLARIFICATION
+    assert decision_resp.status == "CLARIFICATION_REQUESTED"
+    assert decision_resp.is_locked is True  # stays locked for clarification
+    assert decision_resp.version == 1
+
+    # 3. Verify datasheet state
+    await set_tenant_context(db_session, sub_env["tenant_id"])
+    ds = await db_session.get(DatasheetRecord, sub_env["datasheet_id"])
+    assert ds is not None
+    assert ds.status == "CLARIFICATION_REQUESTED"
+    assert ds.is_locked is True
+
+    # 4. Verify TestRecord sync
+    tr = await db_session.get(TestRecord, sub_env["test_record_id"])
+    assert tr is not None
+    assert tr.status == "CLARIFICATION_REQUESTED"
+
+    # 5. Verify audit history
+    hist_stmt = select(DatasheetSubmissionHistory).where(
+        DatasheetSubmissionHistory.datasheet_record_id == sub_env["datasheet_id"],
+        DatasheetSubmissionHistory.action == "TECHNICAL_REVIEW_CLARIFICATION",
+    )
+    hist = (await db_session.execute(hist_stmt)).scalars().first()
+    assert hist is not None
+    assert hist.from_status == "SUBMITTED"
+    assert hist.to_status == "CLARIFICATION_REQUESTED"
+
+
+@pytest.mark.asyncio
+async def test_technical_review_segregation_of_duties(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Segregation of duties - submitter cannot review their own datasheet."""
+    # 1. Prepare and submit datasheet as technician
+    p = DatasheetDraftSaveRequest(
+        version=1,
+        field_values=[
+            FieldValueInput(
+                parameter_id="load_kn", text_value="500.0", numeric_value=Decimal("500.0")
+            ),
+            FieldValueInput(
+                parameter_id="area_mm2", text_value="25000.0", numeric_value=Decimal("25000.0")
+            ),
+        ],
+    )
+    await DatasheetService.save_draft(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+        payload=p,
+    )
+    await CalculationService.calculate_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+    await SubmissionService.submit_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+
+    # 2. Same user tries to review (should fail)
+    from app.core.exceptions import ForbiddenError
+
+    with pytest.raises(ForbiddenError) as exc_info:
+        await SubmissionService.technical_review_decision(
+            db=db_session,
+            tenant_id=sub_env["tenant_id"],
+            datasheet_id=sub_env["datasheet_id"],
+            user_id=sub_env["user_id"],  # SAME USER who submitted
+            payload=TechnicalReviewDecisionRequest(
+                decision=TechnicalReviewDecision.APPROVE,
+                remarks="Attempting to self-approve",
+            ),
+        )
+
+    assert "Segregation of duties violation" in str(exc_info.value)
+    assert "cannot review a datasheet you submitted" in str(exc_info.value)
+
+
+@pytest.mark.asyncio
+async def test_technical_review_decision_invalid_status(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Technical review decision fails if datasheet not in SUBMITTED status."""
+    # Try to review a DRAFT datasheet (not submitted)
+    from app.core.exceptions import ConflictError
+
+    with pytest.raises(ConflictError) as exc_info:
+        await SubmissionService.technical_review_decision(
+            db=db_session,
+            tenant_id=sub_env["tenant_id"],
+            datasheet_id=sub_env["datasheet_id"],
+            user_id=sub_env["reviewer_id"],
+            payload=TechnicalReviewDecisionRequest(
+                decision=TechnicalReviewDecision.APPROVE,
+                remarks="Attempting to review draft",
+            ),
+        )
+
+    assert "Must be 'SUBMITTED'" in str(exc_info.value)
+
+
+@pytest.mark.asyncio
+async def test_technical_review_role_enforcement(
+    db_session: AsyncSession,
+    sub_env: dict[str, Any],
+) -> None:
+    """Test L8.2: Only Technical Managers, Section Heads, Lab Admins can perform technical review."""
+    # Setup: prepare and submit datasheet
+    p = DatasheetDraftSaveRequest(
+        version=1,
+        field_values=[
+            FieldValueInput(
+                parameter_id="load_kn", text_value="500.0", numeric_value=Decimal("500.0")
+            ),
+            FieldValueInput(
+                parameter_id="area_mm2", text_value="25000.0", numeric_value=Decimal("25000.0")
+            ),
+        ],
+    )
+    await DatasheetService.save_draft(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+        payload=p,
+    )
+    await CalculationService.calculate_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+    await SubmissionService.submit_datasheet(
+        db=db_session,
+        tenant_id=sub_env["tenant_id"],
+        datasheet_id=sub_env["datasheet_id"],
+        user_id=sub_env["user_id"],
+    )
+
+    # Create a user without supervisor role (regular technician)
+    from app.core.exceptions import ForbiddenError
+    from app.modules.users.models import User
+
+    non_supervisor = User(
+        email=f"non_supervisor_{uuid.uuid4().hex[:6]}@facility.local",
+        normalized_email=f"non_supervisor_{uuid.uuid4().hex[:6]}@facility.local".lower(),
+        password_hash="test_argon2_hash",
+        is_active=True,
+    )
+    db_session.add(non_supervisor)
+    await db_session.flush()
+
+    # Non-supervisor tries to review
+    with pytest.raises(ForbiddenError) as exc_info:
+        await SubmissionService.technical_review_decision(
+            db=db_session,
+            tenant_id=sub_env["tenant_id"],
+            datasheet_id=sub_env["datasheet_id"],
+            user_id=non_supervisor.id,
+            payload=TechnicalReviewDecisionRequest(
+                decision=TechnicalReviewDecision.APPROVE,
+                remarks="Non-supervisor attempting review",
+            ),
+            is_supervisor=False,
+        )
+
+    assert "Only Technical Managers" in str(exc_info.value)

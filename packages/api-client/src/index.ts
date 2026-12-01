@@ -97,7 +97,7 @@ export class ApiClient {
     options: RequestOptions & { body?: unknown } = {}
   ): Promise<T> {
     const url = this.buildUrl(path, options.params);
-    const headers = await this.buildHeaders(options.headers);
+    const headers = await this.buildHeaders(options.headers, path);
 
     // X-Request-ID propagation
     if (!headers.has("X-Request-ID")) {
@@ -139,16 +139,15 @@ export class ApiClient {
       });
 
       if (!response.ok) {
-        // Transparent single-attempt silent token refresh on 401 (skipping auth routes)
+        // Transparent single-attempt silent token refresh on 401 (skipping public auth routes)
         if (
           response.status === 401 &&
-          !path.includes("/auth/login") &&
-          !path.includes("/auth/refresh") &&
+          !this.isPublicAuthPath(path) &&
           !path.includes("/auth/logout")
         ) {
           const refreshed = await this.attemptSilentRefresh(path);
           if (refreshed) {
-            const retryHeaders = await this.buildHeaders(options.headers);
+            const retryHeaders = await this.buildHeaders(options.headers, path);
             const retryResponse = await fetch(url.toString(), {
               ...options,
               headers: retryHeaders,
@@ -196,7 +195,7 @@ export class ApiClient {
         rawMsg.includes("ECONNREFUSED") ||
         rawMsg.includes("fetch failed")
       ) {
-        // Dual-port fallback for local development (transparently tries 8001 <-> 8000)
+        // Dual-port fallback for local development (only if alternate port responds as Imperium LIMS)
         if (!options.headers?.["x-lims-port-retried"]) {
           let alternateBaseUrl: string | null = null;
           if (this.config.baseUrl.includes(":8001")) {
@@ -205,7 +204,7 @@ export class ApiClient {
             alternateBaseUrl = this.config.baseUrl.replace(":8000", ":8001");
           }
 
-          if (alternateBaseUrl) {
+          if (alternateBaseUrl && (await this.isLimsBackendAlive(alternateBaseUrl))) {
             const prevBase = this.config.baseUrl;
             try {
               this.config.baseUrl = alternateBaseUrl;
@@ -218,7 +217,7 @@ export class ApiClient {
               });
               return res;
             } catch {
-              // Revert if alternate port also fails
+              // Revert if alternate port call fails
               this.config.baseUrl = prevBase;
             }
           }
@@ -227,7 +226,7 @@ export class ApiClient {
         throw new ApiClientError(
           503,
           "BACKEND_OFFLINE",
-          `Backend API is offline (${this.config.baseUrl}). Please start Docker and the FastAPI server.`
+          `Unable to reach Imperium LIMS API (${this.config.baseUrl}). Ensure the backend server is running and CORS allows this origin.`
         );
       }
       throw err;
@@ -278,6 +277,20 @@ export class ApiClient {
   }): Promise<import("@lims/shared-types").UnifiedLoginResponse> {
     return this.post<import("@lims/shared-types").UnifiedLoginResponse>(
       "/api/v1/auth/unified-login",
+      payload
+    );
+  }
+
+  /**
+   * Complete Multi-Workspace Login Selection for users belonging to multiple labs.
+   */
+  public async unifiedSelectMembership(payload: {
+    user_id: string;
+    membership_id: string;
+    selection_token: string;
+  }): Promise<import("@lims/shared-types").UnifiedLoginResponse> {
+    return this.post<import("@lims/shared-types").UnifiedLoginResponse>(
+      "/api/v1/auth/select-membership",
       payload
     );
   }
@@ -1771,6 +1784,50 @@ export class ApiClient {
     );
   }
 
+  // -------------------------------------------------------------------------
+  // Module 7/8: Testing Execution - Datasheet Version Comparison (L8.4)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Compare two datasheet versions (L8.4).
+   * Returns a structured diff with field_values, observations, calculations, and validation differences.
+   * GET /api/v1/lab/datasheets/{datasheet_id}/versions/{version_a}/compare/{version_b}
+   */
+  public async compareDatasheetVersions(
+    datasheetId: string,
+    versionA: number,
+    versionB: number
+  ): Promise<import("@lims/shared-types").VersionDiffResponse> {
+    return this.get<import("@lims/shared-types").VersionDiffResponse>(
+      `/api/v1/lab/datasheets/${datasheetId}/versions/${versionA}/compare/${versionB}`
+    );
+  }
+
+  /**
+   * Get a specific datasheet version snapshot.
+   * GET /api/v1/lab/datasheets/{datasheet_id}/versions/{version_number}
+   */
+  public async getDatasheetVersionSnapshot(
+    datasheetId: string,
+    versionNumber: number
+  ): Promise<import("@lims/shared-types").DatasheetRecordVersionResponse> {
+    return this.get<import("@lims/shared-types").DatasheetRecordVersionResponse>(
+      `/api/v1/lab/datasheets/${datasheetId}/versions/${versionNumber}`
+    );
+  }
+
+  /**
+   * List all datasheet versions.
+   * GET /api/v1/lab/datasheets/{datasheet_id}/versions
+   */
+  public async listDatasheetVersions(
+    datasheetId: string
+  ): Promise<import("@lims/shared-types").DatasheetRecordVersionResponse[]> {
+    return this.get<import("@lims/shared-types").DatasheetRecordVersionResponse[]>(
+      `/api/v1/lab/datasheets/${datasheetId}/versions`
+    );
+  }
+
   private buildUrl(
     path: string,
     params?: Record<string, string | number | boolean | undefined>
@@ -1797,20 +1854,65 @@ export class ApiClient {
     return url;
   }
 
-  private async buildHeaders(customHeaders?: Record<string, string>): Promise<Headers> {
+  private isPublicAuthPath(path?: string): boolean {
+    if (!path) return false;
+    const normalized = path.split("?")[0] ?? "";
+    return [
+      "/auth/login",
+      "/auth/unified-login",
+      "/auth/refresh",
+      "/auth/forgot-password",
+      "/auth/reset-password",
+      "/super-admin/auth/login",
+      "/super-admin/auth/mfa/verify",
+      "/super-admin/auth/refresh",
+      "/lab/auth/login",
+      "/lab/auth/refresh",
+      "/lab/auth/forgot-password",
+      "/lab/auth/reset-password",
+      "/users/auth/login",
+      "/users/auth/refresh",
+      "/users/auth/select-membership",
+      "/customer-portal/auth/login",
+      "/customer-portal/auth/refresh",
+      "/customer-portal/auth/activate",
+    ].some((suffix) => normalized.endsWith(suffix));
+  }
+
+  private async isLimsBackendAlive(baseUrl: string): Promise<boolean> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    try {
+      const probe = await fetch(`${baseUrl}/health/live`, {
+        method: "GET",
+        signal: controller.signal,
+      });
+      if (!probe.ok) return false;
+      const body = (await probe.json().catch(() => null)) as { status?: string } | null;
+      return body?.status === "alive";
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async buildHeaders(
+    customHeaders?: Record<string, string>,
+    requestPath?: string
+  ): Promise<Headers> {
     const headers = new Headers(this.config.defaultHeaders);
 
-    // Retrieve active access token from in-memory store or dynamic resolver
-    let token = this.inMemoryAccessToken;
-    if (!token && this.config.getAccessToken) {
-      token = await this.config.getAccessToken();
+    if (!this.isPublicAuthPath(requestPath)) {
+      // Consult dynamic portal-scoped token resolver first so cross-portal navigation stays isolated
+      let token = this.config.getAccessToken ? await this.config.getAccessToken() : null;
+      if (!token && !this.config.getAccessToken) {
+        token = this.inMemoryAccessToken;
+      }
       if (token) {
         this.inMemoryAccessToken = token;
+        headers.set("Authorization", `Bearer ${token}`);
       }
-    }
-
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
     }
 
     if (customHeaders) {
@@ -1824,11 +1926,22 @@ export class ApiClient {
     if (typeof window === "undefined") return false;
     try {
       const isSuperAdmin = requestPath.includes("/super-admin/");
-      const refreshKey = isSuperAdmin ? "lims_super_admin_refresh_token" : "lims_lab_refresh_token";
-      const accessKey = isSuperAdmin ? "lims_super_admin_access_token" : "lims_lab_access_token";
+      const isCustomer = requestPath.includes("/customer-portal/");
+      const refreshKey = isSuperAdmin
+        ? "lims_super_admin_refresh_token"
+        : isCustomer
+          ? "lims_customer_refresh_token"
+          : "lims_lab_refresh_token";
+      const accessKey = isSuperAdmin
+        ? "lims_super_admin_access_token"
+        : isCustomer
+          ? "lims_customer_access_token"
+          : "lims_lab_access_token";
       const refreshUrl = isSuperAdmin
         ? `${this.config.baseUrl}/api/v1/super-admin/auth/refresh`
-        : `${this.config.baseUrl}/api/v1/lab/auth/refresh`;
+        : isCustomer
+          ? `${this.config.baseUrl}/api/v1/customer-portal/auth/refresh`
+          : `${this.config.baseUrl}/api/v1/lab/auth/refresh`;
 
       const refreshToken = sessionStorage.getItem(refreshKey) || localStorage.getItem(refreshKey);
       if (!refreshToken) return false;

@@ -39,10 +39,17 @@ from app.modules.testing_execution.submission_schemas import (
     DatasheetReopenRequest,
     DatasheetReturnRequest,
     DatasheetSubmitRequest,
+    QualityVerificationRequest,
+    QualityVerificationResponse,
     RetestInitiationRequest,
     RetestInitiationResponse,
     ReviewDatasheetDetailResponse,
     ReviewQueueResponse,
+    ReviewStage,
+    TechnicalReviewDecisionRequest,
+    TechnicalReviewDecisionResponse,
+    TestReportApprovalResponse,
+    VersionDiffResponse,
 )
 from app.modules.testing_execution.submission_service import SubmissionService
 
@@ -57,23 +64,52 @@ datasheet_router = APIRouter(
 @datasheet_router.get(
     "/module8/review-queue",
     response_model=ReviewQueueResponse,
-    summary="Module 8 Integration: Technical Review Queue",
+    summary="Module 8 Integration: Review Queue (Technical Review / Quality Verification)",
 )
 async def get_module8_review_queue(
     page: int = 1,
     page_size: int = 20,
     section_id: uuid.UUID | None = None,
     status: str | None = None,
+    stage: ReviewStage | None = None,
     db: AsyncSession = Depends(get_db),
     tenant_id: uuid.UUID = Depends(get_current_tenant_id),
     user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> ReviewQueueResponse:
-    """Returns submitted, returned, or approved datasheets for Technical Managers & Lab Admins."""
+    """Returns datasheets for Technical Review or Quality Verification queue.
+
+    - TECHNICAL_REVIEW: Shows datasheets in SUBMITTED status (awaiting technical review)
+    - QUALITY_VERIFICATION: Shows datasheets in APPROVED status (awaiting quality verification)
+
+    Role-based filtering:
+    - Technical Reviewer: Can access TECHNICAL_REVIEW stage
+    - Quality Manager / Lab Admin: Can access QUALITY_VERIFICATION stage
+    """
     is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
     if not is_sup:
         raise ForbiddenError(
             "Only Technical Managers, Quality Managers, Section Heads, or Lab Administrators can access the Review Queue."
         )
+
+    # Role-based stage enforcement
+    if stage:
+        user_role = await ExecutionService.get_user_role(db, tenant_id, user_id)
+        if stage == ReviewStage.TECHNICAL_REVIEW and user_role not in (
+            "technical_manager",
+            "section_head",
+            "lab_admin",
+        ):
+            raise ForbiddenError(
+                "Technical Review queue is restricted to Technical Managers, Section Heads, and Lab Administrators."
+            )
+        if stage == ReviewStage.QUALITY_VERIFICATION and user_role not in (
+            "quality_manager",
+            "lab_admin",
+        ):
+            raise ForbiddenError(
+                "Quality Verification queue is restricted to Quality Managers and Lab Administrators."
+            )
+
     return await SubmissionService.get_review_queue(
         db=db,
         tenant_id=tenant_id,
@@ -81,6 +117,7 @@ async def get_module8_review_queue(
         page_size=page_size,
         section_id=section_id,
         status_filter=status,
+        stage=stage.value if stage else None,
     )
 
 
@@ -129,6 +166,11 @@ async def get_datasheet_by_execution(
     return result
 
 
+@datasheet_router.get(
+    "/{datasheet_id}",
+    response_model=DatasheetRenderSchemaResponse,
+    summary="Get Dynamic Datasheet by Datasheet ID",
+)
 @datasheet_router.get(
     "/{datasheet_id}/render",
     response_model=DatasheetRenderSchemaResponse,
@@ -287,6 +329,51 @@ async def approve_datasheet(
 
 
 @datasheet_router.post(
+    "/{datasheet_id}/decision",
+    response_model=TechnicalReviewDecisionResponse,
+    summary="Technical Review Decision: Approve, Return for Correction, or Request Clarification",
+)
+async def technical_review_decision(
+    datasheet_id: uuid.UUID,
+    payload: TechnicalReviewDecisionRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> TechnicalReviewDecisionResponse:
+    """Technical Reviewer decision on submitted datasheet.
+
+    - APPROVE: Locks datasheet and moves to APPROVED (ready for Quality Verification)
+    - RETURN_FOR_CORRECTION: Unlocks datasheet, increments version, returns to technician workbench
+    - REQUEST_CLARIFICATION: Keeps datasheet locked, marks status for clarification
+
+    Enforces segregation of duties: reviewer cannot be the original submitter.
+    """
+    is_sup = await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
+    if not is_sup:
+        raise ForbiddenError(
+            "Only Technical Managers, Section Heads, or Lab Administrators can perform technical review decisions."
+        )
+
+    # Role-based check: only technical managers, section heads, lab admins can do technical review
+    user_role = await ExecutionService.get_user_role(db, tenant_id, user_id)
+    if user_role not in ("technical_manager", "section_head", "lab_admin"):
+        raise ForbiddenError(
+            "Technical Review is restricted to Technical Managers, Section Heads, and Lab Administrators."
+        )
+
+    result = await SubmissionService.technical_review_decision(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+        is_supervisor=is_sup,
+    )
+    await db.commit()
+    return result
+
+
+@datasheet_router.post(
     "/{datasheet_id}/return",
     summary="Return Submitted Datasheet for Correction",
 )
@@ -395,4 +482,111 @@ async def get_datasheet_version_snapshot(
         tenant_id=tenant_id,
         datasheet_id=datasheet_id,
         version_number=version_number,
+    )
+
+
+@datasheet_router.get(
+    "/{datasheet_id}/versions/{version_a}/compare/{version_b}",
+    response_model=VersionDiffResponse,
+    summary="L8.4 Compare Two Datasheet Versions - Side-by-Side Diff",
+)
+async def compare_datasheet_versions(
+    datasheet_id: uuid.UUID,
+    version_a: int,
+    version_b: int,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> VersionDiffResponse:
+    """Compare two datasheet versions and return a structured diff.
+
+    **Use Cases:**
+    - Quality Manager verifies changes between versions after Return for Correction
+    - Technical Reviewer compares current vs. previous submission
+    - Audit trail: what changed between version N and N+1
+
+    **Comparison includes:**
+    - field_values_snapshot: Parameter values, units, calculated flags, out-of-range status
+    - observations_snapshot: Specimen observations, tabular data
+    - calculations_snapshot: Formula inputs, outputs, rounding, calculation status
+    - validation_snapshot: Validation errors, warnings, out-of-range action
+
+    **Response Structure:**
+    - Each diff category contains added, removed, and modified arrays
+    - Each FieldDiff includes field_path (dot notation), human-readable name, values, diff_type, severity
+    - Summary counts for quick overview
+
+    **Permissions:** Lab technicians, supervisors, and admins can access.
+    """
+    return await SubmissionService.compare_versions(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        version_a=version_a,
+        version_b=version_b,
+    )
+
+
+# ============================================================================
+# L8.3 Quality Manager Verification Endpoints
+# ============================================================================
+
+
+@datasheet_router.post(
+    "/{datasheet_id}/verify",
+    response_model=QualityVerificationResponse,
+    summary="L8.3 Quality Manager Verifies Tech Review Approval for Test Report Generation",
+)
+async def verify_datasheet(
+    datasheet_id: uuid.UUID,
+    payload: QualityVerificationRequest,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> QualityVerificationResponse:
+    """Quality Manager verifies technical review outcome and approves datasheet for test report generation.
+
+    **Status Flow:** APPROVED → QUALITY_VERIFIED
+
+    **Segregation of Duties:**
+    - Verifier ≠ submitter
+    - Verifier ≠ technical reviewer
+
+    **Compliance:** ISO 17025 immutable snapshot archiving, audit trail recording.
+    """
+    # Check user role for quality verification authorization
+    user_role = await ExecutionService.get_user_role(db, tenant_id, user_id)
+    if user_role not in ("quality_manager", "technical_manager", "lab_admin"):
+        raise ForbiddenError(
+            "Only Quality Managers, Technical Managers, or Lab Administrators can verify datasheets for test report generation."
+        )
+
+    result = await SubmissionService.verify_datasheet(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
+        user_id=user_id,
+        payload=payload,
+    )
+    await db.commit()
+    return result
+
+
+@datasheet_router.get(
+    "/{datasheet_id}/test-report-approval",
+    response_model=TestReportApprovalResponse,
+    summary="L8.3 Check Test Report Approval Status for Datasheet",
+)
+async def get_test_report_approval(
+    datasheet_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+) -> TestReportApprovalResponse:
+    """Check if a datasheet has been quality-verified and is ready for test report generation.
+
+    Returns test report readiness status, approval timestamp, and approving Quality Manager info.
+    """
+    return await SubmissionService.get_test_report_approval(
+        db=db,
+        tenant_id=tenant_id,
+        datasheet_id=datasheet_id,
     )

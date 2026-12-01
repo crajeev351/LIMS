@@ -27,6 +27,19 @@ FROM python:3.12-slim-bookworm AS runner
 RUN groupadd -g 10001 lims && \
     useradd -u 10001 -g lims -s /bin/sh -m -d /home/lims lims
 
+# Install system dependencies for weasyprint (HTML/CSS to PDF)
+# cairo, pango, gdk-pixbuf, libffi, and fonts for PDF rendering
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libcairo2 \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libgdk-pixbuf-2.0-0 \
+    libffi-dev \
+    shared-mime-info \
+    fonts-dejavu-core \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 ENV PATH="/app/.venv/bin:$PATH" \

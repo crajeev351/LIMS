@@ -26,6 +26,7 @@ dependencies = [
     "python-magic-bin>=0.4.14; sys_platform == 'win32'",
     "jinja2>=3.1.5",
     "openpyxl>=3.1.5",
+    "weasyprint>=62.0",
 ]
 
 [project.optional-dependencies]
@@ -79,6 +80,11 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "asyncio: mark test as asyncio test",
+    "integration: mark test as integration test",
+    "slow: mark test as slow",
+]
 
 [tool.mypy]
 python_version = "3.12"

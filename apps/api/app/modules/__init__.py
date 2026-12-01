@@ -102,6 +102,13 @@ from app.modules.platform.models import (
     PlatformAdmin,
     PlatformRole,
 )
+from app.modules.reports.models import (
+    AuthorizedSignatory,
+    ReportSection,
+    ReportSignature,
+    TestReport,
+    TestReportVersion,
+)
 from app.modules.subscriptions.models import (
     Subscription,
     SubscriptionDurationOption,
@@ -235,4 +242,10 @@ __all__ = [
     "SampleLabel",
     "InwardStatusHistory",
     "InwardAmendment",
+    # Reports & Authorized Signatories (Module 8)
+    "AuthorizedSignatory",
+    "ReportSection",
+    "ReportSignature",
+    "TestReport",
+    "TestReportVersion",
 ]

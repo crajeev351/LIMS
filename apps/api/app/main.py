@@ -56,6 +56,7 @@ from app.modules.laboratories.auth_router import lab_auth_router, lab_portal_rou
 from app.modules.laboratories.router import laboratories_router, lookups_router
 from app.modules.licenses.activation_router import activation_router
 from app.modules.licenses.router import lab_licenses_router, licenses_router
+from app.modules.reports.router import router as reports_router
 from app.modules.scheduling.job_card_router import job_card_router
 from app.modules.scheduling.metadata_router import metadata_router as scheduling_metadata_router
 from app.modules.scheduling.sample_handover_router import sample_handover_router
@@ -149,9 +150,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(RequestCorrelationMiddleware)
 
     # 3. Register Explicit CORS Middleware
+    # In non-production environments, also allow any localhost / 127.0.0.1 port
+    # so running the frontend on fallback dev ports (e.g. 3001) never triggers CORS lockouts.
+    dev_cors_origin_regex = (
+        None if current_settings.is_production else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+    )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=current_settings.cors_origins,
+        allow_origin_regex=dev_cors_origin_regex,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
@@ -244,6 +251,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(activation_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(lab_auth_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(lab_portal_router, prefix=f"{current_settings.api_v1_prefix}/lab")
+    application.include_router(reports_router, prefix=f"{current_settings.api_v1_prefix}/lab")
+    application.include_router(reports_router, prefix=current_settings.api_v1_prefix)
 
     return application
 

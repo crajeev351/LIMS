@@ -2,7 +2,10 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.modules.reports.models import ReportSection
 
 from sqlalchemy import (
     Boolean,
@@ -168,6 +171,14 @@ class ReportTemplate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("true"),
         nullable=False,
         comment="Active template status",
+    )
+
+    # Relationships
+    sections: Mapped[list["ReportSection"]] = relationship(
+        "app.modules.reports.models.ReportSection",
+        back_populates="template",
+        cascade="all, delete-orphan",
+        order_by="app.modules.reports.models.ReportSection.sort_order",
     )
 
     __table_args__ = (

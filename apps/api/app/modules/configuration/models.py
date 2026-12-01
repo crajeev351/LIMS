@@ -165,6 +165,75 @@ class ReportTemplate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         comment="Mandatory quality fields that CANNOT be omitted (e.g. ULR, Job Card, Sample ID, Test Date, Signatory)",
     )
+    category: Mapped[str] = mapped_column(
+        String(100),
+        default="TEST_REPORT",
+        server_default=text("'TEST_REPORT'"),
+        nullable=False,
+        index=True,
+        comment="Report template category code referencing report_template_categories",
+    )
+    parent_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("report_templates.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Base parent template ID for template inheritance and forks",
+    )
+    paper_size: Mapped[str] = mapped_column(
+        String(30),
+        default="A4",
+        server_default=text("'A4'"),
+        nullable=False,
+        comment="Configured page paper size code (e.g. A4, LETTER, LEGAL)",
+    )
+    orientation: Mapped[str] = mapped_column(
+        String(20),
+        default="PORTRAIT",
+        server_default=text("'PORTRAIT'"),
+        nullable=False,
+        comment="Configured page orientation (PORTRAIT or LANDSCAPE)",
+    )
+    watermark_config: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Configurable draft/controlled-copy watermark settings",
+    )
+    mandatory_statements: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Configured legal, accreditation, and disclaimer statements for this template",
+    )
+    body_template_html: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Optional Jinja2 body HTML override (inherits base layout if omitted)",
+    )
+    styles_css: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Optional CSS stylesheet overrides merged with parent template",
+    )
+    placeholder_schema: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Declared custom placeholders and validation metadata",
+    )
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="DRAFT",
+        server_default=text("'DRAFT'"),
+        nullable=False,
+        index=True,
+        comment="Template lifecycle state (DRAFT, ACTIVE, ARCHIVED)",
+    )
+    is_default: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Whether this template is the default for its category",
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
@@ -174,6 +243,11 @@ class ReportTemplate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     # Relationships
+    parent_template: Mapped["ReportTemplate | None"] = relationship(
+        "ReportTemplate",
+        remote_side="ReportTemplate.id",
+        foreign_keys=[parent_template_id],
+    )
     sections: Mapped[list["ReportSection"]] = relationship(
         "app.modules.reports.models.ReportSection",
         back_populates="template",
@@ -277,6 +351,13 @@ class NumberingSequence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         index=True,
         comment="Optional laboratory section assignment for section-specific sequences",
+    )
+    is_gapless: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="True for legal tax sequences allocated strictly inside issuing transaction",
     )
 
     __table_args__ = (
@@ -606,5 +687,90 @@ class VoidedNumberRecord(UUIDPrimaryKeyMixin, Base):
             "entity_type",
             "allocated_number",
             unique=True,
+        ),
+    )
+
+
+class ReportTemplateCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Master Configuration Table for Report Template Categories & Placeholder Schemas (L8.6).
+
+    Platform master entries use tenant_id IS NULL (seeded from module8_report_template_config.json);
+    tenants can override or register additional categories.
+    """
+
+    __tablename__ = "report_template_categories"
+
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+        comment="Tenant ID for RLS isolation (NULL for platform master categories)",
+    )
+    code: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        comment="Category code (e.g. TEST_REPORT, CALIBRATION_CERTIFICATE, SAMPLING_REPORT)",
+    )
+    display_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        comment="Human-readable category display title",
+    )
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Category usage guidance",
+    )
+    required_placeholders: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        comment="Required placeholder schema definitions for this template category",
+    )
+    optional_placeholders: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        comment="Optional placeholder schema definitions for this template category",
+    )
+    default_mandatory_statements: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        comment="Default mandatory statements protected from silent removal",
+    )
+    sample_preview_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        comment="Configurable preview fixture data rendered during template preview",
+    )
+    display_order: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_report_template_categories_system_code",
+            "code",
+            unique=True,
+            postgresql_where=text("tenant_id IS NULL"),
+        ),
+        Index(
+            "uq_report_template_categories_tenant_code",
+            "tenant_id",
+            "code",
+            unique=True,
+            postgresql_where=text("tenant_id IS NOT NULL"),
         ),
     )

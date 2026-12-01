@@ -1,0 +1,92 @@
+[
+  {
+    "code": "CASH",
+    "display_name": "Cash",
+    "requires_reference": false,
+    "requires_bank_details": false,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 1,
+    "is_active": true
+  },
+  {
+    "code": "UPI",
+    "display_name": "UPI",
+    "requires_reference": true,
+    "requires_bank_details": false,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 2,
+    "is_active": true
+  },
+  {
+    "code": "NEFT",
+    "display_name": "NEFT",
+    "requires_reference": true,
+    "requires_bank_details": true,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 3,
+    "is_active": true
+  },
+  {
+    "code": "RTGS",
+    "display_name": "RTGS",
+    "requires_reference": true,
+    "requires_bank_details": true,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 4,
+    "is_active": true
+  },
+  {
+    "code": "IMPS",
+    "display_name": "IMPS",
+    "requires_reference": true,
+    "requires_bank_details": false,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 5,
+    "is_active": true
+  },
+  {
+    "code": "CHEQUE",
+    "display_name": "Cheque",
+    "requires_reference": true,
+    "requires_bank_details": true,
+    "requires_cheque_details": true,
+    "is_online_gateway": false,
+    "sort_order": 6,
+    "is_active": true
+  },
+  {
+    "code": "BANK_TRANSFER",
+    "display_name": "Bank Transfer",
+    "requires_reference": true,
+    "requires_bank_details": true,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 7,
+    "is_active": true
+  },
+  {
+    "code": "PAYMENT_GATEWAY",
+    "display_name": "Payment Gateway",
+    "requires_reference": true,
+    "requires_bank_details": false,
+    "requires_cheque_details": false,
+    "is_online_gateway": true,
+    "sort_order": 8,
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other Configured Method",
+    "requires_reference": false,
+    "requires_bank_details": false,
+    "requires_cheque_details": false,
+    "is_online_gateway": false,
+    "sort_order": 9,
+    "is_active": true
+  }
+]

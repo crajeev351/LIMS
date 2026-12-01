@@ -1,0 +1,82 @@
+[
+  {
+    "code": "EQUIPMENT_MAINTENANCE",
+    "name": "Equipment Maintenance",
+    "description": "Preventive and corrective servicing of laboratory instruments",
+    "requires_attachment": true,
+    "sort_order": 1,
+    "is_active": true
+  },
+  {
+    "code": "CALIBRATION_EXPENSES",
+    "name": "Calibration Expenses",
+    "description": "External NABL/ISO 17025 traceable calibration charges",
+    "requires_attachment": true,
+    "sort_order": 2,
+    "is_active": true
+  },
+  {
+    "code": "CHEMICALS_CONSUMABLES",
+    "name": "Chemicals and Consumables",
+    "description": "Reagents, glassware, reference materials, and test consumables",
+    "requires_attachment": true,
+    "sort_order": 3,
+    "is_active": true
+  },
+  {
+    "code": "ELECTRICITY",
+    "name": "Electricity",
+    "description": "Laboratory power and utility charges",
+    "requires_attachment": true,
+    "sort_order": 4,
+    "is_active": true
+  },
+  {
+    "code": "RENT",
+    "name": "Rent",
+    "description": "Facility lease and premises rent",
+    "requires_attachment": true,
+    "sort_order": 5,
+    "is_active": true
+  },
+  {
+    "code": "EMPLOYEE_EXPENSES",
+    "name": "Employee Expenses",
+    "description": "Operational field allowance and employee reimbursements",
+    "requires_attachment": true,
+    "sort_order": 6,
+    "is_active": true
+  },
+  {
+    "code": "TRANSPORTATION",
+    "name": "Transportation",
+    "description": "Sample pickup, site logistics, and freight transport",
+    "requires_attachment": true,
+    "sort_order": 7,
+    "is_active": true
+  },
+  {
+    "code": "OFFICE_EXPENSES",
+    "name": "Office Expenses",
+    "description": "Stationery, printing, and administrative supplies",
+    "requires_attachment": false,
+    "sort_order": 8,
+    "is_active": true
+  },
+  {
+    "code": "SOFTWARE_SUBSCRIPTIONS",
+    "name": "Software Subscriptions",
+    "description": "Operational IT and testing software licenses",
+    "requires_attachment": true,
+    "sort_order": 9,
+    "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "name": "Other Expenses",
+    "description": "Miscellaneous approved laboratory expenses",
+    "requires_attachment": false,
+    "sort_order": 10,
+    "is_active": true
+  }
+]

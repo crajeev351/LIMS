@@ -1,0 +1,98 @@
+[
+  {
+    "category": "CREDIT_NOTE",
+    "code": "CN_INCORRECT_QTY",
+    "title": "Incorrectly Billed Quantity",
+    "description": "Invoice line item quantity exceeded tested/confirmed count",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "CREDIT_NOTE",
+    "code": "CN_POST_INVOICE_DISCOUNT",
+    "title": "Discount Approved After Invoicing",
+    "description": "Approved commercial discount granted after tax invoice issuance",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "CREDIT_NOTE",
+    "code": "CN_SERVICE_CANCELLED",
+    "title": "Service Cancellation",
+    "description": "Testing service cancelled before execution after invoicing",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "CREDIT_NOTE",
+    "code": "CN_OTHER_VALID_ADJUSTMENT",
+    "title": "Other Valid Adjustment",
+    "description": "Other authorized downward billing adjustment",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "DEBIT_NOTE",
+    "code": "DN_ADDITIONAL_SERVICE",
+    "title": "Additional Testing / Scope Adjustment",
+    "description": "Upward adjustment for authorized extra tests or sample preparation",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "DEBIT_NOTE",
+    "code": "DN_TAX_CORRECTION",
+    "title": "Tax or Rate Shortfall Correction",
+    "description": "Controlled upward adjustment per applicable GST requirements",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "REFUND",
+    "code": "REF_OVERPAYMENT",
+    "title": "Customer Overpayment Refund",
+    "description": "Return excess unallocated payment or advance credit",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "REFUND",
+    "code": "REF_SERVICE_NOT_RENDERED",
+    "title": "Cancelled Order / Advance Refund",
+    "description": "Refund following approved test request cancellation",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "INVOICE_CANCEL",
+    "code": "INV_CANCEL_CLERICAL",
+    "title": "Clerical Error Prior to Dispatch / Within Cancellation Window",
+    "description": "Controlled cancellation retaining gapless number in audit log",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "LEDGER_ADJUSTMENT",
+    "code": "ADJ_OPENING_CORRECTION",
+    "title": "Authorized Ledger Adjustment",
+    "description": "Controlled append-only reversal or reconciliation entry",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "CREDIT_OVERRIDE",
+    "code": "OVR_MANAGEMENT_APPROVED",
+    "title": "Authorized Credit Limit Override",
+    "description": "Accounts Manager / Admin approved inward registration beyond credit threshold",
+    "requires_explanation": true,
+    "is_active": true
+  },
+  {
+    "category": "PERIOD_REOPEN",
+    "code": "PER_REOPEN_AUDIT_ADJUSTMENT",
+    "title": "Approved Post-Close Accounting Adjustment",
+    "description": "Audited reopening of a closed financial period",
+    "requires_explanation": true,
+    "is_active": true
+  }
+]

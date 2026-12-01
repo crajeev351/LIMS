@@ -1,0 +1,379 @@
+{
+  "document_labels": [
+    {
+      "code": "PROFORMA_NOT_TAX_INVOICE",
+      "document_type": "PROFORMA_INVOICE",
+      "label_key": "mandatory_header_notice",
+      "label_text": "PROFORMA INVOICE — NOT A TAX INVOICE",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "QUOTATION_NOT_TAX_INVOICE",
+      "document_type": "QUOTATION",
+      "label_key": "mandatory_footer_notice",
+      "label_text": "Quotation for estimation only. This document is not a tax invoice and not proof of payment.",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "TAX_INVOICE_TITLE",
+      "document_type": "TAX_INVOICE",
+      "label_key": "document_title",
+      "label_text": "TAX INVOICE",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "CREDIT_NOTE_TITLE",
+      "document_type": "CREDIT_NOTE",
+      "label_key": "document_title",
+      "label_text": "CREDIT NOTE",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "DEBIT_NOTE_TITLE",
+      "document_type": "DEBIT_NOTE",
+      "label_key": "document_title",
+      "label_text": "DEBIT NOTE",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "PAYMENT_RECEIPT_TITLE",
+      "document_type": "PAYMENT_RECEIPT",
+      "label_key": "document_title",
+      "label_text": "PAYMENT RECEIPT",
+      "locale": "en",
+      "is_protected_mandatory": true
+    }
+  ],
+  "collection_statuses": [
+    {
+      "code": "ON_TRACK",
+      "display_name": "On Track",
+      "color_code": "emerald",
+      "is_terminal": false,
+      "sort_order": 1
+    },
+    {
+      "code": "REMINDER_SENT",
+      "display_name": "Reminder Sent",
+      "color_code": "blue",
+      "is_terminal": false,
+      "sort_order": 2
+    },
+    {
+      "code": "PROMISE_TO_PAY",
+      "display_name": "Commitment Recorded",
+      "color_code": "indigo",
+      "is_terminal": false,
+      "sort_order": 3
+    },
+    {
+      "code": "DISPUTED",
+      "display_name": "Under Clarification",
+      "color_code": "amber",
+      "is_terminal": false,
+      "sort_order": 4
+    },
+    {
+      "code": "ESCALATED",
+      "display_name": "Escalated",
+      "color_code": "rose",
+      "is_terminal": false,
+      "sort_order": 5
+    },
+    {
+      "code": "SETTLED",
+      "display_name": "Settled",
+      "color_code": "slate",
+      "is_terminal": true,
+      "sort_order": 6
+    }
+  ],
+  "rounding_rules": [
+    {
+      "code": "INVOICE_HALF_UP_2",
+      "rounding_scope": "INVOICE_LEVEL",
+      "rounding_mode": "HALF_UP",
+      "decimal_places": 2,
+      "emit_round_off_line": true,
+      "is_default": true
+    },
+    {
+      "code": "LINE_HALF_UP_2",
+      "rounding_scope": "LINE_LEVEL",
+      "rounding_mode": "HALF_UP",
+      "decimal_places": 2,
+      "emit_round_off_line": false,
+      "is_default": false
+    }
+  ],
+  "gstin_validation_rules": [
+    {
+      "country_code": "IN",
+      "regex_pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$",
+      "checksum_algorithm": "INDIA_GSTIN_MOD36",
+      "state_code_map_json": {
+        "01": "Jammu and Kashmir",
+        "02": "Himachal Pradesh",
+        "03": "Punjab",
+        "04": "Chandigarh",
+        "05": "Uttarakhand",
+        "06": "Haryana",
+        "07": "Delhi",
+        "08": "Rajasthan",
+        "09": "Uttar Pradesh",
+        "10": "Bihar",
+        "11": "Sikkim",
+        "12": "Arunachal Pradesh",
+        "13": "Nagaland",
+        "14": "Manipur",
+        "15": "Mizoram",
+        "16": "Tripura",
+        "17": "Meghalaya",
+        "18": "Assam",
+        "19": "West Bengal",
+        "20": "Jharkhand",
+        "21": "Odisha",
+        "22": "Chhattisgarh",
+        "23": "Madhya Pradesh",
+        "24": "Gujarat",
+        "26": "Dadra and Nagar Haveli and Daman and Diu",
+        "27": "Maharashtra",
+        "29": "Karnataka",
+        "30": "Goa",
+        "31": "Lakshadweep",
+        "32": "Kerala",
+        "33": "Tamil Nadu",
+        "34": "Puducherry",
+        "35": "Andaman and Nicobar Islands",
+        "36": "Telangana",
+        "37": "Andhra Pradesh",
+        "38": "Ladakh",
+        "97": "Other Territory"
+      }
+    }
+  ],
+  "approval_policies": [
+    {
+      "subject_type": "REFUND",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN", "LAB_DIRECTOR"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "CREDIT_NOTE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN", "LAB_DIRECTOR"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "DEBIT_NOTE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN", "LAB_DIRECTOR"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "EXPENSE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN", "LAB_DIRECTOR"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "OPENING_BALANCE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "FINANCIAL_PERIOD_CLOSE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN"],
+      "enforce_maker_checker": false
+    },
+    {
+      "subject_type": "FINANCIAL_PERIOD_REOPEN",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["LAB_ADMIN", "LAB_DIRECTOR"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "QUOTATION_DISCOUNT",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN"],
+      "enforce_maker_checker": true
+    },
+    {
+      "subject_type": "CREDIT_OVERRIDE",
+      "required_levels": 1,
+      "min_amount_threshold": "0.00",
+      "approver_role_codes_json": ["ACCOUNTS_MGR", "LAB_ADMIN"],
+      "enforce_maker_checker": true
+    }
+  ],
+  "financial_report_definitions": [
+    {
+      "report_code": "SALES_REGISTER",
+      "name": "Sales Register",
+      "description": "Invoice-wise sales summary",
+      "category": "REVENUE",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 1
+    },
+    {
+      "report_code": "PURCHASE_EXPENSE_REGISTER",
+      "name": "Purchase/Expense Register",
+      "description": "Operational expense records",
+      "category": "EXPENSES",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 2
+    },
+    {
+      "report_code": "PAYMENT_REGISTER",
+      "name": "Payment Register",
+      "description": "Payments received across methods",
+      "category": "COLLECTIONS",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 3
+    },
+    {
+      "report_code": "OUTSTANDING_REPORT",
+      "name": "Outstanding Report",
+      "description": "Unpaid invoice balances",
+      "category": "RECEIVABLES",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 4
+    },
+    {
+      "report_code": "CUSTOMER_LEDGER",
+      "name": "Customer Ledger",
+      "description": "Customer-wise ledger transactions",
+      "category": "RECEIVABLES",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 5
+    },
+    {
+      "report_code": "AGEING_REPORT",
+      "name": "Ageing Report",
+      "description": "Outstanding receivables grouped by ageing period",
+      "category": "RECEIVABLES",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 6
+    },
+    {
+      "report_code": "GST_SUMMARY",
+      "name": "GST Summary",
+      "description": "Taxable value and component-wise tax breakup",
+      "category": "TAX",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 7
+    },
+    {
+      "report_code": "CREDIT_NOTE_REGISTER",
+      "name": "Credit Note Register",
+      "description": "Controlled credit adjustments",
+      "category": "ADJUSTMENTS",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 8
+    },
+    {
+      "report_code": "DEBIT_NOTE_REGISTER",
+      "name": "Debit Note Register",
+      "description": "Controlled debit adjustments",
+      "category": "ADJUSTMENTS",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 9
+    },
+    {
+      "report_code": "REFUND_REGISTER",
+      "name": "Refund Register",
+      "description": "Customer refund transactions",
+      "category": "COLLECTIONS",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 10
+    },
+    {
+      "report_code": "COLLECTION_REPORT",
+      "name": "Collection Report",
+      "description": "Payment collection performance",
+      "category": "COLLECTIONS",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 11
+    },
+    {
+      "report_code": "TEST_REVENUE_REPORT",
+      "name": "Test Revenue Report",
+      "description": "Revenue breakdown by master test",
+      "category": "REVENUE",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 12
+    },
+    {
+      "report_code": "SECTION_REVENUE_REPORT",
+      "name": "Section Revenue Report",
+      "description": "Revenue breakdown by laboratory section",
+      "category": "REVENUE",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 13
+    },
+    {
+      "report_code": "MONTHLY_REVENUE_REPORT",
+      "name": "Monthly Revenue Report",
+      "description": "Monthly financial performance summary",
+      "category": "REVENUE",
+      "supported_exports_json": ["JSON", "CSV", "XLSX", "PDF"],
+      "required_permission_code": "Billing:export:all",
+      "sort_order": 14
+    }
+  ],
+  "default_credit_policy": {
+    "limit_exceeded_action": "WARN",
+    "check_on_inward_create": true,
+    "check_on_inward_accept": true,
+    "require_reason_for_override": true,
+    "alert_accounts_manager": true
+  },
+  "default_billing_trigger_policy": {
+    "trigger_mode": "ON_TEST_CONFIRMED",
+    "exclude_internal_retests": true
+  },
+  "ledger_transaction_types": [
+    { "code": "OPENING_BALANCE", "display_name": "Opening Balance", "normal_side": "DEBIT" },
+    { "code": "INVOICE", "display_name": "Tax Invoice", "normal_side": "DEBIT" },
+    { "code": "PAYMENT", "display_name": "Payment Received", "normal_side": "CREDIT" },
+    { "code": "ADVANCE_RECEIPT", "display_name": "Advance Receipt", "normal_side": "CREDIT" },
+    { "code": "CREDIT_NOTE", "display_name": "Credit Note", "normal_side": "CREDIT" },
+    { "code": "DEBIT_NOTE", "display_name": "Debit Note", "normal_side": "DEBIT" },
+    { "code": "REFUND", "display_name": "Refund", "normal_side": "DEBIT" },
+    {
+      "code": "PAYMENT_REVERSAL",
+      "display_name": "Bounced / Reversed Payment",
+      "normal_side": "DEBIT"
+    },
+    { "code": "ADJUSTMENT", "display_name": "Authorized Adjustment", "normal_side": "DEBIT" }
+  ]
+}

@@ -104,6 +104,41 @@ class WorkflowStateDefinition(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=False,
         server_default=text("false"),
     )
+    posts_to_ledger: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Financial workflow flag: whether reaching this state posts to customer ledger",
+    )
+    counts_as_outstanding: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Financial workflow flag: whether document counts toward customer receivable exposure",
+    )
+    is_immutable: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Financial workflow flag: blocks mutation after entering state",
+    )
+    is_financial_terminal: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Financial workflow flag: terminal financial closure state",
+    )
+    allows_billing: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+        comment="Financial workflow flag: permits downstream billing conversion",
+    )
     custom_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB,
         nullable=True,
@@ -555,7 +590,17 @@ class InAppNotification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
     event_code: Mapped[str] = mapped_column(
-        String(50),
+        String(80),
+        nullable=False,
+    )
+    target_role_code: Mapped[str | None] = mapped_column(
+        String(60),
+        nullable=True,
+    )
+    severity: Mapped[str] = mapped_column(
+        String(20),
+        default="INFO",
+        server_default=text("'INFO'"),
         nullable=False,
     )
     title: Mapped[str] = mapped_column(
@@ -566,8 +611,26 @@ class InAppNotification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Text,
         nullable=False,
     )
+    entity_type: Mapped[str | None] = mapped_column(
+        String(60),
+        nullable=True,
+    )
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
     action_url: Mapped[str | None] = mapped_column(
         String(255),
+        nullable=True,
+    )
+    channels_dispatched: Mapped[list[str]] = mapped_column(
+        JSONB,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+        nullable=False,
+    )
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
         nullable=True,
     )
     is_read: Mapped[bool] = mapped_column(
@@ -577,6 +640,11 @@ class InAppNotification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     read_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
+        nullable=True,
+    )
+    read_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
 

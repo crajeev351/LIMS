@@ -1,0 +1,38 @@
+[
+  {
+    "code": "BUCKET_0_30",
+    "label": "0-30 Days (Recent Outstanding)",
+    "min_days_overdue": 0,
+    "max_days_overdue": 30,
+    "sort_order": 1,
+    "color_code": "blue",
+    "is_active": true
+  },
+  {
+    "code": "BUCKET_31_60",
+    "label": "31-60 Days (Pending Payment)",
+    "min_days_overdue": 31,
+    "max_days_overdue": 60,
+    "sort_order": 2,
+    "color_code": "amber",
+    "is_active": true
+  },
+  {
+    "code": "BUCKET_61_90",
+    "label": "61-90 Days (Overdue)",
+    "min_days_overdue": 61,
+    "max_days_overdue": 90,
+    "sort_order": 3,
+    "color_code": "orange",
+    "is_active": true
+  },
+  {
+    "code": "BUCKET_91_PLUS",
+    "label": "Above 90 Days (Long Overdue)",
+    "min_days_overdue": 91,
+    "max_days_overdue": null,
+    "sort_order": 4,
+    "color_code": "rose",
+    "is_active": true
+  }
+]

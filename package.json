@@ -17,7 +17,10 @@
     "clean": "pnpm --filter @lims/web clean",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
-    "typecheck": "pnpm -r --stream typecheck"
+    "typecheck": "pnpm -r --stream typecheck",
+    "seed:demo": "cd apps/api && .venv\\Scripts\\python.exe scripts/seed_demo.py",
+    "audit:hardcode": "apps/api/.venv/Scripts/python.exe infrastructure/scripts/hardcode_audit.py",
+    "audit:duplication": "apps/api/.venv/Scripts/python.exe infrastructure/scripts/duplication_check.py"
   },
   "devDependencies": {
     "@types/node": "^22.13.1",

@@ -1,0 +1,86 @@
+{
+  "compliance_notice": "SAMPLE TEMPLATE ONLY (INACTIVE). Tax rates, SAC/HSN codes, and supply rules MUST be reviewed and explicitly activated by the laboratory's qualified Chartered Accountant or tax professional before live billing.",
+  "requires_professional_activation": true,
+  "tax_configurations": [
+    {
+      "code": "SAMPLE_STANDARD_LAB_TESTING",
+      "name": "Sample Laboratory Testing Services (Inactive Draft)",
+      "tax_regime": "GST",
+      "is_active": false,
+      "components": [
+        {
+          "component_code": "CGST",
+          "component_name": "Central GST",
+          "display_order": 1,
+          "is_active": false
+        },
+        {
+          "component_code": "SGST",
+          "component_name": "State GST",
+          "display_order": 2,
+          "is_active": false
+        },
+        {
+          "component_code": "IGST",
+          "component_name": "Integrated GST",
+          "display_order": 3,
+          "is_active": false
+        },
+        {
+          "component_code": "CESS",
+          "component_name": "Compensation Cess",
+          "display_order": 4,
+          "is_active": false
+        }
+      ],
+      "rules": [
+        {
+          "supply_category": "INTRA_STATE",
+          "place_of_supply_mode": "SAME_STATE_AS_LAB",
+          "component_rates_json": [
+            { "component_code": "CGST", "rate_percent": "9.00" },
+            { "component_code": "SGST", "rate_percent": "9.00" }
+          ],
+          "is_reverse_charge": false,
+          "is_active": false
+        },
+        {
+          "supply_category": "INTER_STATE",
+          "place_of_supply_mode": "DIFFERENT_STATE_FROM_LAB",
+          "component_rates_json": [{ "component_code": "IGST", "rate_percent": "18.00" }],
+          "is_reverse_charge": false,
+          "is_active": false
+        },
+        {
+          "supply_category": "EXEMPT",
+          "place_of_supply_mode": "ANY",
+          "component_rates_json": [],
+          "is_reverse_charge": false,
+          "is_active": false
+        },
+        {
+          "supply_category": "NIL_RATED",
+          "place_of_supply_mode": "ANY",
+          "component_rates_json": [],
+          "is_reverse_charge": false,
+          "is_active": false
+        },
+        {
+          "supply_category": "EXPORT",
+          "place_of_supply_mode": "OUTSIDE_INDIA",
+          "component_rates_json": [],
+          "is_reverse_charge": false,
+          "is_active": false
+        }
+      ]
+    }
+  ],
+  "hsn_sac_samples": [
+    {
+      "code": "998346",
+      "code_type": "SAC",
+      "description": "Technical testing and analysis services (Verify applicability with tax professional)",
+      "is_active": false
+    }
+  ]
+}

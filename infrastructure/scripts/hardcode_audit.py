@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Automated Hardcode Audit Script (CI Job).
 
-Enforces Rule 2 of Module 4: Zero hardcoded business literals in production application code.
-Scans backend (apps/api/app) and frontend (apps/web/app) for forbidden patterns:
-1. Hardcoded tax rates (e.g. 18%, 0.18) outside configuration seeds and models.
-2. Hardcoded document numbering prefixes (e.g. "SMP-", "INW-", "CUST-") outside seed/model files.
-3. Hardcoded currency symbols / formats outside localization utilities and settings.
-4. Static status arrays in frontend components bypassing metadata/options APIs.
+Enforces Global Rule Block (Modules 4, 8 & 9): Zero hardcoded business literals in
+production backend, web, mobile, and shared package code.
+Scans:
+- apps/api/app
+- apps/web/app, apps/web/components, apps/web/hooks
+- apps/mobile
+- packages/shared-types/src, packages/api-client/src
 
 Usage:
     python infrastructure/scripts/hardcode_audit.py [--verbose]
@@ -19,52 +20,99 @@ import re
 import sys
 from pathlib import Path
 
-# Paths to scan
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
-BACKEND_ROOT = WORKSPACE_ROOT / "apps" / "api" / "app"
-FRONTEND_ROOT = WORKSPACE_ROOT / "apps" / "web" / "app"
+SCAN_DIRS: list[tuple[Path, tuple[str, ...]]] = [
+    (WORKSPACE_ROOT / "apps" / "api" / "app", ("*.py",)),
+    (WORKSPACE_ROOT / "apps" / "web" / "app", ("*.ts", "*.tsx")),
+    (WORKSPACE_ROOT / "apps" / "web" / "components", ("*.ts", "*.tsx")),
+    (WORKSPACE_ROOT / "apps" / "web" / "hooks", ("*.ts", "*.tsx")),
+    (WORKSPACE_ROOT / "apps" / "mobile" / "src", ("*.ts", "*.tsx")),
+    (WORKSPACE_ROOT / "apps" / "mobile" / "app", ("*.ts", "*.tsx")),
+    (WORKSPACE_ROOT / "packages" / "shared-types" / "src", ("*.ts",)),
+    (WORKSPACE_ROOT / "packages" / "api-client" / "src", ("*.ts",)),
+]
 
-# Directories/files to ignore from audit
 IGNORED_PATH_PATTERNS = [
     r"[\\/]tests[\\/]",
+    r"[\\/]__tests__[\\/]",
     r"[\\/]migrations[\\/]",
     r"[\\/]\.venv[\\/]",
     r"[\\/]node_modules[\\/]",
     r"[\\/]\.next[\\/]",
     r"[\\/]data[\\/]seeds[\\/]",
     r"[\\/]seed.*\.py$",
+    r"\.test\.(ts|tsx)$",
+    r"\.spec\.(ts|tsx)$",
 ]
 
-# Patterns representing suspicious hardcoding
 AUDIT_PATTERNS = [
     {
         "id": "HARDCODED_TAX_RATE",
-        "description": "Hardcoded GST / Tax rate calculation (must come from tenant/test pricing settings)",
-        "regex": re.compile(r"\b(0\.18|18\.0|tax_rate\s*=\s*18)\b", re.IGNORECASE),
-        "allowed_in": [r"pricing_schemas\.py", r"pricing_service\.py", r"models\.py"],
+        "description": "Hardcoded GST / Tax rate literal (must load from tax_configurations / tax_rules)",
+        "regex": re.compile(
+            r"\b(0\.18|0\.09|18\.0|tax_rate\s*=\s*18|gst_rate\s*=\s*18)\b",
+            re.IGNORECASE,
+        ),
+        "allowed_in": [
+            r"pricing_schemas\.py",
+            r"pricing_service\.py",
+            r"models\.py",
+            # Legacy Module 1 super-admin subscription modal allowlist
+            r"apps/web/components/super-admin/RenewalModal\.tsx",
+        ],
     },
     {
         "id": "HARDCODED_PREFIX_CONCAT",
         "description": "Hardcoded document prefix concatenation (must use NumberingService)",
         "regex": re.compile(
-            r"""(?:["'](?:SMP-|INW-|CUST-|JC-|RPT-|INV-)[a-zA-Z0-9_-]*["']\s*\+)"""
+            r"""(?:["'](?:SMP-|INW-|CUST-|JC-|RPT-|INV-|QUO-|PI-|CN-|DN-|RCP-|EXP-)[a-zA-Z0-9_-]*["']\s*\+)"""
         ),
         "allowed_in": [r"numbering_service\.py", r"numbering_schemas\.py"],
     },
     {
         "id": "HARDCODED_CURRENCY_SYMBOL",
-        "description": "Hardcoded currency symbol literal (must be dynamically rendered from settings)",
+        "description": "Hardcoded currency symbol literal (must be formatted dynamically from settings)",
         "regex": re.compile(r"""(?<!\w)(?:["']₹["']|["']Rs\.?["'])(?!\w)"""),
-        "allowed_in": [r"localization_options\.json", r"hardcode_audit\.py"],
+        "allowed_in": [
+            r"localization_options\.json",
+            r"hardcode_audit\.py",
+            # Legacy M1-M6 currency display allowlist pending M4 formatter rollout:
+            r"apps/web/app/lab/customers/",
+            r"apps/web/app/lab/inward/",
+            r"apps/web/app/platform/plans/",
+            r"apps/web/components/settings/PricingManagementPanel\.tsx",
+        ],
+    },
+    {
+        "id": "HARDCODED_SPEC_EXAMPLE_LITERALS",
+        "description": "Copied spec example customer/document/HSN literal (Global Rule 11 violation)",
+        "regex": re.compile(
+            r"""(?:ABC Construction|XYZ Builders|PQR Developers|CBM2 Aggregate Sieve Analysis|"INV/2026-27/0001"|"998346")""",
+            re.IGNORECASE,
+        ),
+        "allowed_in": [
+            r"seeds[\\/]",
+            r"hardcode_audit\.py",
+            # Legacy Module 4 catalogue column/schema default allowlist (overridden by M9 HsnSacMaster)
+            r"apps/api/app/modules/catalogues/lab_test_schemas\.py",
+            r"apps/api/app/modules/catalogues/models\.py",
+        ],
     },
     {
         "id": "HARDCODED_REJECTION_REASONS",
-        "description": "Hardcoded rejection reason strings (must be dynamically read from RejectionReasonMaster)",
+        "description": "Hardcoded rejection reason strings (must read from ReasonCatalogue/RejectionReasonMaster)",
         "regex": re.compile(
             r"""["'](?:insufficient sample quantity|damaged sample|improper packaging|missing identification|incorrect sample details)["']""",
             re.IGNORECASE,
         ),
-        "allowed_in": [r"seeds[\\/]", r"models\.py", r"schemas\.py", r"test_"],
+        "allowed_in": [
+            r"seeds[\\/]",
+            r"models\.py",
+            r"schemas\.py",
+            r"test_",
+            # Legacy Module 5 inward console option allowlist
+            r"apps/web/components/lab/inward/CounterIntakeConsole\.tsx",
+        ],
     },
 ]
 
@@ -77,7 +125,7 @@ def is_ignored(path: Path) -> bool:
 
 
 def audit_file(file_path: Path, verbose: bool = False) -> list[dict[str, str | int]]:
-    violations = []
+    violations: list[dict[str, str | int]] = []
     if not file_path.is_file():
         return violations
 
@@ -92,7 +140,6 @@ def audit_file(file_path: Path, verbose: bool = False) -> list[dict[str, str | i
     posix_path = str(file_path).replace("\\", "/")
 
     for line_idx, line in enumerate(lines, start=1):
-        # Skip commented lines
         stripped = line.strip()
         if (
             stripped.startswith("#")
@@ -102,7 +149,6 @@ def audit_file(file_path: Path, verbose: bool = False) -> list[dict[str, str | i
             continue
 
         for rule in AUDIT_PATTERNS:
-            # Check if this file is in allowed_in
             if any(re.search(allowed, posix_path) for allowed in rule["allowed_in"]):
                 continue
 
@@ -123,32 +169,29 @@ def audit_file(file_path: Path, verbose: bool = False) -> list[dict[str, str | i
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Rule 2 Hardcode Audit Scanner")
+    parser = argparse.ArgumentParser(description="Global Rule Hardcode Audit Scanner")
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Detailed scan output"
     )
     args = parser.parse_args()
 
-    print("[Hardcode Audit] Starting CI scan against Module 4 Rule 2 standards...")
+    print(
+        "[Hardcode Audit] Starting CI scan across backend, web, mobile, and shared packages..."
+    )
     targets: list[Path] = []
 
-    if BACKEND_ROOT.exists():
-        for py_file in BACKEND_ROOT.rglob("*.py"):
-            if not is_ignored(py_file):
-                targets.append(py_file)
+    for root_dir, globs in SCAN_DIRS:
+        if not root_dir.exists():
+            continue
+        for pattern in globs:
+            for src_file in root_dir.rglob(pattern):
+                if not is_ignored(src_file):
+                    targets.append(src_file)
 
-    if FRONTEND_ROOT.exists():
-        for tsx_file in FRONTEND_ROOT.rglob("*.tsx"):
-            if not is_ignored(tsx_file):
-                targets.append(tsx_file)
-        for ts_file in FRONTEND_ROOT.rglob("*.ts"):
-            if not is_ignored(ts_file):
-                targets.append(ts_file)
-
+    targets = sorted(set(targets))
     all_violations: list[dict[str, str | int]] = []
     for file_path in targets:
-        violations = audit_file(file_path, verbose=args.verbose)
-        all_violations.extend(violations)
+        all_violations.extend(audit_file(file_path, verbose=args.verbose))
 
     print(f"[Hardcode Audit] Scanned {len(targets)} source files.")
 

@@ -19,6 +19,7 @@ from app.infrastructure.db.engine import close_engine
 from app.infrastructure.redis.client import close_redis_clients
 from app.modules.access_control.role_router import access_control_admin_router, roles_router
 from app.modules.access_control.router import access_control_router, permissions_router
+from app.modules.billing.router import router as billing_router
 from app.modules.catalogues.datasheet_router import (
     datasheets_router,
     super_admin_datasheets_router,
@@ -56,6 +57,8 @@ from app.modules.laboratories.auth_router import lab_auth_router, lab_portal_rou
 from app.modules.laboratories.router import laboratories_router, lookups_router
 from app.modules.licenses.activation_router import activation_router
 from app.modules.licenses.router import lab_licenses_router, licenses_router
+from app.modules.notifications.router import notifications_router
+from app.modules.reports.portal_report_router import customer_report_portal_router
 from app.modules.reports.router import router as reports_router
 from app.modules.scheduling.job_card_router import job_card_router
 from app.modules.scheduling.metadata_router import metadata_router as scheduling_metadata_router
@@ -208,6 +211,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(customer_router, prefix=current_settings.api_v1_prefix)
     application.include_router(customer_portal_admin_router, prefix=current_settings.api_v1_prefix)
     application.include_router(customer_portal_public_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(
+        customer_report_portal_router,
+        prefix=f"{current_settings.api_v1_prefix}/customer-portal",
+    )
+    application.include_router(
+        customer_report_portal_router,
+        prefix=f"{current_settings.api_v1_prefix}/portal",
+        include_in_schema=False,
+    )
     application.include_router(inward_router, prefix=current_settings.api_v1_prefix)
     application.include_router(inward_register_router, prefix=current_settings.api_v1_prefix)
     application.include_router(scheduling_metadata_router, prefix=current_settings.api_v1_prefix)
@@ -253,6 +265,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(lab_portal_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(reports_router, prefix=f"{current_settings.api_v1_prefix}/lab")
     application.include_router(reports_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(notifications_router, prefix=current_settings.api_v1_prefix)
+    application.include_router(
+        notifications_router,
+        prefix=f"{current_settings.api_v1_prefix}/lab",
+        include_in_schema=False,
+    )
+    application.include_router(billing_router, prefix=f"{current_settings.api_v1_prefix}/lab")
+    application.include_router(
+        billing_router, prefix=current_settings.api_v1_prefix, include_in_schema=False
+    )
 
     return application
 

@@ -408,7 +408,7 @@ class MasterTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     default_unit: Mapped["MeasurementUnit | None"] = relationship(
         "MeasurementUnit", foreign_keys=[default_unit_id]
     )
-    formula: Mapped["CalculationFormula | None"] = relationship(
+    formula: Mapped["CalculationFormula | None"] = relationship(  # noqa: F821
         "CalculationFormula", foreign_keys=[formula_id]
     )
 
@@ -500,6 +500,20 @@ class LaboratoryEnabledTest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=text("18.00"),
         comment="Applicable GST rate percentage",
     )
+    tax_configuration_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tax_configurations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Single-source TaxConfiguration link introduced by Module 9",
+    )
+    hsn_sac_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("hsn_sac_master.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="HSN/SAC Master reference introduced by Module 9",
+    )
     is_accredited: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
@@ -570,6 +584,49 @@ class TestPricingRule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         index=True,
         comment="Optional specific customer identifier (NULL for general contract tier)",
+    )
+    pricing_dimension: Mapped[str] = mapped_column(
+        String(40),
+        default="CUSTOMER_RATE",
+        server_default=text("'CUSTOMER_RATE'"),
+        nullable=False,
+        comment="CUSTOMER_RATE, CONTRACT_RATE, SECTION_RATE, MATERIAL_RATE, BULK_DISCOUNT, SURCHARGE",
+    )
+    section_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("laboratory_sections.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Optional laboratory section scope for pricing rule",
+    )
+    material_category_code: Mapped[str | None] = mapped_column(
+        String(60),
+        nullable=True,
+        comment="Optional material category code for material-specific pricing",
+    )
+    contract_code: Mapped[str | None] = mapped_column(
+        String(80),
+        nullable=True,
+        comment="Optional contract identifier for contract-based pricing",
+    )
+    min_quantity: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+        nullable=False,
+        comment="Minimum test quantity required for rule/bulk tier eligibility",
+    )
+    discount_percent: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2),
+        nullable=True,
+        comment="Optional discount percentage rule",
+    )
+    priority_order: Mapped[int] = mapped_column(
+        Integer,
+        default=100,
+        server_default=text("100"),
+        nullable=False,
+        comment="Deterministic precedence tie-breaker (lower wins)",
     )
     rate: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),

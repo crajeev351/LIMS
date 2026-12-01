@@ -200,6 +200,23 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("payment_terms.id", ondelete="SET NULL"),
         nullable=True,
     )
+    billing_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Official legal billing name shown on quotations and invoices",
+    )
+    credit_period_days_override: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Optional customer-specific credit period days overriding default payment term",
+    )
+    credit_hold_status: Mapped[str] = mapped_column(
+        String(30),
+        default="ACTIVE",
+        server_default=text("'ACTIVE'"),
+        nullable=False,
+        comment="Billing credit account status: ACTIVE, WARN, RESTRICTED, ON_HOLD",
+    )
     credit_limit: Mapped[Decimal] = mapped_column(
         Numeric(14, 2),
         default=Decimal("0.00"),
@@ -270,6 +287,11 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     state: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True,
+    )
+    state_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+        comment="Jurisdiction / GST state code for place of supply",
     )
     postal_code: Mapped[str | None] = mapped_column(
         String(20),
@@ -460,6 +482,11 @@ class CustomerAddress(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     state: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
+    )
+    state_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+        comment="Branch / shipping GST state code",
     )
     postal_code: Mapped[str] = mapped_column(
         String(20),

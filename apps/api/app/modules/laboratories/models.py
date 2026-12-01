@@ -120,6 +120,11 @@ class Laboratory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         comment="State / Province",
     )
+    state_code: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True,
+        comment="Configurable jurisdiction / GST state code",
+    )
     pincode: Mapped[str] = mapped_column(
         String(20),
         nullable=False,

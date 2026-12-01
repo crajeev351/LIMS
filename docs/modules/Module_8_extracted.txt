@@ -1,0 +1,457 @@
+--- PAGE 1 ---
+Module 8 — Technical Review, Verification, Approval & Test Report Generation
+Project: Multi-Tenant SaaS Laboratory Information Management System (LIMS)
+Organization: Imperium Official
+Module: 8
+Depends on: Modules 1–7.
+1. Module Objective
+Module 8 handles the technical verification and approval of laboratory test results and the
+generation of official customer test reports.
+After technicians complete testing and submit their datasheets through Module 7, the submitted
+records must go through the laboratory's defined technical review and approval workflow.
+The system must ensure that reports are accurate, traceable, properly authorized and generated
+using approved report templates.
+Main workflow:
+Technician submits datasheet
+Module 7
+Section Manager reviews datasheet
+Technical verification
+Methods, observations, calculations and results
+Approval by authorized signatory
+Generate official test report
+Release report to customer
+PDF, email and configured delivery channels
+The objective is to replace manual report preparation and approval with a controlled digital
+workflow.
+2. User Roles Involved
+All roles use the individual accounts created in Module 3.
+Role Responsibilities
+Technician Submit datasheets and respond to corrections
+Section Manager First-level technical review
+Technical Manager Technical verification and approval
+Authorized Signatory Authorize official reports
+Report Manager Prepare and manage report release
+--- PAGE 2 ---
+Lab Admin Manage access and monitor operations
+Viewer/Auditor View permitted reports and history
+Permissions must be configurable. A laboratory may have different approval structures depending on
+its organization and applicable quality procedures.
+Important: The same person should not approve their own work where the laboratory's quality
+procedures require independent review. The system must support segregation of duties.
+3. Technical Review Dashboard
+The Section Manager and Technical Manager should have dedicated dashboards showing all
+datasheets requiring their attention.
+Dashboard information:
+• Pending technical reviews.
+• Pending approvals.
+• Returned datasheets.
+• Approved test records.
+• Reports awaiting generation.
+• Reports awaiting authorization.
+• Reports released.
+• Overdue reviews.
+• Tests with technical deviations.
+Technical Review Dashboard
+18
+Pending Reviews
+7
+Pending Approvals
+5
+Returned
+32
+Approved
+Pending Technical Reviews
+Test ID Test Status
+TST-001 Compressive Strength Pending
+--- PAGE 3 ---
+TST-002 Water Analysis Pending
+TST-003 Soil Testing Returned
+Illustrative dashboard data only.
+4. Datasheet Review Management
+When a technician submits a datasheet, it should automatically appear in the reviewer's pending
+queue.
+The reviewer must be able to open the complete datasheet and inspect:
+• Customer and inward details.
+• Sample identification.
+• Test ID and job card reference.
+• Applicable standard and test method.
+• Technician details.
+• Test execution date.
+• Observations and readings.
+• Formula calculations.
+• Final calculated results.
+• Equipment details and calibration information.
+• Attachments and photographs.
+• Deviations and remarks.
+• Datasheet version and previous corrections.
+Review actions
+The reviewer should have the following actions:
+1. Approve: Datasheet passes the review.
+2. Return for Correction: Send it back to the technician with remarks.
+3. Reject: Reject the submitted technical work with a mandatory reason.
+4. Request Retest: Request another test through the authorized workflow.
+5. Escalate: Forward to Technical Manager or another authorized reviewer.
+Every action must record the user, date/time, decision and remarks.
+5. Technical Verification
+The system must provide a structured checklist for technical reviewers.
+Verification checklist:
+--- PAGE 4 ---
+Verification Item What to Check
+Sample identification Correct sample and inward reference
+Test method Correct standard and revision
+Equipment Correct equipment and calibration status
+Observations Complete and valid readings
+Formula Correct approved formula version
+Calculations Correct results and units
+Acceptance criteria Applicable limits and requirements
+Deviations Recorded and properly addressed
+Attachments Required supporting evidence available
+Technician Authorized person performed the test
+The reviewer must be able to add technical comments and record any discrepancies.
+Important: The system must not automatically mark a result as passing or failing merely because a
+value is numerically higher or lower than a threshold. The acceptance criteria, comparison logic and
+reporting interpretation must come from the approved test configuration and applicable standard.
+6. Return for Correction & Reapproval
+If the reviewer finds an error, the datasheet must be returned to the technician.
+Example:
+• Reviewer finds an incorrect observation.
+• Reviewer adds a correction remark.
+• Datasheet status changes to RETURNED_FOR_CORRECTION.
+• Technician receives a notification.
+• Technician reviews the remarks.
+• Technician makes authorized corrections.
+• A new datasheet version is created.
+• Technician resubmits the datasheet.
+• Reviewer checks the revised version.
+The system must preserve:
+• Original submitted datasheet.
+• Reviewer's comments.
+--- PAGE 5 ---
+• Corrected values.
+• Previous and revised versions.
+• Person who made the correction.
+• Date and time of every action.
+• Approval history.
+No previous version should be silently overwritten or deleted.
+7. Multi-Level Approval Workflow
+Different laboratories may have different technical approval structures.
+Therefore, the approval workflow should be configurable.
+Recommended default workflow:
+Technician
+Submits completed datasheet
+Section Manager
+First-level review and verification
+Technical Manager
+Technical approval where required
+Authorized Signatory
+Authorizes official report
+Report Approved for Release
+The system should support:
+• Single-level approval.
+• Two-level approval.
+• Multi-level approval.
+• Section-wise approval.
+• Test-wise approval.
+• Different approval chains for different test categories.
+• Different authorized signatories.
+• Delegation with proper authorization and audit history.
+Approval routing must be configured by the Lab Admin or authorized laboratory management,
+subject to applicable quality procedures.
+8. Report Generation Engine
+--- PAGE 6 ---
+Once the required technical approvals are completed, the system should generate the official test
+report automatically.
+Do not create separate hardcoded report designs for every test.
+The report engine must use the configurable report templates from Module 4.
+Each report template should support:
+• Laboratory logo and branding.
+• Laboratory name and address.
+• Laboratory registration/accreditation information where applicable.
+• Customer details.
+• Report number.
+• Report issue date.
+• Inward number.
+• Sample identification.
+• Material description.
+• Test ID.
+• Test method and applicable standard.
+• Testing dates.
+• Observations.
+• Final test results.
+• Units.
+• Acceptance criteria where applicable.
+• Remarks and limitations.
+• Authorized signatory information.
+• Page numbers and footer.
+• Controlled report revision information.
+Example report structure
+CBM2 Aggregate Sieve Analysis Report | PDF
+scribd.com
+Illustrative report layout:
+LABORATORY NAME
+Laboratory Address | Contact Details
+--- PAGE 7 ---
+TEST REPORT
+ILLUSTRATIVE FORMAT
+Report Information Details
+Report Number RPT-2026-001
+Report Date 23-11-2026
+Customer ABC Construction
+Inward Number INW-001
+Sample ID SMP-001
+Material Concrete Cube
+Test Results
+Test Result Unit
+Compressive Strength 28.5 N/mm²
+Technical Remarks
+Results are reported for the sample received and tested under the specified method.
+Authorized Signatory
+Name: Authorized Person
+Designation: Technical Manager
+Illustrative sample only. Actual report content and mandatory statements must follow the
+laboratory's approved report template and applicable requirements.
+9. Report Numbering & Revision Management
+Every official report must have a unique report number.
+Report numbering must use the configurable numbering system from Module 4.
+Example:
+• RPT/2026/0001
+• RPT/2026/0002
+• RPT/2026/0003
+The system must support:
+• Lab-specific numbering.
+• Financial-year-based numbering.
+• Section-based numbering if required.
+--- PAGE 8 ---
+• Test-category-based numbering if required.
+• Automatic generation.
+• Concurrency-safe number allocation.
+• No reuse of issued report numbers.
+Report revisions
+If an already released report requires correction, the system must generate a controlled revised
+report.
+Example:
+• Original: RPT/2026/0001
+• Revised: RPT/2026/0001-R1
+• Further revision: RPT/2026/0001-R2
+The revised report must:
+• Reference the original report.
+• Include a revision number.
+• Include the reason for revision.
+• Identify the person who authorized the change.
+• Preserve the original PDF.
+• Maintain a complete revision history.
+• Clearly indicate that it supersedes the earlier version, where applicable.
+A released report must never be silently replaced.
+10. Digital Signatures & Report Authorization
+The system should support authorized digital approval of reports.
+Signature options:
+1. Stored signature image linked to an authorized user.
+2. System-generated signature block with name and designation.
+3. Cryptographically signed PDF using a certificate-based digital signature.
+4. Future integration with approved digital-signature providers.
+Important security requirements
+• Only authorized signatories can authorize reports.
+• Signature access must require appropriate authentication.
+• Signature images must not be freely downloadable or editable by ordinary users.
+--- PAGE 9 ---
+• Every signature must be linked to the report version and signatory.
+• Signature application must be audited.
+• Revisions must require fresh authorization.
+• Revoked or suspended signatory accounts must not be able to authorize new reports.
+A signature image or typed name alone should not be represented as a legally verified digital
+signature. Where a legally verifiable digital signature is required, use the appropriate certificate-
+based signing mechanism and verify the applicable legal and accreditation requirements.
+11. PDF Report Generation
+The backend should generate reports as PDFs.
+Recommended requirements:
+• Consistent page layout.
+• Support for A4 paper size.
+• Configurable portrait and landscape formats.
+• Multi-page reports.
+• Repeating table headers.
+• Page numbering.
+• Header and footer.
+• Laboratory branding.
+• High-quality tables.
+• Proper Unicode font support.
+• Protected and controlled report versions.
+• PDF metadata.
+• Secure file storage.
+The generated report should be stored in S3-compatible object storage.
+The database should store its file reference, checksum, report version and generation information.
+12. Report Release & Customer Delivery
+Once the report is authorized, the Report Manager or other authorized user should be able to
+release it.
+Delivery channels:
+• Download PDF.
+• Email to customer.
+• WhatsApp through an approved business integration.
+--- PAGE 10 ---
+• Customer portal in a future module.
+• Print physical report.
+Report delivery statuses
+Status Description
+APPROVED Report approved for release
+READY_FOR_RELEASE PDF generated and ready
+RELEASED Officially released
+SENT Delivery attempted successfully
+DELIVERY_FAILED Delivery failed
+ACKNOWLEDGED Customer acknowledgement recorded
+SUPERSEDED Replaced by an authorized revision
+WITHDRAWN Officially withdrawn with reason
+The system should maintain delivery history.
+Email delivery details:
+• Customer email.
+• Report number.
+• Date and time sent.
+• Sender.
+• Delivery status.
+• Failure reason where available.
+WhatsApp delivery details:
+• Customer phone number.
+• Report reference.
+• Message status where provided by the provider.
+• Delivery timestamp.
+• Provider message ID.
+Customer delivery should use secure report links or controlled attachments. Public, permanent and
+guessable file URLs must not be used.
+13. Report Search & Management
+Users with the relevant permissions should be able to search reports using:
+--- PAGE 11 ---
+• Report number.
+• Customer name.
+• Customer ID.
+• Inward number.
+• Sample ID.
+• Test ID.
+• Material name.
+• Testing date.
+• Report issue date.
+• Section.
+• Report status.
+The report details page should show:
+1. Customer information.
+2. Inward details.
+3. Sample details.
+4. Test information.
+5. Original datasheet.
+6. Technical review history.
+7. Approval history.
+8. Generated report PDF.
+9. Signatory details.
+10. Delivery history.
+11. Revision history.
+14. Database Design
+The following entities are proposed for Module 8.
+Table Purpose
+technical_reviews Review records
+technical_review_items Checklist and individual verification items
+technical_review_comments Reviewer comments
+technical_approval_workflows Configured approval flows
+--- PAGE 12 ---
+technical_approval_steps Approval sequence
+technical_approval_records Individual approval decisions
+report_records Main report records
+report_versions Report revision history
+report_templates Report template references/configuration
+report_generation_logs PDF generation history
+report_signatures Signature authorization records
+report_files Generated PDF references and checksums
+report_delivery_logs Email/WhatsApp delivery history
+report_withdrawal_records Withdrawal history
+report_audit_logs Report-related audit events
+Reuse existing entities from previous modules wherever possible.
+Database rules
+• Every laboratory-owned record must include tenant_id.
+• Every report must be linked to its relevant customer, inward, sample and test records.
+• Each report must reference the approved datasheet version.
+• Each report must reference the applicable report template version.
+• Released report files must be immutable.
+• Every revision must be separately retained.
+• All approval and release actions must be auditable.
+• PostgreSQL RLS must enforce tenant-level data isolation.
+15. Backend API Requirements
+The FastAPI backend should provide the following API groups.
+API Purpose
+GET /technical-reviews Pending review list
+GET /technical-reviews/{id} Review details
+POST /technical-reviews/{id}/approve Approve technical review
+POST /technical-reviews/{id}/return Return datasheet for correction
+--- PAGE 13 ---
+POST /technical-reviews/{id}/reject Reject technical submission
+POST /technical-reviews/{id}/escalate Escalate review
+GET /approval-workflows Retrieve approval workflows
+POST /approval-workflows Configure approval workflow
+GET /reports Search reports
+GET /reports/{id} Report details
+POST /reports/{id}/generate Generate PDF
+POST /reports/{id}/authorize Authorize report
+POST /reports/{id}/release Release official report
+POST /reports/{id}/send Deliver report
+POST /reports/{id}/revise Create revised report
+POST /reports/{id}/withdraw Withdraw report
+GET /reports/{id}/history View complete history
+All APIs must enforce authentication, tenant isolation, role-based permissions, approval rules and
+audit logging.
+These are proposed API conventions; the final API naming should follow the shared backend
+standards.
+16. Frontend Pages
+Web application
+1. Technical Review Dashboard.
+2. Pending Review List.
+3. Datasheet Review Screen.
+4. Technical Verification Checklist.
+5. Review Comments.
+6. Return for Correction.
+7. Approval Workflow Configuration.
+8. Approval Queue.
+9. Report Generation Screen.
+10. Report Preview.
+11. Report Authorization.
+--- PAGE 14 ---
+12. Digital Signature Management.
+13. Report Release.
+14. Report Search & Register.
+15. Report Revision History.
+16. Report Delivery History.
+Mobile application
+1. Pending Reviews.
+2. Datasheet Preview.
+3. Technical Review.
+4. Approval/Return Actions.
+5. Report Preview.
+6. Approval Notifications.
+Sensitive authorization and signature operations should follow the laboratory's authentication policy
+and may be restricted to the web application.
+17. Notifications & Automation
+Event Automation
+Datasheet submitted Notify Section Manager
+Review pending Show dashboard alert
+Datasheet returned Notify technician
+Datasheet resubmitted Notify reviewer
+Technical approval completed Notify next approver
+Report ready Notify Report Manager
+Report authorization completed Enable release
+Report released Notify relevant users
+Email delivery failed Notify responsible user
+WhatsApp delivery failed Log failure and notify
+Report revised Notify authorized users and track replacement delivery
+Report withdrawn Notify relevant users and preserve withdrawal history
+The system should support configurable reminder intervals and escalation rules.
+--- PAGE 15 ---
+18. Security & Audit Requirements
+1. Only authorized reviewers can approve technical datasheets.
+2. Users cannot approve their own work where segregation of duties applies.
+3. Only authorized signatories can authorize official reports.
+4. Released reports must remain immutable.
+5. Every revision must have a reason.
+6. Report downloads must be permission-controlled.
+7. Signature records must be protected.
+8. All review, approval and release actions must be audited.
+9. Report links must be securely generated and time-limited where applicable.
+10. Tenant isolation must be enforced.
+11. Report generation must use the exact approved datasheet and template versions.
+12. Withdrawn and superseded reports must remain available to authorized auditors.
+For NABL-related operations, the laboratory must validate the report format, signatory authorization,
+technical review workflow, record-retention policy and other applicable requirements against its
+accreditation scope and quality-management system.

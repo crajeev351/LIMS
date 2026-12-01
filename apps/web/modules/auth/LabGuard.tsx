@@ -22,15 +22,20 @@ export function LabGuard({ children }: { children: ReactNode }) {
     logout,
   } = useLabAuth();
 
-  const isRoleAuthorized = !user || canAccessLabPath(user.role, pathname);
+  const isRoleAuthorized = !user || canAccessLabPath(user.role, pathname, user.roleName);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.replace("/login");
       return;
     }
-    if (!isLoading && isAuthenticated && user && !canAccessLabPath(user.role, pathname)) {
-      router.replace(getLabPortalHome(user.role));
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      user &&
+      !canAccessLabPath(user.role, pathname, user.roleName)
+    ) {
+      router.replace(getLabPortalHome(user.role, user.roleName));
     }
   }, [isLoading, isAuthenticated, user, pathname, router]);
 

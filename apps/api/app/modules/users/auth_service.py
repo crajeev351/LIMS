@@ -515,31 +515,22 @@ class UnifiedAuthService:
         db.add(activity)
         await db.commit()
 
-        # 4. Fetch Role code
-        role_row = (
-            await db.execute(
-                select(Role.code)
-                .join(UserRole, UserRole.role_id == Role.id)
-                .where(UserRole.membership_id == membership.id)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        role_code = role_row or ("LAB_ADMIN" if membership.is_initial_admin else "LAB_USER")
+        # Re-establish super-admin RLS context in the post-commit transaction before resolving roles/summary
+        await set_super_admin_context(db, True)
+        summary = await self._build_membership_summary(db, membership)
 
-        # 5. Issue JWT Access Token
+        # 5. Issue JWT Access Token using the resolved primary role code
         access_token = self.jwt_service.create_access_token(
             subject=str(user.id),
             audience=AUDIENCE_LAB,
             session_id=session.id,
-            role=role_code,
+            role=summary.role_code,
             user_type="LAB_USER",
             tenant_id=membership.tenant_id,
             membership_id=membership.id,
             permission_version=membership.permission_version,
             laboratory_id=membership.laboratory_id,
         )
-
-        summary = await self._build_membership_summary(db, membership)
 
         return UserTokenResponse(
             access_token=access_token,
@@ -556,6 +547,8 @@ class UnifiedAuthService:
         self, db: AsyncSession, membership: UserTenantMembership
     ) -> MembershipSummary:
         """Constructs a clean summary of a tenant membership for UI consumption."""
+        await set_super_admin_context(db, True)
+
         lab = (
             await db.execute(select(Laboratory).where(Laboratory.id == membership.laboratory_id))
         ).scalar_one_or_none()
@@ -566,20 +559,47 @@ class UnifiedAuthService:
         ).scalar_one_or_none()
         slug = tenant.slug if tenant else str(membership.tenant_id)
 
-        # Role info
-        role = (
-            await db.execute(
-                select(Role)
-                .join(UserRole, UserRole.role_id == Role.id)
-                .where(UserRole.membership_id == membership.id)
-                .limit(1)
+        # Role info ordered consistently with lab authorization dependency resolver
+        role_rows = (
+            (
+                await db.execute(
+                    select(Role)
+                    .join(UserRole, UserRole.role_id == Role.id)
+                    .where(
+                        UserRole.membership_id == membership.id,
+                        UserRole.tenant_id == membership.tenant_id,
+                        Role.is_active.is_(True),
+                    )
+                )
             )
-        ).scalar_one_or_none()
+            .scalars()
+            .all()
+        )
+        role_priority = {
+            "LAB_ADMIN": 1,
+            "LAB_DIRECTOR": 2,
+            "TECHNICAL_MGR": 3,
+            "QUALITY_MGR": 4,
+            "SECTION_HEAD": 5,
+            "SENIOR_TECH": 6,
+            "JUNIOR_TECH": 7,
+            "SAMPLE_RECEIVER": 8,
+            "BILLING_EXEC": 9,
+        }
+        primary_role = None
+        if role_rows:
+            role_rows.sort(key=lambda r: role_priority.get(r.code, 99))
+            primary_role = role_rows[0]
+
         role_name = (
-            role.name if role else ("Administrator" if membership.is_initial_admin else "Member")
+            primary_role.name
+            if primary_role
+            else ("Administrator" if membership.is_initial_admin else "Member")
         )
         role_code = (
-            role.code if role else ("LAB_ADMIN" if membership.is_initial_admin else "LAB_USER")
+            primary_role.code
+            if primary_role
+            else ("LAB_ADMIN" if membership.is_initial_admin else "LAB_USER")
         )
 
         # Profile

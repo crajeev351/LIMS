@@ -7,7 +7,7 @@ import { ArrowLeft, Building2, Info, Mail, Send, Shield, UserPlus } from "lucide
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { labNavItems } from "@/modules/lab/navigation";
+import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/services/api";
 import type { LabRoleItem, LabSectionItem, LabUserListItem } from "@lims/shared-types";
@@ -235,6 +235,17 @@ export default function LabInviteUserPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {roles.map((role) => {
                     const isSelected = selectedRoleIds.includes(role.id);
+                    const portalCat = getLabRoleCategory(role.code, role.name);
+                    const scopeLabel =
+                      portalCat === "TECHNICIAN"
+                        ? "Portal: Technician Workbench Only"
+                        : portalCat === "MANAGER"
+                          ? "Portal: Datasheet Review & Catalogue"
+                          : portalCat === "SAMPLE_RECEIVER"
+                            ? "Portal: Material Inward & Handover"
+                            : portalCat === "ADMIN"
+                              ? "Portal: Full Lab Admin"
+                              : "Portal: Restricted Employee View";
                     return (
                       <label
                         key={role.id}
@@ -251,13 +262,16 @@ export default function LabInviteUserPage() {
                           className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                         />
                         <div className="ml-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-medium text-slate-900">{role.name}</span>
                             {role.is_system_template && (
                               <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                                 System
                               </span>
                             )}
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                              {scopeLabel}
+                            </span>
                           </div>
                           {role.description && (
                             <p className="text-xs text-slate-500 mt-0.5">{role.description}</p>

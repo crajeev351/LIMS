@@ -92,18 +92,20 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
 
     async function initSession() {
       try {
-        let existingToken = api.getAccessToken();
+        let existingToken: string | null = null;
         let existingRefreshToken: string | null = null;
         if (typeof window !== "undefined") {
-          if (!existingToken) {
-            existingToken =
-              sessionStorage.getItem("lims_lab_access_token") ||
-              localStorage.getItem("lims_lab_access_token");
-            if (existingToken) api.setAccessToken(existingToken);
+          existingToken =
+            sessionStorage.getItem("lims_lab_access_token") ||
+            localStorage.getItem("lims_lab_access_token");
+          if (existingToken) {
+            api.setAccessToken(existingToken);
           }
           existingRefreshToken =
             sessionStorage.getItem("lims_lab_refresh_token") ||
             localStorage.getItem("lims_lab_refresh_token");
+        } else {
+          existingToken = api.getAccessToken();
         }
 
         if (existingToken) {

@@ -160,6 +160,20 @@ async def get_current_lab_user(
                 )
             ).scalar_one_or_none()
 
+        # Prevent a user who is a LabUser (e.g., LAB_ADMIN) in Tenant A from
+        # leaking their LabUser identity/role when authenticated via membership in Tenant B.
+        token_tenant_id_raw = payload.get("tid")
+        if (
+            lab_user is not None
+            and membership is not None
+            and lab_user.tenant_id != membership.tenant_id
+        ) or (
+            lab_user is not None
+            and token_tenant_id_raw
+            and str(lab_user.tenant_id) != str(token_tenant_id_raw)
+        ):
+            lab_user = None
+
         if membership is not None:
             if membership.user is None or not membership.user.is_active:
                 membership = None
@@ -216,7 +230,7 @@ async def get_current_lab_user(
     ):
         raise UnauthorizedError("User account not found or deactivated.")
 
-    target_tenant_id = lab_user.tenant_id if lab_user is not None else membership.tenant_id
+    target_tenant_id = membership.tenant_id if membership is not None else lab_user.tenant_id
 
     # 3. Set transaction-scoped tenant context for Row-Level Security (RLS)
     # The client can never supply or tamper with this tenant_id

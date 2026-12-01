@@ -21,10 +21,11 @@ export default function CustomerPortalLoginPage() {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMsg(null);
+    api.setAccessToken(null);
 
     try {
       const res = (await api.post("/api/v1/customer-portal/auth/login", {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
       })) as any;
 

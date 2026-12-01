@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   Activity,
   ArrowLeft,
+  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -21,9 +22,11 @@ import {
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { FormInput } from "@/components/ui/FormInput";
+import { getLabPortalHome, getLabRoleDisplayName } from "@/modules/lab/navigation";
+import type { UnifiedLoginResponse, UnifiedMembershipChoice } from "@lims/shared-types";
 
 const loginSchema = z.object({
-  email: z.string().email("Please provide a valid corporate or laboratory email address"),
+  email: z.string().trim().email("Please provide a valid corporate or laboratory email address"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -33,13 +36,39 @@ export default function UnifiedLoginPage() {
   const router = useRouter();
   const { error: toastError, success: toastSuccess } = useToast();
 
-  const [step, setStep] = useState<"credentials" | "mfa">("credentials");
+  const [step, setStep] = useState<"credentials" | "mfa" | "workspace">("credentials");
   const [mfaToken, setMfaToken] = useState<string>("");
   const [mfaCode, setMfaCode] = useState("");
   const [targetAdminEmail, setTargetAdminEmail] = useState("");
+  const [workspaceUserId, setWorkspaceUserId] = useState<string>("");
+  const [workspaceSelectionToken, setWorkspaceSelectionToken] = useState<string>("");
+  const [workspaceChoices, setWorkspaceChoices] = useState<UnifiedMembershipChoice[]>([]);
+  const [selectingMembershipId, setSelectingMembershipId] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [genericError, setGenericError] = useState<string | null>(null);
+
+  const finalizeLabLogin = (res: UnifiedLoginResponse) => {
+    if (res.access_token) {
+      api.setAccessToken(res.access_token);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("lims_lab_access_token", res.access_token);
+        localStorage.setItem("lims_lab_access_token", res.access_token);
+        if (res.refresh_token) {
+          sessionStorage.setItem("lims_lab_refresh_token", res.refresh_token);
+          localStorage.setItem("lims_lab_refresh_token", res.refresh_token);
+        }
+      }
+    }
+    const roleLabel = getLabRoleDisplayName(res.user?.role, res.user?.role_name);
+    toastSuccess(
+      "Laboratory Authenticated",
+      `Signed in as ${roleLabel}${
+        res.user?.laboratory_name ? ` — ${res.user.laboratory_name}` : ""
+      }.`
+    );
+    router.push(getLabPortalHome(res.user?.role, res.user?.role_name));
+  };
 
   const {
     register,
@@ -55,16 +84,19 @@ export default function UnifiedLoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     setIsSubmitting(true);
     setGenericError(null);
+    api.setAccessToken(null);
+
+    const normalizedEmail = data.email.trim().toLowerCase();
 
     try {
       const res = await api.unifiedLogin({
-        email: data.email,
+        email: normalizedEmail,
         password: data.password,
       });
 
       // Branch A: Platform Super Admin detected
       if (res.portal === "super-admin") {
-        setTargetAdminEmail(data.email);
+        setTargetAdminEmail(normalizedEmail);
         if (res.mfa_required && res.mfa_token) {
           setMfaToken(res.mfa_token);
           setStep("mfa");
@@ -78,6 +110,11 @@ export default function UnifiedLoginPage() {
           api.setAccessToken(res.access_token);
           if (typeof window !== "undefined") {
             sessionStorage.setItem("lims_super_admin_access_token", res.access_token);
+            localStorage.setItem("lims_super_admin_access_token", res.access_token);
+            if (res.refresh_token) {
+              sessionStorage.setItem("lims_super_admin_refresh_token", res.refresh_token);
+              localStorage.setItem("lims_super_admin_refresh_token", res.refresh_token);
+            }
           }
           toastSuccess("Authentication Successful", "Welcome back, Platform Administrator.");
           router.push("/super-admin/dashboard");
@@ -87,32 +124,23 @@ export default function UnifiedLoginPage() {
 
       // Branch B: Laboratory Personnel detected
       if (res.portal === "lab") {
-        if (res.access_token) {
-          api.setAccessToken(res.access_token);
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem("lims_lab_access_token", res.access_token);
-            localStorage.setItem("lims_lab_access_token", res.access_token);
-          }
-        }
-        toastSuccess("Laboratory Authenticated", "Connecting to your diagnostic workspace...");
-        const rawRole = String(res.user?.role || "").toUpperCase();
         if (
-          (rawRole.includes("TECH") || rawRole.includes("ANALYST")) &&
-          !rawRole.includes("MGR") &&
-          !rawRole.includes("MANAGER") &&
-          !rawRole.includes("ADMIN")
+          res.requires_membership_selection &&
+          res.selection_token &&
+          res.memberships &&
+          res.memberships.length > 0
         ) {
-          router.push("/lab/testing");
-        } else if (
-          rawRole.includes("TECHNICAL_MGR") ||
-          rawRole.includes("QUALITY_MGR") ||
-          rawRole.includes("SECTION_HEAD") ||
-          (rawRole.includes("MGR") && !rawRole.includes("ADMIN"))
-        ) {
-          router.push("/lab/testing/review-queue");
-        } else {
-          router.push("/lab/dashboard");
+          setWorkspaceUserId(String(res.user?.id || ""));
+          setWorkspaceSelectionToken(res.selection_token);
+          setWorkspaceChoices(res.memberships);
+          setStep("workspace");
+          toastSuccess(
+            "Multiple Workspaces Found",
+            "Please select the laboratory and role you want to sign in to."
+          );
+          return;
         }
+        finalizeLabLogin(res);
         return;
       }
 
@@ -136,14 +164,45 @@ export default function UnifiedLoginPage() {
 
       throw new Error("Unable to resolve authorized portal for these credentials.");
     } catch (err: any) {
-      const errMsg =
-        err?.status === 403
-          ? err?.message || "Workspace access is currently restricted."
-          : "Invalid email or password. Please verify your credentials.";
+      let errMsg = "Invalid email or password. Please verify your credentials.";
+      const status = typeof err?.status === "number" ? err.status : 0;
+      if (
+        status === 403 ||
+        status === 423 ||
+        status === 429 ||
+        status === 408 ||
+        status === 503 ||
+        status >= 500
+      ) {
+        errMsg =
+          err?.message || "Unable to complete authentication due to a server or network error.";
+      } else if (status !== 401 && err?.message) {
+        errMsg = err.message;
+      }
       setGenericError(errMsg);
       toastError("Authentication Failed", errMsg);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSelectWorkspace = async (choice: UnifiedMembershipChoice) => {
+    if (!workspaceUserId || !workspaceSelectionToken) return;
+    setSelectingMembershipId(choice.membership_id);
+    setGenericError(null);
+    try {
+      const res = await api.unifiedSelectMembership({
+        user_id: workspaceUserId,
+        membership_id: choice.membership_id,
+        selection_token: workspaceSelectionToken,
+      });
+      finalizeLabLogin(res);
+    } catch (err: any) {
+      const msg = err?.message || "Failed to enter selected laboratory workspace.";
+      setGenericError(msg);
+      toastError("Workspace Selection Failed", msg);
+    } finally {
+      setSelectingMembershipId(null);
     }
   };
 
@@ -169,6 +228,11 @@ export default function UnifiedLoginPage() {
       api.setAccessToken(res.access_token);
       if (typeof window !== "undefined") {
         sessionStorage.setItem("lims_super_admin_access_token", res.access_token);
+        localStorage.setItem("lims_super_admin_access_token", res.access_token);
+        if (res.refresh_token) {
+          sessionStorage.setItem("lims_super_admin_refresh_token", res.refresh_token);
+          localStorage.setItem("lims_super_admin_refresh_token", res.refresh_token);
+        }
       }
 
       toastSuccess("MFA Verified", "Authorized Platform Super Admin access granted.");
@@ -203,6 +267,8 @@ export default function UnifiedLoginPage() {
             <div className="mx-auto w-12 h-12 rounded-2xl bg-[#003EED] text-white flex items-center justify-center shadow-sm">
               {step === "credentials" ? (
                 <Activity className="w-6 h-6" />
+              ) : step === "workspace" ? (
+                <Building2 className="w-6 h-6" />
               ) : (
                 <ShieldCheck className="w-6 h-6" />
               )}
@@ -213,17 +279,28 @@ export default function UnifiedLoginPage() {
                 Two-Factor Security Verification
               </span>
             )}
+            {step === "workspace" && (
+              <span className="inline-block px-3 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3] uppercase tracking-wider">
+                Select Laboratory Workspace
+              </span>
+            )}
 
             <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
-              {step === "credentials" ? "Sign In to Imperium LIMS" : "Verify Security Code"}
+              {step === "credentials"
+                ? "Sign In to Imperium LIMS"
+                : step === "workspace"
+                  ? "Choose Workspace & Role"
+                  : "Verify Security Code"}
             </h1>
 
             <p className="text-xs text-[#8794A2] max-w-xs mx-auto">
               {step === "credentials"
                 ? "Enter your credentials to access your administrative control center or laboratory workspace."
-                : `Enter the 6-digit TOTP authenticator code for ${
-                    targetAdminEmail || "your administrator account"
-                  }.`}
+                : step === "workspace"
+                  ? "This account belongs to multiple laboratories. Select which facility and assigned role to open."
+                  : `Enter the 6-digit TOTP authenticator code for ${
+                      targetAdminEmail || "your administrator account"
+                    }.`}
             </p>
           </div>
 
@@ -287,6 +364,53 @@ export default function UnifiedLoginPage() {
                 {isSubmitting ? "Authenticating Identity..." : "Sign In to Portal →"}
               </button>
             </form>
+          ) : step === "workspace" ? (
+            /* STEP 2B: WORKSPACE & ROLE PICKER FOR MULTI-LAB ACCOUNTS */
+            <div className="space-y-3">
+              {workspaceChoices.map((choice) => {
+                const roleDisplay = getLabRoleDisplayName(choice.role_code, choice.role_name);
+                const isChoosing = selectingMembershipId === choice.membership_id;
+                return (
+                  <button
+                    key={choice.membership_id}
+                    type="button"
+                    disabled={selectingMembershipId !== null}
+                    onClick={() => handleSelectWorkspace(choice)}
+                    className="w-full text-left p-4 rounded-xl border border-[#EDF0F3] hover:border-[#003EED] hover:bg-[#003EED]/[0.03] transition flex items-center justify-between gap-3 disabled:opacity-60"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-sm font-bold text-[#0E0E0F] truncate">
+                        {choice.laboratory_name}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-2xs">
+                        <span className="px-2 py-0.5 rounded-full font-bold bg-[#003EED]/10 text-[#003EED]">
+                          {roleDisplay}
+                        </span>
+                        <span className="text-[#8794A2]">
+                          {choice.full_name} • {choice.employee_id}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#003EED] shrink-0">
+                      {isChoosing ? "Opening..." : "Open →"}
+                    </span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("credentials");
+                  setWorkspaceChoices([]);
+                  setWorkspaceSelectionToken("");
+                  setGenericError(null);
+                }}
+                className="w-full text-center text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F] transition pt-2"
+              >
+                ← Back to Email & Password
+              </button>
+            </div>
           ) : (
             /* STEP 2: SUPER ADMIN MFA VERIFICATION FORM */
             <form onSubmit={onMfaSubmit} className="space-y-4">

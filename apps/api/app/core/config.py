@@ -5,10 +5,14 @@ and zero-downtime secret rotation support (JWT key IDs and HMAC pepper versions)
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_API_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = _API_ROOT.parent.parent
 
 EnvironmentType = Literal["development", "staging", "production"]
 
@@ -17,7 +21,7 @@ class Settings(BaseSettings):
     """Immutable application settings loaded from environment variables and .env file."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(_REPO_ROOT / ".env"), str(_API_ROOT / ".env")),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -48,7 +52,12 @@ class Settings(BaseSettings):
     # 2. CORS Security
     # =========================================================================
     cors_origins: list[str] = Field(
-        default=["http://localhost:3000", "http://127.0.0.1:3000"],
+        default=[
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
+        ],
         alias="CORS_ORIGINS",
     )
 

@@ -271,7 +271,24 @@ class LabAuthService:
         session_record = (await db.execute(query)).scalar_one_or_none()
 
         if not session_record:
-            raise UnauthorizedError("Invalid refresh token.")
+            # Support rotating sessions issued via UnifiedAuthService (UserSession)
+            from app.modules.users.auth_service import UnifiedAuthService as MultiTenantAuthService
+
+            multi_auth = MultiTenantAuthService(
+                settings=self.settings, jwt_service=self.jwt_service
+            )
+            user_tokens = await multi_auth.refresh_access_token(
+                db=db,
+                refresh_token=refresh_token,
+                client_ip=client_ip,
+                user_agent=user_agent,
+            )
+            return LabRefreshTokenResponse(
+                access_token=user_tokens.access_token,
+                refresh_token=user_tokens.refresh_token,
+                token_type=user_tokens.token_type,
+                expires_in=user_tokens.expires_in,
+            )
 
         if session_record.is_revoked:
             # Token reuse detected! Invalidate all sessions for this user
@@ -354,22 +371,37 @@ class LabAuthService:
         refresh_token: str | None = None,
         session_id: uuid.UUID | None = None,
     ) -> LabLogoutResponse:
-        """Revokes active refresh session."""
-        if refresh_token:
-            token_hash = hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
-            await db.execute(
-                update(RefreshSession)
-                .where(RefreshSession.token_hash == token_hash)
-                .values(is_revoked=True)
-            )
-            await db.commit()
-        elif session_id:
-            await db.execute(
-                update(RefreshSession)
-                .where(RefreshSession.id == session_id)
-                .values(is_revoked=True)
-            )
-            await db.commit()
+        """Revokes active refresh session (supporting both LabUser and UserSession records)."""
+        from app.core.security.jwt import JwtService
+        from app.modules.users.models import UserSession
+
+        await set_super_admin_context(db, True)
+        try:
+            if refresh_token:
+                token_hash = JwtService.hash_refresh_token(refresh_token)
+                await db.execute(
+                    update(RefreshSession)
+                    .where(RefreshSession.token_hash == token_hash)
+                    .values(is_revoked=True)
+                )
+                await db.execute(
+                    update(UserSession)
+                    .where(UserSession.refresh_token_hash == token_hash)
+                    .values(is_active=False)
+                )
+                await db.commit()
+            elif session_id:
+                await db.execute(
+                    update(RefreshSession)
+                    .where(RefreshSession.id == session_id)
+                    .values(is_revoked=True)
+                )
+                await db.execute(
+                    update(UserSession).where(UserSession.id == session_id).values(is_active=False)
+                )
+                await db.commit()
+        finally:
+            await reset_super_admin_context(db)
 
         return LabLogoutResponse(message="Successfully logged out.")
 

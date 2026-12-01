@@ -257,8 +257,8 @@ export function DashboardShell({
 
   const labAuth = useOptionalLabAuth();
   const effectiveNavItems =
-    portalType === "lab" && labAuth?.user?.role
-      ? getLabNavItemsForRole(labAuth.user.role)
+    portalType === "lab"
+      ? getLabNavItemsForRole(labAuth?.user?.role, labAuth?.user?.roleName)
       : navItems;
   const effectiveUserFullName =
     portalType === "lab" && labAuth?.user?.fullName ? labAuth.user.fullName : userFullName;

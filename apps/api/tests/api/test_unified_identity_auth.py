@@ -511,3 +511,223 @@ async def test_unified_auth_logout(client: AsyncClient, db_session: AsyncSession
         json={"refresh_token": data["refresh_token"]},
     )
     assert ref_resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_unified_login_works_with_lab_refresh_logout_and_dev_cors(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """PROVES: Unified login sessions can refresh/logout via /lab/auth/* and dev CORS allows port 3001."""
+    fac = await create_test_facility(db_session, "uni_lab")
+    user, _ = await create_test_user_with_memberships(db_session, "uni_lab_user", [fac])
+
+    # 1. Preflight CORS from fallback port 3001 must succeed in development
+    preflight = await client.options(
+        "/api/v1/auth/unified-login",
+        headers={
+            "Origin": "http://localhost:3001",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "http://localhost:3001"
+
+    # 2. Unified login -> refresh via /api/v1/lab/auth/refresh
+    login_resp = await client.post(
+        "/api/v1/auth/unified-login",
+        json={"email": user.email, "password": TEST_PASSWORD},
+    )
+    assert login_resp.status_code == 200
+    data = login_resp.json()
+    assert data["portal"] == "lab"
+    assert data["refresh_token"]
+
+    ref_resp = await client.post(
+        "/api/v1/lab/auth/refresh",
+        json={"refresh_token": data["refresh_token"]},
+    )
+    assert ref_resp.status_code == 200
+    ref_data = ref_resp.json()
+    assert ref_data["access_token"]
+    assert ref_data["refresh_token"] != data["refresh_token"]
+
+    # 3. Logout via /api/v1/lab/auth/logout revokes the rotated UserSession
+    logout_resp = await client.post(
+        "/api/v1/lab/auth/logout",
+        json={"refresh_token": ref_data["refresh_token"]},
+    )
+    assert logout_resp.status_code == 200
+
+    post_logout_ref = await client.post(
+        "/api/v1/lab/auth/refresh",
+        json={"refresh_token": ref_data["refresh_token"]},
+    )
+    assert post_logout_ref.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_multi_lab_admin_invited_as_technician_is_isolated_to_technician_role(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """PROVES: A LabUser who is LAB_ADMIN in Lab A and Technician in Lab B gets workspace choice and strict role/tenant isolation."""
+    import uuid as uuid_pkg
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.security.password import PasswordService
+    from app.modules.access_control.models import Role, UserRole
+    from app.modules.laboratories.models import LabUser
+    from app.modules.subscriptions.models import (
+        Subscription,
+        SubscriptionDurationOption,
+        SubscriptionPlan,
+    )
+
+    fac_a = await create_test_facility(db_session, "labA_iso")
+    fac_b = await create_test_facility(db_session, "labB_iso")
+    email = f"dual_role_{uuid_pkg.uuid4().hex[:6]}@apextest.local"
+    pw_hash = PasswordService().hash(TEST_PASSWORD)
+
+    await db_session.execute(text("SELECT set_config('app.is_super_admin', 'true', true)"))
+
+    plan = (await db_session.execute(select(SubscriptionPlan).limit(1))).scalars().first()
+    dur_opt = (
+        (await db_session.execute(select(SubscriptionDurationOption).limit(1))).scalars().first()
+    )
+    now = datetime.now(UTC)
+    for fac_lab, fac_ten, _ in (fac_a, fac_b):
+        fac_lab.status = "ACTIVE"
+        if plan and dur_opt:
+            db_session.add(
+                Subscription(
+                    laboratory_id=fac_lab.id,
+                    tenant_id=fac_ten.id,
+                    plan_id=plan.id,
+                    duration_option_id=dur_opt.id,
+                    status="ACTIVE",
+                    start_date=now - timedelta(days=1),
+                    end_date=now + timedelta(days=365),
+                    activation_deadline=now + timedelta(days=14),
+                )
+            )
+    await db_session.flush()
+
+    # User is LabUser + initial LAB_ADMIN in Facility A
+    user = User(
+        email=email,
+        normalized_email=email.lower(),
+        password_hash=pw_hash,
+        is_active=True,
+    )
+    db_session.add(user)
+    await db_session.flush()
+
+    lab_user_a = LabUser(
+        id=user.id,
+        tenant_id=fac_a[1].id,
+        laboratory_id=fac_a[0].id,
+        email=email,
+        normalized_email=email.lower(),
+        password_hash=pw_hash,
+        full_name="Dual Role Admin",
+        mobile_number="+919999999999",
+        role="LAB_ADMIN",
+        is_initial_admin=True,
+        is_active=True,
+    )
+    db_session.add(lab_user_a)
+
+    mem_a = UserTenantMembership(
+        user_id=user.id,
+        tenant_id=fac_a[1].id,
+        laboratory_id=fac_a[0].id,
+        status=MembershipStatus.ACTIVE.value,
+        is_initial_admin=True,
+        permission_version=1,
+    )
+    mem_b = UserTenantMembership(
+        user_id=user.id,
+        tenant_id=fac_b[1].id,
+        laboratory_id=fac_b[0].id,
+        status=MembershipStatus.ACTIVE.value,
+        is_initial_admin=False,
+        permission_version=1,
+    )
+    db_session.add_all([mem_a, mem_b])
+    await db_session.flush()
+
+    admin_role = (
+        (await db_session.execute(select(Role).where(Role.code == "LAB_ADMIN"))).scalars().first()
+    )
+    tech_role = (
+        (await db_session.execute(select(Role).where(Role.code == "SENIOR_TECH"))).scalars().first()
+    )
+    if admin_role is None:
+        admin_role = Role(
+            code="LAB_ADMIN", name="Laboratory Administrator", is_system_template=True
+        )
+        db_session.add(admin_role)
+        await db_session.flush()
+    if tech_role is None:
+        tech_role = Role(
+            code="SENIOR_TECH", name="Senior Testing Technician", is_system_template=True
+        )
+        db_session.add(tech_role)
+        await db_session.flush()
+
+    db_session.add_all(
+        [
+            UserRole(tenant_id=fac_a[1].id, membership_id=mem_a.id, role_id=admin_role.id),
+            UserRole(tenant_id=fac_b[1].id, membership_id=mem_b.id, role_id=tech_role.id),
+        ]
+    )
+    await db_session.commit()
+
+    # 1. Unified login must offer both workspaces instead of hijacking LAB_ADMIN
+    login_resp = await client.post(
+        "/api/v1/auth/unified-login",
+        json={"email": email, "password": TEST_PASSWORD},
+    )
+    assert login_resp.status_code == 200
+    login_data = login_resp.json()
+    assert login_data["requires_membership_selection"] is True
+    assert login_data["selection_token"]
+    assert len(login_data["memberships"]) == 2
+
+    # 2. Selecting Facility B Technician membership binds strictly to Facility B + SENIOR_TECH
+    select_resp = await client.post(
+        "/api/v1/auth/select-membership",
+        json={
+            "user_id": str(user.id),
+            "membership_id": str(mem_b.id),
+            "selection_token": login_data["selection_token"],
+        },
+    )
+    assert select_resp.status_code == 200
+    sel_data = select_resp.json()
+    assert sel_data["user"]["role"] == "SENIOR_TECH"
+    assert sel_data["user"]["laboratory_id"] == str(fac_b[0].id)
+
+    tech_token = sel_data["access_token"]
+    me_resp = await client.get(
+        "/api/v1/lab/me",
+        headers={"Authorization": f"Bearer {tech_token}"},
+    )
+    assert me_resp.status_code == 200
+    me_data = me_resp.json()
+    assert me_data["user"]["role"] == "SENIOR_TECH"
+    assert me_data["laboratory"]["id"] == str(fac_b[0].id)
+    assert me_data["tenant"]["id"] == str(fac_b[1].id)
+
+    # 3. Technician token must be denied Lab Admin & Review Queue endpoints
+    users_resp = await client.get(
+        "/api/v1/lab/users",
+        headers={"Authorization": f"Bearer {tech_token}"},
+    )
+    assert users_resp.status_code == 403
+
+    review_resp = await client.get(
+        "/api/v1/lab/datasheets/module8/review-queue",
+        headers={"Authorization": f"Bearer {tech_token}"},
+    )
+    assert review_resp.status_code == 403

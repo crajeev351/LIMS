@@ -24,6 +24,7 @@ from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.common.unified_auth_schemas import (
     UnifiedLoginRequest,
     UnifiedLoginResponse,
+    UnifiedSelectMembershipRequest,
 )
 from app.modules.customers.models import CustomerPortalAccount
 from app.modules.customers.portal_service import CustomerPortalService
@@ -32,9 +33,13 @@ from app.modules.laboratories.auth_service import LabAuthService
 from app.modules.laboratories.models import LabUser
 from app.modules.platform.models import PlatformAdmin
 from app.modules.super_admin.auth import SuperAdminAuthService
-from app.modules.users.auth_schemas import MembershipSelectionResponse, UserTokenResponse
+from app.modules.users.auth_schemas import (
+    MembershipSelectionResponse,
+    SelectMembershipRequest,
+    UserTokenResponse,
+)
 from app.modules.users.auth_service import UnifiedAuthService as MultiTenantAuthService
-from app.modules.users.models import User, UserTenantMembership
+from app.modules.users.models import User
 
 logger = logging.getLogger("app.unified_auth")
 
@@ -47,6 +52,61 @@ class UnifiedAuthService:
         self.super_admin_auth = SuperAdminAuthService(self.settings)
         self.lab_auth = LabAuthService(self.settings)
         self.hasher = PasswordService(settings=self.settings)
+
+    @staticmethod
+    def _build_lab_unified_response(
+        user_id: str,
+        user_email: str,
+        user_auth_res: UserTokenResponse,
+    ) -> UnifiedLoginResponse:
+        return UnifiedLoginResponse(
+            portal="lab",
+            mfa_required=False,
+            access_token=user_auth_res.access_token,
+            refresh_token=user_auth_res.refresh_token,
+            token_type=user_auth_res.token_type,
+            expires_in=user_auth_res.expires_in,
+            user={
+                "id": user_id,
+                "email": user_email,
+                "full_name": user_auth_res.membership.full_name or user_email,
+                "role": user_auth_res.membership.role_code,
+                "role_name": user_auth_res.membership.role_name,
+                "laboratory_id": str(user_auth_res.membership.laboratory_id),
+                "laboratory_name": user_auth_res.membership.laboratory_name,
+                "tenant_id": str(user_auth_res.membership.tenant_id),
+            },
+            laboratory_status="ACTIVE",
+            subscription_status="ACTIVE",
+            is_active=True,
+            message="Laboratory authentication successful.",
+        )
+
+    async def select_membership(
+        self,
+        db: AsyncSession,
+        payload: UnifiedSelectMembershipRequest,
+        client_ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> UnifiedLoginResponse:
+        """Completes multi-workspace login for users belonging to multiple laboratories."""
+        multi_auth_svc = MultiTenantAuthService(self.settings)
+        user_auth_res = await multi_auth_svc.complete_membership_selection(
+            db=db,
+            payload=SelectMembershipRequest(
+                user_id=payload.user_id,
+                membership_id=payload.membership_id,
+                selection_token=payload.selection_token,
+            ),
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+        user_obj = (await db.execute(select(User).where(User.id == payload.user_id))).scalar_one()
+        return self._build_lab_unified_response(
+            user_id=str(user_obj.id),
+            user_email=user_obj.email,
+            user_auth_res=user_auth_res,
+        )
 
     async def login(
         self,
@@ -116,48 +176,37 @@ class UnifiedAuthService:
                 user_agent=user_agent,
             )
 
-            # Sync password to LabUser if record exists
-            lab_user_match = (
-                await db.execute(select(LabUser).where(LabUser.normalized_email == canonical_email))
-            ).scalar_one_or_none()
-            if lab_user_match:
-                lab_user_match.password_hash = user_obj.password_hash
-                await db.flush()
-
             if isinstance(user_auth_res, MembershipSelectionResponse):
-                first_mem = user_auth_res.memberships[0]
-                user_auth_res = await multi_auth_svc._create_user_session_and_tokens(
-                    db=db,
-                    user=user_obj,
-                    membership=(
-                        await db.execute(
-                            select(UserTenantMembership)
-                            .where(UserTenantMembership.id == first_mem.membership_id)
-                            .options(selectinload(UserTenantMembership.profile))
-                        )
-                    ).scalar_one(),
-                    client_ip=client_ip,
-                    user_agent=user_agent,
-                )
-
-            if isinstance(user_auth_res, UserTokenResponse):
                 return UnifiedLoginResponse(
                     portal="lab",
-                    mfa_required=False,
-                    access_token=user_auth_res.access_token,
-                    refresh_token=user_auth_res.refresh_token,
-                    token_type=user_auth_res.token_type,
-                    expires_in=user_auth_res.expires_in,
+                    requires_membership_selection=True,
+                    selection_token=user_auth_res.selection_token,
+                    memberships=[m.model_dump(mode="json") for m in user_auth_res.memberships],
                     user={
                         "id": str(user_obj.id),
                         "email": user_obj.email,
-                        "full_name": user_auth_res.membership.full_name or user_obj.email,
-                        "role": user_auth_res.membership.role_code,
                     },
-                    laboratory_status="ACTIVE",
-                    subscription_status="ACTIVE",
-                    is_active=True,
-                    message="Laboratory authentication successful.",
+                    message="Multiple laboratory workspaces found. Please select a workspace and role.",
+                )
+
+            if isinstance(user_auth_res, UserTokenResponse):
+                # Sync password only to LabUser in the same active tenant
+                lab_user_match = (
+                    await db.execute(
+                        select(LabUser).where(
+                            LabUser.normalized_email == canonical_email,
+                            LabUser.tenant_id == user_auth_res.membership.tenant_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if lab_user_match:
+                    lab_user_match.password_hash = user_obj.password_hash
+                    await db.flush()
+
+                return self._build_lab_unified_response(
+                    user_id=str(user_obj.id),
+                    user_email=user_obj.email,
+                    user_auth_res=user_auth_res,
                 )
 
         # 3. Check Laboratory Admin directory (LabUser)

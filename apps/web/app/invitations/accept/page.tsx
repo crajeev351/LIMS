@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { PasswordStrengthMeter } from "@/components/lab/PasswordStrengthMeter";
+import { getLabPortalHome } from "@/modules/lab/navigation";
 import { api } from "@/services/api";
 import type { InspectInvitationResponse } from "@lims/shared-types";
 
@@ -92,17 +93,38 @@ function AcceptInvitationContent() {
     try {
       setIsSubmitting(true);
       setError(null);
-      await api.acceptInvitation({
+      const acceptRes = (await api.acceptInvitation({
         token,
         full_name: fullName.trim() || undefined,
         password: shouldSetPassword ? password : undefined,
         totp_code: totpCode.trim() || undefined,
-      });
+      })) as any;
+
+      if (acceptRes?.access_token && typeof window !== "undefined") {
+        api.setAccessToken(acceptRes.access_token);
+        sessionStorage.setItem("lims_lab_access_token", acceptRes.access_token);
+        localStorage.setItem("lims_lab_access_token", acceptRes.access_token);
+        if (acceptRes.refresh_token) {
+          sessionStorage.setItem("lims_lab_refresh_token", acceptRes.refresh_token);
+          localStorage.setItem("lims_lab_refresh_token", acceptRes.refresh_token);
+        }
+        try {
+          const me = await api.labGetMe();
+          const portalHome = getLabPortalHome(me?.user?.role, me?.user?.roleName);
+          setIsAccepted(true);
+          setTimeout(() => {
+            router.push(portalHome);
+          }, 1500);
+          return;
+        } catch {
+          // Fall through to sign-in prompt if profile resolution failed
+        }
+      }
 
       setIsAccepted(true);
       setTimeout(() => {
-        router.push("/lab/login");
-      }, 3000);
+        router.push("/login");
+      }, 2500);
     } catch (err: any) {
       setError(err.message || "Failed to accept invitation. Please try again.");
     } finally {
@@ -142,7 +164,7 @@ function AcceptInvitationContent() {
             </p>
             <div className="pt-2 flex flex-col gap-2">
               <Link
-                href="/lab/login"
+                href="/login"
                 className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition"
               >
                 Go to Sign In
@@ -170,7 +192,7 @@ function AcceptInvitationContent() {
             </p>
             <div className="pt-4">
               <Link
-                href="/lab/login"
+                href="/login"
                 className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
               >
                 Sign In Now

@@ -9,6 +9,7 @@ from app.infrastructure.db.engine import get_db_session
 from app.modules.common.unified_auth_schemas import (
     UnifiedLoginRequest,
     UnifiedLoginResponse,
+    UnifiedSelectMembershipRequest,
 )
 from app.modules.common.unified_auth_service import UnifiedAuthService
 
@@ -60,3 +61,25 @@ async def unified_login_alias(
     db: AsyncSession = Depends(get_db_session),
 ) -> UnifiedLoginResponse:
     return await unified_login(payload=payload, request=request, db=db)
+
+
+@unified_auth_router.post(
+    "/select-membership",
+    response_model=UnifiedLoginResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Complete Multi-Workspace Login Selection",
+    description="Selects a specific laboratory workspace and role when a user holds multiple memberships.",
+)
+async def unified_select_membership(
+    payload: UnifiedSelectMembershipRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db_session),
+) -> UnifiedLoginResponse:
+    client_ip = _extract_client_ip(request)
+    user_agent = request.headers.get("user-agent")
+    return await unified_auth_service.select_membership(
+        db=db,
+        payload=payload,
+        client_ip=client_ip,
+        user_agent=user_agent,
+    )

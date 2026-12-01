@@ -1,5 +1,6 @@
 """Pydantic v2 schemas for Unified Gateway Authentication."""
 
+import uuid
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -23,6 +24,14 @@ class UnifiedLoginRequest(BaseModel):
         return normalize_email(v)
 
 
+class UnifiedSelectMembershipRequest(BaseModel):
+    """Payload to complete multi-workspace selection from the unified login page."""
+
+    user_id: uuid.UUID
+    membership_id: uuid.UUID
+    selection_token: str = Field(..., min_length=10)
+
+
 class UnifiedLoginResponse(BaseModel):
     """Response returned by unified gateway authentication."""
 
@@ -37,6 +46,17 @@ class UnifiedLoginResponse(BaseModel):
     )
     mfa_token: str | None = Field(
         default=None, description="Temporary challenge token to submit with TOTP code"
+    )
+    requires_membership_selection: bool = Field(
+        default=False,
+        description="Whether user holds multiple active laboratory workspaces/roles to choose from",
+    )
+    selection_token: str | None = Field(
+        default=None, description="Short-lived selection challenge token for multi-lab accounts"
+    )
+    memberships: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Available laboratory workspaces and assigned roles when selection is required",
     )
     access_token: str | None = Field(
         default=None, description="Direct JWT access token (for lab users)"

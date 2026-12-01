@@ -24,11 +24,16 @@ export const api = createApiClient({
         null
       );
     }
+    if (path.startsWith("/lab")) {
+      return (
+        sessionStorage.getItem("lims_lab_access_token") ||
+        localStorage.getItem("lims_lab_access_token") ||
+        null
+      );
+    }
     return (
       sessionStorage.getItem("lims_lab_access_token") ||
       localStorage.getItem("lims_lab_access_token") ||
-      sessionStorage.getItem("lims_super_admin_access_token") ||
-      localStorage.getItem("lims_super_admin_access_token") ||
       null
     );
   },

@@ -25,3 +25,9 @@ Every dropdown list, status, tax rate, SAC/HSN code, numbering sequence, policy 
 | **Expense Categories & Limits**     | `expense_categories`, `expense_approval_policies`                                    | `apps/api/data/seeds/module9_expense_categories.json`                          | Lab Admin / Accounts Mgr     | Controls operational expense options, attachment rules, and approval limits.                                                                     |
 | **Financial Report Catalogue**      | `financial_report_definitions`                                                       | `apps/api/data/seeds/module9_policies_and_labels.json`                         | Lab Admin / Platform Seed    | Metadata registry driving the 14 Spec Section 15 financial reports & supported export formats.                                                   |
 | **Ledger Transaction Types**        | `ledger_transaction_types` catalogue                                                 | `apps/api/data/seeds/module9_policies_and_labels.json`                         | Platform Seed / Metadata API | Exposed dynamically via `/billing/metadata/options`.                                                                                             |
+
+---
+
+## Scope Boundary Notice (L9.11 Operational Expenses)
+
+The `vendors`, `expense_categories`, `expense_approval_policies`, and `expenses` tables/APIs provide **basic operational expense tracking and equipment attribution only** (per Spec Section 14). Module 9 explicitly excludes full double-entry general ledger (GL), chart of accounts, accounts payable subledgers, payroll, and statutory GST portal filing.

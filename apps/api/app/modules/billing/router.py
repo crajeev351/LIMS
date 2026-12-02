@@ -9,6 +9,7 @@ from app.modules.billing.credit_router import (
     credit_router,
     customer_billing_router,
 )
+from app.modules.billing.expense_router import expense_router
 from app.modules.billing.invoice_router import invoice_router
 from app.modules.billing.ledger_router import ledger_router
 from app.modules.billing.metadata_router import router as metadata_router
@@ -30,5 +31,6 @@ router.include_router(invoice_router)
 router.include_router(payment_router)
 router.include_router(ledger_router)
 router.include_router(adjustment_router)
+router.include_router(expense_router)
 
 __all__ = ["router"]

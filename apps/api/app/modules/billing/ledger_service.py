@@ -1192,7 +1192,8 @@ Period Credit: {html.escape(statement.currency_code)} {statement.period_total_cr
                         select(func.coalesce(func.sum(Refund.refund_amount), _ZERO)).where(
                             Refund.tenant_id == tenant_id,
                             Refund.customer_id == cid,
-                            Refund.status == "COMPLETED",
+                            Refund.status == "PROCESSED",
+                            Refund.convert_to_customer_credit.is_(False),
                         )
                     )
                 )

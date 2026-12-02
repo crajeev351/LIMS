@@ -742,6 +742,115 @@
       "transition_name": "Process Full Refund",
       "requires_reason": true
     },
+    {
+      "workflow_code": "PAYMENT",
+      "from_state_code": "PARTIALLY_REFUNDED",
+      "to_state_code": "PARTIALLY_REFUNDED",
+      "transition_name": "Process Additional Partial Refund",
+      "requires_reason": true
+    },
+    {
+      "workflow_code": "PAYMENT",
+      "from_state_code": "PARTIALLY_REFUNDED",
+      "to_state_code": "REFUNDED",
+      "transition_name": "Complete Remaining Refund",
+      "requires_reason": true
+    },
+
+    {
+      "workflow_code": "CREDIT_NOTE",
+      "from_state_code": "DRAFT",
+      "to_state_code": "PENDING_APPROVAL",
+      "transition_name": "Submit Credit Note for Approval",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "CREDIT_NOTE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "ISSUED",
+      "transition_name": "Approve & Issue Credit Note",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "CREDIT_NOTE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "REJECTED",
+      "transition_name": "Reject Credit Note",
+      "requires_reason": true
+    },
+
+    {
+      "workflow_code": "DEBIT_NOTE",
+      "from_state_code": "DRAFT",
+      "to_state_code": "PENDING_APPROVAL",
+      "transition_name": "Submit Debit Note for Approval",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "DEBIT_NOTE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "ISSUED",
+      "transition_name": "Approve & Issue Debit Note",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "DEBIT_NOTE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "REJECTED",
+      "transition_name": "Reject Debit Note",
+      "requires_reason": true
+    },
+
+    {
+      "workflow_code": "REFUND",
+      "from_state_code": "REQUESTED",
+      "to_state_code": "APPROVED",
+      "transition_name": "Approve Refund",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "REFUND",
+      "from_state_code": "REQUESTED",
+      "to_state_code": "REJECTED",
+      "transition_name": "Reject Refund",
+      "requires_reason": true
+    },
+    {
+      "workflow_code": "REFUND",
+      "from_state_code": "APPROVED",
+      "to_state_code": "PROCESSED",
+      "transition_name": "Process Refund Payout",
+      "requires_reason": false
+    },
+
+    {
+      "workflow_code": "EXPENSE",
+      "from_state_code": "DRAFT",
+      "to_state_code": "PENDING_APPROVAL",
+      "transition_name": "Submit Expense for Approval",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "EXPENSE",
+      "from_state_code": "DRAFT",
+      "to_state_code": "APPROVED",
+      "transition_name": "Auto-Approve Within Threshold",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "EXPENSE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "APPROVED",
+      "transition_name": "Approve Expense",
+      "requires_reason": false
+    },
+    {
+      "workflow_code": "EXPENSE",
+      "from_state_code": "PENDING_APPROVAL",
+      "to_state_code": "REJECTED",
+      "transition_name": "Reject Expense",
+      "requires_reason": true
+    },
 
     {
       "workflow_code": "FINANCIAL_PERIOD",

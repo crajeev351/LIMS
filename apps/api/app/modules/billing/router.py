@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.modules.billing.adjustment_router import adjustment_router
 from app.modules.billing.credit_router import (
     credit_router,
     customer_billing_router,
@@ -28,5 +29,6 @@ router.include_router(quote_proforma_router)
 router.include_router(invoice_router)
 router.include_router(payment_router)
 router.include_router(ledger_router)
+router.include_router(adjustment_router)
 
 __all__ = ["router"]

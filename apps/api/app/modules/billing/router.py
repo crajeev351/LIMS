@@ -10,6 +10,7 @@ from app.modules.billing.credit_router import (
 )
 from app.modules.billing.invoice_router import invoice_router
 from app.modules.billing.metadata_router import router as metadata_router
+from app.modules.billing.payment_router import payment_router
 from app.modules.billing.period_router import period_router
 from app.modules.billing.pricing_router import router as pricing_router
 from app.modules.billing.quote_proforma_router import quote_proforma_router
@@ -24,5 +25,6 @@ router.include_router(customer_billing_router)
 router.include_router(period_router)
 router.include_router(quote_proforma_router)
 router.include_router(invoice_router)
+router.include_router(payment_router)
 
 __all__ = ["router"]

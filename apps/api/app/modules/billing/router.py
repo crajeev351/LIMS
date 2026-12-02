@@ -17,6 +17,7 @@ from app.modules.billing.payment_router import payment_router
 from app.modules.billing.period_router import period_router
 from app.modules.billing.pricing_router import router as pricing_router
 from app.modules.billing.quote_proforma_router import quote_proforma_router
+from app.modules.billing.reporting_router import reporting_router
 from app.modules.billing.tax_router import router as tax_router
 
 router = APIRouter()
@@ -32,5 +33,6 @@ router.include_router(payment_router)
 router.include_router(ledger_router)
 router.include_router(adjustment_router)
 router.include_router(expense_router)
+router.include_router(reporting_router)
 
 __all__ = ["router"]

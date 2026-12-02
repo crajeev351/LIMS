@@ -217,6 +217,7 @@ class InwardService:
         req: InwardEntryCreateRequest,
         actor_id: uuid.UUID,
         ip_address: str | None = None,
+        can_override_credit: bool | None = None,
     ) -> InwardEntryResponse:
         """Atomically registers a multi-line inward consignment with sample IDs and catalogue bindings."""
         await set_tenant_context(db, tenant_id)
@@ -312,6 +313,35 @@ class InwardService:
                 rt.lab_test_id = canonical_id
                 valid_test_price_map[canonical_id] = price
 
+        # 3b. Module 9 L9.4 Credit Policy Evaluation Hook
+        from app.modules.billing.credit_service import CreditControlService
+
+        incremental_amount = sum(
+            (
+                valid_test_price_map.get(rt.lab_test_id, Decimal("0.00"))
+                for rt in all_requested_tests
+            ),
+            Decimal("0.00"),
+        )
+        if can_override_credit is None:
+            can_override_credit = await CreditControlService.user_has_credit_override_permission(
+                db=db,
+                tenant_id=tenant_id,
+                user_id=actor_id,
+            )
+        credit_eval = await CreditControlService.evaluate_inward_credit_hook(
+            db=db,
+            tenant_id=tenant_id,
+            customer_id=customer.id,
+            actor_id=actor_id,
+            stage="INWARD_CREATE",
+            incremental_amount=incremental_amount,
+            override_credit_limit=req.override_credit_limit,
+            override_reason=req.credit_override_reason,
+            can_override_credit=bool(can_override_credit),
+        )
+        effective_entry_status = "ON_HOLD" if credit_eval.move_to_on_hold else req.status.upper()
+
         # 4. Allocate Inward Number Atomically via Numbering Service
         allocated = await NumberingService.allocate_next_number(
             db=db,
@@ -345,7 +375,7 @@ class InwardService:
             temperature_celsius=req.temperature_celsius,
             seal_intact=req.seal_intact,
             special_instructions=req.special_instructions,
-            status=req.status.upper(),
+            status=effective_entry_status,
             total_items_count=total_items_count,
             total_samples_count=total_samples_count,
             is_downstream_locked=False,
@@ -468,7 +498,9 @@ class InwardService:
                     created_by_id=actor_id,
                 )
 
-        return await cls.get_inward_entry(db, tenant_id, entry.id)
+        resp = await cls.get_inward_entry(db, tenant_id, entry.id)
+        resp.credit_warning = credit_eval.warning_message
+        return resp
 
     # =========================================================================
     # Consignment Retrieval & Register List
@@ -1097,6 +1129,7 @@ class InwardService:
         actor_id: uuid.UUID,
         effective_scope: str | None = None,
         assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+        can_override_credit: bool | None = None,
     ) -> InwardAcceptanceRecordResponse:
         """Formal quality review decision: ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED."""
         await set_tenant_context(db, tenant_id)
@@ -1233,7 +1266,33 @@ class InwardService:
                     s.rejection_remarks = None
 
         prev_status = entry.status
-        entry.status = decision_val
+        credit_warning: str | None = None
+        if decision_val in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+            from app.modules.billing.credit_service import CreditControlService
+
+            if can_override_credit is None:
+                can_override_credit = (
+                    await CreditControlService.user_has_credit_override_permission(
+                        db=db,
+                        tenant_id=tenant_id,
+                        user_id=actor_id,
+                    )
+                )
+            credit_eval = await CreditControlService.evaluate_inward_credit_hook(
+                db=db,
+                tenant_id=tenant_id,
+                customer_id=entry.customer_id,
+                actor_id=actor_id,
+                stage="INWARD_ACCEPT",
+                incremental_amount=Decimal("0.00"),
+                override_credit_limit=req.override_credit_limit,
+                override_reason=req.credit_override_reason,
+                can_override_credit=bool(can_override_credit),
+            )
+            credit_warning = credit_eval.warning_message
+            entry.status = "ON_HOLD" if credit_eval.move_to_on_hold else decision_val
+        else:
+            entry.status = decision_val
 
         # Insert InwardAcceptanceRecord
         record = InwardAcceptanceRecord(
@@ -1258,16 +1317,16 @@ class InwardService:
             tenant_id=tenant_id,
             inward_entry_id=entry.id,
             previous_status=prev_status,
-            new_status=decision_val,
+            new_status=entry.status,
             changed_by_id=actor_id,
-            reason=req.remarks.strip() if req.remarks else f"Formal quality review: {decision_val}",
+            reason=req.remarks.strip() if req.remarks else f"Formal quality review: {entry.status}",
         )
         db.add(hist)
         await db.commit()
         await set_tenant_context(db, tenant_id)
 
-        # Trigger Module 6 Test Request generation if accepted
-        if decision_val in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+        # Trigger Module 6 Test Request generation if accepted (never if held on credit)
+        if entry.status in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
             with contextlib.suppress(Exception):
                 from app.modules.scheduling.test_request_service import TestRequestService
 
@@ -1278,7 +1337,9 @@ class InwardService:
                     created_by_id=actor_id,
                 )
 
-        return InwardAcceptanceRecordResponse.model_validate(record)
+        resp_record = InwardAcceptanceRecordResponse.model_validate(record)
+        resp_record.credit_warning = credit_warning
+        return resp_record
 
     @classmethod
     async def upload_attachment(

@@ -277,7 +277,8 @@ class CustomerService:
             .where(
                 CustomerTypeMaster.code == req.customer_type.upper(),
                 or_(
-                    CustomerTypeMaster.tenant_id is None, CustomerTypeMaster.tenant_id == tenant_id
+                    CustomerTypeMaster.tenant_id.is_(None),
+                    CustomerTypeMaster.tenant_id == tenant_id,
                 ),
             )
             .limit(1)
@@ -289,7 +290,7 @@ class CustomerService:
             .where(
                 CustomerCategoryMaster.code == req.category.upper(),
                 or_(
-                    CustomerCategoryMaster.tenant_id is None,
+                    CustomerCategoryMaster.tenant_id.is_(None),
                     CustomerCategoryMaster.tenant_id == tenant_id,
                 ),
             )
@@ -302,7 +303,10 @@ class CustomerService:
             select(PaymentTermMaster.id)
             .where(
                 PaymentTermMaster.code == term_code,
-                or_(PaymentTermMaster.tenant_id is None, PaymentTermMaster.tenant_id == tenant_id),
+                or_(
+                    PaymentTermMaster.tenant_id.is_(None),
+                    PaymentTermMaster.tenant_id == tenant_id,
+                ),
             )
             .limit(1)
         )
@@ -326,12 +330,15 @@ class CustomerService:
             customer_code=customer_code,
             name=req.name.strip(),
             organization_name=req.organization_name.strip() if req.organization_name else None,
+            billing_name=req.billing_name.strip() if req.billing_name else None,
             customer_type_id=customer_type_id,
             customer_type=req.customer_type.upper(),
             category_id=category_id,
             category=req.category.upper(),
             payment_term_id=payment_term_id,
             credit_limit=req.credit_limit,
+            credit_period_days_override=req.credit_period_days_override,
+            credit_hold_status=(req.credit_hold_status or "ACTIVE").strip().upper(),
             currency=req.currency.upper(),
             encrypted_gstin=encrypted_gstin,
             gstin_bidx=gstin_bidx,
@@ -344,6 +351,7 @@ class CustomerService:
             billing_address=req.billing_address,
             city=req.city,
             state=req.state,
+            state_code=req.state_code.strip() if req.state_code else None,
             postal_code=req.postal_code,
             country=req.country,
             website=req.website,
@@ -392,6 +400,7 @@ class CustomerService:
                 address_line2=addr_req.address_line2,
                 city=addr_req.city.strip(),
                 state=addr_req.state.strip(),
+                state_code=addr_req.state_code.strip() if addr_req.state_code else None,
                 postal_code=addr_req.postal_code.strip(),
                 country=addr_req.country.strip(),
                 encrypted_gstin=a_enc_gstin,
@@ -543,6 +552,7 @@ class CustomerService:
                         address_line2=a.address_line2,
                         city=a.city,
                         state=a.state,
+                        state_code=a.state_code,
                         postal_code=a.postal_code,
                         country=a.country,
                         masked_gstin=CustomerCrypto.mask_field(a_dec_gstin, "GSTIN"),
@@ -553,19 +563,33 @@ class CustomerService:
                     )
                 )
 
+        payment_term_code: str | None = None
+        if customer.payment_term_id:
+            payment_term_code = await db.scalar(
+                select(PaymentTermMaster.code).where(
+                    PaymentTermMaster.id == customer.payment_term_id
+                )
+            )
+
         return CustomerResponse(
             id=customer.id,
             tenant_id=customer.tenant_id,
             customer_code=customer.customer_code,
             name=customer.name,
             organization_name=customer.organization_name,
+            billing_name=customer.billing_name,
             customer_type=customer.customer_type,
             category=customer.category,
+            payment_term_id=customer.payment_term_id,
+            payment_term_code=payment_term_code,
             credit_limit=customer.credit_limit,
+            credit_period_days_override=customer.credit_period_days_override,
+            credit_hold_status=customer.credit_hold_status,
             currency=customer.currency,
             billing_address=customer.billing_address,
             city=customer.city,
             state=customer.state,
+            state_code=customer.state_code,
             postal_code=customer.postal_code,
             country=customer.country,
             website=customer.website,
@@ -760,7 +784,7 @@ class CustomerService:
         if not customer:
             raise ValueError(f"Customer with id '{customer_id}' not found.")
 
-        updated_fields = {}
+        updated_fields: dict[str, object] = {}
 
         if req.name is not None and req.name.strip() != customer.name:
             customer.name = req.name.strip()
@@ -770,6 +794,10 @@ class CustomerService:
             customer.organization_name = req.organization_name.strip() or None
             updated_fields["organization_name"] = customer.organization_name
 
+        if req.billing_name is not None:
+            customer.billing_name = req.billing_name.strip() or None
+            updated_fields["billing_name"] = customer.billing_name
+
         if req.customer_type is not None:
             customer.customer_type = req.customer_type.upper()
             updated_fields["customer_type"] = customer.customer_type
@@ -778,9 +806,35 @@ class CustomerService:
             customer.category = req.category.upper()
             updated_fields["category"] = customer.category
 
+        if req.payment_term_code is not None:
+            term_code = req.payment_term_code.strip().upper()
+            term_id = await db.scalar(
+                select(PaymentTermMaster.id)
+                .where(
+                    PaymentTermMaster.code == term_code,
+                    or_(
+                        PaymentTermMaster.tenant_id.is_(None),
+                        PaymentTermMaster.tenant_id == tenant_id,
+                    ),
+                )
+                .limit(1)
+            )
+            if not term_id:
+                raise ValueError(f"Payment term code '{req.payment_term_code}' was not found.")
+            customer.payment_term_id = term_id
+            updated_fields["payment_term_code"] = term_code
+
         if req.credit_limit is not None:
             customer.credit_limit = req.credit_limit
             updated_fields["credit_limit"] = str(customer.credit_limit)
+
+        if req.credit_period_days_override is not None:
+            customer.credit_period_days_override = req.credit_period_days_override
+            updated_fields["credit_period_days_override"] = req.credit_period_days_override
+
+        if req.credit_hold_status is not None:
+            customer.credit_hold_status = req.credit_hold_status.strip().upper()
+            updated_fields["credit_hold_status"] = customer.credit_hold_status
 
         if req.currency is not None:
             customer.currency = req.currency.upper()
@@ -794,6 +848,10 @@ class CustomerService:
 
         if req.state is not None:
             customer.state = req.state
+
+        if req.state_code is not None:
+            customer.state_code = req.state_code.strip() or None
+            updated_fields["state_code"] = customer.state_code
 
         if req.postal_code is not None:
             customer.postal_code = req.postal_code

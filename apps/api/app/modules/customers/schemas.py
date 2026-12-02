@@ -83,6 +83,7 @@ class CustomerAddressCreate(BaseModel):
     address_line2: str | None = Field(default=None, max_length=255)
     city: str = Field(min_length=2, max_length=100)
     state: str = Field(min_length=2, max_length=100)
+    state_code: str | None = Field(default=None, max_length=10)
     postal_code: str = Field(min_length=3, max_length=20)
     country: str = Field(default="India", max_length=100)
     gstin: str | None = Field(default=None, max_length=30)
@@ -100,6 +101,7 @@ class CustomerAddressResponse(BaseModel):
     address_line2: str | None = None
     city: str
     state: str
+    state_code: str | None = None
     postal_code: str
     country: str
     masked_gstin: str | None = None
@@ -117,10 +119,13 @@ class CustomerCreateRequest(BaseModel):
     organization_name: str | None = Field(
         default=None, max_length=255, description="Optional Organization / Entity Name"
     )
+    billing_name: str | None = Field(default=None, max_length=255)
     customer_type: str = Field(default="COMPANY", max_length=50)
     category: str = Field(default="REGULAR_CLIENT", max_length=50)
     payment_term_code: str | None = Field(default="NET_30", max_length=50)
     credit_limit: Decimal = Field(default=Decimal("0.00"), ge=0)
+    credit_period_days_override: int | None = Field(default=None, ge=0, le=3650)
+    credit_hold_status: str = Field(default="ACTIVE", max_length=30)
     currency: str = Field(default="INR", max_length=10)
 
     # Sensitive values (Plaintext in request, encrypted at rest)
@@ -133,6 +138,7 @@ class CustomerCreateRequest(BaseModel):
     billing_address: str | None = Field(default=None, max_length=500)
     city: str | None = Field(default=None, max_length=100)
     state: str | None = Field(default=None, max_length=100)
+    state_code: str | None = Field(default=None, max_length=10)
     postal_code: str | None = Field(default=None, max_length=20)
     country: str = Field(default="India", max_length=100)
     website: str | None = Field(default=None, max_length=255)
@@ -148,10 +154,13 @@ class CustomerCreateRequest(BaseModel):
 class CustomerUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=255)
     organization_name: str | None = Field(default=None, max_length=255)
+    billing_name: str | None = Field(default=None, max_length=255)
     customer_type: str | None = Field(default=None, max_length=50)
     category: str | None = Field(default=None, max_length=50)
     payment_term_code: str | None = Field(default=None, max_length=50)
     credit_limit: Decimal | None = Field(default=None, ge=0)
+    credit_period_days_override: int | None = Field(default=None, ge=0, le=3650)
+    credit_hold_status: str | None = Field(default=None, max_length=30)
     currency: str | None = Field(default=None, max_length=10)
 
     gstin: str | None = Field(default=None, max_length=30)
@@ -162,6 +171,7 @@ class CustomerUpdateRequest(BaseModel):
     billing_address: str | None = Field(default=None, max_length=500)
     city: str | None = Field(default=None, max_length=100)
     state: str | None = Field(default=None, max_length=100)
+    state_code: str | None = Field(default=None, max_length=10)
     postal_code: str | None = Field(default=None, max_length=20)
     country: str | None = Field(default=None, max_length=100)
     website: str | None = Field(default=None, max_length=255)
@@ -176,13 +186,19 @@ class CustomerResponse(BaseModel):
     customer_code: str
     name: str
     organization_name: str | None = None
+    billing_name: str | None = None
     customer_type: str
     category: str
+    payment_term_id: uuid.UUID | None = None
+    payment_term_code: str | None = None
     credit_limit: Decimal
+    credit_period_days_override: int | None = None
+    credit_hold_status: str = "ACTIVE"
     currency: str
     billing_address: str | None = None
     city: str | None = None
     state: str | None = None
+    state_code: str | None = None
     postal_code: str | None = None
     country: str
     website: str | None = None

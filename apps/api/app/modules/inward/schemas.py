@@ -228,6 +228,8 @@ class InwardEntryCreateRequest(BaseModel):
     seal_intact: bool = Field(default=True)
     special_instructions: str | None = Field(default=None)
     status: str = Field(default="RECEIVED", description="Initial status: DRAFT or RECEIVED")
+    override_credit_limit: bool = False
+    credit_override_reason: str | None = Field(default=None, max_length=500)
     items: list[InwardItemCreate] = Field(
         ..., min_length=1, description="At least one material item is required"
     )
@@ -274,6 +276,7 @@ class InwardEntryResponse(BaseModel):
     total_items_count: int
     total_samples_count: int
     is_downstream_locked: bool
+    credit_warning: str | None = None
     created_at: datetime
     updated_at: datetime | None = None
     items: list[InwardItemResponse] = Field(default_factory=list)
@@ -344,6 +347,8 @@ class InwardAcceptanceDecisionRequest(BaseModel):
 
     decision: str = Field(..., description="ACCEPTED, PARTIALLY_ACCEPTED, or REJECTED")
     remarks: str | None = Field(default=None, max_length=1000)
+    override_credit_limit: bool = False
+    credit_override_reason: str | None = Field(default=None, max_length=500)
     rejections: list[SampleRejectionDetail] = Field(
         default_factory=list,
         description="Mandatory for REJECTED or PARTIALLY_ACCEPTED decisions",
@@ -363,6 +368,7 @@ class InwardAcceptanceRecordResponse(BaseModel):
     remarks: str | None = None
     discrepancy_details: dict | None = None
     acceptance_protocol_version: str
+    credit_warning: str | None = None
     created_at: datetime
 
 
@@ -619,6 +625,7 @@ class InwardDetailResponse(BaseModel):
     total_items_count: int
     total_samples_count: int
     is_downstream_locked: bool
+    credit_warning: str | None = None
     created_at: datetime
     updated_at: datetime
 

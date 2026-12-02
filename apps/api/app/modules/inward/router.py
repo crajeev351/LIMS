@@ -427,6 +427,12 @@ async def create_inward_entry(
     4. Requested Tests (bound to laboratory enabled test catalogue)
     """
     ip_address = request.client.host if request.client else None
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    can_override_credit = (
+        eff_perms.has_permission(PermissionModule.BILLING.value, PermissionAction.APPROVE.value)
+        if eff_perms is not None
+        else None
+    )
     try:
         return await InwardService.create_inward_entry(
             db=db,
@@ -434,6 +440,7 @@ async def create_inward_entry(
             req=req,
             actor_id=actor_id,
             ip_address=ip_address,
+            can_override_credit=can_override_credit,
         )
     except ValueError as e:
         raise HTTPException(
@@ -834,6 +841,11 @@ async def record_acceptance_decision(
     scope_str = (
         eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
     )
+    can_override_credit = (
+        eff_perms.has_permission(PermissionModule.BILLING.value, PermissionAction.APPROVE.value)
+        if eff_perms is not None
+        else None
+    )
     try:
         return await InwardService.record_acceptance_decision(
             db=db,
@@ -843,6 +855,7 @@ async def record_acceptance_decision(
             actor_id=actor_id,
             effective_scope=scope_str,
             assigned_section_ids=assigned_secs,
+            can_override_credit=can_override_credit,
         )
     except ValueError as e:
         raise HTTPException(

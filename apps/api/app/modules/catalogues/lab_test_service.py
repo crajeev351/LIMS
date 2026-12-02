@@ -9,6 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.infrastructure.db.rls import set_tenant_context
+from app.modules.billing.models_config import HsnSacMaster
+from app.modules.billing.tax_schemas import TaxCalculationLineInput, TaxCalculationRequest
+from app.modules.billing.tax_service import TaxEngineService
 from app.modules.catalogues.lab_test_schemas import (
     CreatePricingRuleRequest,
     EnableMasterTestRequest,
@@ -178,6 +182,8 @@ class LabTestService:
             minimum_price=item.minimum_price,
             sac_code=item.sac_code,
             gst_rate_percent=item.gst_rate_percent,
+            tax_configuration_id=item.tax_configuration_id,
+            hsn_sac_id=item.hsn_sac_id,
             is_accredited=item.is_accredited,
             turnaround_days=item.turnaround_days,
             is_enabled=item.is_enabled,
@@ -216,6 +222,7 @@ class LabTestService:
         payload: EnableMasterTestRequest,
     ) -> LaboratoryEnabledTestResponse:
         """Activates a canonical master test for a laboratory facility with base pricing."""
+        await set_tenant_context(db, tenant_id)
         # 1. Verify master test exists and is accessible
         mt_stmt = select(MasterTest).where(
             MasterTest.id == payload.master_test_id,
@@ -251,6 +258,22 @@ class LabTestService:
                 f"Master test '{master_test.code}' is already activated for this laboratory."
             )
 
+        resolved_sac_code = payload.sac_code.strip()
+        if payload.tax_configuration_id is not None:
+            await TaxEngineService.get_tax_configuration(
+                db, tenant_id, payload.tax_configuration_id
+            )
+        if payload.hsn_sac_id is not None:
+            hsn_row = await db.scalar(
+                select(HsnSacMaster).where(
+                    HsnSacMaster.id == payload.hsn_sac_id,
+                    or_(HsnSacMaster.tenant_id == tenant_id, HsnSacMaster.tenant_id.is_(None)),
+                )
+            )
+            if not hsn_row:
+                raise NotFoundError(f"HSN/SAC record '{payload.hsn_sac_id}' was not found.")
+            resolved_sac_code = hsn_row.code
+
         # 4. Create enabled test record
         enabled_test = LaboratoryEnabledTest(
             tenant_id=tenant_id,
@@ -260,8 +283,10 @@ class LabTestService:
             section_id=payload.section_id,
             standard_price=payload.standard_price,
             minimum_price=payload.minimum_price,
-            sac_code=payload.sac_code.strip(),
+            sac_code=resolved_sac_code,
             gst_rate_percent=payload.gst_rate_percent,
+            tax_configuration_id=payload.tax_configuration_id,
+            hsn_sac_id=payload.hsn_sac_id,
             is_accredited=payload.is_accredited,
             turnaround_days=payload.turnaround_days,
             is_enabled=payload.is_enabled,
@@ -492,6 +517,7 @@ class LabTestService:
         payload: UpdateEnabledTestRequest,
     ) -> LaboratoryEnabledTestResponse:
         """Modifies pricing, section mapping, turnaround time, or accreditation parameters."""
+        await set_tenant_context(db, tenant_id)
         stmt = (
             select(LaboratoryEnabledTest)
             .options(selectinload(LaboratoryEnabledTest.master_test))
@@ -536,6 +562,22 @@ class LabTestService:
             item.sac_code = payload.sac_code.strip()
         if payload.gst_rate_percent is not None:
             item.gst_rate_percent = payload.gst_rate_percent
+        if payload.tax_configuration_id is not None:
+            await TaxEngineService.get_tax_configuration(
+                db, tenant_id, payload.tax_configuration_id
+            )
+            item.tax_configuration_id = payload.tax_configuration_id
+        if payload.hsn_sac_id is not None:
+            hsn_row = await db.scalar(
+                select(HsnSacMaster).where(
+                    HsnSacMaster.id == payload.hsn_sac_id,
+                    or_(HsnSacMaster.tenant_id == tenant_id, HsnSacMaster.tenant_id.is_(None)),
+                )
+            )
+            if not hsn_row:
+                raise NotFoundError(f"HSN/SAC record '{payload.hsn_sac_id}' was not found.")
+            item.hsn_sac_id = hsn_row.id
+            item.sac_code = hsn_row.code
         if payload.is_accredited is not None:
             item.is_accredited = payload.is_accredited
         if payload.turnaround_days is not None:
@@ -756,6 +798,7 @@ class LabTestService:
         payload: PriceQuoteCalculationRequest,
     ) -> PriceQuoteCalculationResponse:
         """Resolves contractual rates, computes subtotal, SAC, and GST breakdown for a quote."""
+        await set_tenant_context(db, tenant_id)
         # 1. Lookup enabled test in laboratory
         stmt = (
             select(LaboratoryEnabledTest)
@@ -800,11 +843,35 @@ class LabTestService:
                 unit_rate = rule.rate
                 pricing_source = "CONTRACT_RATE"
 
-        # 3. Compute financial breakdown
+        # 3. Compute financial breakdown via unified Module 9 TaxEngine when linked
         subtotal = round(unit_rate * Decimal(payload.quantity), 2)
-        gst_percent = enabled_test.gst_rate_percent
-        gst_amount = round(subtotal * (gst_percent / Decimal(100)), 2)
-        total_price = subtotal + gst_amount
+        resolved_sac = enabled_test.sac_code
+        if enabled_test.tax_configuration_id is not None or enabled_test.hsn_sac_id is not None:
+            tax_calc = await TaxEngineService.calculate_tax(
+                db,
+                tenant_id,
+                TaxCalculationRequest(
+                    customer_id=payload.customer_id,
+                    as_of_date=exec_date,
+                    override_supply_category="INTRA_STATE" if payload.customer_id is None else None,
+                    lines=[
+                        TaxCalculationLineInput(
+                            taxable_value=subtotal,
+                            tax_configuration_id=enabled_test.tax_configuration_id,
+                            hsn_sac_id=enabled_test.hsn_sac_id,
+                        )
+                    ],
+                ),
+            )
+            line_res = tax_calc.lines[0]
+            resolved_sac = line_res.hsn_sac_code or resolved_sac
+            gst_percent = line_res.total_tax_rate_percent
+            gst_amount = tax_calc.total_tax_amount
+            total_price = tax_calc.grand_total
+        else:
+            gst_percent = enabled_test.gst_rate_percent
+            gst_amount = round(subtotal * (gst_percent / Decimal(100)), 2)
+            total_price = subtotal + gst_amount
 
         return PriceQuoteCalculationResponse(
             master_test_id=enabled_test.master_test_id,
@@ -815,7 +882,7 @@ class LabTestService:
             unit_rate=unit_rate,
             quantity=payload.quantity,
             subtotal=subtotal,
-            sac_code=enabled_test.sac_code,
+            sac_code=resolved_sac,
             gst_rate_percent=gst_percent,
             gst_amount=gst_amount,
             total_price=total_price,

@@ -18,6 +18,8 @@ class EnableMasterTestRequest(BaseModel):
     gst_rate_percent: Decimal = Field(
         default=Decimal("18.00"), ge=Decimal("0.00"), le=Decimal("100.00")
     )
+    tax_configuration_id: uuid.UUID | None = None
+    hsn_sac_id: uuid.UUID | None = None
     is_accredited: bool = True
     turnaround_days: int = Field(default=3, ge=1, le=365)
     is_enabled: bool = True
@@ -40,6 +42,8 @@ class UpdateEnabledTestRequest(BaseModel):
     minimum_price: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     sac_code: str | None = Field(default=None, max_length=20)
     gst_rate_percent: Decimal | None = Field(default=None, ge=Decimal("0.00"), le=Decimal("100.00"))
+    tax_configuration_id: uuid.UUID | None = None
+    hsn_sac_id: uuid.UUID | None = None
     is_accredited: bool | None = None
     turnaround_days: int | None = Field(default=None, ge=1, le=365)
     is_enabled: bool | None = None
@@ -73,6 +77,8 @@ class LaboratoryEnabledTestResponse(BaseModel):
     minimum_price: Decimal
     sac_code: str
     gst_rate_percent: Decimal
+    tax_configuration_id: uuid.UUID | None = None
+    hsn_sac_id: uuid.UUID | None = None
     is_accredited: bool
     turnaround_days: int
     is_enabled: bool

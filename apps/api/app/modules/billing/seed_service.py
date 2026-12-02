@@ -305,6 +305,19 @@ async def seed_tenant_billing_defaults(
         )
         inserted["billing_trigger_policies"] = 1
 
+    # Seed M9 document numbering defaults idempotently via shared NumberingService
+    from app.modules.configuration.numbering_service import NumberingService
+
+    inserted["numbering_sequences"] = 0
+    for entity_code in policies_data.get("default_numbering_sequences", {}):
+        await NumberingService.get_or_create_sequence(
+            db=db,
+            tenant_id=tenant_id,
+            entity_type=entity_code,
+            lock_for_update=False,
+        )
+        inserted["numbering_sequences"] += 1
+
     if include_inactive_tax_samples:
         tax_sample = _load_seed_json("module9_tax_sample_inactive.json")
         default_cfg_id: uuid.UUID | None = None

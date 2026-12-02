@@ -387,5 +387,56 @@
       "RELEASED"
     ],
     "ON_REPORT_RELEASED": ["RELEASED"]
+  },
+  "default_numbering_sequences": {
+    "QUOTATION": {
+      "prefix": "QT/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": false
+    },
+    "PROFORMA_INVOICE": {
+      "prefix": "PI/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": false
+    },
+    "INVOICE": {
+      "prefix": "INV/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": true
+    },
+    "PAYMENT_RECEIPT": {
+      "prefix": "RCP/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": true
+    },
+    "CREDIT_NOTE": {
+      "prefix": "CN/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": true
+    },
+    "DEBIT_NOTE": {
+      "prefix": "DN/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": true
+    },
+    "EXPENSE": {
+      "prefix": "EXP/{FY}/",
+      "padding_length": 4,
+      "reset_frequency": "FINANCIAL_YEAR",
+      "is_gapless": false
+    }
+  },
+  "default_retention_policy": {
+    "financial_records_retention_years": 8,
+    "audit_log_retention_years": 10,
+    "backup_frequency_hours": 24,
+    "archive_before_purge": true,
+    "auto_close_grace_days": 5
   }
 }

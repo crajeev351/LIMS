@@ -18,8 +18,14 @@ class NumberingEntityType(StrEnum):
     JOB_CARD = "JOB_CARD"
     WORKSHEET = "WORKSHEET"
     REPORT = "REPORT"
+    QUOTATION = "QUOTATION"
+    PROFORMA_INVOICE = "PROFORMA_INVOICE"
     INVOICE = "INVOICE"
     RECEIPT = "RECEIPT"
+    PAYMENT_RECEIPT = "PAYMENT_RECEIPT"
+    CREDIT_NOTE = "CREDIT_NOTE"
+    DEBIT_NOTE = "DEBIT_NOTE"
+    EXPENSE = "EXPENSE"
     EQUIPMENT = "EQUIPMENT"
     CALIBRATION = "CALIBRATION"
 
@@ -46,6 +52,8 @@ class ConfigureNumberingSequenceRequest(BaseModel):
         default=4, ge=1, le=10, description="Digit zero-padding length (e.g. 4 -> 0001)"
     )
     reset_frequency: ResetFrequency = ResetFrequency.FINANCIAL_YEAR
+    section_id: uuid.UUID | None = None
+    is_gapless: bool = False
     is_active: bool = True
 
     @field_validator("prefix", "suffix")
@@ -62,6 +70,7 @@ class NumberingSequenceResponse(BaseModel):
     id: uuid.UUID
     tenant_id: uuid.UUID
     entity_type: str
+    section_id: uuid.UUID | None = None
     prefix: str
     suffix: str | None = None
     current_number: int
@@ -69,6 +78,7 @@ class NumberingSequenceResponse(BaseModel):
     reset_frequency: str
     last_reset_year: int | None = None
     last_reset_month: int | None = None
+    is_gapless: bool = False
     is_active: bool
     next_preview: str | None = None
     created_at: datetime

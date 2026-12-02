@@ -362,10 +362,19 @@ class NumberingSequence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         Index(
-            "uq_numbering_sequences_tenant_entity",
+            "uq_numbering_sequences_tenant_entity_default",
             "tenant_id",
             "entity_type",
             unique=True,
+            postgresql_where=text("section_id IS NULL"),
+        ),
+        Index(
+            "uq_numbering_sequences_tenant_entity_section",
+            "tenant_id",
+            "entity_type",
+            "section_id",
+            unique=True,
+            postgresql_where=text("section_id IS NOT NULL"),
         ),
     )
 

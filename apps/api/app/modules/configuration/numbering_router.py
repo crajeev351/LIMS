@@ -1,8 +1,9 @@
 """FastAPI HTTP Routers for Concurrency-Safe Document Numbering Engine."""
 
+import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.engine import get_db_session
@@ -59,6 +60,7 @@ async def list_sequences(
 )
 async def get_sequence(
     entity_type: str,
+    section_id: uuid.UUID | None = Query(default=None),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -74,8 +76,12 @@ async def get_sequence(
         tenant_id=context.membership.tenant_id,
         entity_type=entity_type,
         lock_for_update=False,
+        section_id=section_id,
     )
-    return NumberingService._to_response(seq)
+    today, fy_start_month = await NumberingService._get_tenant_calendar_context(
+        db, context.membership.tenant_id
+    )
+    return NumberingService._to_response(seq, dt=today, fy_start_month=fy_start_month)
 
 
 @numbering_router.put(
@@ -87,6 +93,7 @@ async def get_sequence(
 async def configure_sequence(
     entity_type: str,
     payload: ConfigureNumberingSequenceRequest,
+    section_id: uuid.UUID | None = Query(default=None),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -102,6 +109,7 @@ async def configure_sequence(
         tenant_id=context.membership.tenant_id,
         entity_type=entity_type,
         payload=payload,
+        section_id=section_id,
     )
 
 
@@ -113,6 +121,7 @@ async def configure_sequence(
 )
 async def preview_next_number(
     entity_type: str,
+    section_id: uuid.UUID | None = Query(default=None),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -127,6 +136,7 @@ async def preview_next_number(
         db=db,
         tenant_id=context.membership.tenant_id,
         entity_type=entity_type,
+        section_id=section_id,
     )
 
 
@@ -138,6 +148,7 @@ async def preview_next_number(
 )
 async def allocate_next_number(
     entity_type: str,
+    section_id: uuid.UUID | None = Query(default=None),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -152,6 +163,7 @@ async def allocate_next_number(
         db=db,
         tenant_id=context.membership.tenant_id,
         entity_type=entity_type,
+        section_id=section_id,
     )
 
 
@@ -164,6 +176,7 @@ async def allocate_next_number(
 async def allocate_batch(
     entity_type: str,
     payload: AllocateNumberRequest,
+    section_id: uuid.UUID | None = Query(default=None),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -179,4 +192,5 @@ async def allocate_batch(
         tenant_id=context.membership.tenant_id,
         entity_type=entity_type,
         count=payload.count,
+        section_id=section_id,
     )

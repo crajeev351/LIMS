@@ -25,6 +25,10 @@ SENSITIVE_KEY_PATTERNS = [
     re.compile(r"otp", re.IGNORECASE),
     re.compile(r"cookie", re.IGNORECASE),
     re.compile(r"api[_-]?key", re.IGNORECASE),
+    re.compile(r"webhook[_-]?(secret|signature)", re.IGNORECASE),
+    re.compile(r"gateway[_-]?secret", re.IGNORECASE),
+    re.compile(r"cvv", re.IGNORECASE),
+    re.compile(r"card[_-]?number", re.IGNORECASE),
 ]
 
 # Sensitive value patterns (e.g. 16-digit numeric license keys:

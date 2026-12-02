@@ -24,6 +24,7 @@ from app.modules.billing.payment_schemas import (
     PaymentVerifyDecisionRequest,
 )
 from app.modules.billing.payment_service import PaymentService
+from app.modules.billing.rate_limits import enforce_billing_rate_limit
 from app.modules.users.dependencies import (
     AuthenticatedContext,
     get_current_authenticated_context,
@@ -60,6 +61,7 @@ async def record_payment(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.CREATE.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("payments")),
 ) -> PaymentResponse:
     await set_tenant_context(db, context.tenant_id)
     return await PaymentService.record_payment(db, context.tenant_id, context.user.id, payload)
@@ -106,6 +108,7 @@ async def handle_gateway_webhook(
     tenant_id: uuid.UUID = Query(...),
     x_webhook_signature: str = Header(..., alias="X-Webhook-Signature"),
     db: AsyncSession = Depends(get_db_session),
+    _rl: Any = Depends(enforce_billing_rate_limit("webhooks")),
 ) -> dict[str, Any]:
     raw_body = await request.body()
     payload = GatewayWebhookPayload.model_validate_json(raw_body)

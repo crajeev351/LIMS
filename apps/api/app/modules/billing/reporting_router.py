@@ -13,6 +13,7 @@ from app.common.deps import get_db_session
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.access_control.dependencies import require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
+from app.modules.billing.rate_limits import enforce_billing_rate_limit
 from app.modules.billing.reporting_schemas import (
     AsyncExportJobResponse,
     DashboardKpiResponse,
@@ -103,6 +104,7 @@ async def export_financial_report(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.EXPORT.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("exports")),
 ) -> Response:
     await set_tenant_context(db, context.tenant_id)
     out_bytes, filename, content_type, _ = await FinancialReportingService.export_report_bytes(
@@ -143,6 +145,7 @@ async def export_financial_report_async(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.EXPORT.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("exports")),
 ) -> AsyncExportJobResponse:
     await set_tenant_context(db, context.tenant_id)
     return await FinancialReportingService.run_async_large_export(
@@ -169,6 +172,7 @@ async def email_financial_report(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.EXPORT.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("exports")),
 ) -> dict[str, str]:
     await set_tenant_context(db, context.tenant_id)
     log = await FinancialReportingService.email_report(

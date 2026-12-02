@@ -460,5 +460,83 @@
     "proforma_validity_days": 15,
     "invoice_due_days_fallback": 30,
     "excessive_discount_threshold_percent": "15.00"
-  }
+  },
+  "default_rate_limit_policy": {
+    "window_seconds": 60,
+    "payments_per_minute": 30,
+    "webhooks_per_minute": 120,
+    "exports_per_minute": 15,
+    "statements_per_minute": 20
+  },
+  "module9_permissions_seed": [
+    {
+      "module": "Billing",
+      "actions": ["view", "create", "edit", "delete", "approve", "export", "download", "configure"]
+    },
+    {
+      "module": "Payments",
+      "actions": ["view", "create", "edit", "delete", "approve", "export", "download", "configure"]
+    }
+  ],
+  "module9_role_templates": [
+    {
+      "code": "ACCOUNTS_MGR",
+      "name": "Accounts Manager",
+      "description": "Manages billing operations, approves notes/refunds/period close, configures tax rules, and exports financial reports.",
+      "can_approve_work": true,
+      "can_access_sensitive": true,
+      "grants": [
+        {
+          "module": "Billing",
+          "actions": ["view", "create", "edit", "approve", "export", "download", "configure"]
+        },
+        {
+          "module": "Payments",
+          "actions": ["view", "create", "edit", "approve", "export", "download", "configure"]
+        },
+        { "module": "Customers", "actions": ["view"] },
+        { "module": "Reports", "actions": ["view"] }
+      ]
+    },
+    {
+      "code": "ACCOUNTANT",
+      "name": "Billing Accountant",
+      "description": "Creates draft invoices, quotations, expenses, and payment entries; blocked from approving refunds/notes or period closes.",
+      "can_approve_work": false,
+      "can_access_sensitive": true,
+      "grants": [
+        { "module": "Billing", "actions": ["view", "create", "edit"] },
+        { "module": "Payments", "actions": ["view", "create", "edit"] },
+        { "module": "Customers", "actions": ["view"] }
+      ]
+    },
+    {
+      "code": "REPORT_MGR",
+      "name": "Report Manager",
+      "description": "Manages M8 technical report release and sees read-only customer billing status without payment gating.",
+      "can_approve_work": true,
+      "can_access_sensitive": false,
+      "grants": [
+        {
+          "module": "Reports",
+          "actions": ["view", "create", "edit", "approve", "export", "download"]
+        },
+        { "module": "Billing", "actions": ["view"] },
+        { "module": "Payments", "actions": ["view"] }
+      ]
+    },
+    {
+      "code": "VIEWER_AUDITOR",
+      "name": "Financial Viewer / Auditor",
+      "description": "Read-only financial & compliance auditor across invoices, ledger statements, and audit trails.",
+      "can_approve_work": false,
+      "can_access_sensitive": false,
+      "grants": [
+        { "module": "Billing", "actions": ["view"] },
+        { "module": "Payments", "actions": ["view"] },
+        { "module": "Customers", "actions": ["view"] },
+        { "module": "Reports", "actions": ["view"] }
+      ]
+    }
+  ]
 }

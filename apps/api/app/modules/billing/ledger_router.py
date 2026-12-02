@@ -31,6 +31,7 @@ from app.modules.billing.ledger_schemas import (
     SendStatementEmailRequest,
 )
 from app.modules.billing.ledger_service import LedgerAndCollectionsService
+from app.modules.billing.rate_limits import enforce_billing_rate_limit
 from app.modules.users.dependencies import (
     AuthenticatedContext,
     get_current_authenticated_context,
@@ -57,6 +58,7 @@ async def get_customer_ledger_statement(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("statements")),
 ) -> CustomerLedgerStatementResponse:
     await set_tenant_context(db, context.tenant_id)
     return await LedgerAndCollectionsService.get_customer_statement(
@@ -80,6 +82,7 @@ async def download_customer_ledger_statement_pdf(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("statements")),
 ) -> Response:
     await set_tenant_context(db, context.tenant_id)
     pdf_bytes, filename, _ = await LedgerAndCollectionsService.export_statement_pdf(
@@ -102,6 +105,7 @@ async def download_customer_ledger_statement_xlsx(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("statements")),
 ) -> Response:
     await set_tenant_context(db, context.tenant_id)
     xlsx_bytes, filename = await LedgerAndCollectionsService.export_statement_xlsx(
@@ -123,6 +127,7 @@ async def send_customer_ledger_statement_email(
     _perm: Any = Depends(
         require_permission(PermissionModule.BILLING.value, PermissionAction.EDIT.value)
     ),
+    _rl: Any = Depends(enforce_billing_rate_limit("statements")),
 ) -> dict[str, Any]:
     await set_tenant_context(db, context.tenant_id)
     log = await LedgerAndCollectionsService.send_statement_email(

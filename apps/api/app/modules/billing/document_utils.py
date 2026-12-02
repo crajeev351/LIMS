@@ -486,3 +486,77 @@ def build_safe_xlsx_bytes(
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+async def get_readonly_report_billing_status(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    job_card_id: uuid.UUID,
+    customer_id: uuid.UUID | None,
+) -> dict[str, Any]:
+    """Read-only billing visibility helper attached to M8 reports (NEVER gates report release)."""
+    from sqlalchemy import func as sa_func
+
+    from app.modules.billing.models_ledger import (
+        BillingLink,
+        CustomerLedgerEntry,
+        Invoice,
+        InvoiceItem,
+    )
+    from app.modules.scheduling.models import JobCardItem
+
+    test_record_ids = list(
+        (
+            await db.scalars(
+                select(JobCardItem.test_record_id).where(
+                    JobCardItem.tenant_id == tenant_id,
+                    JobCardItem.job_card_id == job_card_id,
+                )
+            )
+        ).all()
+    )
+    invoice_numbers: list[str] = []
+    if test_record_ids:
+        inv_rows = (
+            await db.execute(
+                select(Invoice.invoice_number, Invoice.draft_reference, Invoice.is_locked)
+                .join(InvoiceItem, InvoiceItem.invoice_id == Invoice.id)
+                .join(BillingLink, BillingLink.invoice_item_id == InvoiceItem.id)
+                .where(
+                    BillingLink.tenant_id == tenant_id,
+                    BillingLink.source_id.in_(test_record_ids),
+                    BillingLink.is_active_invoice_bill.is_(True),
+                    Invoice.cancelled_at.is_(None),
+                )
+                .distinct()
+            )
+        ).all()
+        for inv_no, drf_no, _is_locked in inv_rows:
+            invoice_numbers.append(str(inv_no or drf_no))
+
+    cust_outstanding = Decimal("0.00")
+    if customer_id is not None:
+        sums = (
+            await db.execute(
+                select(
+                    sa_func.coalesce(
+                        sa_func.sum(CustomerLedgerEntry.debit_amount), Decimal("0.00")
+                    ),
+                    sa_func.coalesce(
+                        sa_func.sum(CustomerLedgerEntry.credit_amount), Decimal("0.00")
+                    ),
+                ).where(
+                    CustomerLedgerEntry.tenant_id == tenant_id,
+                    CustomerLedgerEntry.customer_id == customer_id,
+                )
+            )
+        ).one()
+        cust_outstanding = max(Decimal("0.00"), Decimal(str(sums[0])) - Decimal(str(sums[1])))
+
+    return {
+        "release_gated_by_billing": False,
+        "linked_invoice_count": len(invoice_numbers),
+        "linked_invoice_numbers": invoice_numbers,
+        "customer_net_outstanding": str(cust_outstanding.quantize(Decimal("0.01"))),
+    }

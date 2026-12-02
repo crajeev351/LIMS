@@ -266,6 +266,7 @@ async def seed_billing_starters(db: AsyncSession) -> dict[str, int]:
             inserted["financial_report_definitions"] += 1
 
     await db.flush()
+    await ensure_module9_rbac_templates(db)
     return inserted
 
 
@@ -391,3 +392,78 @@ async def seed_tenant_billing_defaults(
 
     await db.flush()
     return inserted
+
+
+async def ensure_module9_rbac_templates(db: AsyncSession) -> dict[str, int]:
+    """Idempotently seed Module 9 permissions & system role templates from versioned JSON."""
+    from app.modules.access_control.models import Permission, Role, RolePermission
+
+    policies_data = _load_seed_json("module9_policies_and_labels.json")
+    counts = {"permissions": 0, "roles": 0, "role_permissions": 0}
+
+    for mod_entry in policies_data.get("module9_permissions_seed", []):
+        module_name = str(mod_entry["module"])
+        for action_name in mod_entry.get("actions", []):
+            act = str(action_name)
+            code = f"{module_name}:{act}:all"
+            exists = await db.scalar(select(Permission.id).where(Permission.code == code))
+            if not exists:
+                db.add(
+                    Permission(
+                        module=module_name,
+                        action=act,
+                        scope="all",
+                        code=code,
+                        name=f"{module_name} {act.title()} (All)",
+                        description=f"Module 9 billing operation permission: {code}",
+                        is_active=True,
+                    )
+                )
+                counts["permissions"] += 1
+    await db.flush()
+
+    for tpl in policies_data.get("module9_role_templates", []):
+        role_code = str(tpl["code"])
+        role = await db.scalar(select(Role).where(Role.tenant_id.is_(None), Role.code == role_code))
+        if role is None:
+            role = Role(
+                tenant_id=None,
+                name=str(tpl["name"]),
+                code=role_code,
+                description=str(tpl["description"]),
+                is_system_template=True,
+                is_active=True,
+                can_approve_work=bool(tpl.get("can_approve_work", False)),
+                can_access_sensitive=bool(tpl.get("can_access_sensitive", False)),
+            )
+            db.add(role)
+            await db.flush()
+            counts["roles"] += 1
+
+        for grant in tpl.get("grants", []):
+            mod = str(grant["module"])
+            acts = [str(a) for a in grant.get("actions", [])]
+            perms = list(
+                (
+                    await db.scalars(
+                        select(Permission).where(
+                            Permission.module == mod,
+                            Permission.action.in_(acts),
+                            Permission.scope == "all",
+                        )
+                    )
+                ).all()
+            )
+            for p in perms:
+                rp_exists = await db.scalar(
+                    select(RolePermission.id).where(
+                        RolePermission.role_id == role.id,
+                        RolePermission.permission_id == p.id,
+                    )
+                )
+                if not rp_exists:
+                    db.add(RolePermission(tenant_id=None, role_id=role.id, permission_id=p.id))
+                    counts["role_permissions"] += 1
+
+    await db.flush()
+    return counts

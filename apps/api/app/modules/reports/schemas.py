@@ -68,6 +68,7 @@ class TestReportResponse(BaseModel):
     current_version_number: int | None
     generated_at: datetime | None
     released_at: datetime | None
+    billing_status_summary: dict[str, Any] | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

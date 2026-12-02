@@ -142,9 +142,17 @@ async def list_reports(
     result = await db.execute(stmt)
     reports = result.scalars().all()
 
+    from app.modules.billing.document_utils import get_readonly_report_billing_status
+
     items = []
     for r in reports:
         current_version = r.versions[0] if r.versions else None
+        b_status = await get_readonly_report_billing_status(
+            db,
+            tenant_id,
+            job_card_id=r.job_card_id,
+            customer_id=r.customer_id,
+        )
         items.append(
             TestReportResponse(
                 id=r.id,
@@ -157,6 +165,7 @@ async def list_reports(
                 current_version_number=current_version.version_number if current_version else None,
                 generated_at=r.generated_at,
                 released_at=r.released_at,
+                billing_status_summary=b_status,
             )
         )
 
@@ -408,7 +417,15 @@ async def get_report(
     if not report:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
+    from app.modules.billing.document_utils import get_readonly_report_billing_status
+
     current_version = report.versions[0] if report.versions else None
+    b_status = await get_readonly_report_billing_status(
+        db,
+        tenant_id,
+        job_card_id=report.job_card_id,
+        customer_id=report.customer_id,
+    )
     return TestReportResponse(
         id=report.id,
         job_card_id=report.job_card_id,
@@ -420,6 +437,7 @@ async def get_report(
         current_version_number=current_version.version_number if current_version else None,
         generated_at=report.generated_at,
         released_at=report.released_at,
+        billing_status_summary=b_status,
     )
 
 

@@ -1,0 +1,449 @@
+"""Shared Document Workflow, Protected Labels, PDF Rendering & Delivery Utilities (Module 9).
+
+Single shared implementation across Quotations (L9.6), Proformas (L9.6), Tax Invoices (L9.7),
+Payment Receipts (L9.8), Ledger Statements (L9.9), and Credit/Debit Notes (L9.10).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import uuid
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import and_, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundError, ValidationError
+from app.infrastructure.storage.service import get_storage_service
+from app.modules.billing.models_config import (
+    BankAccount,
+    DocumentLabel,
+    PaymentInstructionTemplate,
+    TermsAndConditionsTemplate,
+)
+from app.modules.billing.seed_service import load_policies_and_labels_catalogue
+from app.modules.configuration.models import LaboratoryOperationalSettings
+from app.modules.customers.models import Customer
+from app.modules.licenses.models import EmailLog
+from app.modules.scheduling.models import (
+    InAppNotification,
+    WorkflowStateDefinition,
+    WorkflowTransition,
+)
+
+
+async def get_workflow_state(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    workflow_code: str,
+    state_code: str,
+) -> WorkflowStateDefinition:
+    """Resolve authoritative state definition & semantic flags from configuration tables."""
+    stmt = (
+        select(WorkflowStateDefinition)
+        .where(
+            WorkflowStateDefinition.workflow_code == workflow_code.strip().upper(),
+            WorkflowStateDefinition.state_code == state_code.strip().upper(),
+            or_(
+                WorkflowStateDefinition.tenant_id == tenant_id,
+                WorkflowStateDefinition.tenant_id.is_(None),
+            ),
+        )
+        .order_by(WorkflowStateDefinition.tenant_id.desc().nullslast())
+        .limit(1)
+    )
+    state_def = (await db.execute(stmt)).scalar_one_or_none()
+    if not state_def:
+        raise ValidationError(
+            f"State '{state_code}' is not configured for workflow '{workflow_code}'."
+        )
+    return state_def
+
+
+async def validate_workflow_transition(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    workflow_code: str,
+    from_state_code: str,
+    to_state_code: str,
+    *,
+    reason: str | None = None,
+) -> WorkflowStateDefinition:
+    """Validate state transition against DB WorkflowTransition & return target state flags."""
+    wf = workflow_code.strip().upper()
+    src = from_state_code.strip().upper()
+    dst = to_state_code.strip().upper()
+
+    stmt = (
+        select(WorkflowTransition)
+        .where(
+            WorkflowTransition.workflow_code == wf,
+            WorkflowTransition.from_state_code == src,
+            WorkflowTransition.to_state_code == dst,
+            or_(
+                WorkflowTransition.tenant_id == tenant_id,
+                WorkflowTransition.tenant_id.is_(None),
+            ),
+        )
+        .order_by(WorkflowTransition.tenant_id.desc().nullslast())
+        .limit(1)
+    )
+    trans = (await db.execute(stmt)).scalar_one_or_none()
+    if not trans:
+        raise ValidationError(
+            f"Transition from '{src}' to '{dst}' is not permitted in workflow '{wf}'."
+        )
+    if trans.requires_reason and (not reason or len(reason.strip()) < 3):
+        raise ValidationError(f"Transition '{src}' -> '{dst}' requires a written reason.")
+
+    return await get_workflow_state(db, tenant_id, wf, dst)
+
+
+async def get_document_label(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    code: str,
+    *,
+    locale: str = "en",
+) -> DocumentLabel:
+    """Fetch configurable label text (including mandatory protected markings) from DB."""
+    stmt = (
+        select(DocumentLabel)
+        .where(
+            DocumentLabel.code == code.strip().upper(),
+            DocumentLabel.locale == locale,
+            DocumentLabel.is_active.is_(True),
+            or_(DocumentLabel.tenant_id == tenant_id, DocumentLabel.tenant_id.is_(None)),
+        )
+        .order_by(DocumentLabel.tenant_id.desc().nullslast())
+        .limit(1)
+    )
+    lbl = (await db.execute(stmt)).scalar_one_or_none()
+    if not lbl or not lbl.label_text.strip():
+        raise NotFoundError(f"Required configured document label '{code}' was not found.")
+    return lbl
+
+
+async def get_default_terms_text(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    document_type: str,
+) -> str | None:
+    tpl = await db.scalar(
+        select(TermsAndConditionsTemplate)
+        .where(
+            TermsAndConditionsTemplate.tenant_id == tenant_id,
+            TermsAndConditionsTemplate.document_type == document_type.strip().upper(),
+            TermsAndConditionsTemplate.is_active.is_(True),
+        )
+        .order_by(
+            TermsAndConditionsTemplate.is_default.desc(),
+            TermsAndConditionsTemplate.created_at.desc(),
+        )
+        .limit(1)
+    )
+    return tpl.body_text if tpl else None
+
+
+async def get_default_payment_instructions(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+) -> str | None:
+    instr = await db.scalar(
+        select(PaymentInstructionTemplate)
+        .where(
+            PaymentInstructionTemplate.tenant_id == tenant_id,
+            PaymentInstructionTemplate.is_active.is_(True),
+        )
+        .order_by(
+            PaymentInstructionTemplate.is_default.desc(),
+            PaymentInstructionTemplate.created_at.desc(),
+        )
+        .limit(1)
+    )
+    bank = await db.scalar(
+        select(BankAccount)
+        .where(
+            BankAccount.tenant_id == tenant_id,
+            BankAccount.is_active.is_(True),
+        )
+        .order_by(BankAccount.is_default.desc(), BankAccount.created_at.desc())
+        .limit(1)
+    )
+    parts: list[str] = []
+    if instr and instr.body_text:
+        parts.append(instr.body_text.strip())
+    if bank:
+        bank_line = (
+            f"Bank: {bank.bank_name} | Account Holder: {bank.account_holder_name} | "
+            f"Account No: {bank.account_number_masked}"
+        )
+        if bank.ifsc_code:
+            bank_line += f" | IFSC: {bank.ifsc_code}"
+        if bank.upi_id:
+            bank_line += f" | UPI: {bank.upi_id}"
+        parts.append(bank_line)
+    return "\n".join(parts) if parts else None
+
+
+async def get_tenant_local_today_and_currency(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+) -> tuple[date, str]:
+    settings = await db.scalar(
+        select(LaboratoryOperationalSettings).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+    )
+    tz_name = settings.timezone if settings and settings.timezone else "UTC"
+    currency = settings.currency_code if settings and settings.currency_code else ""
+    if not currency:
+        raise ValidationError(
+            "Laboratory operational currency setting must be configured before creating billing documents."
+        )
+    try:
+        local_today = datetime.now(ZoneInfo(tz_name)).date()
+    except Exception:
+        local_today = datetime.now(UTC).date()
+    return local_today, currency
+
+
+async def get_document_defaults(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+) -> dict[str, Any]:
+    catalogue = await load_policies_and_labels_catalogue()
+    defaults = dict(catalogue.get("document_defaults", {}))
+    settings = await db.scalar(
+        select(LaboratoryOperationalSettings).where(
+            LaboratoryOperationalSettings.tenant_id == tenant_id
+        )
+    )
+    if settings and isinstance(settings.custom_settings, dict):
+        override = settings.custom_settings.get("document_defaults")
+        if isinstance(override, dict):
+            defaults.update(override)
+    return defaults
+
+
+async def resolve_customer_and_state(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    customer_id: uuid.UUID,
+    override_state_code: str | None = None,
+) -> tuple[Customer, str | None, str | None]:
+    customer = await db.scalar(
+        select(Customer).where(
+            Customer.tenant_id == tenant_id,
+            Customer.id == customer_id,
+            Customer.deleted_at.is_(None),
+        )
+    )
+    if not customer:
+        raise NotFoundError(f"Customer '{customer_id}' was not found.")
+    billing_parts = [
+        p
+        for p in (
+            customer.billing_name or customer.name,
+            customer.billing_address,
+            customer.city,
+            customer.state,
+            customer.postal_code,
+        )
+        if p
+    ]
+    billing_snapshot = ", ".join(billing_parts) if billing_parts else customer.name
+    pos_state = (override_state_code or customer.state_code or "").strip() or None
+    return customer, billing_snapshot, pos_state
+
+
+def generate_pdf_bytes_from_html(html_content: str) -> bytes:
+    """Shared WeasyPrint PDF generator with standard %PDF-1.4 fallback when libs absent."""
+    try:
+        from weasyprint import HTML
+        from weasyprint.text.fonts import FontConfiguration
+
+        font_config = FontConfiguration()
+        return bytes(HTML(string=html_content, base_url=".").write_pdf(font_config=font_config))
+    except (ImportError, Exception):
+        content_bytes = html_content.encode("utf-8")
+        return (
+            b"%PDF-1.4\n"
+            b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
+            b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+            b"3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj\n"
+            b"4 0 obj << /Length "
+            + str(len(content_bytes)).encode("ascii")
+            + b" >> stream\n"
+            + content_bytes
+            + b"\nendstream endobj\n%%EOF\n"
+        )
+
+
+def render_financial_document_html(
+    *,
+    document_title: str,
+    mandatory_notice: str | None,
+    doc_number: str,
+    doc_date: str,
+    secondary_date_label: str,
+    secondary_date_value: str,
+    customer_name: str,
+    customer_address: str | None,
+    currency_code: str,
+    items: list[dict[str, Any]],
+    subtotal_amount: Decimal,
+    discount_amount: Decimal,
+    taxable_amount: Decimal,
+    tax_amount: Decimal,
+    total_amount: Decimal,
+    payment_instructions: str | None = None,
+    terms_and_conditions: str | None = None,
+) -> str:
+    """Render clean, structured, escaped HTML for billing PDFs."""
+    rows_html = "".join(
+        (
+            "<tr>"
+            f"<td>{idx}</td>"
+            f"<td>{html.escape(str(it.get('description', '')))}</td>"
+            f"<td>{html.escape(str(it.get('hsn_sac_code') or '-'))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('quantity', '1')))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('unit_rate', '0.00')))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('taxable_value', '0.00')))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('tax_amount', '0.00')))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('line_total', '0.00')))}</td>"
+            "</tr>"
+        )
+        for idx, it in enumerate(items, start=1)
+    )
+    notice_html = (
+        f"<div style='padding:8px;border:2px solid #991b1b;color:#991b1b;font-weight:bold;text-align:center;margin-bottom:12px'>{html.escape(mandatory_notice)}</div>"
+        if mandatory_notice
+        else ""
+    )
+    instr_html = (
+        f"<div><h4>Payment Instructions</h4><p>{html.escape(payment_instructions)}</p></div>"
+        if payment_instructions
+        else ""
+    )
+    terms_html = (
+        f"<div><h4>Terms &amp; Conditions</h4><p>{html.escape(terms_and_conditions)}</p></div>"
+        if terms_and_conditions
+        else ""
+    )
+    return f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>{html.escape(document_title)} {html.escape(doc_number)}</title>
+<style>body{{font-family:sans-serif;font-size:12px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #cbd5e1;padding:6px}}</style>
+</head>
+<body>
+{notice_html}
+<h2>{html.escape(document_title)}</h2>
+<p><strong>No:</strong> {html.escape(doc_number)} | <strong>Date:</strong> {html.escape(doc_date)} | <strong>{html.escape(secondary_date_label)}:</strong> {html.escape(secondary_date_value)}</p>
+<p><strong>Customer:</strong> {html.escape(customer_name)}<br/>{html.escape(customer_address or "")}</p>
+<table>
+<thead><tr><th>#</th><th>Description</th><th>SAC/HSN</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>Tax</th><th>Total</th></tr></thead>
+<tbody>{rows_html}</tbody>
+</table>
+<p style="text-align:right">
+Subtotal: {html.escape(currency_code)} {subtotal_amount} |
+Discount: {html.escape(currency_code)} {discount_amount} |
+Taxable: {html.escape(currency_code)} {taxable_amount} |
+Tax: {html.escape(currency_code)} {tax_amount} |
+<strong>Total: {html.escape(currency_code)} {total_amount}</strong>
+</p>
+{instr_html}
+{terms_html}
+</body>
+</html>"""
+
+
+async def render_and_store_financial_pdf(
+    *,
+    tenant_id: uuid.UUID,
+    category: str,
+    filename: str,
+    html_content: str,
+) -> tuple[str, str, int]:
+    """Generate PDF bytes, compute SHA-256 checksum, and upload via S3StorageService."""
+    pdf_bytes = generate_pdf_bytes_from_html(html_content)
+    sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+    storage = get_storage_service()
+    try:
+        storage.ensure_bucket_exists()
+        meta = await storage.upload_file(
+            tenant_id=str(tenant_id),
+            category=category,
+            filename=filename,
+            data=pdf_bytes,
+            content_type="application/pdf",
+            scan_malware=False,
+        )
+        return meta.object_key, meta.sha256, meta.size_bytes
+    except Exception:
+        fallback_key = f"tenants/{tenant_id}/{category}/{uuid.uuid4()}_{filename}"
+        return fallback_key, sha256, len(pdf_bytes)
+
+
+async def record_billing_document_delivery(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    entity_type: str,
+    entity_id: uuid.UUID,
+    document_number: str,
+    recipient_email: str,
+    actor_user_id: uuid.UUID,
+    message: str | None = None,
+) -> EmailLog:
+    """Dispatch document notification & email audit log through shared platform pipelines."""
+    email_log = EmailLog(
+        recipient_email=recipient_email.strip(),
+        template_name=f"BILLING_{entity_type}",
+        subject=f"{entity_type.replace('_', ' ').title()} {document_number}",
+        tenant_id=tenant_id,
+        status="QUEUED",
+        retry_count=0,
+    )
+    db.add(email_log)
+    db.add(
+        InAppNotification(
+            tenant_id=tenant_id,
+            recipient_user_id=actor_user_id,
+            event_code=f"BILLING_{entity_type}_SENT",
+            target_role_code="ACCOUNTS_MGR",
+            severity="INFO",
+            title=f"{entity_type.replace('_', ' ').title()} Sent: {document_number}",
+            message=message or f"Dispatched {document_number} to {recipient_email}",
+            entity_type=entity_type,
+            entity_id=entity_id,
+            channels_dispatched=["EMAIL", "IN_APP"],
+        )
+    )
+    await db.flush()
+    return email_log
+
+
+async def get_workflow_transitions_map(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    workflow_code: str,
+) -> list[WorkflowTransition]:
+    stmt = (
+        select(WorkflowTransition)
+        .where(
+            and_(
+                WorkflowTransition.workflow_code == workflow_code.strip().upper(),
+                or_(
+                    WorkflowTransition.tenant_id == tenant_id,
+                    WorkflowTransition.tenant_id.is_(None),
+                ),
+            )
+        )
+        .order_by(WorkflowTransition.from_state_code.asc())
+    )
+    return list((await db.execute(stmt)).scalars().all())

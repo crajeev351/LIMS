@@ -438,5 +438,11 @@
     "backup_frequency_hours": 24,
     "archive_before_purge": true,
     "auto_close_grace_days": 5
+  },
+  "document_defaults": {
+    "quotation_validity_days": 30,
+    "proforma_validity_days": 15,
+    "invoice_due_days_fallback": 30,
+    "excessive_discount_threshold_percent": "15.00"
   }
 }

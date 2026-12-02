@@ -889,6 +889,24 @@ class InvoiceService:
                 "pdf_hash_sha256": inv.pdf_hash_sha256,
             },
         )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="INVOICE_ISSUED",
+            entity_type="TAX_INVOICE",
+            entity_id=inv.id,
+            customer_id=inv.customer_id,
+            actor_user_id=user_id,
+            context_data={
+                "document_number": inv.invoice_number or inv.draft_reference,
+                "document_date": inv.invoice_date.isoformat(),
+                "due_date": inv.due_date.isoformat(),
+                "currency_code": inv.currency_code,
+                "total_amount": str(inv.total_amount),
+            },
+        )
         return await InvoiceService.get_invoice(db, tenant_id, inv.id)
 
     @staticmethod

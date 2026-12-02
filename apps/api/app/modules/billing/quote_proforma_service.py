@@ -666,6 +666,25 @@ class QuotationService:
             actor_user_id=user_id,
             message=message,
         )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="QUOTATION_CREATED_OR_SENT",
+            entity_type="QUOTATION",
+            entity_id=quote.id,
+            customer_id=quote.customer_id,
+            actor_user_id=user_id,
+            context_data={
+                "document_number": quote.quotation_number,
+                "document_date": quote.quotation_date.isoformat(),
+                "validity_date": quote.validity_date.isoformat(),
+                "currency_code": quote.currency_code,
+                "total_amount": str(quote.total_payable_amount),
+                "internal_notes": message or "",
+            },
+        )
         return quote
 
     @staticmethod
@@ -1133,6 +1152,26 @@ class ProformaInvoiceService:
             after_state={"status": pi.status},
             change_reason=reason,
         )
+        if pi.status == "ISSUED":
+            from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+            await emit_billing_lifecycle_event(
+                db,
+                tenant_id,
+                event_code="PROFORMA_ISSUED",
+                entity_type="PROFORMA_INVOICE",
+                entity_id=pi.id,
+                customer_id=pi.customer_id,
+                actor_user_id=user_id,
+                context_data={
+                    "document_number": pi.proforma_number,
+                    "document_date": pi.proforma_date.isoformat(),
+                    "validity_date": pi.validity_date.isoformat(),
+                    "currency_code": pi.currency_code,
+                    "total_amount": str(pi.total_amount),
+                    "internal_notes": reason or "",
+                },
+            )
         return pi
 
     @staticmethod

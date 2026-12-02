@@ -560,3 +560,31 @@ async def get_readonly_report_billing_status(
         "linked_invoice_numbers": invoice_numbers,
         "customer_net_outstanding": str(cust_outstanding.quantize(Decimal("0.01"))),
     }
+
+
+async def emit_billing_lifecycle_event(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    event_code: str,
+    entity_type: str,
+    entity_id: uuid.UUID | None = None,
+    customer_id: uuid.UUID | None = None,
+    actor_user_id: uuid.UUID | None = None,
+    action_url: str | None = None,
+    context_data: dict[str, Any] | None = None,
+) -> None:
+    """Lazy-imported dispatcher helper triggering M9 multi-channel notifications on business transitions."""
+    from app.modules.billing.automation_service import BillingAutomationService
+
+    await BillingAutomationService.dispatch_billing_event(
+        db,
+        tenant_id,
+        event_code=event_code,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        customer_id=customer_id,
+        actor_user_id=actor_user_id,
+        action_url=action_url,
+        context_data=context_data,
+    )

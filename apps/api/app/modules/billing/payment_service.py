@@ -324,6 +324,25 @@ class PaymentService:
                 "is_advance": pay.is_advance,
             },
         )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="PAYMENT_RECORDED",
+            entity_type="PAYMENT",
+            entity_id=pay.id,
+            customer_id=pay.customer_id,
+            actor_user_id=user_id,
+            context_data={
+                "document_number": pay.payment_reference or str(pay.id)[:8].upper(),
+                "payment_date": pay.payment_date.isoformat(),
+                "currency_code": pay.currency_code,
+                "amount": str(pay.amount),
+                "status": pay.status,
+                "remarks": pay.remarks or "",
+            },
+        )
         return await PaymentService.get_payment(db, tenant_id, pay.id)
 
     @staticmethod
@@ -375,6 +394,24 @@ class PaymentService:
                 pay.remarks = reason.strip()
             pay.updated_by = verifier_user_id
             await db.flush()
+            from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+            await emit_billing_lifecycle_event(
+                db,
+                tenant_id,
+                event_code="PAYMENT_FAILED_OR_BOUNCED",
+                entity_type="PAYMENT",
+                entity_id=pay.id,
+                customer_id=pay.customer_id,
+                actor_user_id=verifier_user_id,
+                context_data={
+                    "document_number": pay.payment_reference or str(pay.id)[:8].upper(),
+                    "currency_code": pay.currency_code,
+                    "amount": str(pay.amount),
+                    "status": pay.status,
+                    "rejection_reason": reason or "",
+                },
+            )
             return await PaymentService.get_payment(db, tenant_id, pay.id)
 
         await FinancialPeriodService.ensure_date_in_open_period(
@@ -500,6 +537,24 @@ class PaymentService:
             action="VERIFY",
             changed_by_user_id=verifier_user_id,
             after_state={"receipt_number": receipt.receipt_number, "amount": str(pay.amount)},
+        )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="PAYMENT_VERIFIED",
+            entity_type="PAYMENT",
+            entity_id=pay.id,
+            customer_id=pay.customer_id,
+            actor_user_id=verifier_user_id,
+            context_data={
+                "document_number": pay.payment_reference or receipt.receipt_number,
+                "receipt_number": receipt.receipt_number,
+                "currency_code": pay.currency_code,
+                "amount": str(pay.amount),
+                "remarks": pay.remarks or "",
+            },
         )
 
     @staticmethod
@@ -758,6 +813,24 @@ class PaymentService:
             changed_by_user_id=user_id,
             after_state={"status": "BOUNCED"},
             change_reason=reason,
+        )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="PAYMENT_FAILED_OR_BOUNCED",
+            entity_type="PAYMENT",
+            entity_id=pay.id,
+            customer_id=pay.customer_id,
+            actor_user_id=user_id,
+            context_data={
+                "document_number": pay.payment_reference or str(pay.id)[:8].upper(),
+                "currency_code": pay.currency_code,
+                "amount": str(pay.amount),
+                "status": pay.status,
+                "internal_notes": reason,
+            },
         )
         return await PaymentService.get_payment(db, tenant_id, pay.id)
 

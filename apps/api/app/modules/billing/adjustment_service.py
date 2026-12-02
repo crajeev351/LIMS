@@ -624,6 +624,26 @@ class AdjustmentAndRefundService:
             },
             change_reason=reason,
         )
+        if note.status == "ISSUED":
+            from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+            await emit_billing_lifecycle_event(
+                db,
+                tenant_id,
+                event_code="CREDIT_DEBIT_NOTE_APPROVED",
+                entity_type="CREDIT_NOTE",
+                entity_id=note.id,
+                customer_id=note.customer_id,
+                actor_user_id=approver_user_id,
+                context_data={
+                    "document_type": "Credit Note",
+                    "document_number": note.credit_note_number or "",
+                    "currency_code": note.currency_code,
+                    "total_amount": str(note.total_amount),
+                    "invoice_number": orig_inv.invoice_number or orig_inv.draft_reference,
+                    "internal_notes": reason or "",
+                },
+            )
         return await AdjustmentAndRefundService.get_credit_note(db, tenant_id, note.id)
 
     @staticmethod
@@ -946,6 +966,26 @@ class AdjustmentAndRefundService:
             },
             change_reason=reason,
         )
+        if note.status == "ISSUED":
+            from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+            await emit_billing_lifecycle_event(
+                db,
+                tenant_id,
+                event_code="CREDIT_DEBIT_NOTE_APPROVED",
+                entity_type="DEBIT_NOTE",
+                entity_id=note.id,
+                customer_id=note.customer_id,
+                actor_user_id=approver_user_id,
+                context_data={
+                    "document_type": "Debit Note",
+                    "document_number": note.debit_note_number or "",
+                    "currency_code": note.currency_code,
+                    "total_amount": str(note.total_amount),
+                    "invoice_number": orig_inv.invoice_number or orig_inv.draft_reference,
+                    "internal_notes": reason or "",
+                },
+            )
         return await AdjustmentAndRefundService.get_debit_note(db, tenant_id, note.id)
 
     @staticmethod
@@ -1395,6 +1435,23 @@ class AdjustmentAndRefundService:
                 "voucher_sha256": pdf_sha,
             },
             change_reason=remarks or refund.reason_text,
+        )
+        from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+        await emit_billing_lifecycle_event(
+            db,
+            tenant_id,
+            event_code="REFUND_PROCESSED",
+            entity_type="REFUND",
+            entity_id=refund.id,
+            customer_id=refund.customer_id,
+            actor_user_id=actor_user_id,
+            context_data={
+                "document_number": voucher_no,
+                "currency_code": pay.currency_code,
+                "amount": str(refund.refund_amount),
+                "remarks": remarks or "",
+            },
         )
         return RefundResponse.model_validate(refund)
 

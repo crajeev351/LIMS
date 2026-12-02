@@ -642,6 +642,25 @@ class ExpenseAndVendorService:
             exp.approval_request_id = req.id
             exp.updated_by = user_id
             await db.flush()
+            enriched_exp = (await ExpenseAndVendorService._enrich_expenses(db, tenant_id, [exp]))[0]
+            _, currency_code = await get_tenant_local_today_and_currency(db, tenant_id)
+            from app.modules.billing.document_utils import emit_billing_lifecycle_event
+
+            await emit_billing_lifecycle_event(
+                db,
+                tenant_id,
+                event_code="EXPENSE_PENDING_APPROVAL",
+                entity_type="EXPENSE",
+                entity_id=exp.id,
+                actor_user_id=user_id,
+                context_data={
+                    "document_number": exp.expense_number,
+                    "category_name": enriched_exp.category_name or "",
+                    "currency_code": currency_code,
+                    "total_amount": str(exp.total_amount),
+                },
+            )
+            return enriched_exp
 
         return (await ExpenseAndVendorService._enrich_expenses(db, tenant_id, [exp]))[0]
 

@@ -10,6 +10,7 @@ Dedicated Application Queues:
 """
 
 from celery import Celery
+from celery.schedules import crontab
 from kombu import Queue
 
 from app.core.config import get_settings
@@ -61,6 +62,10 @@ def create_celery_app() -> Celery:
         "notifications.send_email": {"queue": "notifications"},
         "notifications.escalate_overdue_workflows": {"queue": "scheduled"},
         "reports.notify_report_event": {"queue": "notifications"},
+        "billing.check_quotation_expiries": {"queue": "billing"},
+        "billing.send_overdue_reminders": {"queue": "billing"},
+        "billing.reconcile_gateway_webhooks": {"queue": "billing"},
+        "billing.send_monthly_closing_summary": {"queue": "billing"},
     }
 
     # 3. Beat Schedule (Periodic lifecycle and heartbeat execution)
@@ -129,6 +134,22 @@ def create_celery_app() -> Celery:
             "task": "notifications.escalate_overdue_workflows",
             "schedule": 3600.0,
         },
+        "billing-check-quotation-expiries-daily": {
+            "task": "billing.check_quotation_expiries",
+            "schedule": 86400.0,
+        },
+        "billing-send-overdue-reminders-daily": {
+            "task": "billing.send_overdue_reminders",
+            "schedule": 86400.0,
+        },
+        "billing-reconcile-gateway-webhooks-hourly": {
+            "task": "billing.reconcile_gateway_webhooks",
+            "schedule": 3600.0,
+        },
+        "billing-send-monthly-closing-summary": {
+            "task": "billing.send_monthly_closing_summary",
+            "schedule": crontab(day_of_month="1", hour="6", minute="0"),
+        },
     }
 
     # 4. Celery Invariants & Execution Hardening
@@ -166,6 +187,7 @@ def create_celery_app() -> Celery:
 celery_app = create_celery_app()
 
 # Import task modules to ensure task registration with Celery application
+import app.modules.billing.automation_tasks  # noqa: E402, F401
 import app.modules.notifications.tasks  # noqa: E402, F401
 import app.modules.scheduling.automation_tasks  # noqa: E402, F401
 import app.modules.subscriptions.lifecycle_tasks  # noqa: E402, F401

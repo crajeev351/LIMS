@@ -468,6 +468,180 @@
     "exports_per_minute": 15,
     "statements_per_minute": 20
   },
+  "default_automation_policy": {
+    "quotation_expiry_warning_days": [3, 1],
+    "overdue_reminder_intervals_days": [7, 15, 30, 60],
+    "overdue_escalate_day_threshold": 30,
+    "gateway_pending_lookback_hours": 48,
+    "gateway_reconciliation_batch_limit": 100,
+    "monthly_summary_auto_send": true,
+    "customer_whatsapp_enabled": true,
+    "internal_note_strip_fields": [
+      "remarks",
+      "internal_notes",
+      "note_text",
+      "rejection_reason",
+      "internal_comment",
+      "override_reason",
+      "credit_hold_reason"
+    ]
+  },
+  "notification_events": [
+    {
+      "event_code": "QUOTATION_CREATED_OR_SENT",
+      "label": "Quotation Issued / Sent to Customer",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Quotation {document_number} issued",
+      "body_template": "Quotation {document_number} dated {document_date} for {customer_name} ({currency_code} {total_amount}) is valid until {validity_date}.",
+      "whatsapp_template": "Quotation {document_number} ({currency_code} {total_amount}) valid until {validity_date}."
+    },
+    {
+      "event_code": "QUOTATION_EXPIRY_WARNING",
+      "label": "Quotation Approaching Validity Expiry",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "WARNING",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Quotation {document_number} expiring in {days_remaining} day(s)",
+      "body_template": "Quotation {document_number} for {customer_name} ({currency_code} {total_amount}) expires on {validity_date}.",
+      "whatsapp_template": "Reminder: Quotation {document_number} expires on {validity_date}."
+    },
+    {
+      "event_code": "QUOTATION_EXPIRED",
+      "label": "Quotation Expired Automatically",
+      "audience": "STAFF",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP"],
+      "title_template": "Quotation {document_number} marked expired",
+      "body_template": "Quotation {document_number} for {customer_name} passed validity date {validity_date} and transitioned to {status}.",
+      "whatsapp_template": ""
+    },
+    {
+      "event_code": "PROFORMA_ISSUED",
+      "label": "Proforma Invoice Issued",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Proforma Invoice {document_number} issued",
+      "body_template": "Proforma Invoice {document_number} for {customer_name} ({currency_code} {total_amount}) has been issued. Note: Proforma is not a tax invoice.",
+      "whatsapp_template": "Proforma {document_number} ({currency_code} {total_amount}) issued."
+    },
+    {
+      "event_code": "INVOICE_ISSUED",
+      "label": "Official Tax Invoice Issued",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Tax Invoice {document_number} issued",
+      "body_template": "Tax Invoice {document_number} dated {document_date} for {customer_name} ({currency_code} {total_amount}, due {due_date}) is issued.",
+      "whatsapp_template": "Invoice {document_number} ({currency_code} {total_amount}, due {due_date}) issued."
+    },
+    {
+      "event_code": "INVOICE_OVERDUE_REMINDER",
+      "label": "Overdue Invoice Reminder",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "HIGH",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Payment Reminder: Invoice {document_number} overdue by {days_overdue} day(s)",
+      "body_template": "Invoice {document_number} for {customer_name} has an outstanding balance of {currency_code} {outstanding_amount} past due date {due_date} ({days_overdue} days overdue).",
+      "whatsapp_template": "Reminder: Invoice {document_number} balance {currency_code} {outstanding_amount} is {days_overdue}d overdue."
+    },
+    {
+      "event_code": "PAYMENT_RECORDED",
+      "label": "Customer Payment Recorded",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Payment {document_number} recorded ({status})",
+      "body_template": "Payment {document_number} of {currency_code} {amount} from {customer_name} was recorded on {payment_date} with verification status {status}.",
+      "whatsapp_template": "Payment {document_number} of {currency_code} {amount} recorded ({status})."
+    },
+    {
+      "event_code": "PAYMENT_VERIFIED",
+      "label": "Payment Verified & Receipt Ready",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Payment Receipt {receipt_number} confirmed",
+      "body_template": "Payment {document_number} of {currency_code} {amount} from {customer_name} has been verified. Receipt {receipt_number} is now posted to ledger.",
+      "whatsapp_template": "Receipt {receipt_number} confirmed for {currency_code} {amount}."
+    },
+    {
+      "event_code": "PAYMENT_FAILED_OR_BOUNCED",
+      "label": "Payment Failed or Cheque Bounced",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "CRITICAL",
+      "channels": ["IN_APP", "EMAIL", "WHATSAPP"],
+      "title_template": "Action Required: Payment {document_number} {status}",
+      "body_template": "Payment {document_number} of {currency_code} {amount} for {customer_name} could not be realized (status: {status}). Ledger balance has been updated accordingly.",
+      "whatsapp_template": "Alert: Payment {document_number} ({currency_code} {amount}) status {status}."
+    },
+    {
+      "event_code": "CREDIT_DEBIT_NOTE_APPROVED",
+      "label": "Credit or Debit Note Issued",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "{document_type} {document_number} issued",
+      "body_template": "{document_type} {document_number} for {customer_name} ({currency_code} {total_amount}) linked to invoice {invoice_number} has been approved and posted.",
+      "whatsapp_template": "{document_type} {document_number} ({currency_code} {total_amount}) issued."
+    },
+    {
+      "event_code": "REFUND_PROCESSED",
+      "label": "Customer Refund Processed",
+      "audience": "BOTH",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Refund {document_number} processed",
+      "body_template": "Refund {document_number} of {currency_code} {amount} for {customer_name} has been processed.",
+      "whatsapp_template": "Refund {document_number} of {currency_code} {amount} processed."
+    },
+    {
+      "event_code": "CREDIT_LIMIT_EXCEEDED",
+      "label": "Customer Credit Limit / Hold Triggered",
+      "audience": "STAFF",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "HIGH",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Credit Policy Alert: {customer_name}",
+      "body_template": "Customer {customer_name} triggered a credit policy threshold event ({policy_action}): current exposure {currency_code} {exposure_amount} vs limit {currency_code} {credit_limit}.",
+      "whatsapp_template": ""
+    },
+    {
+      "event_code": "EXPENSE_PENDING_APPROVAL",
+      "label": "Operational Expense Pending Authorization",
+      "audience": "STAFF",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "WARNING",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Expense {document_number} pending approval",
+      "body_template": "Expense {document_number} in category {category_name} for {currency_code} {total_amount} requires authorization.",
+      "whatsapp_template": ""
+    },
+    {
+      "event_code": "MONTHLY_CLOSING_SUMMARY",
+      "label": "Monthly Financial Closing Summary",
+      "audience": "STAFF",
+      "target_role": "ACCOUNTS_MGR",
+      "severity": "INFO",
+      "channels": ["IN_APP", "EMAIL"],
+      "title_template": "Monthly Financial Summary ({period_label})",
+      "body_template": "Period {period_label} summary: Billed {currency_code} {total_billed}, Collected {currency_code} {total_collected}, Outstanding {currency_code} {total_outstanding}, Expenses {currency_code} {total_expenses}.",
+      "whatsapp_template": ""
+    }
+  ],
   "module9_permissions_seed": [
     {
       "module": "Billing",

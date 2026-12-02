@@ -36,6 +36,7 @@ from app.modules.billing.models_config import (
     TaxRule,
 )
 from app.modules.scheduling.models import (
+    NotificationTemplate,
     ReasonCatalogue,
     WorkflowStateDefinition,
     WorkflowTransition,
@@ -265,9 +266,54 @@ async def seed_billing_starters(db: AsyncSession) -> dict[str, int]:
             db.add(FinancialReportDefinition(tenant_id=None, **row))
             inserted["financial_report_definitions"] += 1
 
+    inserted["notification_templates"] = await ensure_billing_notification_templates(db)
+
     await db.flush()
     await ensure_module9_rbac_templates(db)
     return inserted
+
+
+async def ensure_billing_notification_templates(
+    db: AsyncSession,
+    tenant_id: uuid.UUID | None = None,
+) -> int:
+    """Idempotently seed Module 9 multi-channel notification templates from JSON."""
+    policies_data = _load_seed_json("module9_policies_and_labels.json")
+    added = 0
+    for evt in policies_data.get("notification_events", []):
+        event_code = str(evt["event_code"])
+        title_tpl = str(evt["title_template"])
+        body_tpl = str(evt["body_template"])
+        wa_tpl = str(evt.get("whatsapp_template") or "").strip()
+        for chan in evt.get("channels", ["IN_APP"]):
+            chan_code = str(chan).upper()
+            tpl_body = wa_tpl if chan_code == "WHATSAPP" and wa_tpl else body_tpl
+            cond = (
+                NotificationTemplate.tenant_id.is_(None)
+                if tenant_id is None
+                else NotificationTemplate.tenant_id == tenant_id
+            )
+            exists = await db.scalar(
+                select(NotificationTemplate.id).where(
+                    cond,
+                    NotificationTemplate.event_code == event_code,
+                    NotificationTemplate.channel == chan_code,
+                )
+            )
+            if not exists:
+                db.add(
+                    NotificationTemplate(
+                        tenant_id=tenant_id,
+                        event_code=event_code,
+                        channel=chan_code,
+                        title_template=title_tpl[:200],
+                        body_template=tpl_body,
+                        is_active=True,
+                    )
+                )
+                added += 1
+    await db.flush()
+    return added
 
 
 async def seed_tenant_billing_defaults(

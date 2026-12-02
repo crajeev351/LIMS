@@ -47,6 +47,22 @@
       "label_text": "PAYMENT RECEIPT",
       "locale": "en",
       "is_protected_mandatory": true
+    },
+    {
+      "code": "LEDGER_STATEMENT_TITLE",
+      "document_type": "CUSTOMER_LEDGER",
+      "label_key": "document_title",
+      "label_text": "CUSTOMER STATEMENT OF ACCOUNT",
+      "locale": "en",
+      "is_protected_mandatory": true
+    },
+    {
+      "code": "REFUND_VOUCHER_TITLE",
+      "document_type": "REFUND",
+      "label_key": "document_title",
+      "label_text": "REFUND VOUCHER",
+      "locale": "en",
+      "is_protected_mandatory": true
     }
   ],
   "collection_statuses": [

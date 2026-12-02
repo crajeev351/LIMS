@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import html
+import io
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from openpyxl import Workbook
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -447,3 +449,40 @@ async def get_workflow_transitions_map(
         .order_by(WorkflowTransition.from_state_code.asc())
     )
     return list((await db.execute(stmt)).scalars().all())
+
+
+_EXCEL_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_excel_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula-injection payloads in text cells (CWE-1236)."""
+    if isinstance(value, str):
+        stripped = value.lstrip()
+        if value.startswith(_EXCEL_FORMULA_PREFIXES) or stripped.startswith(
+            _EXCEL_FORMULA_PREFIXES
+        ):
+            return "'" + value
+        return value
+    if isinstance(value, uuid.UUID):
+        return str(value)
+    return value
+
+
+def build_safe_xlsx_bytes(
+    *,
+    sheet_title: str,
+    headers: list[str],
+    rows: list[list[Any]],
+) -> bytes:
+    """Generate formula-safe XLSX workbook bytes using shared openpyxl builder."""
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    clean_title = "".join(ch for ch in sheet_title if ch not in "[]:*?/\\")[:31] or "Export"
+    ws.title = clean_title
+    ws.append([sanitize_excel_cell(h) for h in headers])
+    for row in rows:
+        ws.append([sanitize_excel_cell(cell) for cell in row])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

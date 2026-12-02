@@ -375,5 +375,17 @@
       "normal_side": "DEBIT"
     },
     { "code": "ADJUSTMENT", "display_name": "Authorized Adjustment", "normal_side": "DEBIT" }
-  ]
+  ],
+  "trigger_status_mapping": {
+    "ON_INWARD_ACCEPTED": ["ACCEPTED", "PARTIALLY_ACCEPTED"],
+    "ON_INWARD_EXCLUDED_TEST_STATUSES": ["CANCELLED"],
+    "ON_TEST_COMPLETED": [
+      "COMPLETED",
+      "DATASHEET_APPROVED",
+      "APPROVED",
+      "REPORT_GENERATED",
+      "RELEASED"
+    ],
+    "ON_REPORT_RELEASED": ["RELEASED"]
+  }
 }

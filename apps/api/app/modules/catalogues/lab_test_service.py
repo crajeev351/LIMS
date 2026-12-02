@@ -11,7 +11,8 @@ from sqlalchemy.orm import selectinload
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
 from app.modules.billing.models_config import HsnSacMaster
-from app.modules.billing.tax_schemas import TaxCalculationLineInput, TaxCalculationRequest
+from app.modules.billing.pricing_schemas import PricingPreviewRequest, PricingQuoteLineInput
+from app.modules.billing.pricing_service import PricingEngineService
 from app.modules.billing.tax_service import TaxEngineService
 from app.modules.catalogues.lab_test_schemas import (
     CreatePricingRuleRequest,
@@ -816,76 +817,49 @@ class LabTestService:
                 f"Master test '{payload.master_test_id}' is not activated or available in this facility."
             )
 
+        # 2-3. Delegate calculation cleanly to unified Module 9 PricingEngineService (8-step precedence + TaxEngine)
         exec_date = payload.execution_date or date.today()
-
-        # 2. Lookup customer-specific contractual pricing rule
-        unit_rate = enabled_test.standard_price
-        pricing_source = "STANDARD_RATE"
-
-        if payload.customer_id is not None:
-            rule_stmt = (
-                select(TestPricingRule)
-                .where(
-                    TestPricingRule.laboratory_enabled_test_id == enabled_test.id,
-                    TestPricingRule.tenant_id == tenant_id,
-                    TestPricingRule.customer_id == payload.customer_id,
-                    TestPricingRule.is_active.is_(True),
-                    TestPricingRule.effective_from <= exec_date,
-                    or_(
-                        TestPricingRule.effective_to.is_(None),
-                        TestPricingRule.effective_to >= exec_date,
-                    ),
-                )
-                .order_by(TestPricingRule.effective_from.desc(), TestPricingRule.created_at.desc())
-            )
-            rule = (await db.execute(rule_stmt)).scalar_one_or_none()
-            if rule:
-                unit_rate = rule.rate
-                pricing_source = "CONTRACT_RATE"
-
-        # 3. Compute financial breakdown via unified Module 9 TaxEngine when linked
-        subtotal = round(unit_rate * Decimal(payload.quantity), 2)
-        resolved_sac = enabled_test.sac_code
-        if enabled_test.tax_configuration_id is not None or enabled_test.hsn_sac_id is not None:
-            tax_calc = await TaxEngineService.calculate_tax(
-                db,
-                tenant_id,
-                TaxCalculationRequest(
-                    customer_id=payload.customer_id,
-                    as_of_date=exec_date,
-                    override_supply_category="INTRA_STATE" if payload.customer_id is None else None,
-                    lines=[
-                        TaxCalculationLineInput(
-                            taxable_value=subtotal,
-                            tax_configuration_id=enabled_test.tax_configuration_id,
-                            hsn_sac_id=enabled_test.hsn_sac_id,
-                        )
-                    ],
-                ),
-            )
-            line_res = tax_calc.lines[0]
-            resolved_sac = line_res.hsn_sac_code or resolved_sac
-            gst_percent = line_res.total_tax_rate_percent
-            gst_amount = tax_calc.total_tax_amount
-            total_price = tax_calc.grand_total
+        pricing_res = await PricingEngineService.calculate_pricing(
+            db,
+            tenant_id,
+            PricingPreviewRequest(
+                customer_id=payload.customer_id,
+                as_of_date=exec_date,
+                allow_legacy_rate_fallback=True,
+                lines=[
+                    PricingQuoteLineInput(
+                        lab_test_id=enabled_test.id,
+                        quantity=Decimal(payload.quantity),
+                    )
+                ],
+            ),
+            persist_snapshot=False,
+        )
+        p_line = pricing_res.lines[0]
+        tax_meta = p_line.tax_breakdown_json
+        if "total_rate_percent" in tax_meta:
+            gst_percent = Decimal(str(tax_meta["total_rate_percent"]))
+        elif "legacy_gst_rate_percent" in tax_meta:
+            gst_percent = Decimal(str(tax_meta["legacy_gst_rate_percent"]))
         else:
             gst_percent = enabled_test.gst_rate_percent
-            gst_amount = round(subtotal * (gst_percent / Decimal(100)), 2)
-            total_price = subtotal + gst_amount
 
+        pricing_source = (
+            "CONTRACT_RATE" if p_line.pricing_source == "CUSTOMER_RATE" else p_line.pricing_source
+        )
         return PriceQuoteCalculationResponse(
             master_test_id=enabled_test.master_test_id,
             master_test_code=enabled_test.master_test.code,
             master_test_name=enabled_test.master_test.name,
             customer_id=payload.customer_id,
             pricing_source=pricing_source,
-            unit_rate=unit_rate,
+            unit_rate=p_line.applied_unit_rate,
             quantity=payload.quantity,
-            subtotal=subtotal,
-            sac_code=resolved_sac,
+            subtotal=p_line.taxable_value,
+            sac_code=p_line.hsn_sac_code or enabled_test.sac_code,
             gst_rate_percent=gst_percent,
-            gst_amount=gst_amount,
-            total_price=total_price,
+            gst_amount=p_line.tax_amount,
+            total_price=p_line.line_total,
             is_accredited=enabled_test.is_accredited,
             turnaround_days=enabled_test.turnaround_days,
         )

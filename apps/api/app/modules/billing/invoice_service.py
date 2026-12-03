@@ -8,9 +8,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.modules.billing.document_utils import (
@@ -79,6 +81,28 @@ class InvoiceService:
             return []
         local_today, _ = await get_tenant_local_today_and_currency(db, tenant_id)
         inv_ids = [inv.id for inv in invoices]
+
+        # Preload Invoice.items safely in async context for callers that omit selectinload(Invoice.items)
+        unloaded_ids = [inv.id for inv in invoices if "items" in sa_inspect(inv).unloaded]
+        if unloaded_ids:
+            loaded_items = list(
+                (
+                    await db.scalars(
+                        select(InvoiceItem)
+                        .where(
+                            InvoiceItem.tenant_id == tenant_id,
+                            InvoiceItem.invoice_id.in_(unloaded_ids),
+                        )
+                        .order_by(InvoiceItem.line_index.asc())
+                    )
+                ).all()
+            )
+            items_by_inv: dict[uuid.UUID, list[InvoiceItem]] = {}
+            for item_row in loaded_items:
+                items_by_inv.setdefault(item_row.invoice_id, []).append(item_row)
+            for inv in invoices:
+                if "items" in sa_inspect(inv).unloaded:
+                    set_committed_value(inv, "items", items_by_inv.get(inv.id, []))
 
         alloc_rows = (
             await db.execute(

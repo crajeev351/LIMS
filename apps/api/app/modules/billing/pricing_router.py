@@ -27,12 +27,41 @@ from app.modules.billing.pricing_schemas import (
     ServicePricingSnapshotResponse,
 )
 from app.modules.billing.pricing_service import PricingEngineService
+from app.modules.catalogues.lab_test_schemas import LaboratoryEnabledTestListResponse
+from app.modules.catalogues.lab_test_service import LabTestService
 from app.modules.users.dependencies import (
     AuthenticatedContext,
     get_current_authenticated_context,
 )
 
 router = APIRouter(prefix="/billing/pricing", tags=["Billing Pricing & Charge Engine"])
+
+
+@router.get("/tests", response_model=LaboratoryEnabledTestListResponse)
+async def list_billing_enabled_tests(
+    section_id: uuid.UUID | None = Query(default=None),
+    is_enabled: bool | None = Query(default=True),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=200),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> LaboratoryEnabledTestListResponse:
+    """List laboratory enabled tests for Finance/Billing pricing & invoice configuration."""
+    await set_tenant_context(db, context.tenant_id)
+    return await LabTestService.list_enabled_tests(
+        db=db,
+        tenant_id=context.tenant_id,
+        laboratory_id=context.membership.laboratory_id,
+        section_id=section_id,
+        is_enabled=is_enabled,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.get("/rules", response_model=list[ExtendedPricingRuleResponse])

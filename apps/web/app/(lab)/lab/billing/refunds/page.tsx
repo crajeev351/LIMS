@@ -29,8 +29,11 @@ interface RefundRow {
 
 interface VerifiedPaymentOption {
   id: string;
+  customer_name?: string | null;
+  customer_code?: string | null;
   payment_date: string;
   amount: string;
+  unallocated_amount: string;
   currency_code: string;
   payment_method_code: string;
   payment_reference?: string | null;
@@ -62,10 +65,14 @@ export default function RefundManagementPage() {
 
   const paymentsQ = useQuery<VerifiedPaymentOption[]>({
     queryKey: ["billing-verified-payments-for-refund"],
-    queryFn: () =>
-      api.get<VerifiedPaymentOption[]>("/api/v1/lab/billing/payments", {
-        params: { status: "VERIFIED" },
-      }),
+    queryFn: async () => {
+      const rows = await api.get<VerifiedPaymentOption[]>("/api/v1/lab/billing/payments");
+      return (rows || []).filter(
+        (p) =>
+          (p.status === "VERIFIED" || p.status === "PARTIALLY_REFUNDED") &&
+          Number(p.unallocated_amount) > 0
+      );
+    },
   });
 
   const createMut = useMutation({
@@ -197,8 +204,9 @@ export default function RefundManagementPage() {
             <option value="">Select verified payment...</option>
             {(paymentsQ.data || []).map((p) => (
               <option key={p.id} value={p.id}>
-                {p.payment_method_code} {p.payment_reference || p.id.slice(0, 8)} (
-                {formatCurrency(p.amount, settings, p.currency_code)})
+                {p.customer_name ? `${p.customer_name} • ` : ""}
+                {p.payment_method_code} {p.payment_reference || p.id.slice(0, 8)} (Avail:{" "}
+                {formatCurrency(p.unallocated_amount, settings, p.currency_code)})
               </option>
             ))}
           </select>

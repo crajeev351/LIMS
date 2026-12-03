@@ -16,11 +16,18 @@ import { HtmlPdfPreviewFrame } from "@/components/billing/HtmlPdfPreviewFrame";
 
 interface ReceiptedPaymentRow {
   id: string;
+  customer_id: string;
+  customer_code?: string | null;
+  customer_name?: string | null;
+  primary_invoice_number?: string | null;
+  primary_invoice_outstanding?: string | null;
+  customer_net_outstanding?: string | null;
   payment_date: string;
   amount: string;
   currency_code: string;
   payment_method_code: string;
   payment_reference?: string | null;
+  allocated_amount: string;
   unallocated_amount: string;
   status: string;
   receipt?: {
@@ -42,10 +49,7 @@ export default function PaymentReceiptsPage() {
 
   const paymentsQ = useQuery<ReceiptedPaymentRow[]>({
     queryKey: ["billing-payment-receipts"],
-    queryFn: () =>
-      api.get<ReceiptedPaymentRow[]>("/api/v1/lab/billing/payments", {
-        params: { status: "VERIFIED" },
-      }),
+    queryFn: () => api.get<ReceiptedPaymentRow[]>("/api/v1/lab/billing/payments"),
   });
 
   const allocateFifoMut = useMutation({
@@ -69,6 +73,24 @@ export default function PaymentReceiptsPage() {
       header: "Receipt #",
       render: (r) => (
         <span className="font-mono font-bold text-slate-900">{r.receipt?.receipt_number}</span>
+      ),
+    },
+    {
+      key: "customer_name",
+      header: "Company / Invoice",
+      render: (r) => (
+        <div className="text-xs">
+          <div className="font-semibold text-slate-900">
+            {r.customer_name || r.customer_id?.slice(0, 8) || "Customer"}
+          </div>
+          <div className="text-[11px] text-slate-500">
+            {r.primary_invoice_number ? `${r.primary_invoice_number} • ` : ""}
+            Remaining Due:{" "}
+            <strong>
+              {formatCurrency(r.customer_net_outstanding || 0, settings, r.currency_code)}
+            </strong>
+          </div>
+        </div>
       ),
     },
     { key: "payment_date", header: "Date", render: (r) => formatDate(r.payment_date, settings) },

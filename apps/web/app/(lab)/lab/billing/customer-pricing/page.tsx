@@ -29,6 +29,8 @@ interface CustomerPricingRule {
 
 interface LabTestLookup {
   id: string;
+  master_test_code?: string;
+  master_test_name?: string;
   test_code?: string;
   code?: string;
   test_name?: string;
@@ -45,7 +47,7 @@ export default function CustomerPricingPage() {
   const [labTestId, setLabTestId] = useState("");
   const [rate, setRate] = useState("");
   const [discountPct, setDiscountPct] = useState("");
-  const [effectiveFrom, setEffectiveFrom] = useState("");
+  const [effectiveFrom, setEffectiveFrom] = useState(() => new Date().toISOString().slice(0, 10));
 
   const rulesQ = useQuery<CustomerPricingRule[]>({
     queryKey: ["billing-customer-pricing", customerId],
@@ -59,7 +61,7 @@ export default function CustomerPricingPage() {
     queryKey: ["lab-tests-customer-pricing"],
     queryFn: async () => {
       const res = await api.get<{ items?: LabTestLookup[] } | LabTestLookup[]>(
-        "/api/v1/lab/catalogue/tests"
+        "/api/v1/lab/billing/pricing/tests"
       );
       return Array.isArray(res) ? res : res?.items || [];
     },
@@ -69,11 +71,11 @@ export default function CustomerPricingPage() {
     mutationFn: () =>
       api.post("/api/v1/lab/billing/pricing/rules", {
         laboratory_enabled_test_id: labTestId,
-        pricing_dimension: "CUSTOMER",
+        pricing_dimension: "CUSTOMER_RATE",
         customer_id: customerId,
-        rate: rate || undefined,
+        rate: rate || "0.00",
         discount_percent: discountPct || undefined,
-        effective_from: effectiveFrom || undefined,
+        effective_from: effectiveFrom || new Date().toISOString().slice(0, 10),
         priority_order: 10,
       }),
     onSuccess: () => {
@@ -149,7 +151,8 @@ export default function CustomerPricingPage() {
                   <option value="">Select test...</option>
                   {(testsQ.data || []).map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.test_code || t.code} — {t.test_name || t.name}
+                      {t.master_test_code || t.test_code || t.code || t.id.slice(0, 8)} —{" "}
+                      {t.master_test_name || t.test_name || t.name || "Lab Test"}
                     </option>
                   ))}
                 </select>

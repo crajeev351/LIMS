@@ -403,29 +403,10 @@ class ReportGenerationService:
         return await template_obj.render_async(context)
 
     async def _generate_pdf(self, html_content: str) -> tuple[bytes, str, int]:
-        """Generate PDF from HTML using WeasyPrint (with pure-Python fallback if unavailable)."""
-        try:
-            from weasyprint import HTML  # type: ignore[import-not-found]
-            from weasyprint.text.fonts import FontConfiguration  # type: ignore[import-not-found]
+        """Generate PDF from HTML using shared WeasyPrint + standards-compliant pure-Python PDF fallback."""
+        from app.modules.billing.document_utils import generate_pdf_bytes_from_html
 
-            font_config = FontConfiguration()
-            html_doc = HTML(string=html_content, base_url=".")
-            pdf_bytes = html_doc.write_pdf(font_config=font_config)
-        except (ImportError, Exception):
-            content_bytes = html_content.encode("utf-8")
-            pdf_bytes = (
-                b"%PDF-1.4\n"
-                b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-                b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
-                b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >> endobj\n"
-                b"4 0 obj << /Length "
-                + str(len(content_bytes)).encode("ascii")
-                + b" >>\nstream\n"
-                + content_bytes
-                + b"\nendstream\nendobj\nxref\n0 5\n0000000000 65535 f \n"
-                b"trailer << /Size 5 /Root 1 0 R >>\nstartxref\n999\n%%EOF"
-            )
-
+        pdf_bytes = generate_pdf_bytes_from_html(html_content)
         pdf_hash = hashlib.sha256(pdf_bytes).hexdigest()
         pdf_size = len(pdf_bytes)
 

@@ -34,6 +34,8 @@ interface ChargeRuleRow {
 
 interface LabTestOption {
   id: string;
+  master_test_code?: string;
+  master_test_name?: string;
   test_code?: string;
   code?: string;
   test_name?: string;
@@ -100,7 +102,7 @@ export default function PricingManagementPage() {
     queryKey: ["lab-tests-catalogue-lookup"],
     queryFn: async () => {
       const res = await api.get<{ items?: LabTestOption[] } | LabTestOption[]>(
-        "/api/v1/lab/catalogue/tests"
+        "/api/v1/lab/billing/pricing/tests"
       );
       return Array.isArray(res) ? res : res?.items || [];
     },
@@ -312,7 +314,8 @@ export default function PricingManagementPage() {
                 <option value="">Select lab test...</option>
                 {(testsQ.data || []).map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.test_code || t.code} — {t.test_name || t.name}
+                    {t.master_test_code || t.test_code || t.code || t.id.slice(0, 8)} —{" "}
+                    {t.master_test_name || t.test_name || t.name || "Lab Test"}
                   </option>
                 ))}
               </select>
@@ -416,7 +419,8 @@ export default function PricingManagementPage() {
               <option value="">Select test to simulate price...</option>
               {(testsQ.data || []).map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.test_code || t.code} — {t.test_name || t.name}
+                  {t.master_test_code || t.test_code || t.code || t.id.slice(0, 8)} —{" "}
+                  {t.master_test_name || t.test_name || t.name || "Lab Test"}
                 </option>
               ))}
             </select>

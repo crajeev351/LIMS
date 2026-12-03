@@ -9,9 +9,11 @@ from __future__ import annotations
 import hashlib
 import html
 import io
+import textwrap
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from html.parser import HTMLParser
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -263,8 +265,208 @@ async def resolve_customer_and_state(
     return customer, billing_snapshot, pos_state
 
 
+class _StructuredHtmlPdfExtractor(HTMLParser):
+    """Extract clean readable headings, paragraphs, and table rows from billing/report HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._in_heading = False
+        self._in_row = False
+        self._in_cell = False
+        self._text_buf: list[str] = []
+        self._row_cells: list[str] = []
+        self._cell_buf: list[str] = []
+        self.blocks: list[tuple[str, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in {"style", "script", "head", "title"}:
+            self._skip_depth += 1
+            return
+        if self._skip_depth > 0:
+            return
+        if t in {"h1", "h2", "h3", "h4"}:
+            self._flush_text()
+            self._in_heading = True
+        elif t in {"p", "div", "li", "br", "hr"}:
+            self._flush_text()
+            if t == "hr":
+                self.blocks.append(("RULE", ""))
+        elif t == "tr":
+            self._flush_text()
+            self._in_row = True
+            self._row_cells = []
+        elif t in {"th", "td"} and self._in_row:
+            self._in_cell = True
+            self._cell_buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in {"style", "script", "head", "title"} and self._skip_depth > 0:
+            self._skip_depth -= 1
+            return
+        if self._skip_depth > 0:
+            return
+        if t in {"h1", "h2", "h3", "h4"}:
+            self._flush_text(as_heading=True)
+            self._in_heading = False
+        elif t in {"p", "div", "li"}:
+            self._flush_text(as_heading=self._in_heading)
+        elif t in {"th", "td"} and self._in_row and self._in_cell:
+            cell_txt = " ".join("".join(self._cell_buf).split())
+            self._row_cells.append(cell_txt)
+            self._in_cell = False
+        elif t == "tr" and self._in_row:
+            non_empty = [c for c in self._row_cells if c]
+            if non_empty:
+                line = " | ".join(non_empty)
+                self.blocks.append(("HEADING" if len(non_empty) == 1 else "BODY", line))
+            self._in_row = False
+            self._row_cells = []
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth > 0:
+            return
+        if self._in_cell:
+            self._cell_buf.append(data)
+        else:
+            self._text_buf.append(data)
+
+    def _flush_text(self, *, as_heading: bool = False) -> None:
+        raw = "".join(self._text_buf)
+        self._text_buf = []
+        cleaned = " ".join(raw.split())
+        if cleaned:
+            self.blocks.append(("HEADING" if (as_heading or self._in_heading) else "BODY", cleaned))
+
+
+def _pdf_escape(text: str) -> bytes:
+    """Escape text cleanly for PDF Type1 Latin-1 string literals."""
+    normalized = (
+        text.replace("\u2014", "--")
+        .replace("\u2013", "-")
+        .replace("\u2022", "*")
+        .replace("\u20b9", "INR ")
+    )
+    latin = normalized.encode("latin-1", "replace").decode("latin-1")
+    escaped = latin.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return escaped.encode("latin-1")
+
+
+def build_valid_pdf_from_html(html_content: str) -> bytes:
+    """Pure-Python ISO-32000 PDF 1.4 renderer with exact xref table and A4 multi-page layout."""
+    extractor = _StructuredHtmlPdfExtractor()
+    extractor.feed(html_content or "")
+    extractor._flush_text()
+    blocks = extractor.blocks or [("HEADING", "Document Preview"), ("BODY", "No text content.")]
+
+    draw_lines: list[tuple[str, str]] = []
+    for kind, text in blocks:
+        if kind == "RULE":
+            draw_lines.append(("RULE", ""))
+            continue
+        wrap_width = 76 if kind == "HEADING" else 92
+        wrapped = textwrap.wrap(text, width=wrap_width) or [text]
+        for idx, seg in enumerate(wrapped):
+            draw_lines.append((kind if idx == 0 or kind == "HEADING" else "BODY", seg))
+
+    page_w, page_h = 595, 842
+    margin_x = 42
+    top_y = 795
+    bottom_y = 48
+
+    pages_ops: list[list[bytes]] = [[]]
+    y = top_y
+    for kind, text in draw_lines:
+        step = 18 if kind == "HEADING" else (10 if kind == "RULE" else 14)
+        if y - step < bottom_y:
+            pages_ops.append([])
+            y = top_y
+        if kind == "RULE":
+            pages_ops[-1].append(
+                f"0.85 w 0.80 0.84 0.88 RG {margin_x} {y} m {page_w - margin_x} {y} l S\n".encode(
+                    "ascii"
+                )
+            )
+            y -= step
+            continue
+        font_tag = "/F2" if kind == "HEADING" else "/F1"
+        font_size = 12 if kind == "HEADING" else 9.5
+        if kind == "HEADING":
+            y -= 4
+        op = (
+            b"BT "
+            + font_tag.encode("ascii")
+            + f" {font_size} Tf 0.08 0.11 0.16 rg {margin_x} {y} Td (".encode("ascii")
+            + _pdf_escape(text)
+            + b") Tj ET\n"
+        )
+        pages_ops[-1].append(op)
+        y -= step
+
+    objects: list[bytes] = []
+    page_ids: list[int] = []
+    next_id = 5
+    page_content_pairs: list[tuple[int, int, bytes]] = []
+    for ops in pages_ops:
+        stream_data = b"".join(ops)
+        page_id = next_id
+        content_id = next_id + 1
+        page_ids.append(page_id)
+        page_content_pairs.append((page_id, content_id, stream_data))
+        next_id += 2
+
+    kids_str = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    objects.append(
+        f"2 0 obj\n<< /Type /Pages /Kids [{kids_str}] /Count {len(page_ids)} >>\nendobj\n".encode(
+            "ascii"
+        )
+    )
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(
+        b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n"
+    )
+
+    for page_id, content_id, stream_data in page_content_pairs:
+        page_obj = (
+            f"{page_id} 0 obj\n"
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {page_w} {page_h}] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> "
+            f"/Contents {content_id} 0 R >>\nendobj\n"
+        ).encode("ascii")
+        content_obj = (
+            f"{content_id} 0 obj\n<< /Length {len(stream_data)} >>\nstream\n".encode("ascii")
+            + stream_data
+            + b"endstream\nendobj\n"
+        )
+        objects.append(page_obj)
+        objects.append(content_obj)
+
+    buf = io.BytesIO()
+    buf.write(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets: list[int] = [0]
+    for obj in objects:
+        offsets.append(buf.tell())
+        buf.write(obj)
+
+    xref_pos = buf.tell()
+    total_objs = len(offsets)
+    buf.write(f"xref\n0 {total_objs}\n".encode("ascii"))
+    buf.write(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        buf.write(f"{off:010d} 00000 n \n".encode("ascii"))
+    buf.write(
+        f"trailer\n<< /Size {total_objs} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "ascii"
+        )
+    )
+    return buf.getvalue()
+
+
 def generate_pdf_bytes_from_html(html_content: str) -> bytes:
-    """Shared WeasyPrint PDF generator with standard %PDF-1.4 fallback when libs absent."""
+    """Shared WeasyPrint PDF generator with standards-compliant pure-Python PDF 1.4 fallback."""
     try:
         from weasyprint import HTML
         from weasyprint.text.fonts import FontConfiguration
@@ -272,18 +474,7 @@ def generate_pdf_bytes_from_html(html_content: str) -> bytes:
         font_config = FontConfiguration()
         return bytes(HTML(string=html_content, base_url=".").write_pdf(font_config=font_config))
     except (ImportError, Exception):
-        content_bytes = html_content.encode("utf-8")
-        return (
-            b"%PDF-1.4\n"
-            b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-            b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
-            b"3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj\n"
-            b"4 0 obj << /Length "
-            + str(len(content_bytes)).encode("ascii")
-            + b" >> stream\n"
-            + content_bytes
-            + b"\nendstream endobj\n%%EOF\n"
-        )
+        return build_valid_pdf_from_html(html_content)
 
 
 def render_financial_document_html(
@@ -380,7 +571,7 @@ async def fetch_or_render_pdf_bytes(
                 tenant_id=str(tenant_id),
                 object_key=pdf_file_key,
             )
-            if data:
+            if data and b"/MediaBox" in data and b"xref" in data:
                 return bytes(data)
         except Exception as exc:
             logging.getLogger(__name__).debug(

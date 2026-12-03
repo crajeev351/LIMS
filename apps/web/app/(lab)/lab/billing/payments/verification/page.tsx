@@ -18,6 +18,15 @@ import { StepUpConfirmModal } from "@/components/billing/StepUpConfirmModal";
 interface PaymentRow {
   id: string;
   customer_id: string;
+  customer_code?: string | null;
+  customer_name?: string | null;
+  primary_invoice_id?: string | null;
+  primary_invoice_number?: string | null;
+  primary_invoice_total?: string | null;
+  primary_invoice_outstanding?: string | null;
+  customer_net_outstanding?: string | null;
+  allocated_amount: string;
+  unallocated_amount: string;
   payment_date: string;
   amount: string;
   currency_code: string;
@@ -76,23 +85,72 @@ export default function PaymentVerificationPage() {
   const columns: Column<PaymentRow>[] = [
     { key: "payment_date", header: "Date", render: (r) => formatDate(r.payment_date, settings) },
     {
-      key: "payment_method_code",
-      header: "Method",
-      render: (r) => <span className="font-semibold">{r.payment_method_code}</span>,
+      key: "customer_name",
+      header: "Company / Customer",
+      render: (r) => (
+        <div>
+          <div className="font-semibold text-slate-900">
+            {r.customer_name || r.customer_id.slice(0, 8)}
+          </div>
+          <div className="text-[11px] text-slate-500">
+            {r.customer_code ? `${r.customer_code} • ` : ""}
+            Remaining Account Due:{" "}
+            <strong
+              className={
+                Number(r.customer_net_outstanding || 0) > 0 ? "text-amber-700" : "text-emerald-700"
+              }
+            >
+              {formatCurrency(r.customer_net_outstanding || 0, settings, r.currency_code)}
+            </strong>
+          </div>
+        </div>
+      ),
     },
     {
-      key: "payment_reference",
-      header: "Reference",
-      render: (r) => <span className="font-mono">{r.payment_reference || "—"}</span>,
+      key: "primary_invoice_number",
+      header: "Linked Invoice & Remaining",
+      render: (r) =>
+        r.primary_invoice_number ? (
+          <div className="text-xs">
+            <div className="font-mono font-semibold text-slate-800">{r.primary_invoice_number}</div>
+            <div className="text-[11px] text-slate-500">
+              Inv Remaining:{" "}
+              <strong className="text-blue-700">
+                {formatCurrency(r.primary_invoice_outstanding || 0, settings, r.currency_code)}
+              </strong>{" "}
+              / {formatCurrency(r.primary_invoice_total || 0, settings, r.currency_code)}
+            </div>
+          </div>
+        ) : (
+          <span className="text-[11px] text-slate-500">
+            {r.is_advance ? "Advance Deposit" : "Unlinked / FIFO"}
+          </span>
+        ),
+    },
+    {
+      key: "payment_method_code",
+      header: "Method & Ref",
+      render: (r) => (
+        <div>
+          <span className="font-semibold">{r.payment_method_code}</span>
+          <div className="font-mono text-[11px] text-slate-500">{r.payment_reference || "—"}</div>
+        </div>
+      ),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: "Amount / Unallocated",
       align: "right",
       render: (r) => (
-        <span className="font-mono font-bold">
-          {formatCurrency(r.amount, settings, r.currency_code)}
-        </span>
+        <div>
+          <div className="font-mono font-bold">
+            {formatCurrency(r.amount, settings, r.currency_code)}
+          </div>
+          <div className="text-[10px] text-slate-500">
+            Alloc: {formatCurrency(r.allocated_amount || 0, settings, r.currency_code)} | Unalloc:{" "}
+            {formatCurrency(r.unallocated_amount || 0, settings, r.currency_code)}
+          </div>
+        </div>
       ),
     },
     {

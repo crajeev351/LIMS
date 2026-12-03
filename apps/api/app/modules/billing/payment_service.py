@@ -50,6 +50,7 @@ from app.modules.configuration.audit_service import ConfigurationAuditService
 from app.modules.configuration.numbering_schemas import NumberingEntityType
 from app.modules.configuration.numbering_service import NumberingService
 from app.modules.customers.crypto import CustomerCrypto
+from app.modules.customers.models import Customer
 
 _ZERO = Decimal("0.00")
 _Q2 = Decimal("0.01")
@@ -68,11 +69,153 @@ class PaymentService:
             (a.allocated_amount for a in pay.allocations if not a.is_reversed),
             _ZERO,
         )
-        unalloc = max(_ZERO, _q2(pay.amount - alloc_sum)) if pay.status == "VERIFIED" else _ZERO
+        unalloc = (
+            max(_ZERO, _q2(pay.amount - alloc_sum))
+            if pay.status in ("VERIFIED", "PARTIALLY_REFUNDED")
+            else _ZERO
+        )
         resp = PaymentResponse.model_validate(pay)
         resp.allocated_amount = _q2(alloc_sum)
         resp.unallocated_amount = unalloc
         return resp
+
+    @staticmethod
+    async def _enrich_payments_with_context(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        payments: list[Payment],
+    ) -> list[PaymentResponse]:
+        if not payments:
+            return []
+
+        cust_ids = list({p.customer_id for p in payments})
+        inv_ids = list({p.primary_invoice_id for p in payments if p.primary_invoice_id is not None})
+
+        cust_rows = list(
+            (
+                await db.scalars(
+                    select(Customer).where(
+                        Customer.tenant_id == tenant_id, Customer.id.in_(cust_ids)
+                    )
+                )
+            ).all()
+        )
+        cust_map: dict[uuid.UUID, tuple[str, str]] = {}
+        for c in cust_rows:
+            name = (
+                c.billing_name
+                or CustomerCrypto.decrypt_field(getattr(c, "encrypted_company_name", None))
+                or c.name
+                or c.customer_code
+            )
+            cust_map[c.id] = (c.customer_code, name)
+
+        # Compute customer net outstanding from ledger entries
+        ledger_rows = (
+            await db.execute(
+                select(
+                    CustomerLedgerEntry.customer_id,
+                    func.coalesce(func.sum(CustomerLedgerEntry.debit_amount), _ZERO),
+                    func.coalesce(func.sum(CustomerLedgerEntry.credit_amount), _ZERO),
+                )
+                .where(
+                    CustomerLedgerEntry.tenant_id == tenant_id,
+                    CustomerLedgerEntry.customer_id.in_(cust_ids),
+                )
+                .group_by(CustomerLedgerEntry.customer_id)
+            )
+        ).all()
+        cust_net_map: dict[uuid.UUID, Decimal] = {
+            cid: max(_ZERO, _q2(Decimal(str(d)) - Decimal(str(c)))) for cid, d, c in ledger_rows
+        }
+
+        inv_map: dict[uuid.UUID, Invoice] = {}
+        inv_out_map: dict[uuid.UUID, Decimal] = {}
+        if inv_ids:
+            invs = list(
+                (
+                    await db.scalars(
+                        select(Invoice).where(
+                            Invoice.tenant_id == tenant_id, Invoice.id.in_(inv_ids)
+                        )
+                    )
+                ).all()
+            )
+            inv_map = {inv.id: inv for inv in invs}
+            paid_rows = (
+                await db.execute(
+                    select(
+                        PaymentAllocation.invoice_id,
+                        func.coalesce(func.sum(PaymentAllocation.allocated_amount), _ZERO),
+                    )
+                    .where(
+                        PaymentAllocation.tenant_id == tenant_id,
+                        PaymentAllocation.invoice_id.in_(inv_ids),
+                        PaymentAllocation.is_reversed.is_(False),
+                    )
+                    .group_by(PaymentAllocation.invoice_id)
+                )
+            ).all()
+            paid_map = {r[0]: Decimal(str(r[1])) for r in paid_rows}
+            cn_rows = (
+                await db.execute(
+                    select(
+                        CreditNote.original_invoice_id,
+                        func.coalesce(func.sum(CreditNote.total_amount), _ZERO),
+                    )
+                    .where(
+                        CreditNote.tenant_id == tenant_id,
+                        CreditNote.original_invoice_id.in_(inv_ids),
+                        CreditNote.is_locked.is_(True),
+                    )
+                    .group_by(CreditNote.original_invoice_id)
+                )
+            ).all()
+            cn_map = {r[0]: Decimal(str(r[1])) for r in cn_rows}
+            dn_rows = (
+                await db.execute(
+                    select(
+                        DebitNote.original_invoice_id,
+                        func.coalesce(func.sum(DebitNote.total_amount), _ZERO),
+                    )
+                    .where(
+                        DebitNote.tenant_id == tenant_id,
+                        DebitNote.original_invoice_id.in_(inv_ids),
+                        DebitNote.is_locked.is_(True),
+                    )
+                    .group_by(DebitNote.original_invoice_id)
+                )
+            ).all()
+            dn_map = {r[0]: Decimal(str(r[1])) for r in dn_rows}
+            for inv in invs:
+                if inv.cancelled_at is not None or inv.status == "CANCELLED":
+                    inv_out_map[inv.id] = _ZERO
+                else:
+                    out = max(
+                        _ZERO,
+                        _q2(
+                            inv.total_amount
+                            + dn_map.get(inv.id, _ZERO)
+                            - paid_map.get(inv.id, _ZERO)
+                            - cn_map.get(inv.id, _ZERO)
+                        ),
+                    )
+                    inv_out_map[inv.id] = out
+
+        results: list[PaymentResponse] = []
+        for p in payments:
+            resp = PaymentService._enrich_payment(p)
+            c_info = cust_map.get(p.customer_id)
+            if c_info:
+                resp.customer_code, resp.customer_name = c_info
+            resp.customer_net_outstanding = cust_net_map.get(p.customer_id, _ZERO)
+            if p.primary_invoice_id and p.primary_invoice_id in inv_map:
+                inv_obj = inv_map[p.primary_invoice_id]
+                resp.primary_invoice_number = inv_obj.invoice_number or inv_obj.draft_reference
+                resp.primary_invoice_total = _q2(inv_obj.total_amount)
+                resp.primary_invoice_outstanding = inv_out_map.get(p.primary_invoice_id, _ZERO)
+            results.append(resp)
+        return results
 
     @staticmethod
     async def list_payments(
@@ -93,7 +236,7 @@ class PaymentService:
         if status:
             stmt = stmt.where(Payment.status == status.strip().upper())
         rows = list((await db.execute(stmt)).scalars().all())
-        return [PaymentService._enrich_payment(r) for r in rows]
+        return await PaymentService._enrich_payments_with_context(db, tenant_id, rows)
 
     @staticmethod
     async def get_payment_model(
@@ -122,9 +265,8 @@ class PaymentService:
         tenant_id: uuid.UUID,
         payment_id: uuid.UUID,
     ) -> PaymentResponse:
-        return PaymentService._enrich_payment(
-            await PaymentService.get_payment_model(db, tenant_id, payment_id)
-        )
+        pay = await PaymentService.get_payment_model(db, tenant_id, payment_id)
+        return (await PaymentService._enrich_payments_with_context(db, tenant_id, [pay]))[0]
 
     @staticmethod
     async def upsert_verification_policy(

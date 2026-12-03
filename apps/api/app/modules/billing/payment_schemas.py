@@ -109,7 +109,13 @@ class PaymentResponse(BaseModel):
     id: uuid.UUID
     tenant_id: uuid.UUID
     customer_id: uuid.UUID
+    customer_code: str | None = None
+    customer_name: str | None = None
     primary_invoice_id: uuid.UUID | None = None
+    primary_invoice_number: str | None = None
+    primary_invoice_total: Decimal | None = None
+    primary_invoice_outstanding: Decimal | None = None
+    customer_net_outstanding: Decimal | None = None
     payment_date: date
     amount: Decimal
     currency_code: str

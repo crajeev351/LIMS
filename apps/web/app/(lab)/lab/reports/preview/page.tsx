@@ -68,9 +68,15 @@ function LabReportPreviewSigningContent() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
 
-  const { data: sigConfig, isLoading: isCfgLoading } = useQuery({
+  const {
+    data: sigConfig,
+    isLoading: isCfgLoading,
+    refetch: refetchSigConfig,
+  } = useQuery({
     queryKey: ["lab", "reports", "signature-config"],
     queryFn: () => api.getSignatureConfigOptions(),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const {
@@ -95,6 +101,8 @@ function LabReportPreviewSigningContent() {
   const reports = useMemo(() => reportsResp?.items || [], [reportsResp]);
   const templates = useMemo(() => templatesResp?.items || [], [templatesResp]);
   const readyJobs = useMemo(() => readyJobsResp?.items || [], [readyJobsResp]);
+  const eligibleSignatories = sigConfig?.eligible_signatories || [];
+  const effSignatoryId = selectedSignatoryId || eligibleSignatories[0]?.id || "";
 
   useEffect(() => {
     if (!sigConfig) return;
@@ -166,7 +174,7 @@ function LabReportPreviewSigningContent() {
       const res = await api.previewLiveReport({
         job_card_id: liveJobCardId.trim(),
         template_id: liveTemplateId,
-        signatory_id: selectedSignatoryId || null,
+        signatory_id: effSignatoryId || null,
         watermark_code: watermarkCode || null,
         include_draft_watermark: watermarkCode !== "NONE",
       });
@@ -267,7 +275,7 @@ function LabReportPreviewSigningContent() {
     setIsSigning(true);
     try {
       await api.signReportVersion(preview.version_id, {
-        signatory_id: selectedSignatoryId || null,
+        signatory_id: effSignatoryId || null,
         capture_mode: captureMode || undefined,
         captured_signature_base64: capturedBase64 || null,
         signing_remarks: signingRemarks.trim() || null,
@@ -485,19 +493,34 @@ function LabReportPreviewSigningContent() {
                 ) : (
                   <>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Authorized Signatory
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-medium text-slate-700">
+                          Authorized Signatory
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => void refetchSigConfig()}
+                          className="text-[11px] font-medium text-[#003EED] hover:underline"
+                        >
+                          Refresh
+                        </button>
+                      </div>
                       <select
-                        value={selectedSignatoryId}
+                        value={effSignatoryId}
                         onChange={(e) => setSelectedSignatoryId(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
                       >
-                        {(sigConfig?.eligible_signatories || []).map((sig) => (
-                          <option key={sig.id} value={sig.id}>
-                            {sig.employee_name || sig.employee_email} — {sig.designation}
+                        {eligibleSignatories.length === 0 ? (
+                          <option value="">
+                            No active authorized signatory configured (set under Settings)
                           </option>
-                        ))}
+                        ) : (
+                          eligibleSignatories.map((sig) => (
+                            <option key={sig.id} value={sig.id}>
+                              {sig.employee_name || sig.employee_email} — {sig.designation}
+                            </option>
+                          ))
+                        )}
                       </select>
                     </div>
 

@@ -327,11 +327,11 @@ export function DashboardShell({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-[#EDF0F3]/40 text-[#0E0E0F] font-sans">
+    <div className="min-h-screen md:h-screen md:overflow-hidden print:h-auto print:overflow-visible flex bg-[#EDF0F3]/40 text-[#0E0E0F] font-sans">
       {/* 1. Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#EDF0F3] shrink-0 z-30">
+      <aside className="hidden md:flex flex-col w-64 h-full min-h-0 bg-white border-r border-[#EDF0F3] shrink-0 z-30">
         {/* Brand Header */}
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-[#EDF0F3] bg-white">
+        <div className="h-16 px-6 flex items-center gap-3 border-b border-[#EDF0F3] bg-white shrink-0">
           <div className="w-9 h-9 rounded-xl bg-[#003EED] text-white flex items-center justify-center shadow-xs">
             <Activity className="w-5 h-5" />
           </div>
@@ -346,7 +346,7 @@ export function DashboardShell({
         </div>
 
         {/* Navigation Menu */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-y-auto">
           <SidebarNav
             navItems={effectiveNavItems}
             activeHref={activeHref}
@@ -356,7 +356,7 @@ export function DashboardShell({
         </nav>
 
         {/* User Profile & Logout Bottom Bar */}
-        <div className="p-3 border-t border-[#EDF0F3] bg-white">
+        <div className="p-3 border-t border-[#EDF0F3] bg-white shrink-0">
           <div className="p-2 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[#EDF0F3] text-[#0E0E0F] font-bold text-xs flex items-center justify-center border border-[#EDF0F3] shrink-0">
@@ -431,9 +431,9 @@ export function DashboardShell({
       )}
 
       {/* 3. Main Workspace Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Topbar (Glassmorphic) */}
-        <header className="h-16 glass-topbar px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="h-16 shrink-0 glass-topbar px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* Mobile menu trigger */}
             <button
@@ -488,7 +488,7 @@ export function DashboardShell({
         </header>
 
         {/* Content Body */}
-        <main className="flex-1 p-4 sm:p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 min-h-0 p-4 sm:p-8 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

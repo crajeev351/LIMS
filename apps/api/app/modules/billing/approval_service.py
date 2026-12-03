@@ -76,6 +76,25 @@ class BillingApprovalService:
                 codes.append(str(code).upper())
             if name:
                 codes.append(str(name).upper())
+
+        # Initial onboarding admin memberships (M1/M3) act with LAB_ADMIN authority per permission_engine.py
+        membership = await db.scalar(
+            select(UserTenantMembership).where(
+                UserTenantMembership.tenant_id == tenant_id,
+                UserTenantMembership.user_id == user_id,
+                UserTenantMembership.status == "ACTIVE",
+            )
+        )
+        if membership and getattr(membership, "is_initial_admin", False):
+            admin_role = await db.scalar(
+                select(Role).where(
+                    or_(Role.tenant_id == tenant_id, Role.tenant_id.is_(None)),
+                    Role.code == "LAB_ADMIN",
+                )
+            )
+            admin_code = str(admin_role.code).upper() if admin_role else "LAB_ADMIN"
+            if admin_code not in codes:
+                codes.append(admin_code)
         return codes
 
     @staticmethod

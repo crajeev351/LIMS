@@ -392,6 +392,33 @@
     },
     { "code": "ADJUSTMENT", "display_name": "Authorized Adjustment", "normal_side": "DEBIT" }
   ],
+  "pricing_dimensions": [
+    { "code": "CUSTOMER_RATE", "display_name": "Customer Specific Rate" },
+    { "code": "CONTRACT_RATE", "display_name": "Contract Rate" },
+    { "code": "SECTION_RATE", "display_name": "Section Rate" },
+    { "code": "MATERIAL_RATE", "display_name": "Material Category Rate" },
+    { "code": "BULK_DISCOUNT", "display_name": "Bulk Quantity Discount" },
+    { "code": "CATEGORY_DISCOUNT", "display_name": "Category Discount" }
+  ],
+  "charge_types": [
+    { "code": "SAMPLE_COLLECTION", "display_name": "Sample Collection" },
+    { "code": "TRANSPORTATION", "display_name": "Transportation / Logistics" },
+    { "code": "URGENT_TESTING", "display_name": "Urgent Testing Surcharge" },
+    { "code": "RETESTING", "display_name": "Retesting Charge" },
+    { "code": "ADDITIONAL_SERVICE", "display_name": "Additional Service" },
+    { "code": "CUSTOM", "display_name": "Custom Charge" }
+  ],
+  "calculation_modes": [
+    { "code": "FLAT_AMOUNT", "display_name": "Flat Amount" },
+    { "code": "PERCENT_OF_BASE", "display_name": "% of Base Rate" }
+  ],
+  "trigger_modes": [
+    { "code": "ON_INWARD_ACCEPTED", "display_name": "On Inward Accepted" },
+    { "code": "ON_TEST_CONFIRMED", "display_name": "On Test Confirmed" },
+    { "code": "ON_TEST_COMPLETED", "display_name": "On Test Completed" },
+    { "code": "ON_REPORT_RELEASED", "display_name": "On Report Released" },
+    { "code": "MANUAL_SELECTION", "display_name": "Manual Selection" }
+  ],
   "trigger_status_mapping": {
     "ON_INWARD_ACCEPTED": ["ACCEPTED", "PARTIALLY_ACCEPTED"],
     "ON_INWARD_EXCLUDED_TEST_STATUSES": ["CANCELLED"],

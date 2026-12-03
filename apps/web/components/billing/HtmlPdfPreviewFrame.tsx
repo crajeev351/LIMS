@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileCheck2, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, FileCheck2, RefreshCw } from "lucide-react";
 import { api } from "@/services/api";
 
 interface HtmlPdfPreviewFrameProps {
@@ -36,7 +36,11 @@ export function HtmlPdfPreviewFrame({
         ? (JSON.parse(serializedParams) as Record<string, string | number | boolean | undefined>)
         : undefined;
       const res = await api.downloadBlob(pdfPath, parsedParams);
-      const url = URL.createObjectURL(res.blob);
+      const pdfBlob =
+        res.blob.type === "application/pdf"
+          ? res.blob
+          : new Blob([res.blob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
       setBlobUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return url;
@@ -93,6 +97,15 @@ export function HtmlPdfPreviewFrame({
           </button>
           <button
             type="button"
+            onClick={() => blobUrl && window.open(blobUrl, "_blank", "noopener,noreferrer")}
+            disabled={!blobUrl || isLoading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>Open PDF</span>
+          </button>
+          <button
+            type="button"
             onClick={handleDownload}
             disabled={!blobUrl || isLoading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
@@ -110,12 +123,14 @@ export function HtmlPdfPreviewFrame({
           Rendering PDF document...
         </div>
       ) : blobUrl ? (
-        <iframe
-          title={title}
-          src={blobUrl}
-          sandbox="allow-same-origin allow-downloads"
+        <object
+          data={blobUrl}
+          type="application/pdf"
+          aria-label={title}
           className={`w-full border-0 ${heightClassName}`}
-        />
+        >
+          <iframe title={title} src={blobUrl} className={`w-full border-0 ${heightClassName}`} />
+        </object>
       ) : null}
     </div>
   );

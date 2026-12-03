@@ -141,6 +141,11 @@ class LedgerTransactionTypeOption(BaseModel):
     normal_side: str
 
 
+class PricingOptionItem(BaseModel):
+    code: str
+    display_name: str
+
+
 class BillingLabSettingsSummary(BaseModel):
     currency_code: str | None = None
     timezone: str | None = None
@@ -163,4 +168,8 @@ class BillingMetadataOptionsResponse(BaseModel):
     gstin_rules: list[GstinRuleOption]
     financial_reports: list[FinancialReportOption]
     ledger_transaction_types: list[LedgerTransactionTypeOption]
+    pricing_dimensions: list[PricingOptionItem]
+    charge_types: list[PricingOptionItem]
+    calculation_modes: list[PricingOptionItem]
+    trigger_modes: list[PricingOptionItem]
     laboratory_settings: BillingLabSettingsSummary

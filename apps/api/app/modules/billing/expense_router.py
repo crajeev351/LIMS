@@ -236,3 +236,30 @@ async def decide_expense(
         payload.decision,
         payload.reason,
     )
+
+
+@expense_router.delete("/{expense_id}")
+async def delete_draft_expense(
+    expense_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.EDIT.value)
+    ),
+) -> dict[str, str]:
+    from sqlalchemy import select
+
+    from app.core.exceptions import ForbiddenError, NotFoundError
+    from app.modules.billing.models_ledger import Expense
+
+    await set_tenant_context(db, context.tenant_id)
+    exp = await db.scalar(
+        select(Expense).where(Expense.tenant_id == context.tenant_id, Expense.id == expense_id)
+    )
+    if not exp:
+        raise NotFoundError(f"Expense '{expense_id}' was not found.")
+    if exp.status != "DRAFT":
+        raise ForbiddenError("Only DRAFT expenses may be deleted.")
+    await db.delete(exp)
+    await db.flush()
+    return {"deleted_id": str(expense_id)}

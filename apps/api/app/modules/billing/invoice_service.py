@@ -698,6 +698,37 @@ class InvoiceService:
         return await InvoiceService.get_invoice(db, tenant_id, inv.id)
 
     @staticmethod
+    async def delete_draft_invoice(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        invoice_id: uuid.UUID,
+    ) -> dict[str, str]:
+        """Delete an unlocked DRAFT tax invoice and unlink any draft billing_links."""
+        inv = await InvoiceService.get_invoice_model(db, tenant_id, invoice_id, lock=True)
+        if inv.is_locked or inv.status != "DRAFT":
+            raise ForbiddenError("Only DRAFT unlocked invoices may be deleted.")
+        item_ids = [it.id for it in inv.items]
+        if item_ids:
+            links = list(
+                (
+                    await db.scalars(
+                        select(BillingLink).where(
+                            BillingLink.tenant_id == tenant_id,
+                            BillingLink.invoice_item_id.in_(item_ids),
+                        )
+                    )
+                ).all()
+            )
+            for lk in links:
+                lk.invoice_item_id = None
+                lk.is_active_invoice_bill = False
+        for it in list(inv.items):
+            await db.delete(it)
+        await db.delete(inv)
+        await db.flush()
+        return {"deleted_id": str(invoice_id)}
+
+    @staticmethod
     async def issue_invoice(
         db: AsyncSession,
         tenant_id: uuid.UUID,

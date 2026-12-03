@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, CheckCircle2, CreditCard, Lock, Mail } from "lucide-react";
+import { Ban, CheckCircle2, CreditCard, Lock, Mail, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -28,6 +28,8 @@ interface InvoiceDetail {
   customer_id: string;
   customer_snapshot_json: Record<string, unknown>;
   place_of_supply_state_code?: string | null;
+  customer_reference?: string | null;
+  purchase_order_number?: string | null;
   supply_category?: string | null;
   is_reverse_charge: boolean;
   currency_code: string;
@@ -66,6 +68,7 @@ interface InvoiceDetail {
 
 export default function InvoicePreviewPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const invoiceId = String(params?.id || "");
   const { settings } = useBillingMetadata();
   const { hasPermission } = usePermissions();
@@ -75,6 +78,11 @@ export default function InvoicePreviewPage() {
   const [sendEmail, setSendEmail] = useState("");
   const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [editingDraft, setEditingDraft] = useState(false);
+  const [draftDueDate, setDraftDueDate] = useState("");
+  const [draftCustRef, setDraftCustRef] = useState("");
+  const [draftPoNumber, setDraftPoNumber] = useState("");
+  const [draftPosState, setDraftPosState] = useState("");
 
   const invoiceQ = useQuery<InvoiceDetail>({
     queryKey: ["billing-invoice-detail", invoiceId],
@@ -111,6 +119,31 @@ export default function InvoicePreviewPage() {
       }),
     onSuccess: () => toastSuccess("Tax invoice sent to customer email."),
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to send email"),
+  });
+
+  const updateDraftMut = useMutation({
+    mutationFn: () =>
+      api.patch(`/api/v1/lab/billing/invoices/${invoiceId}`, {
+        due_date: draftDueDate || undefined,
+        customer_reference: draftCustRef.trim() || undefined,
+        purchase_order_number: draftPoNumber.trim() || undefined,
+        place_of_supply_state_code: draftPosState.trim() || undefined,
+      }),
+    onSuccess: () => {
+      toastSuccess("Draft invoice updated.");
+      setEditingDraft(false);
+      void qc.invalidateQueries({ queryKey: ["billing-invoice-detail", invoiceId] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Draft update failed"),
+  });
+
+  const deleteDraftMut = useMutation({
+    mutationFn: () => api.delete(`/api/v1/lab/billing/invoices/${invoiceId}`),
+    onSuccess: () => {
+      toastSuccess("Draft invoice deleted.");
+      router.push("/lab/billing/invoices");
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Draft delete failed"),
   });
 
   const inv = invoiceQ.data;
@@ -183,14 +216,43 @@ export default function InvoicePreviewPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               {!inv.is_locked && inv.status === "DRAFT" && hasPermission("Billing:create:all") && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmIssueOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>Issue Tax Invoice</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmIssueOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Issue Tax Invoice</span>
+                  </button>
+                  {hasPermission("Billing:edit:all") && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftDueDate(inv.due_date || "");
+                          setDraftCustRef(inv.customer_reference || "");
+                          setDraftPoNumber(inv.purchase_order_number || "");
+                          setDraftPosState(inv.place_of_supply_state_code || "");
+                          setEditingDraft((prev) => !prev);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Edit Draft</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDraftMut.mutate()}
+                        disabled={deleteDraftMut.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete Draft</span>
+                      </button>
+                    </>
+                  )}
+                </>
               )}
               {inv.is_locked &&
                 Number(inv.outstanding_amount) > 0 &&
@@ -240,6 +302,73 @@ export default function InvoicePreviewPage() {
               </button>
             </form>
           </div>
+
+          {editingDraft && !inv.is_locked && inv.status === "DRAFT" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateDraftMut.mutate();
+              }}
+              className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm sm:grid-cols-5"
+            >
+              <label className="space-y-1 text-[11px] font-semibold text-slate-600">
+                <span>Due Date</span>
+                <input
+                  type="date"
+                  value={draftDueDate}
+                  onChange={(e) => setDraftDueDate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-[11px] font-semibold text-slate-600">
+                <span>Customer Reference</span>
+                <input
+                  type="text"
+                  value={draftCustRef}
+                  onChange={(e) => setDraftCustRef(e.target.value)}
+                  placeholder="Reference"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-[11px] font-semibold text-slate-600">
+                <span>PO Number</span>
+                <input
+                  type="text"
+                  value={draftPoNumber}
+                  onChange={(e) => setDraftPoNumber(e.target.value)}
+                  placeholder="Purchase Order #"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-[11px] font-semibold text-slate-600">
+                <span>Place of Supply State Code</span>
+                <input
+                  type="text"
+                  value={draftPosState}
+                  onChange={(e) => setDraftPosState(e.target.value)}
+                  maxLength={5}
+                  placeholder="State code"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono"
+                />
+              </label>
+              <div className="flex items-end gap-2">
+                <button
+                  type="submit"
+                  disabled={updateDraftMut.isPending}
+                  className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                >
+                  Save Draft
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingDraft(false)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-left text-xs">

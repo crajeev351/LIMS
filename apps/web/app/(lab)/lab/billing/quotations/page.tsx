@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -72,6 +72,15 @@ export default function QuotationManagementPage() {
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to create quotation"),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/lab/billing/quotations/${id}`),
+    onSuccess: () => {
+      toastSuccess("Draft quotation deleted.");
+      void qc.invalidateQueries({ queryKey: ["billing-quotations"] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Delete failed"),
+  });
+
   const columns: Column<QuotationRow>[] = [
     {
       key: "quotation_number",
@@ -112,15 +121,28 @@ export default function QuotationManagementPage() {
     },
     {
       key: "actions",
-      header: "Preview",
+      header: "Actions",
       render: (r) => (
-        <Link
-          href={`/lab/billing/quotations/${r.id}`}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <span>Open</span>
-          <ExternalLink className="h-3 w-3" />
-        </Link>
+        <div className="flex flex-wrap gap-1.5">
+          <Link
+            href={`/lab/billing/quotations/${r.id}`}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <span>Open</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
+          {r.status === "DRAFT" && hasPermission("Billing:edit:all") && (
+            <button
+              type="button"
+              onClick={() => deleteMut.mutate(r.id)}
+              disabled={deleteMut.isPending}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Delete</span>
+            </button>
+          )}
+        </div>
       ),
     },
   ];

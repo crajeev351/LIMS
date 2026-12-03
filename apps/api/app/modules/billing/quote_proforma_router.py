@@ -483,3 +483,109 @@ async def download_proforma_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
     )
+
+
+@quote_proforma_router.delete("/quotations/{quotation_id}")
+async def delete_draft_quotation(
+    quotation_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.EDIT.value)
+    ),
+) -> dict[str, str]:
+    from sqlalchemy import select
+
+    from app.core.exceptions import ForbiddenError, NotFoundError
+    from app.modules.billing.models_ledger import BillingLink, Quotation, QuotationItem
+
+    await set_tenant_context(db, context.tenant_id)
+    quote = await db.scalar(
+        select(Quotation).where(
+            Quotation.tenant_id == context.tenant_id, Quotation.id == quotation_id
+        )
+    )
+    if not quote:
+        raise NotFoundError(f"Quotation '{quotation_id}' was not found.")
+    if quote.is_locked or quote.status != "DRAFT":
+        raise ForbiddenError("Only DRAFT unlocked quotations may be deleted.")
+    items = list(
+        (
+            await db.scalars(select(QuotationItem).where(QuotationItem.quotation_id == quote.id))
+        ).all()
+    )
+    if items:
+        item_ids = [it.id for it in items]
+        links = list(
+            (
+                await db.scalars(
+                    select(BillingLink).where(
+                        BillingLink.tenant_id == context.tenant_id,
+                        BillingLink.quotation_item_id.in_(item_ids),
+                    )
+                )
+            ).all()
+        )
+        for lk in links:
+            lk.quotation_item_id = None
+        for it in items:
+            await db.delete(it)
+    await db.delete(quote)
+    await db.flush()
+    return {"deleted_id": str(quotation_id)}
+
+
+@quote_proforma_router.delete("/proformas/{proforma_id}")
+async def delete_draft_proforma(
+    proforma_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.EDIT.value)
+    ),
+) -> dict[str, str]:
+    from sqlalchemy import select
+
+    from app.core.exceptions import ForbiddenError, NotFoundError
+    from app.modules.billing.models_ledger import (
+        BillingLink,
+        ProformaInvoice,
+        ProformaInvoiceItem,
+    )
+
+    await set_tenant_context(db, context.tenant_id)
+    pi = await db.scalar(
+        select(ProformaInvoice).where(
+            ProformaInvoice.tenant_id == context.tenant_id, ProformaInvoice.id == proforma_id
+        )
+    )
+    if not pi:
+        raise NotFoundError(f"Proforma '{proforma_id}' was not found.")
+    if pi.is_locked or pi.status != "DRAFT":
+        raise ForbiddenError("Only DRAFT unlocked proforma invoices may be deleted.")
+    items = list(
+        (
+            await db.scalars(
+                select(ProformaInvoiceItem).where(ProformaInvoiceItem.proforma_invoice_id == pi.id)
+            )
+        ).all()
+    )
+    if items:
+        item_ids = [it.id for it in items]
+        links = list(
+            (
+                await db.scalars(
+                    select(BillingLink).where(
+                        BillingLink.tenant_id == context.tenant_id,
+                        BillingLink.proforma_item_id.in_(item_ids),
+                    )
+                )
+            ).all()
+        )
+        for lk in links:
+            lk.proforma_item_id = None
+        for it in items:
+            await db.delete(it)
+    await db.delete(pi)
+    await db.flush()
+    return {"deleted_id": str(proforma_id)}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Send } from "lucide-react";
+import { Plus, Send, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -133,6 +133,15 @@ export function NoteManagementPanel({ mode }: NoteManagementPanelProps) {
     onError: (err) => toastError(err instanceof Error ? err.message : "Decision failed"),
   });
 
+  const deleteDraftMut = useMutation({
+    mutationFn: (id: string) => api.delete(`${endpointBase}/${id}`),
+    onSuccess: () => {
+      toastSuccess("Draft note deleted.");
+      void qc.invalidateQueries({ queryKey: ["billing-notes", mode] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Delete failed"),
+  });
+
   const columns: Column<FinancialNoteRow>[] = [
     {
       key: "number",
@@ -169,14 +178,27 @@ export function NoteManagementPanel({ mode }: NoteManagementPanelProps) {
       render: (r) => (
         <div className="flex flex-wrap items-center gap-1.5">
           {!r.is_locked && r.status === "DRAFT" && hasPermission("Billing:create:all") && (
-            <button
-              type="button"
-              onClick={() => submitMut.mutate(r.id)}
-              className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
-            >
-              <Send className="h-3 w-3" />
-              <span>Submit</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => submitMut.mutate(r.id)}
+                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
+              >
+                <Send className="h-3 w-3" />
+                <span>Submit</span>
+              </button>
+              {hasPermission("Billing:edit:all") && (
+                <button
+                  type="button"
+                  onClick={() => deleteDraftMut.mutate(r.id)}
+                  disabled={deleteDraftMut.isPending}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </>
           )}
           {r.status === "PENDING_APPROVAL" && hasPermission("Billing:approve:all") && (
             <>

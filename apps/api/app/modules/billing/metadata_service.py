@@ -23,6 +23,7 @@ from app.modules.billing.metadata_schemas import (
     GstinRuleOption,
     LedgerTransactionTypeOption,
     PaymentMethodOption,
+    PricingOptionItem,
     RoundingRuleOption,
 )
 from app.modules.billing.models_config import (
@@ -273,6 +274,14 @@ async def get_billing_metadata_options(
         LedgerTransactionTypeOption(**item)
         for item in catalogue.get("ledger_transaction_types", [])
     ]
+    pricing_dimensions = [
+        PricingOptionItem(**item) for item in catalogue.get("pricing_dimensions", [])
+    ]
+    charge_types = [PricingOptionItem(**item) for item in catalogue.get("charge_types", [])]
+    calculation_modes = [
+        PricingOptionItem(**item) for item in catalogue.get("calculation_modes", [])
+    ]
+    trigger_modes = [PricingOptionItem(**item) for item in catalogue.get("trigger_modes", [])]
 
     return BillingMetadataOptionsResponse(
         workflow_states=dict(wf_states_grouped),
@@ -302,5 +311,9 @@ async def get_billing_metadata_options(
             for r in sorted(financial_reports, key=lambda x: x.sort_order)
         ],
         ledger_transaction_types=ledger_tx_types,
+        pricing_dimensions=pricing_dimensions,
+        charge_types=charge_types,
+        calculation_modes=calculation_modes,
+        trigger_modes=trigger_modes,
         laboratory_settings=lab_summary,
     )

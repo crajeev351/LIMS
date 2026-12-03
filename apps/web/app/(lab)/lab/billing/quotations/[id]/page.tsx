@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightLeft, Mail } from "lucide-react";
+import { ArrowRightLeft, Mail, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -104,6 +104,16 @@ export default function QuotationPreviewPage() {
     onError: (err) => toastError(err instanceof Error ? err.message : "Conversion failed"),
   });
 
+  const deleteDraftMut = useMutation({
+    mutationFn: () => api.delete(`/api/v1/lab/billing/quotations/${quotationId}`),
+    onSuccess: () => {
+      toastSuccess("Draft quotation deleted.");
+      void qc.invalidateQueries({ queryKey: ["billing-quotations"] });
+      router.push("/lab/billing/quotations");
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Failed to delete draft"),
+  });
+
   const q = quoteQ.data;
   const nextTransitions = q ? getTransitionsFrom("QUOTATION", q.status) : [];
   const mandatoryNotice = getLabelText("QUOTATION_NOT_TAX_INVOICE");
@@ -165,6 +175,17 @@ export default function QuotationPreviewPage() {
                       <span>Convert to Invoice Draft</span>
                     </button>
                   </>
+                )}
+                {q.status === "DRAFT" && (
+                  <button
+                    type="button"
+                    onClick={() => deleteDraftMut.mutate()}
+                    disabled={deleteDraftMut.isPending}
+                    className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete Draft</span>
+                  </button>
                 )}
               </div>
             )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -54,6 +54,7 @@ export default function ExpenseManagementPage() {
   const [amount, setAmount] = useState("");
   const [taxAmount, setTaxAmount] = useState("0.00");
   const [attachmentKey, setAttachmentKey] = useState("");
+  const [submitNow, setSubmitNow] = useState(true);
   const [decisionExp, setDecisionExp] = useState<{
     exp: ExpenseRow;
     decision: "APPROVE" | "REJECT";
@@ -88,10 +89,10 @@ export default function ExpenseManagementPage() {
         tax_amount: taxAmount || "0.00",
         payment_method_code: metadata?.payment_methods?.[0]?.code || "CASH",
         bill_attachment_key: attachmentKey.trim() || undefined,
-        submit: true,
+        submit: submitNow,
       }),
     onSuccess: () => {
-      toastSuccess("Expense submitted.");
+      toastSuccess(submitNow ? "Expense submitted." : "Expense saved as draft.");
       setDescription("");
       setAmount("");
       setAttachmentKey("");
@@ -99,6 +100,17 @@ export default function ExpenseManagementPage() {
       void qc.invalidateQueries({ queryKey: ["billing-expenses-summary"] });
     },
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to save expense"),
+  });
+
+  const deleteDraftMut = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/lab/billing/expenses/${id}`),
+    onSuccess: () => {
+      toastSuccess("Draft expense deleted.");
+      void qc.invalidateQueries({ queryKey: ["billing-expenses"] });
+      void qc.invalidateQueries({ queryKey: ["billing-expenses-summary"] });
+    },
+    onError: (err) =>
+      toastError(err instanceof Error ? err.message : "Failed to delete draft expense"),
   });
 
   const decideMut = useMutation({
@@ -136,28 +148,43 @@ export default function ExpenseManagementPage() {
     },
     {
       key: "actions",
-      header: "Authorization",
-      render: (r) =>
-        r.status === "PENDING_APPROVAL" && hasPermission("Billing:approve:all") ? (
-          <div className="flex gap-1.5">
+      header: "Actions",
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {r.status === "PENDING_APPROVAL" && hasPermission("Billing:approve:all") && (
+            <>
+              <button
+                type="button"
+                onClick={() => setDecisionExp({ exp: r, decision: "APPROVE" })}
+                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                onClick={() => setDecisionExp({ exp: r, decision: "REJECT" })}
+                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              >
+                Reject
+              </button>
+            </>
+          )}
+          {r.status === "DRAFT" && hasPermission("Billing:edit:all") && (
             <button
               type="button"
-              onClick={() => setDecisionExp({ exp: r, decision: "APPROVE" })}
-              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              onClick={() => deleteDraftMut.mutate(r.id)}
+              disabled={deleteDraftMut.isPending}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
             >
-              Approve
+              <Trash2 className="h-3 w-3" />
+              <span>Delete</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setDecisionExp({ exp: r, decision: "REJECT" })}
-              className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-            >
-              Reject
-            </button>
-          </div>
-        ) : (
-          "—"
-        ),
+          )}
+          {!(r.status === "PENDING_APPROVAL" && hasPermission("Billing:approve:all")) &&
+            !(r.status === "DRAFT" && hasPermission("Billing:edit:all")) &&
+            "—"}
+        </div>
+      ),
     },
   ];
 
@@ -265,14 +292,24 @@ export default function ExpenseManagementPage() {
             placeholder={selectedCat?.requires_attachment ? "Attachment Key *" : "Attachment Key"}
             className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
           />
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Submit Expense</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700">
+              <input
+                type="checkbox"
+                checked={submitNow}
+                onChange={(e) => setSubmitNow(e.target.checked)}
+              />
+              <span>Submit</span>
+            </label>
+            <button
+              type="submit"
+              disabled={createMut.isPending}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{submitNow ? "Submit" : "Save Draft"}</span>
+            </button>
+          </div>
         </form>
       )}
 

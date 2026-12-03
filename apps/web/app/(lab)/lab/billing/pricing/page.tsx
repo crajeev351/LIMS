@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, Plus } from "lucide-react";
+import { Calculator, Pencil, Plus, Power } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -42,22 +42,37 @@ interface LabTestOption {
 }
 
 export default function PricingManagementPage() {
-  const { settings } = useBillingMetadata();
+  const { metadata, settings } = useBillingMetadata();
   const { hasPermission } = usePermissions();
   const { success: toastSuccess, error: toastError } = useToast();
   const qc = useQueryClient();
 
   const [labTestId, setLabTestId] = useState("");
-  const [dimension, setDimension] = useState("STANDARD");
+  const [dimension, setDimension] = useState("");
   const [rate, setRate] = useState("");
   const [discountPct, setDiscountPct] = useState("0.00");
   const [minQty, setMinQty] = useState("1");
+  const [effectiveFrom, setEffectiveFrom] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const [editingRule, setEditingRule] = useState<{
+    id: string;
+    rate: string;
+    discount_percent: string;
+  } | null>(null);
 
   const [chargeCode, setChargeCode] = useState("");
   const [chargeName, setChargeName] = useState("");
-  const [chargeType, setChargeType] = useState("URGENT_SURCHARGE");
-  const [calcMode, setCalcMode] = useState("FIXED");
+  const [chargeType, setChargeType] = useState("");
+  const [calcMode, setCalcMode] = useState("");
   const [chargeVal, setChargeVal] = useState("");
+
+  const dimensions = metadata?.pricing_dimensions || [];
+  const chargeTypes = metadata?.charge_types || [];
+  const calcModes = metadata?.calculation_modes || [];
+  const triggerModes = metadata?.trigger_modes || [];
+  const effDimension = dimension || dimensions[0]?.code || "";
+  const effChargeType = chargeType || chargeTypes[0]?.code || "";
+  const effCalcMode = calcMode || calcModes[0]?.code || "";
 
   const [triggerMode, setTriggerMode] = useState("");
   const [excludeRetests, setExcludeRetests] = useState(true);
@@ -95,10 +110,11 @@ export default function PricingManagementPage() {
     mutationFn: () =>
       api.post("/api/v1/lab/billing/pricing/rules", {
         laboratory_enabled_test_id: labTestId,
-        pricing_dimension: dimension,
-        rate: rate || undefined,
+        pricing_dimension: effDimension,
+        rate: rate || "0.00",
         discount_percent: discountPct || "0.00",
-        min_quantity: minQty || undefined,
+        min_quantity: Number(minQty) || 1,
+        effective_from: effectiveFrom || new Date().toISOString().slice(0, 10),
       }),
     onSuccess: () => {
       toastSuccess("Pricing rule added.");
@@ -108,13 +124,34 @@ export default function PricingManagementPage() {
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to save rule"),
   });
 
+  const updateRuleMut = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        rate?: string;
+        discount_percent?: string;
+        is_active?: boolean;
+        change_reason?: string;
+      };
+    }) => api.patch(`/api/v1/lab/billing/pricing/rules/${id}`, payload),
+    onSuccess: () => {
+      toastSuccess("Pricing rule updated.");
+      setEditingRule(null);
+      void qc.invalidateQueries({ queryKey: ["billing-pricing-rules"] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Failed to update rule"),
+  });
+
   const createChargeMut = useMutation({
     mutationFn: () =>
       api.post("/api/v1/lab/billing/pricing/charge-rules", {
-        charge_type: chargeType,
+        charge_type: effChargeType,
         code: chargeCode.trim().toUpperCase(),
         display_name: chargeName.trim(),
-        calculation_mode: calcMode,
+        calculation_mode: effCalcMode,
         amount_or_percent: chargeVal,
       }),
     onSuccess: () => {
@@ -125,6 +162,20 @@ export default function PricingManagementPage() {
       void qc.invalidateQueries({ queryKey: ["billing-charge-rules"] });
     },
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to save charge rule"),
+  });
+
+  const toggleChargeMut = useMutation({
+    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
+      api.patch(`/api/v1/lab/billing/pricing/charge-rules/${id}`, {
+        is_active,
+        change_reason: is_active ? "Activated in Pricing UI" : "Deactivated in Pricing UI",
+      }),
+    onSuccess: () => {
+      toastSuccess("Charge rule status updated.");
+      void qc.invalidateQueries({ queryKey: ["billing-charge-rules"] });
+    },
+    onError: (err) =>
+      toastError(err instanceof Error ? err.message : "Failed to update charge rule"),
   });
 
   const triggerMut = useMutation({
@@ -178,6 +229,60 @@ export default function PricingManagementPage() {
       render: (r) => `${r.discount_percent || "0.00"}%`,
     },
     { key: "priority_order", header: "Priority", align: "right" },
+    {
+      key: "is_active",
+      header: "Status",
+      render: (r) => (
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+            r.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+          }`}
+        >
+          {r.is_active ? "Active" : "Inactive"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (r) =>
+        hasPermission("Billing:configure:all") ? (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                setEditingRule({
+                  id: r.id,
+                  rate: String(r.rate || "0.00"),
+                  discount_percent: String(r.discount_percent || "0.00"),
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+            >
+              <Pencil className="h-3 w-3" />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateRuleMut.mutate({
+                  id: r.id,
+                  payload: {
+                    is_active: !r.is_active,
+                    change_reason: r.is_active ? "Deactivated in UI" : "Activated in UI",
+                  },
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+            >
+              <Power className="h-3 w-3" />
+              <span>{r.is_active ? "Disable" : "Enable"}</span>
+            </button>
+          </div>
+        ) : (
+          "—"
+        ),
+    },
   ];
 
   return (
@@ -212,14 +317,16 @@ export default function PricingManagementPage() {
                 ))}
               </select>
               <select
-                value={dimension}
+                value={effDimension}
                 onChange={(e) => setDimension(e.target.value)}
+                required
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               >
-                <option value="STANDARD">STANDARD</option>
-                <option value="MATERIAL_CATEGORY">MATERIAL_CATEGORY</option>
-                <option value="VOLUME_TIER">VOLUME_TIER</option>
-                <option value="CONTRACT">CONTRACT</option>
+                {dimensions.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.display_name}
+                  </option>
+                ))}
               </select>
               <input
                 type="number"
@@ -245,10 +352,17 @@ export default function PricingManagementPage() {
                 placeholder="Min Quantity"
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
+              <input
+                type="date"
+                value={effectiveFrom}
+                onChange={(e) => setEffectiveFrom(e.target.value)}
+                required
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
               <button
                 type="submit"
                 disabled={createRuleMut.isPending}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white sm:col-span-2"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Save Pricing Rule</span>
@@ -264,13 +378,15 @@ export default function PricingManagementPage() {
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              value={triggerMode || triggerQ.data?.trigger_mode || ""}
+              value={triggerMode || triggerQ.data?.trigger_mode || triggerModes[0]?.code || ""}
               onChange={(e) => setTriggerMode(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
             >
-              <option value="ON_INWARD_ACCEPTED">ON_INWARD_ACCEPTED</option>
-              <option value="ON_TEST_CONFIRMED">ON_TEST_CONFIRMED</option>
-              <option value="ON_REPORT_RELEASED">ON_REPORT_RELEASED</option>
+              {triggerModes.map((m) => (
+                <option key={m.code} value={m.code}>
+                  {m.display_name}
+                </option>
+              ))}
             </select>
             <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
               <input
@@ -342,22 +458,23 @@ export default function PricingManagementPage() {
           className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-6"
         >
           <select
-            value={chargeType}
+            value={effChargeType}
             onChange={(e) => setChargeType(e.target.value)}
+            required
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
           >
-            <option value="URGENT_SURCHARGE">URGENT_SURCHARGE</option>
-            <option value="SITE_VISIT_FEE">SITE_VISIT_FEE</option>
-            <option value="SAMPLING_CHARGE">SAMPLING_CHARGE</option>
-            <option value="MOBILIZATION_FEE">MOBILIZATION_FEE</option>
-            <option value="MIN_BILLING_CHARGE">MIN_BILLING_CHARGE</option>
+            {chargeTypes.map((ct) => (
+              <option key={ct.code} value={ct.code}>
+                {ct.display_name}
+              </option>
+            ))}
           </select>
           <input
             type="text"
             value={chargeCode}
             onChange={(e) => setChargeCode(e.target.value)}
             required
-            placeholder="Code (e.g. URG_FEE)"
+            placeholder="Code"
             className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
           />
           <input
@@ -369,12 +486,16 @@ export default function PricingManagementPage() {
             className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
           />
           <select
-            value={calcMode}
+            value={effCalcMode}
             onChange={(e) => setCalcMode(e.target.value)}
+            required
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
           >
-            <option value="FIXED">FIXED</option>
-            <option value="PERCENT">PERCENT</option>
+            {calcModes.map((cm) => (
+              <option key={cm.code} value={cm.code}>
+                {cm.display_name}
+              </option>
+            ))}
           </select>
           <input
             type="number"
@@ -394,6 +515,61 @@ export default function PricingManagementPage() {
         </form>
       )}
 
+      {editingRule && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateRuleMut.mutate({
+              id: editingRule.id,
+              payload: {
+                rate: editingRule.rate,
+                discount_percent: editingRule.discount_percent,
+                change_reason: "Edited rate from Pricing UI",
+              },
+            });
+          }}
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm"
+        >
+          <span className="text-xs font-bold text-slate-800">Edit Rule Rate / Discount:</span>
+          <input
+            type="number"
+            step="0.01"
+            value={editingRule.rate}
+            onChange={(e) =>
+              setEditingRule((prev) => (prev ? { ...prev, rate: e.target.value } : null))
+            }
+            placeholder="Rate"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+          />
+          <input
+            type="number"
+            step="0.01"
+            value={editingRule.discount_percent}
+            onChange={(e) =>
+              setEditingRule((prev) =>
+                prev ? { ...prev, discount_percent: e.target.value } : null
+              )
+            }
+            placeholder="Discount %"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+          />
+          <button
+            type="submit"
+            disabled={updateRuleMut.isPending}
+            className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            Save Changes
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingRule(null)}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <DataTable columns={ruleCols} data={rulesQ.data || []} isLoading={rulesQ.isLoading} />
       </div>
@@ -402,13 +578,31 @@ export default function PricingManagementPage() {
         <h3 className="mb-2 text-xs font-bold uppercase text-slate-500">Additional Charge Rules</h3>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {(chargesQ.data || []).map((c) => (
-            <div key={c.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-              <div className="font-bold text-slate-900">
-                {c.code} — {c.display_name}
+            <div
+              key={c.id}
+              className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+            >
+              <div>
+                <div className="font-bold text-slate-900">
+                  {c.code} — {c.display_name}
+                </div>
+                <div className="text-[11px] text-slate-600">
+                  {c.charge_type} • {c.calculation_mode} ({c.amount_or_percent})
+                </div>
               </div>
-              <div className="text-[11px] text-slate-600">
-                {c.charge_type} • {c.calculation_mode} ({c.amount_or_percent})
-              </div>
+              {hasPermission("Billing:configure:all") && (
+                <button
+                  type="button"
+                  onClick={() => toggleChargeMut.mutate({ id: c.id, is_active: !c.is_active })}
+                  className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${
+                    c.is_active
+                      ? "border border-slate-200 bg-white text-slate-700"
+                      : "bg-emerald-600 text-white"
+                  }`}
+                >
+                  {c.is_active ? "Disable" : "Enable"}
+                </button>
+              )}
             </div>
           ))}
         </div>

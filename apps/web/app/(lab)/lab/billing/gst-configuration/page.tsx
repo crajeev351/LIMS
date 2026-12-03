@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Lock, Plus, ShieldCheck, Unlock } from "lucide-react";
+import { CheckCircle2, Lock, Plus, Power, ShieldCheck, Unlock } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { formatDate, useBillingMetadata, usePermissions } from "@/hooks/useBillingMetadata";
@@ -105,6 +105,16 @@ export default function GstConfigurationPage() {
     onError: (err) => toastError(err instanceof Error ? err.message : "Failed to save HSN/SAC"),
   });
 
+  const toggleHsnMut = useMutation({
+    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
+      api.patch(`/api/v1/lab/billing/tax/hsn-sac/${id}`, { is_active }),
+    onSuccess: () => {
+      toastSuccess("HSN/SAC status updated.");
+      void qc.invalidateQueries({ queryKey: ["billing-hsn-sac"] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Failed to update HSN/SAC"),
+  });
+
   const toggleTaxMut = useMutation({
     mutationFn: ({ id, activate, reason }: { id: string; activate: boolean; reason: string }) =>
       activate
@@ -122,7 +132,7 @@ export default function GstConfigurationPage() {
   });
 
   const genPeriodsMut = useMutation({
-    mutationFn: () => api.post("/api/v1/lab/billing/periods/generate-fiscal-year", {}),
+    mutationFn: () => api.post("/api/v1/lab/billing/periods/generate-fy", {}),
     onSuccess: () => {
       toastSuccess("Financial year monthly periods generated.");
       void qc.invalidateQueries({ queryKey: ["billing-financial-periods"] });
@@ -141,7 +151,9 @@ export default function GstConfigurationPage() {
       reason: string;
     }) =>
       api.post(
-        `/api/v1/lab/billing/periods/${id}/${action === "CLOSE" ? "close" : "reopen/request"}`,
+        `/api/v1/lab/billing/periods/${id}/${
+          action === "CLOSE" ? "request-close" : "request-reopen"
+        }`,
         {
           reason,
         }
@@ -251,9 +263,21 @@ export default function GstConfigurationPage() {
                 <span>
                   <strong className="font-mono">{h.code}</strong> ({h.code_type}) — {h.description}
                 </span>
-                <span className="text-[11px] font-semibold">
-                  {h.is_active ? "Active" : "Inactive"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-semibold">
+                    {h.is_active ? "Active" : "Inactive"}
+                  </span>
+                  {hasPermission("Billing:configure:all") && (
+                    <button
+                      type="button"
+                      onClick={() => toggleHsnMut.mutate({ id: h.id, is_active: !h.is_active })}
+                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                    >
+                      <Power className="h-3 w-3" />
+                      <span>{h.is_active ? "Disable" : "Enable"}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

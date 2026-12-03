@@ -116,6 +116,11 @@ export interface LedgerTransactionTypeOption {
   normal_side: string;
 }
 
+export interface PricingOptionItem {
+  code: string;
+  display_name: string;
+}
+
 export interface BillingLabSettingsSummary {
   currency_code?: string | null;
   timezone?: string | null;
@@ -136,6 +141,10 @@ export interface BillingMetadataOptionsResponse {
   gstin_rules: GstinRuleOption[];
   financial_reports: FinancialReportOption[];
   ledger_transaction_types: LedgerTransactionTypeOption[];
+  pricing_dimensions: PricingOptionItem[];
+  charge_types: PricingOptionItem[];
+  calculation_modes: PricingOptionItem[];
+  trigger_modes: PricingOptionItem[];
   laboratory_settings: BillingLabSettingsSummary;
 }
 

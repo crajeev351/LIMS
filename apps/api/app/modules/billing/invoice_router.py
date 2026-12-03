@@ -101,6 +101,19 @@ async def update_draft_invoice(
     )
 
 
+@invoice_router.delete("/{invoice_id}")
+async def delete_draft_invoice(
+    invoice_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.EDIT.value)
+    ),
+) -> dict[str, str]:
+    await set_tenant_context(db, context.tenant_id)
+    return await InvoiceService.delete_draft_invoice(db, context.tenant_id, invoice_id)
+
+
 @invoice_router.post("/{invoice_id}/issue", response_model=InvoiceResponse)
 async def issue_invoice(
     invoice_id: uuid.UUID,

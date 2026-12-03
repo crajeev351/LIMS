@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightLeft, Plus } from "lucide-react";
+import { ArrowRightLeft, Plus, Trash2 } from "lucide-react";
 import { api } from "@/services/api";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -82,6 +82,16 @@ export default function ProformaInvoicesPage() {
     onError: (err) => toastError(err instanceof Error ? err.message : "Conversion failed"),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/lab/billing/proformas/${id}`),
+    onSuccess: () => {
+      toastSuccess("Draft proforma deleted.");
+      setSelectedProforma(null);
+      void qc.invalidateQueries({ queryKey: ["billing-proformas"] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Delete failed"),
+  });
+
   const mandatoryBanner = getLabelText("PROFORMA_NOT_TAX_INVOICE");
 
   const columns: Column<ProformaRow>[] = [
@@ -117,13 +127,24 @@ export default function ProformaInvoicesPage() {
       render: (r) => (
         <div className="flex flex-wrap gap-1.5">
           {r.status === "DRAFT" && hasPermission("Billing:edit:all") && (
-            <button
-              type="button"
-              onClick={() => issueMut.mutate(r.id)}
-              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-            >
-              Issue Proforma
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => issueMut.mutate(r.id)}
+                className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              >
+                Issue Proforma
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteMut.mutate(r.id)}
+                disabled={deleteMut.isPending}
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>Delete</span>
+              </button>
+            </>
           )}
           {r.status === "ISSUED" && hasPermission("Billing:create:all") && (
             <button

@@ -14,11 +14,11 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import NotFoundError
 from app.infrastructure.db.rls import set_tenant_context
-from app.modules.configuration.models import ReportTemplate
+from app.modules.configuration.models import DatasheetTemplate, ReportTemplate
 from app.modules.customers.models import Customer
 from app.modules.equipment.models import Instrument
 from app.modules.formulas.models import CalculationRecord, FormulaVersion
-from app.modules.inward.models import InwardEntry, Sample
+from app.modules.inward.models import InwardEntry, InwardItem, Sample
 from app.modules.laboratories.models import Laboratory
 from app.modules.reports.models import AuthorizedSignatory
 from app.modules.scheduling.models import (
@@ -32,7 +32,9 @@ from app.modules.scheduling.models import (
 from app.modules.testing_execution.models import (
     DatasheetFieldValue,
     DatasheetRecord,
+    TestExecution,
 )
+from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
 
 
 class ReportDataAssembler:
@@ -112,19 +114,89 @@ class ReportDataAssembler:
 
         # 5. Build data for each test record
         lab_test_ids = [tr.lab_test_id for tr in test_records if tr.lab_test_id]
-        lab_test_names = {}
+        lab_test_names: dict[uuid.UUID, str] = {}
+        lab_test_methods: dict[uuid.UUID, str] = {}
         if lab_test_ids:
-            from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
+            from app.modules.catalogues.models import (
+                LaboratoryEnabledTest,
+                MasterTest,
+                TestMethod,
+                TestStandard,
+            )
 
             mt_stmt = (
-                select(LaboratoryEnabledTest.id, MasterTest.name)
+                select(
+                    LaboratoryEnabledTest.id,
+                    MasterTest.name,
+                    MasterTest.method_id,
+                    MasterTest.standard_id,
+                )
                 .join(MasterTest, MasterTest.id == LaboratoryEnabledTest.master_test_id)
                 .where(LaboratoryEnabledTest.id.in_(lab_test_ids))
             )
-            for lt_id, name in (await self.session.execute(mt_stmt)).all():
+            mt_rows = (await self.session.execute(mt_stmt)).all()
+            method_ids: set[uuid.UUID] = {
+                tr.pinned_method_id for tr in test_records if tr.pinned_method_id
+            }
+            standard_ids: set[uuid.UUID] = {
+                tr.pinned_standard_id for tr in test_records if tr.pinned_standard_id
+            }
+            tr_master_meta: dict[uuid.UUID, tuple[uuid.UUID | None, uuid.UUID | None]] = {}
+            for lt_id, name, def_m_id, def_s_id in mt_rows:
                 lab_test_names[lt_id] = name
+                tr_master_meta[lt_id] = (def_m_id, def_s_id)
+                if def_m_id:
+                    method_ids.add(def_m_id)
+                if def_s_id:
+                    standard_ids.add(def_s_id)
+
+            method_map: dict[uuid.UUID, str] = {}
+            if method_ids:
+                m_rows = (
+                    await self.session.execute(
+                        select(TestMethod.id, TestMethod.code, TestMethod.name).where(
+                            TestMethod.id.in_(method_ids)
+                        )
+                    )
+                ).all()
+                for mid, mcode, mname in m_rows:
+                    method_map[mid] = mcode or mname or ""
+
+            std_map: dict[uuid.UUID, str] = {}
+            if standard_ids:
+                s_rows = (
+                    await self.session.execute(
+                        select(TestStandard.id, TestStandard.code, TestStandard.year).where(
+                            TestStandard.id.in_(standard_ids)
+                        )
+                    )
+                ).all()
+                for sid, scode, syear in s_rows:
+                    std_map[sid] = f"{scode} ({syear})" if scode and syear else (scode or "")
+
+            for tr in test_records:
+                m_id = tr.pinned_method_id or (
+                    tr_master_meta.get(tr.lab_test_id, (None, None))[0] if tr.lab_test_id else None
+                )
+                s_id = tr.pinned_standard_id or (
+                    tr_master_meta.get(tr.lab_test_id, (None, None))[1] if tr.lab_test_id else None
+                )
+                parts = [
+                    p
+                    for p in (
+                        std_map.get(s_id) if s_id else None,
+                        method_map.get(m_id) if m_id else None,
+                    )
+                    if p
+                ]
+                lab_test_methods[tr.id] = " / ".join(dict.fromkeys(parts))
+
+        # Execution & inward context for tabular metadata
+        inward_meta = await self._get_inward_context(job_card, test_records, tenant_id)
+        exec_meta = await self._get_execution_context(job_card.id, tenant_id)
 
         test_results = []
+        result_rows: list[dict[str, Any]] = []
         all_equipment = set()
         all_deviations = []
         all_formula_calculations = []
@@ -133,17 +205,33 @@ class ReportDataAssembler:
             # Get latest datasheet record
             datasheet = await self._get_latest_datasheet(test_record.id, tenant_id)
 
-            # Get field values
-            field_values = {}
+            # Get field values & template parameter schema
+            field_values: dict[str, str] = {}
+            field_units: dict[str, str] = {}
+            param_schemas: list[dict[str, Any]] = []
             if datasheet:
+                if datasheet.template_id:
+                    ds_tpl = await self.session.get(DatasheetTemplate, datasheet.template_id)
+                    if ds_tpl and isinstance(ds_tpl.parameters, list):
+                        param_schemas = [p for p in ds_tpl.parameters if isinstance(p, dict)]
+
                 fv_stmt = select(DatasheetFieldValue).where(
                     DatasheetFieldValue.datasheet_record_id == datasheet.id,
                     DatasheetFieldValue.tenant_id == tenant_id,
                 )
                 fvs = (await self.session.execute(fv_stmt)).scalars().all()
                 for fv in fvs:
-                    val = fv.numeric_value if fv.numeric_value is not None else fv.text_value
-                    field_values[fv.parameter_id] = str(val) if val is not None else ""
+                    if fv.numeric_value is not None:
+                        val_str = self._format_number(fv.numeric_value)
+                    elif fv.text_value is not None:
+                        val_str = str(fv.text_value)
+                    elif fv.boolean_value is not None:
+                        val_str = "Yes" if fv.boolean_value else "No"
+                    else:
+                        val_str = ""
+                    field_values[fv.parameter_id] = val_str
+                    if fv.unit_symbol:
+                        field_units[fv.parameter_id] = fv.unit_symbol
 
             # Get equipment used
             equipment = await self._get_equipment_for_test_record(test_record.id, tenant_id)
@@ -162,11 +250,67 @@ class ReportDataAssembler:
             # Get sample info for this test record
             samples_for_tr = await self._get_samples_for_test_record(test_record.id, tenant_id)
 
+            test_method_label = lab_test_methods.get(test_record.id, "") or "--"
+            schema_by_id = {
+                str(p.get("id") or p.get("parameter_id") or p.get("code") or ""): p
+                for p in param_schemas
+            }
+            formula_name_by_output: dict[str, str] = {}
+            for c in calculations:
+                outs = c.get("outputs") or {}
+                if isinstance(outs, dict):
+                    for ok in outs:
+                        formula_name_by_output[str(ok)] = str(c.get("formula_name") or ok)
+
+            emitted_keys: set[str] = set()
+            for ps in param_schemas:
+                pid = str(ps.get("id") or ps.get("parameter_id") or ps.get("code") or "")
+                if not pid:
+                    continue
+                emitted_keys.add(pid)
+                particular = str(ps.get("label") or ps.get("name") or self._humanize_key(pid))
+                val_display = field_values.get(pid)
+                if (val_display is None or val_display == "") and pid in calculated_values:
+                    val_display = str(calculated_values[pid])
+                unit_str = str(
+                    ps.get("unit") or ps.get("unit_symbol") or field_units.get(pid) or "--"
+                )
+                spec_str = self._format_spec_limit(ps)
+                result_rows.append(
+                    {
+                        "particular": particular,
+                        "value": val_display if val_display not in (None, "") else "--",
+                        "test_method": str(
+                            ps.get("method") or ps.get("standard") or test_method_label
+                        ),
+                        "unit": unit_str,
+                        "specified_limits": spec_str,
+                    }
+                )
+
+            for pid, val_display in field_values.items():
+                if pid in emitted_keys:
+                    continue
+                emitted_keys.add(pid)
+                ps = schema_by_id.get(pid, {})
+                particular = formula_name_by_output.get(pid) or self._humanize_key(pid)
+                result_rows.append(
+                    {
+                        "particular": particular,
+                        "value": val_display if val_display not in (None, "") else "--",
+                        "test_method": test_method_label,
+                        "unit": field_units.get(pid) or ("%" if "pct" in pid.lower() else "--"),
+                        "specified_limits": self._format_spec_limit(ps),
+                    }
+                )
+
+            test_name_label = lab_test_names.get(test_record.lab_test_id, "Test")
             test_result = {
                 "datasheet_id": str(datasheet.id) if datasheet else None,
                 "test_record_id": str(test_record.id),
                 "test_id_number": test_record.test_id_number,
-                "test_name": lab_test_names.get(test_record.lab_test_id, "Test"),
+                "test_name": test_name_label,
+                "test_method": test_method_label,
                 "field_values": field_values,
                 "calculated_values": calculated_values,
                 "calculations": calculations,
@@ -200,12 +344,40 @@ class ReportDataAssembler:
         # 8. Laboratory and Customer Info
         lab_info = await self._get_laboratory_info(tenant_id)
         customer_info = await self._get_customer_info(job_card, tenant_id)
+        sample_numbers = [str(s["sample_number"]) for s in samples_list if s.get("sample_number")]
+        test_names_uniq = list(
+            dict.fromkeys(str(tr["test_name"]) for tr in test_results if tr.get("test_name"))
+        )
+        test_ids_uniq = list(
+            dict.fromkeys(
+                str(tr["test_id_number"]) for tr in test_results if tr.get("test_id_number")
+            )
+        )
+        subject_heading = " / ".join(test_names_uniq) if test_names_uniq else "Test Results"
+        report_meta = {
+            "sample_no": ", ".join(sample_numbers) or inward_meta.get("inward_number") or "--",
+            "date_of_receipt": inward_meta.get("received_date") or "--",
+            "testing_from": exec_meta.get("testing_from") or "--",
+            "testing_to": exec_meta.get("testing_to") or "--",
+            "report_date": datetime.now(UTC).strftime("%d-%b-%Y"),
+            "source_site": inward_meta.get("source_site") or "--",
+            "sample_description": inward_meta.get("sample_description") or "--",
+            "sample_condition": inward_meta.get("sample_condition") or "--",
+            "id_no": inward_meta.get("id_no") or ", ".join(sample_numbers) or "--",
+            "temperature": inward_meta.get("temperature") or "--",
+            "test_name": ", ".join(test_names_uniq) or "--",
+            "test_id_number": ", ".join(test_ids_uniq) or "--",
+            "subject_heading": subject_heading,
+            "tested_by": exec_meta.get("tested_by") or "--",
+            "limits_subtitle": "(Permissible / Specified Acceptance Criteria)",
+        }
 
         snapshot = {
             "generated_at": datetime.now(UTC).isoformat(),
             "job_card": self._serialize_job_card(job_card),
             "template": self._serialize_template(template),
             "test_results": test_results,
+            "result_rows": result_rows,
             "datasheets": test_results,
             "samples": samples_list,
             "equipment_used": list(all_equipment),
@@ -221,6 +393,9 @@ class ReportDataAssembler:
             "customer": customer_info,
             "customer_info": customer_info,
             "customer_id": customer_info.get("id") if customer_info else None,
+            "inward": inward_meta,
+            "report_meta": report_meta,
+            "remarks": exec_meta.get("remarks"),
         }
 
         return snapshot
@@ -511,14 +686,8 @@ class ReportDataAssembler:
         signatory: AuthorizedSignatory,
         signatory_name: str | None = None,
     ) -> dict[str, Any]:
-        """Serialize signatory for snapshot."""
+        """Serialize signatory for snapshot without triggering lazy relationship loads."""
         employee_name = signatory_name or "Authorized Signatory"
-        if not signatory_name and signatory and signatory.employee:
-            employee_name = (
-                getattr(signatory.employee, "full_name", None)
-                or getattr(signatory.employee, "email", None)
-                or "Authorized Signatory"
-            )
         return {
             "id": str(signatory.id),
             "employee_id": str(signatory.employee_id),
@@ -533,6 +702,147 @@ class ReportDataAssembler:
             "stamp_image_url": signatory.stamp_image_url,
             "valid_from": signatory.valid_from.isoformat() if signatory.valid_from else None,
             "valid_until": signatory.valid_until.isoformat() if signatory.valid_until else None,
+        }
+
+    @staticmethod
+    def _humanize_key(key: str) -> str:
+        cleaned = key.replace("_", " ").strip()
+        return cleaned.title() if cleaned else "--"
+
+    @staticmethod
+    def _format_number(num: Any) -> str:
+        try:
+            text_val = f"{float(num):.4f}".rstrip("0").rstrip(".")
+            return text_val or "0"
+        except (TypeError, ValueError):
+            return str(num)
+
+    @staticmethod
+    def _format_spec_limit(ps: dict[str, Any]) -> str:
+        explicit = (
+            ps.get("specified_limits") or ps.get("acceptance_criteria") or ps.get("spec_limit")
+        )
+        if explicit:
+            return str(explicit)
+        smin = ps.get("spec_min") or ps.get("min_limit") or ps.get("min_value")
+        smax = ps.get("spec_max") or ps.get("max_limit") or ps.get("max_value")
+        unit = ps.get("unit") or ps.get("unit_symbol") or ""
+        suffix = f" {unit}" if unit else ""
+        if smin is not None and smax is not None:
+            return f"{smin} to {smax}{suffix}"
+        if smax is not None:
+            return f"<= {smax}{suffix}"
+        if smin is not None:
+            return f">= {smin}{suffix}"
+        return "--"
+
+    async def _get_inward_context(
+        self,
+        job_card: JobCard,
+        test_records: list[TestRecord],
+        tenant_id: uuid.UUID,
+    ) -> dict[str, Any]:
+        inward_ids = [
+            tr.inward_entry_id for tr in test_records if getattr(tr, "inward_entry_id", None)
+        ]
+        inward: InwardEntry | None = None
+        if inward_ids:
+            inward = await self.session.scalar(
+                select(InwardEntry).where(
+                    InwardEntry.id == inward_ids[0],
+                    InwardEntry.tenant_id == tenant_id,
+                )
+            )
+        if not inward:
+            sample_ids = [item.sample_id for item in job_card.items if item.sample_id]
+            if sample_ids:
+                inward = await self.session.scalar(
+                    select(InwardEntry)
+                    .join(Sample, Sample.inward_entry_id == InwardEntry.id)
+                    .where(Sample.id == sample_ids[0], InwardEntry.tenant_id == tenant_id)
+                )
+        if not inward:
+            return {}
+
+        items = list(
+            (
+                await self.session.scalars(
+                    select(InwardItem)
+                    .where(
+                        InwardItem.inward_entry_id == inward.id,
+                        InwardItem.tenant_id == tenant_id,
+                    )
+                    .order_by(InwardItem.item_index.asc())
+                )
+            ).all()
+        )
+        descs = [
+            f"{it.sample_name}"
+            + (f" ({it.grade_or_specification})" if it.grade_or_specification else "")
+            for it in items
+            if it.sample_name
+        ]
+        locs = [it.sampling_location for it in items if it.sampling_location]
+        temp_val = (
+            f"{inward.temperature_celsius} °C" if inward.temperature_celsius is not None else "--"
+        )
+        return {
+            "id": str(inward.id),
+            "inward_number": inward.inward_number,
+            "received_date": inward.received_date.strftime("%d-%b-%Y")
+            if inward.received_date
+            else "--",
+            "sample_condition": inward.sample_condition_on_receipt or "--",
+            "temperature": temp_val,
+            "id_no": inward.customer_ref_number or inward.inward_number,
+            "sample_description": "; ".join(dict.fromkeys(descs)) or "--",
+            "source_site": "; ".join(dict.fromkeys(locs)) or "--",
+        }
+
+    async def _get_execution_context(
+        self, job_card_id: uuid.UUID, tenant_id: uuid.UUID
+    ) -> dict[str, Any]:
+        execs = list(
+            (
+                await self.session.scalars(
+                    select(TestExecution).where(
+                        TestExecution.job_card_id == job_card_id,
+                        TestExecution.tenant_id == tenant_id,
+                    )
+                )
+            ).all()
+        )
+        if not execs:
+            return {}
+
+        starts = [e.started_at for e in execs if e.started_at]
+        ends = [e.completed_at for e in execs if e.completed_at]
+        tech_ids = list({e.technician_id for e in execs if e.technician_id})
+        tech_names: list[str] = []
+        if tech_ids:
+            ep_rows = (
+                await self.session.execute(
+                    select(UserTenantMembership.user_id, EmployeeProfile.full_name, User.email)
+                    .join(User, User.id == UserTenantMembership.user_id)
+                    .outerjoin(
+                        EmployeeProfile,
+                        EmployeeProfile.membership_id == UserTenantMembership.id,
+                    )
+                    .where(
+                        UserTenantMembership.tenant_id == tenant_id,
+                        UserTenantMembership.user_id.in_(tech_ids),
+                    )
+                )
+            ).all()
+            name_by_uid = {uid: (fname or uemail) for uid, fname, uemail in ep_rows}
+            tech_names = [name_by_uid[tid] for tid in tech_ids if name_by_uid.get(tid)]
+
+        remarks_list = [e.remarks.strip() for e in execs if e.remarks and e.remarks.strip()]
+        return {
+            "testing_from": min(starts).strftime("%d-%b-%Y") if starts else "--",
+            "testing_to": max(ends).strftime("%d-%b-%Y") if ends else "--",
+            "tested_by": ", ".join(dict.fromkeys(tech_names)) or "--",
+            "remarks": "; ".join(dict.fromkeys(remarks_list)) if remarks_list else None,
         }
 
     async def _get_laboratory_info(self, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -552,22 +862,32 @@ class ReportDataAssembler:
             return {
                 "name": "Testing Laboratory",
                 "code": lab_code,
-                "address": "123 Testing Road, Pune",
-                "city": "Pune",
+                "address": "",
+                "city": "",
+                "phone": "",
+                "email": "",
                 "accreditation": "NABL ISO/IEC 17025",
             }
 
-        address_parts = [lab.address_line1 or "", lab.city or ""]
+        address_parts = [
+            lab.address_line1 or "",
+            lab.address_line2 or "",
+            lab.city or "",
+            lab.state or "",
+            lab.pincode or "",
+        ]
         address = ", ".join(p for p in address_parts if p)
 
         return {
             "id": str(lab.id),
-            "name": lab.name,
+            "name": lab.legal_name or lab.name,
             "code": lab_code,
-            "address": address or "123 Testing Road, Pune",
-            "city": lab.city or "Pune",
-            "state": lab.state or "Maharashtra",
-            "pincode": lab.pincode or "411001",
+            "address": address,
+            "city": lab.city or "",
+            "state": lab.state or "",
+            "pincode": lab.pincode or "",
+            "phone": lab.contact_number or "",
+            "email": lab.official_email or "",
             "accreditation": "NABL ISO/IEC 17025",
             "accreditation_number": lab_code,
         }
@@ -576,7 +896,6 @@ class ReportDataAssembler:
         self, job_card: JobCard, tenant_id: uuid.UUID
     ) -> dict[str, Any] | None:
         """Get customer info from job card's inward entry."""
-        # 1. Try finding customer via job card items -> test records -> inward entry
         stmt = (
             select(Customer)
             .join(InwardEntry, InwardEntry.customer_id == Customer.id)
@@ -587,7 +906,6 @@ class ReportDataAssembler:
         result = await self.session.execute(stmt)
         customer = result.scalars().first()
 
-        # 2. Try finding customer via samples -> inward entry
         if not customer:
             stmt2 = (
                 select(Customer)
@@ -599,19 +917,28 @@ class ReportDataAssembler:
             result2 = await self.session.execute(stmt2)
             customer = result2.scalars().first()
 
-        # 3. Fallback: get first customer for this tenant
         if not customer:
             stmt3 = select(Customer).where(Customer.tenant_id == tenant_id)
             result3 = await self.session.execute(stmt3)
             customer = result3.scalars().first()
 
         if customer:
+            addr_parts = [
+                getattr(customer, "billing_address", None) or "",
+                getattr(customer, "city", None) or "",
+                getattr(customer, "state", None) or "",
+                getattr(customer, "postal_code", None) or "",
+            ]
+            full_addr = ", ".join(p for p in addr_parts if p)
             return {
                 "id": str(customer.id),
                 "customer_id": str(customer.id),
-                "name": customer.name or getattr(customer, "organization_name", None) or "Customer",
-                "customer_code": getattr(customer, "customer_code", None) or "CUST-001",
-                "address": getattr(customer, "address", "") or "",
+                "name": customer.billing_name
+                or customer.name
+                or getattr(customer, "organization_name", None)
+                or "",
+                "customer_code": getattr(customer, "customer_code", None) or "",
+                "address": full_addr,
                 "city": getattr(customer, "city", "") or "",
             }
         return None

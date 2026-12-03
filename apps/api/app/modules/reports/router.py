@@ -76,13 +76,24 @@ async def generate_report(
             tenant_id=tenant_id,
             user_id=user_id,
         )
+        from sqlalchemy import select as sa_select
+
+        rep_row = (
+            await db.execute(
+                sa_select(TestReport.ulr_number, TestReport.report_number).where(
+                    TestReport.id == version.report_id
+                )
+            )
+        ).first()
+        ulr_no = rep_row[0] if rep_row else version.report.ulr_number
+        rpt_no = rep_row[1] if rep_row else version.report.report_number
 
         return ReportGenerationResponse(
             version_id=version.id,
             report_id=version.report_id,
             version_number=version.version_number,
-            ulr_number=version.report.ulr_number,
-            report_number=version.report.report_number,
+            ulr_number=ulr_no,
+            report_number=rpt_no,
             status=version.status,
             pdf_file_key=version.pdf_file_key,
             pdf_hash_sha256=version.pdf_hash_sha256,
@@ -603,13 +614,24 @@ async def amend_report(
             user_id=user_id,
             amendment_reason=request.amendment_reason,
         )
+        from sqlalchemy import select as sa_select
+
+        rep_row = (
+            await db.execute(
+                sa_select(TestReport.ulr_number, TestReport.report_number).where(
+                    TestReport.id == version.report_id
+                )
+            )
+        ).first()
+        ulr_no = rep_row[0] if rep_row else version.report.ulr_number
+        rpt_no = rep_row[1] if rep_row else version.report.report_number
 
         return ReportGenerationResponse(
             version_id=version.id,
             report_id=version.report_id,
             version_number=version.version_number,
-            ulr_number=version.report.ulr_number,
-            report_number=version.report.report_number,
+            ulr_number=ulr_no,
+            report_number=rpt_no,
             status=version.status,
             pdf_file_key=version.pdf_file_key,
             pdf_hash_sha256=version.pdf_hash_sha256,

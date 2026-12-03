@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ ulr_number }} - Test Report</title>
+    <title>{{ ulr_number }} - {{ report_title|default('Test Report') }}</title>
     <style>
-        /* Page setup driven by template configuration */
         @page {
             size: {{ paper_size|default('A4') }} {{ (orientation|default('PORTRAIT'))|lower }};
-            margin: 20mm 15mm 25mm 15mm;
+            margin: 14mm 12mm 16mm 12mm;
             @top-center {
                 content: element(header);
             }
@@ -22,848 +21,544 @@
         }
 
         body {
-            font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif;
-            font-size: 10pt;
-            line-height: 1.4;
-            color: #1a1a1a;
+            font-family: Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif;
+            font-size: 9pt;
+            line-height: 1.35;
+            color: #000000;
             margin: 0;
             padding: 0;
         }
 
-        /* Header element for repeated page header */
+        /* Laboratory Header */
         #header {
             position: running(header);
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid #2c3e50;
-            padding-bottom: 8px;
-            margin-bottom: 16px;
+            align-items: center;
+            border-bottom: 1.5px solid #000000;
+            padding-bottom: 5px;
+            margin-bottom: 8px;
         }
 
         .header-left {
             flex: 1;
+            text-align: center;
         }
 
         .lab-name {
-            font-size: 14pt;
+            font-size: 12.5pt;
             font-weight: 700;
-            color: #2c3e50;
+            color: #000000;
             margin: 0 0 2px 0;
-        }
-
-        .lab-accreditation {
-            font-size: 8pt;
-            color: #555;
-            margin: 0;
+            text-transform: uppercase;
         }
 
         .lab-address {
-            font-size: 7.5pt;
-            color: #666;
-            margin: 4px 0 0 0;
-            line-height: 1.3;
+            font-size: 8pt;
+            color: #111111;
+            margin: 0;
+        }
+
+        .lab-contact {
+            font-size: 8pt;
+            color: #111111;
+            margin: 2px 0 0 0;
         }
 
         .header-right {
             text-align: right;
-            flex: 1;
+            min-width: 150px;
         }
 
-        .report-title {
-            font-size: 13pt;
-            font-weight: 700;
-            color: #2c3e50;
-            margin: 0 0 4px 0;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .ulr-number {
-            font-size: 10pt;
-            font-weight: 600;
-            color: #1a1a1a;
-            font-family: monospace;
-            background: #f5f5f5;
-            padding: 2px 8px;
-            border-radius: 3px;
-            display: inline-block;
-            border: 1px solid #ddd;
-        }
-
-        .report-number {
+        .ulr-badge {
             font-size: 8.5pt;
-            color: #666;
-            margin-top: 4px;
+            font-weight: 700;
+            font-family: monospace;
+            border: 1px solid #000000;
+            padding: 2px 6px;
+            display: inline-block;
+            background: #ffffff;
         }
 
-        /* Footer element for repeated page footer */
+        .accred-label {
+            font-size: 7.5pt;
+            color: #222222;
+            margin-top: 2px;
+        }
+
+        /* Repeated Page Footer */
         #footer {
             position: running(footer);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-top: 1px solid #ddd;
-            padding-top: 8px;
+            border-top: 1px solid #666666;
+            padding-top: 4px;
             font-size: 7.5pt;
-            color: #888;
+            color: #444444;
         }
 
-        .footer-left {
-            flex: 1;
-        }
-
-        .footer-center {
-            flex: 1;
-            text-align: center;
-        }
-
-        .footer-right {
-            flex: 1;
-            text-align: right;
-        }
+        .footer-left { flex: 1; }
+        .footer-center { flex: 1; text-align: center; }
+        .footer-right { flex: 1; text-align: right; }
 
         .page-counter::after {
             content: " / " counter(pages);
         }
 
-        /* Main content area */
-        .report-body {
-            /* Content flows here */
-        }
-
-        /* Section styling */
-        .section {
-            margin-bottom: 20px;
-            page-break-inside: avoid;
-        }
-
-        .section-title {
-            font-size: 10pt;
-            font-weight: 700;
-            color: #2c3e50;
-            background: #f0f4f8;
-            padding: 6px 10px;
-            border-left: 4px solid #3498db;
-            margin: 0 0 10px 0;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-
-        /* Table styling */
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 8.5pt;
-            margin-bottom: 12px;
-        }
-
-        .data-table th,
-        .data-table td {
-            border: 1px solid #d0d7de;
-            padding: 5px 8px;
-            vertical-align: top;
-        }
-
-        .data-table th {
-            background: #f0f4f8;
-            font-weight: 600;
-            color: #2c3e50;
-            text-align: left;
-        }
-
-        .data-table tr:nth-child(even) td {
-            background: #fafbfc;
-        }
-
-        .data-table .label-col {
-            width: 30%;
-            font-weight: 500;
-            background: #fafbfc;
-        }
-
-        .data-table .value-col {
-            width: 70%;
-        }
-
-        /* Key-value pairs for header/info sections */
-        .kv-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 9pt;
-        }
-
-        .kv-table td {
-            padding: 4px 8px;
-            border-bottom: 1px solid #eaecef;
-        }
-
-        .kv-table td:first-child {
-            width: 28%;
-            font-weight: 500;
-            color: #444;
-        }
-
-        .kv-table td:last-child {
-            color: #1a1a1a;
-        }
-
-        /* Sample info grid */
-        .sample-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .sample-card {
-            border: 1px solid #d0d7de;
-            border-radius: 4px;
-            padding: 10px;
-            background: #fff;
-        }
-
-        .sample-card .sample-id {
-            font-weight: 700;
-            font-size: 9pt;
-            color: #2c3e50;
-            margin-bottom: 6px;
-        }
-
-        .sample-card .sample-detail {
-            font-size: 8pt;
-            color: #555;
-            margin: 2px 0;
-        }
-
-        /* Test results table */
-        .test-results-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 8pt;
-        }
-
-        .test-results-table th,
-        .test-results-table td {
-            border: 1px solid #d0d7de;
-            padding: 4px 6px;
-            vertical-align: top;
-        }
-
-        .test-results-table th {
-            background: #2c3e50;
-            color: white;
-            font-weight: 600;
-            text-align: center;
-        }
-
-        .test-results-table td {
-            text-align: center;
-        }
-
-        .test-results-table td:first-child,
-        .test-results-table td:nth-child(2),
-        .test-results-table td:nth-child(3) {
-            text-align: left;
-        }
-
-        .test-results-table tr:nth-child(even) td {
-            background: #fafbfc;
-        }
-
-        .pass { color: #28a745; font-weight: 600; }
-        .fail { color: #dc3545; font-weight: 600; }
-        .na { color: #6c757d; }
-
-        /* Deviations */
-        .deviation-item {
-            border: 1px solid #ffc107;
-            background: #fffbe6;
-            border-radius: 4px;
-            padding: 10px;
-            margin-bottom: 8px;
-        }
-
-        .deviation-header {
-            font-weight: 600;
-            color: #856404;
-            margin-bottom: 4px;
-            font-size: 8.5pt;
-        }
-
-        .deviation-text {
-            font-size: 8.5pt;
-            color: #555;
-        }
-
-        /* Equipment table */
-        .equipment-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 8.5pt;
-        }
-
-        .equipment-table th,
-        .equipment-table td {
-            border: 1px solid #d0d7de;
-            padding: 5px 8px;
-        }
-
-        .equipment-table th {
-            background: #f0f4f8;
-            font-weight: 600;
-        }
-
-        /* Signatory block */
-        .signatory-block {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #d0d7de;
-            page-break-inside: avoid;
-        }
-
-        .signatory-left {
-            text-align: left;
-        }
-
-        .signatory-right {
-            text-align: right;
-        }
-
-        .signature-image {
-            max-width: 180px;
-            max-height: 60px;
-            margin-bottom: 6px;
-        }
-
-        .signatory-name {
-            font-weight: 700;
-            font-size: 9pt;
-            margin: 0;
-        }
-
-        .signatory-designation {
-            font-size: 8pt;
-            color: #555;
-            margin: 2px 0 0 0;
-        }
-
-        .signatory-date {
-            font-size: 8pt;
-            color: #666;
-            margin: 4px 0 0 0;
-        }
-
-        /* Quality invariants box */
-        .quality-box {
-            border: 2px solid #28a745;
-            background: #f0fff4;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 16px;
-        }
-
-        .quality-box.failed {
-            border-color: #dc3545;
-            background: #fff0f0;
-        }
-
-        .quality-title {
-            font-weight: 700;
-            font-size: 9pt;
-            color: #28a745;
-            margin-bottom: 8px;
-        }
-
-        .quality-box.failed .quality-title {
-            color: #dc3545;
-        }
-
-        .quality-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 6px;
-            font-size: 8.5pt;
-        }
-
-        .quality-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .quality-check {
-            width: 14px;
-            height: 14px;
-            border-radius: 3px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            flex-shrink: 0;
-        }
-
-        .quality-check.pass {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-
-        .quality-check.fail {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-
-        /* Formula calculations */
-        .formula-calc {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 4px;
-            padding: 10px;
-            margin-bottom: 10px;
-            font-size: 8.5pt;
-        }
-
-        .formula-calc .formula-header {
-            font-weight: 600;
-            color: #2c3e50;
-            margin-bottom: 6px;
-        }
-
-        .formula-calc .formula-expression {
-            font-family: monospace;
-            font-size: 8pt;
-            background: #fff;
-            padding: 4px 8px;
-            border-radius: 3px;
-            border: 1px solid #ddd;
-            margin: 4px 0;
-        }
-
-        .formula-calc .formula-result {
-            font-weight: 600;
-            color: #2c3e50;
-        }
-
-        /* Notes/remarks */
-        .remarks-block {
-            border: 1px solid #d0d7de;
-            border-radius: 4px;
-            padding: 12px;
-            background: #fafbfc;
-            font-size: 8.5pt;
-        }
-
-        .remarks-title {
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        /* Empty state */
-        .empty-state {
-            text-align: center;
-            color: #999;
-            font-style: italic;
-            padding: 20px;
-        }
-
         /* Watermark overlay */
         .watermark-overlay {
             position: fixed;
-            top: 42%;
+            top: 44%;
             left: 50%;
             transform: translate(-50%, -50%) rotate({{ watermark_config.angle_deg|default(-35) if watermark_config else -35 }}deg);
-            font-size: 48pt;
+            font-size: 42pt;
             font-weight: 700;
-            color: rgba(44, 62, 80, {{ watermark_config.opacity|default(0.12) if watermark_config else 0.12 }});
+            color: rgba(0, 0, 0, {{ watermark_config.opacity|default(0.10) if watermark_config else 0.10 }});
             pointer-events: none;
             z-index: 9999;
             white-space: nowrap;
             text-transform: uppercase;
-            letter-spacing: 4px;
+            letter-spacing: 3px;
         }
 
-        .mandatory-statements {
-            border-top: 1px solid #d0d7de;
-            margin-top: 16px;
-            padding-top: 10px;
+        /* Main Sheet Frame matching laboratory tabular format */
+        .report-sheet {
+            width: 100%;
+            border: 1.5px solid #000000;
+            background: #ffffff;
+        }
+
+        .sheet-banner {
+            background-color: #f8cbad;
+            color: #000000;
+            font-size: 13pt;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 8px;
+            border-bottom: 1.5px solid #000000;
+        }
+
+        .revision-notice {
+            background: #fff8e1;
+            border-bottom: 1px solid #000000;
+            padding: 4px 8px;
             font-size: 8pt;
-            color: #444;
+            color: #7c2d12;
         }
 
-        .mandatory-statements ul {
-            margin: 4px 0 0 16px;
-            padding: 0;
+        table.meta-grid,
+        table.results-grid,
+        table.footer-grid {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.meta-grid td {
+            border: 1px solid #000000;
+            padding: 4px 6px;
+            vertical-align: top;
+            font-size: 8.5pt;
+        }
+
+        table.meta-grid td.meta-label {
+            font-weight: 600;
+            width: 18%;
+            background: #ffffff;
+        }
+
+        table.meta-grid td.meta-value {
+            width: 34%;
+        }
+
+        table.meta-grid td.meta-label-right {
+            font-weight: 600;
+            width: 22%;
+        }
+
+        table.meta-grid td.meta-value-right {
+            width: 26%;
+        }
+
+        .subject-bar {
+            text-align: center;
+            border-top: 1px solid #000000;
+            border-bottom: 1px solid #000000;
+            padding: 5px 8px;
+            background: #ffffff;
+        }
+
+        .subject-title {
+            font-size: 11pt;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .results-subtitle {
+            font-size: 10pt;
+            font-weight: 700;
+            margin: 2px 0 0 0;
+        }
+
+        table.results-grid th,
+        table.results-grid td {
+            border: 1px solid #000000;
+            padding: 4px 6px;
+            font-size: 8.5pt;
+            vertical-align: middle;
+        }
+
+        table.results-grid thead th {
+            background-color: #f8cbad;
+            color: #000000;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        table.results-grid thead tr.sub-header th {
+            font-size: 7.5pt;
+            font-weight: 600;
+            padding: 2px 4px;
+        }
+
+        table.results-grid tbody td {
+            text-align: center;
+        }
+
+        table.results-grid tbody td.col-particular {
+            text-align: left;
+        }
+
+        table.results-grid tbody td.col-value {
+            font-weight: 600;
+        }
+
+        .block-row {
+            border-top: 1px solid #000000;
+            padding: 5px 8px;
+            font-size: 8.5pt;
+        }
+
+        .note-block {
+            border-top: 1px solid #000000;
+            padding: 6px 8px;
+            font-size: 8pt;
+            line-height: 1.4;
+        }
+
+        .tested-by-row {
+            border-top: 1px solid #000000;
+            padding: 5px 8px;
+            font-size: 8.5pt;
+        }
+
+        .signature-section {
+            border-top: 1px solid #000000;
+            padding: 8px 14px 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            page-break-inside: avoid;
+        }
+
+        .signature-meta-left {
+            font-size: 7.5pt;
+            color: #333333;
+        }
+
+        .signature-right {
+            text-align: center;
+            min-width: 190px;
+        }
+
+        .sig-heading {
+            font-weight: 700;
+            font-size: 9pt;
+            margin-bottom: 4px;
+        }
+
+        .signature-image {
+            max-width: 165px;
+            max-height: 54px;
+            display: block;
+            margin: 4px auto;
+        }
+
+        .signatory-name {
+            font-weight: 700;
+            font-size: 8.5pt;
+        }
+
+        .signatory-designation {
+            font-size: 8.5pt;
+            font-weight: 600;
+        }
+
+        .end-of-report {
+            text-align: center;
+            font-size: 8.5pt;
+            padding: 5px 0 2px 0;
+            font-weight: 500;
+        }
+
+        .custom-section {
+            border-top: 1px solid #000000;
+            padding: 6px 8px;
+            font-size: 8.5pt;
         }
 
         {{ styles_css|default('') }}
     </style>
 </head>
 <body>
+    {% set meta = report_meta|default({}) %}
     {% if watermark_config and watermark_config.enabled and watermark_config.text %}
     <div class="watermark-overlay">{{ watermark_config.text }}</div>
     {% endif %}
 
-    <!-- Header (repeated on every page) -->
+    <!-- Laboratory Page Header -->
     <div id="header">
         {% if header_config and header_config.custom_header_html %}
             {{ header_config.custom_header_html|safe }}
         {% else %}
         <div class="header-left">
             <div class="lab-name">{{ header_config.lab_name if header_config and header_config.lab_name else lab_info.name }}</div>
-            <div class="lab-accreditation">{{ lab_info.accreditation }}</div>
-            <div class="lab-address">{{ header_config.contact_details if header_config and header_config.contact_details else lab_info.address }}</div>
+            {% if lab_info.address %}
+            <div class="lab-address">{{ lab_info.address }}</div>
+            {% endif %}
+            <div class="lab-contact">
+                {% if header_config and header_config.contact_details %}
+                    {{ header_config.contact_details }}
+                {% else %}
+                    {% if lab_info.phone %}CONTACT: {{ lab_info.phone }}{% endif %}
+                    {% if lab_info.phone and lab_info.email %} | {% endif %}
+                    {% if lab_info.email %}{{ lab_info.email }}{% endif %}
+                {% endif %}
+            </div>
         </div>
         <div class="header-right">
-            <div class="report-title">{{ report_title|default('Test Report') }}</div>
-            <div class="ulr-number">{{ ulr_number }}</div>
-            <div class="report-number">Report No: {{ report_number }}</div>
-            {% if revision_info %}
-            <div style="font-size: 7.5pt; color: #b45309; font-weight: 600; margin-top: 3px;">
-                {{ revision_info.revision_banner }}
-            </div>
+            {% if header_config and header_config.logo_url %}
+            <img src="{{ header_config.logo_url }}" alt="Lab Logo" style="max-height: 36px; margin-bottom: 3px;" /><br>
             {% endif %}
+            <div class="ulr-badge">{{ ulr_number }}</div>
+            <div class="accred-label">{{ lab_info.accreditation }}</div>
         </div>
         {% endif %}
     </div>
 
-    <!-- Footer (repeated on every page) -->
+    <!-- Page Footer -->
     <div id="footer">
         {% if footer_config and footer_config.custom_footer_html %}
             {{ footer_config.custom_footer_html|safe }}
         {% else %}
-        <div class="footer-left">
-            {{ lab_info.name }} | {{ lab_info.email|default('') }} | {{ lab_info.phone|default('') }}
-        </div>
+        <div class="footer-left">{{ lab_info.name }}</div>
         <div class="footer-center">
             {% if not footer_config or footer_config.show_pagination is not defined or footer_config.show_pagination %}
             Page <span class="page-counter"></span>
             {% endif %}
         </div>
-        <div class="footer-right">
-            Generated: {{ generation_date }} {{ generation_time }} | {{ ulr_number }}
-        </div>
+        <div class="footer-right">{{ ulr_number }} | {{ report_number }}</div>
         {% endif %}
     </div>
 
-    <!-- Report Body -->
-    <div class="report-body">
+    <!-- Tabular Official Test Report Sheet -->
+    <div class="report-sheet">
+        <div class="sheet-banner">{{ report_title|default('Test Report') }}</div>
+
         {% if revision_info %}
-        <div style="background: #fffbeb; border: 1px solid #f59e0b; padding: 6px 10px; margin-bottom: 12px; font-size: 8.5pt; color: #92400e;">
+        <div class="revision-notice">
             <strong>{{ revision_info.revision_banner }}</strong>
             {% if revision_info.revision_reason %}
             — Reason: {{ revision_info.revision_reason }}
             {% endif %}
         </div>
         {% endif %}
-        <!-- Quality Invariants Validation Box -->
-        {% if quality_invariants %}
-        <div class="quality-box {% if not quality_invariants.validation.all_valid %}failed{% endif %}">
-            <div class="quality-title">
-                {% if quality_invariants.validation.all_valid %}
-                    ✓ Quality Invariants Validated
-                {% else %}
-                    ✗ Quality Invariant Validation Failed
-                {% endif %}
-            </div>
-            <div class="quality-list">
-                <div class="quality-item">
-                    <span class="quality-check {% if quality_invariants.validation.ulr_present %}pass{% else %}fail{% endif %}">✓</span>
-                    <span>ULR</span>
-                </div>
-                <div class="quality-item">
-                    <span class="quality-check {% if quality_invariants.validation.job_card_no_present %}pass{% else %}fail{% endif %}">✓</span>
-                    <span>Job Card No</span>
-                </div>
-                <div class="quality-item">
-                    <span class="quality-check {% if quality_invariants.validation.sample_ids_present %}pass{% else %}fail{% endif %}">✓</span>
-                    <span>Sample IDs</span>
-                </div>
-                <div class="quality-item">
-                    <span class="quality-check {% if quality_invariants.validation.test_dates_present %}pass{% else %}fail{% endif %}">✓</span>
-                    <span>Test Dates</span>
-                </div>
-                <div class="quality-item">
-                    <span class="quality-check {% if quality_invariants.validation.signatory_present and quality_invariants.validation.signatory_valid %}pass{% else %}fail{% endif %}">✓</span>
-                    <span>Auth. Signatory</span>
-                </div>
-            </div>
-        </div>
-        {% endif %}
 
-        <!-- Job Card & Customer Info -->
-        <div class="section">
-            <div class="section-title">Job Card & Customer Information</div>
-            <table class="kv-table">
-                <tr>
-                    <td>Job Card Number</td>
-                    <td>{{ job_card.job_card_number }}</td>
-                </tr>
-                <tr>
-                    <td>Job Card Date</td>
-                    <td>{{ job_card.job_card_date }}</td>
-                </tr>
-                <tr>
-                    <td>Customer Name</td>
-                    <td>{{ customer.name }}</td>
-                </tr>
-                <tr>
-                    <td>Customer Reference</td>
-                    <td>{{ customer.reference }}</td>
-                </tr>
-                <tr>
-                    <td>Project/Site</td>
-                    <td>{{ job_card.project_name }}</td>
-                </tr>
-                <tr>
-                    <td>Status</td>
-                    <td>{{ job_card.status }}</td>
-                </tr>
-            </table>
+        <!-- Sample, Customer & Job Card Metadata Grid -->
+        <table class="meta-grid">
+            <tr>
+                <td class="meta-label">Sample No:</td>
+                <td class="meta-value">{{ meta.sample_no|default('--') }}</td>
+                <td class="meta-label-right">Report No.:</td>
+                <td class="meta-value-right">
+                    {{ report_number }}
+                    {% if ulr_number %}<br><span style="font-size: 7.5pt; font-family: monospace;">{{ ulr_number }}</span>{% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="meta-label">Customer Name:</td>
+                <td class="meta-value">{{ customer.name|default('--') }}</td>
+                <td class="meta-label-right">Date of Receipt:</td>
+                <td class="meta-value-right">{{ meta.date_of_receipt|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Customer Address:</td>
+                <td class="meta-value">{{ customer.address or customer.city or '--' }}</td>
+                <td class="meta-label-right">Date of Testing (From):</td>
+                <td class="meta-value-right">{{ meta.testing_from|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Client ID:</td>
+                <td class="meta-value">{{ customer.customer_code|default('--') }}</td>
+                <td class="meta-label-right">to:</td>
+                <td class="meta-value-right">{{ meta.testing_to|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Source/Site:</td>
+                <td class="meta-value">{{ meta.source_site|default(job_card.project_name|default('--')) }}</td>
+                <td class="meta-label-right">Report Date:</td>
+                <td class="meta-value-right">{{ meta.report_date|default(generation_date) }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Sample Description:</td>
+                <td class="meta-value">{{ meta.sample_description|default('--') }}</td>
+                <td class="meta-label-right">Sample Condition:</td>
+                <td class="meta-value-right">{{ meta.sample_condition|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">ID No.:</td>
+                <td class="meta-value">{{ meta.id_no|default('--') }}</td>
+                <td class="meta-label-right">Temperature:</td>
+                <td class="meta-value-right">{{ meta.temperature|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Test:</td>
+                <td class="meta-value">{{ meta.test_name|default('--') }}</td>
+                <td class="meta-label-right">Job Card No.:</td>
+                <td class="meta-value-right">{{ job_card.job_card_number|default('--') }}</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Test ID:</td>
+                <td class="meta-value">{{ meta.test_id_number|default('--') }}</td>
+                <td class="meta-label-right">Status:</td>
+                <td class="meta-value-right">{{ job_card.status|default('--') }}</td>
+            </tr>
+        </table>
+
+        <!-- Subject Heading + Test Results Bar -->
+        <div class="subject-bar">
+            <div class="subject-title">{{ meta.subject_heading|default('Laboratory Test Evaluation') }}</div>
+            <div class="results-subtitle">Test Results</div>
         </div>
 
-        <!-- Sample Information -->
-        {% if samples %}
-        <div class="section">
-            <div class="section-title">Sample Information ({{ samples|length }} samples)</div>
-            <div class="sample-grid">
-                {% for sample in samples %}
-                <div class="sample-card">
-                    <div class="sample-id">{{ sample.sample_id }}</div>
-                    <div class="sample-detail"><strong>Description:</strong> {{ sample.description }}</div>
-                    <div class="sample-detail"><strong>Type:</strong> {{ sample.sample_type }}</div>
-                    <div class="sample-detail"><strong>Received:</strong> {{ sample.received_date }}</div>
-                    <div class="sample-detail"><strong>Condition:</strong> {{ sample.condition }}</div>
-                    <div class="sample-detail"><strong>Location:</strong> {{ sample.location }}</div>
-                    {% if sample.parameters %}
-                    <div class="sample-detail"><strong>Parameters:</strong> {{ sample.parameters|join(', ') }}</div>
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Test Execution Summary -->
-        {% if test_executions %}
-        <div class="section">
-            <div class="section-title">Test Execution Summary ({{ test_executions|length }} executions)</div>
-            <table class="test-results-table">
-                <thead>
-                    <tr>
-                        <th style="width: 8%">Sr.</th>
-                        <th style="width: 20%">Sample ID</th>
-                        <th style="width: 22%">Test Name</th>
-                        <th style="width: 12%">Method/Standard</th>
-                        <th style="width: 8%">Exec. Date</th>
-                        <th style="width: 8%">Status</th>
-                        <th style="width: 10%">Technician</th>
-                        <th style="width: 12%">Result Summary</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for exec in test_executions %}
+        <!-- Tabular Test Results -->
+        <table class="results-grid">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 6%;">Sr.</th>
+                    <th rowspan="2" style="width: 30%;">Test Particulars</th>
+                    <th rowspan="2" style="width: 12%;">Test Value</th>
+                    <th rowspan="2" style="width: 20%;">Test Method</th>
+                    <th rowspan="2" style="width: 10%;">Unit</th>
+                    <th style="width: 22%;">Specified Limits</th>
+                </tr>
+                <tr class="sub-header">
+                    <th>{{ meta.limits_subtitle|default('(Permissible / Acceptance Criteria)') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if result_rows %}
+                    {% for row in result_rows %}
                     <tr>
                         <td>{{ loop.index }}</td>
-                        <td>{{ exec.sample_id }}</td>
-                        <td>{{ exec.test_name }}</td>
-                        <td>{{ exec.method_standard }}</td>
-                        <td>{{ exec.execution_date }}</td>
-                        <td class="{% if exec.status == 'COMPLETED' %}pass{% elif exec.status == 'FAILED' %}fail{% else %}na{% endif %}">
-                            {{ exec.status }}
-                        </td>
-                        <td>{{ exec.technician }}</td>
-                        <td>{{ exec.result_summary }}</td>
+                        <td class="col-particular">{{ row.particular }}</td>
+                        <td class="col-value">{{ row.value }}</td>
+                        <td>{{ row.test_method|default('--') }}</td>
+                        <td>{{ row.unit|default('--') }}</td>
+                        <td>{{ row.specified_limits|default('--') }}</td>
                     </tr>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endif %}
-
-        <!-- Detailed Test Results with Formulas -->
-        {% if detailed_results %}
-        <div class="section">
-            <div class="section-title">Detailed Test Results</div>
-            {% for detail in detailed_results %}
-            <div class="formula-calc">
-                <div class="formula-header">{{ detail.test_name }} ({{ detail.sample_id }})</div>
-                <div class="formula-expression">{{ detail.formula_expression }}</div>
-                {% if detail.parameters %}
-                <div><strong>Parameters:</strong></div>
-                <table class="data-table" style="margin-top: 6px;">
-                    <thead>
-                        <tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Spec Min</th><th>Spec Max</th><th>Pass/Fail</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for param in detail.parameters %}
-                        <tr>
-                            <td>{{ param.name }}</td>
-                            <td>{{ param.value }}</td>
-                            <td>{{ param.unit }}</td>
-                            <td>{{ param.spec_min }}</td>
-                            <td>{{ param.spec_max }}</td>
-                            <td class="{% if param.pass_fail == 'PASS' %}pass{% elif param.pass_fail == 'FAIL' %}fail{% else %}na{% endif %}">{{ param.pass_fail }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% endif %}
-                <div class="formula-result">Result: {{ detail.calculated_result }} {{ detail.result_unit }}</div>
-                {% if detail.spec_min is not none and detail.spec_max is not none %}
-                <div class="formula-result">Spec: {{ detail.spec_min }} - {{ detail.spec_max }} {{ detail.result_unit }}
-                    <span class="{% if detail.conforms %}pass{% else %}fail{% endif %}">
-                        ({{ 'Conforms' if detail.conforms else 'Does Not Conform' }})
-                    </span>
-                </div>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        <!-- Equipment Used -->
-        {% if equipment %}
-        <div class="section">
-            <div class="section-title">Equipment Used</div>
-            <table class="equipment-table">
-                <thead>
+                {% elif test_results %}
+                    {% for tr in test_results %}
                     <tr>
-                        <th style="width: 25%">Equipment Name</th>
-                        <th style="width: 15%">Equipment Code</th>
-                        <th style="width: 15%">Calibration Due</th>
-                        <th style="width: 15%">Calibration Status</th>
-                        <th style="width: 15%">Used For</th>
-                        <th style="width: 15%">Operator</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for eq in equipment %}
-                    <tr>
-                        <td>{{ eq.name }}</td>
-                        <td>{{ eq.code }}</td>
-                        <td>{{ eq.calibration_due }}</td>
-                        <td class="{% if eq.calibration_status == 'VALID' %}pass{% elif eq.calibration_status == 'EXPIRED' %}fail{% else %}na{% endif %}">
-                            {{ eq.calibration_status }}
-                        </td>
-                        <td>{{ eq.used_for }}</td>
-                        <td>{{ eq.operator }}</td>
+                        <td>{{ loop.index }}</td>
+                        <td class="col-particular">{{ tr.test_name }} ({{ tr.test_id_number }})</td>
+                        <td class="col-value">{{ tr.calculated_values or tr.field_values or '--' }}</td>
+                        <td>{{ tr.test_method|default('--') }}</td>
+                        <td>--</td>
+                        <td>--</td>
                     </tr>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endif %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="padding: 12px; color: #555;">No test observations recorded.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
 
-        <!-- Deviations/Non-Conformances -->
         {% if deviations %}
-        <div class="section">
-            <div class="section-title">Deviations / Non-Conformances ({{ deviations|length }})</div>
+        <div class="block-row">
+            <strong>Deviations / Observations:</strong>
             {% for dev in deviations %}
-            <div class="deviation-item">
-                <div class="deviation-header">{{ dev.type }} - {{ dev.test_name }} ({{ dev.sample_id }})</div>
-                <div class="deviation-text">{{ dev.description }}</div>
-                <div class="deviation-text"><strong>Impact:</strong> {{ dev.impact }} | <strong>Disposition:</strong> {{ dev.disposition }}</div>
-                {% if dev.root_cause %}
-                <div class="deviation-text"><strong>Root Cause:</strong> {{ dev.root_cause }}</div>
-                {% endif %}
-                {% if dev.corrective_action %}
-                <div class="deviation-text"><strong>Corrective Action:</strong> {{ dev.corrective_action }}</div>
-                {% endif %}
-            </div>
+                {{ dev.description }}{% if not loop.last %}; {% endif %}
             {% endfor %}
         </div>
         {% endif %}
 
-        <!-- Environmental Conditions -->
-        {% if env_conditions %}
-        <div class="section">
-            <div class="section-title">Environmental Conditions During Testing</div>
-            <table class="kv-table">
-                {% for key, value in env_conditions.items() %}
-                <tr>
-                    <td>{{ key }}</td>
-                    <td>{{ value }}</td>
-                </tr>
-                {% endfor %}
-            </table>
-        </div>
-        {% endif %}
-
-        <!-- Remarks/Notes -->
-        {% if remarks %}
-        <div class="section">
-            <div class="section-title">Remarks / Notes</div>
-            <div class="remarks-block">
-                <div class="remarks-title">Report Remarks:</div>
-                <div>{{ remarks }}</div>
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Signatory Block -->
-        {% if signatory %}
-        <div class="signatory-block">
-            <div class="signatory-left">
-                {% set sig_img = signatory.captured_signature_base64 or signatory.digital_signature_base64 or signatory.digital_signature_url %}
-                {% if sig_img %}
-                <img src="{{ sig_img }}" alt="Digital Signature" class="signature-image" />
-                {% endif %}
-                <div class="signatory-name">{{ signatory.employee_name }}</div>
-                <div class="signatory-designation">{{ signatory.designation }}</div>
-                {% if signatory.qualification %}
-                <div class="signatory-designation">{{ signatory.qualification }}</div>
-                {% endif %}
-                <div class="signatory-date">Signed: {{ generation_date }}</div>
-            </div>
-            <div class="signatory-right">
-                {% if signatory.stamp_image_url and (signatory.stamp_image_url.startswith('data:') or signatory.stamp_image_url.startswith('http')) %}
-                <img src="{{ signatory.stamp_image_url }}" alt="Official Lab Stamp" style="max-height: 48px; margin-bottom: 4px;" />
-                {% endif %}
-                <div style="font-size: 8pt; color: #666;">Authorized Signatory</div>
-                <div style="font-size: 7pt; color: #999; margin-top: 4px;">
-                    {{ ulr_number }} | {{ report_number }}
-                </div>
-            </div>
-        </div>
-        {% else %}
-        <div class="signatory-block">
-            <div class="signatory-left">
-                <div style="color: #dc3545; font-weight: 600;">⚠ No Authorized Signatory Assigned</div>
-                <div style="font-size: 8pt; color: #666; margin-top: 4px;">This report requires an authorized signatory before release.</div>
-            </div>
-        </div>
-        {% endif %}
-        <!-- Custom Configured Sections -->
         {% if custom_sections %}
             {% for sec in custom_sections %}
-            <div class="section" data-section-key="{{ sec.section_key }}">
-                <div class="section-title">{{ sec.display_name }}</div>
-                {% if sec.rendered_html %}
-                    {{ sec.rendered_html|safe }}
-                {% endif %}
+            <div class="custom-section" data-section-key="{{ sec.section_key }}">
+                <strong>{{ sec.display_name }}:</strong>
+                {% if sec.rendered_html %}{{ sec.rendered_html|safe }}{% endif %}
             </div>
             {% endfor %}
         {% endif %}
 
-        <!-- Mandatory Statements & Legal Disclaimers -->
-        {% if mandatory_statements or (footer_config and footer_config.disclaimer_text) %}
-        <div class="mandatory-statements">
-            <strong>Notes &amp; Mandatory Statements:</strong>
-            <ul>
+        <!-- Remark if Any -->
+        <div class="block-row">
+            <strong>Remark if Any:</strong> {{ remarks if remarks else '--' }}
+        </div>
+
+        <!-- Note / Disclaimers -->
+        <div class="note-block">
+            <strong>Note:</strong>
+            {% if mandatory_statements or (footer_config and footer_config.disclaimer_text) %}
                 {% for stmt in mandatory_statements|default([]) %}
-                <li>{{ stmt.text }}</li>
+                    {{ loop.index }}) {{ stmt.text }}{% if not loop.last %} {% endif %}
                 {% endfor %}
                 {% if footer_config and footer_config.disclaimer_text %}
-                <li>{{ footer_config.disclaimer_text }}</li>
+                    {{ (mandatory_statements|length + 1) if mandatory_statements else 1 }}) {{ footer_config.disclaimer_text }}
                 {% endif %}
-            </ul>
+            {% else %}
+                1) The test report and results relate to the particular specimen/sample(s) of the material as delivered/received and tested in laboratory.
+                2) Any test report shall not be reproduced except in full, without the written permission from {{ lab_info.name }}.
+            {% endif %}
         </div>
-        {% endif %}
+
+        <!-- Tested By -->
+        <div class="tested-by-row">
+            <strong>Tested by:</strong> {{ meta.tested_by|default('--') }}
+        </div>
+
+        <!-- Authorized Signatory Block -->
+        <div class="signature-section">
+            <div class="signature-meta-left">
+                {% if equipment_used %}
+                <div><strong>Equipment:</strong> {{ equipment_used|join(', ') }}</div>
+                {% endif %}
+                <div>ULR: {{ ulr_number }} | Report: {{ report_number }}</div>
+            </div>
+            <div class="signature-right">
+                <div class="sig-heading">Authorized Signatory</div>
+                {% if signatory %}
+                    {% set sig_img = signatory.captured_signature_base64 or signatory.digital_signature_base64 or signatory.digital_signature_url %}
+                    {% if sig_img %}
+                    <img src="{{ sig_img }}" alt="Digital Signature" class="signature-image" />
+                    {% endif %}
+                    {% if signatory.stamp_image_url and (signatory.stamp_image_url.startswith('data:') or signatory.stamp_image_url.startswith('http')) %}
+                    <img src="{{ signatory.stamp_image_url }}" alt="Official Stamp" style="max-height: 44px; margin: 2px auto; display: block;" />
+                    {% endif %}
+                    <div class="signatory-name">{{ signatory.employee_name|default('Authorized Signatory') }}</div>
+                    <div class="signatory-designation">{{ signatory.designation|default('Technical Manager') }}</div>
+                {% else %}
+                    <div style="height: 36px;"></div>
+                    <div class="signatory-designation">Pending Authorization</div>
+                {% endif %}
+            </div>
+        </div>
     </div>
+
+    <div class="end-of-report">End of the Report</div>
 </body>
 </html>

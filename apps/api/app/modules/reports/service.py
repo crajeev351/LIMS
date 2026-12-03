@@ -268,6 +268,9 @@ class ReportGenerationService:
             )
 
         await self.session.flush()
+        from sqlalchemy.orm.attributes import set_committed_value
+
+        set_committed_value(version, "report", test_report)
         return version
 
     async def _validate_template(
@@ -360,13 +363,26 @@ class ReportGenerationService:
         )
         lab_info = snapshot.get("laboratory") or snapshot.get("laboratory_info") or {}
         customer = snapshot.get("customer") or snapshot.get("customer_info") or {}
+        signatory_ctx = snapshot.get("signatory")
+        if signatory_ctx is None and signatory is not None:
+            signatory_ctx = {
+                "id": str(signatory.id),
+                "employee_id": str(signatory.employee_id),
+                "employee_name": "Authorized Signatory",
+                "name": "Authorized Signatory",
+                "designation": signatory.designation,
+                "qualification": signatory.qualification,
+                "digital_signature_url": signatory.digital_signature_url,
+                "digital_signature_base64": signatory.digital_signature_base64,
+                "stamp_image_url": signatory.stamp_image_url,
+            }
         context = {
             **snapshot,
             "lab_info": lab_info,
             "customer": customer,
             "ulr_number": ulr_number,
             "report_number": report_number,
-            "signatory": signatory,
+            "signatory": signatory_ctx,
             "template": template,
             "header_config": resolved.effective_header_config,
             "footer_config": resolved.effective_footer_config,
@@ -539,6 +555,9 @@ class ReportGenerationService:
         await self.session.flush()
 
         test_report.current_version_id = version.id
+        from sqlalchemy.orm.attributes import set_committed_value
+
+        set_committed_value(version, "report", test_report)
         return version
 
     async def _create_report_signature(
@@ -630,6 +649,9 @@ class ReportGenerationService:
         test_report.released_at = now
 
         await self.session.flush()
+        from sqlalchemy.orm.attributes import set_committed_value
+
+        set_committed_value(version, "report", test_report)
         return version
 
     async def amend_report(

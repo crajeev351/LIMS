@@ -217,3 +217,42 @@ async def update_retention_policy(
     return await FinancialPeriodService.update_retention_policy(
         db, context.tenant_id, context.user.id, payload
     )
+
+
+@period_router.get("/audit-history")
+async def list_financial_audit_history(
+    entity_type: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> list[dict[str, Any]]:
+    from sqlalchemy import select
+
+    from app.modules.configuration.models import ConfigurationAuditLog
+
+    await set_tenant_context(db, context.tenant_id)
+    stmt = select(ConfigurationAuditLog).where(ConfigurationAuditLog.tenant_id == context.tenant_id)
+    if entity_type and entity_type.strip():
+        stmt = stmt.where(ConfigurationAuditLog.entity_type == entity_type.strip().upper())
+    rows = list(
+        (
+            await db.scalars(stmt.order_by(ConfigurationAuditLog.created_at.desc()).limit(limit))
+        ).all()
+    )
+    return [
+        {
+            "id": str(r.id),
+            "entity_type": r.entity_type,
+            "entity_id": str(r.entity_id) if r.entity_id else None,
+            "action": r.action,
+            "changed_by_user_id": str(r.changed_by_user_id) if r.changed_by_user_id else None,
+            "before_state": r.before_state,
+            "after_state": r.after_state,
+            "change_reason": r.change_reason,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]

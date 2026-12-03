@@ -364,6 +364,33 @@ Tax: {html.escape(currency_code)} {tax_amount} |
 </html>"""
 
 
+async def fetch_or_render_pdf_bytes(
+    *,
+    tenant_id: uuid.UUID,
+    pdf_file_key: str | None,
+    html_fallback: str,
+) -> bytes:
+    """Download stored PDF bytes from S3 when present, else deterministically render HTML."""
+    import logging
+
+    if pdf_file_key:
+        storage = get_storage_service()
+        try:
+            data, _meta = storage.download_file(
+                tenant_id=str(tenant_id),
+                object_key=pdf_file_key,
+            )
+            if data:
+                return bytes(data)
+        except Exception as exc:
+            logging.getLogger(__name__).debug(
+                "Falling back to deterministic HTML->PDF render for key %s: %s",
+                pdf_file_key,
+                exc,
+            )
+    return generate_pdf_bytes_from_html(html_fallback)
+
+
 async def render_and_store_financial_pdf(
     *,
     tenant_id: uuid.UUID,

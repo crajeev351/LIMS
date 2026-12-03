@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, Query, Request, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.deps import get_db_session
@@ -193,4 +194,68 @@ async def mark_payment_bounced(
     await set_tenant_context(db, context.tenant_id)
     return await PaymentService.mark_bounced(
         db, context.tenant_id, payment_id, context.user.id, payload.reason
+    )
+
+
+@payment_router.get("/{payment_id}/receipt/pdf")
+async def download_payment_receipt_pdf(
+    payment_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.PAYMENTS.value, PermissionAction.VIEW.value)
+    ),
+) -> Response:
+    from app.core.exceptions import NotFoundError
+    from app.modules.billing.document_utils import (
+        fetch_or_render_pdf_bytes,
+        get_document_label,
+        render_financial_document_html,
+        resolve_customer_and_state,
+    )
+
+    await set_tenant_context(db, context.tenant_id)
+    pay = await PaymentService.get_payment(db, context.tenant_id, payment_id)
+    if not pay.receipt:
+        raise NotFoundError("Payment receipt is available only after payment verification.")
+    title_lbl = await get_document_label(db, context.tenant_id, "PAYMENT_RECEIPT_TITLE")
+    _, cust_name, _ = await resolve_customer_and_state(db, context.tenant_id, pay.customer_id)
+    html_str = render_financial_document_html(
+        document_title=title_lbl.label_text,
+        mandatory_notice="ADVANCE PAYMENT RECEIPT" if pay.is_advance else None,
+        doc_number=pay.receipt.receipt_number,
+        doc_date=pay.receipt.receipt_date.isoformat(),
+        secondary_date_label="Method / Ref",
+        secondary_date_value=f"{pay.payment_method_code} / {pay.payment_reference or '-'}",
+        customer_name=cust_name or "",
+        customer_address=None,
+        currency_code=pay.currency_code,
+        items=[
+            {
+                "description": f"Payment received via {pay.payment_method_code}"
+                + (" (Advance)" if pay.is_advance else ""),
+                "hsn_sac_code": None,
+                "quantity": Decimal("1.000"),
+                "unit_rate": pay.amount,
+                "taxable_value": pay.amount,
+                "tax_amount": Decimal("0.00"),
+                "line_total": pay.amount,
+            }
+        ],
+        subtotal_amount=pay.amount,
+        discount_amount=Decimal("0.00"),
+        taxable_amount=pay.amount,
+        tax_amount=Decimal("0.00"),
+        total_amount=pay.amount,
+    )
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=context.tenant_id,
+        pdf_file_key=pay.receipt.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{pay.receipt.receipt_number.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
     )

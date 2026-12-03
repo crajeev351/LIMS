@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.deps import get_db_session
@@ -157,6 +157,68 @@ async def generate_quotation_pdf(
     await set_tenant_context(db, context.tenant_id)
     quote = await QuotationService.generate_quotation_pdf(db, context.tenant_id, quotation_id)
     return QuotationResponse.model_validate(quote)
+
+
+@quote_proforma_router.get("/quotations/{quotation_id}/pdf")
+async def download_quotation_pdf(
+    quotation_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> Response:
+    from app.modules.billing.document_utils import (
+        fetch_or_render_pdf_bytes,
+        get_document_label,
+        render_financial_document_html,
+        resolve_customer_and_state,
+    )
+
+    await set_tenant_context(db, context.tenant_id)
+    quote = await QuotationService.get_quotation(db, context.tenant_id, quotation_id)
+    notice_lbl = await get_document_label(db, context.tenant_id, "QUOTATION_NOT_TAX_INVOICE")
+    _, cust_name, _ = await resolve_customer_and_state(db, context.tenant_id, quote.customer_id)
+    html_str = render_financial_document_html(
+        document_title="QUOTATION",
+        mandatory_notice=notice_lbl.label_text,
+        doc_number=quote.quotation_number,
+        doc_date=quote.quotation_date.isoformat(),
+        secondary_date_label="Valid Until",
+        secondary_date_value=quote.validity_date.isoformat(),
+        customer_name=cust_name or "",
+        customer_address=quote.billing_address_snapshot,
+        currency_code=quote.currency_code,
+        items=[
+            {
+                "description": it.description,
+                "hsn_sac_code": it.hsn_sac_code,
+                "quantity": it.quantity,
+                "unit_rate": it.unit_rate,
+                "taxable_value": it.taxable_value,
+                "tax_amount": it.tax_amount,
+                "line_total": it.line_total,
+            }
+            for it in quote.items
+        ],
+        subtotal_amount=quote.subtotal_amount,
+        discount_amount=quote.discount_amount,
+        taxable_amount=quote.taxable_amount,
+        tax_amount=quote.tax_amount,
+        total_amount=quote.total_payable_amount,
+        terms_and_conditions=quote.terms_and_conditions,
+    )
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=context.tenant_id,
+        pdf_file_key=quote.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{quote.quotation_number.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )
 
 
 @quote_proforma_router.post(
@@ -360,3 +422,64 @@ async def update_document_label(
         "is_protected_mandatory": lbl.is_protected_mandatory,
         "is_active": lbl.is_active,
     }
+
+
+@quote_proforma_router.get("/proformas/{proforma_id}/pdf")
+async def download_proforma_pdf(
+    proforma_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> Response:
+    from app.modules.billing.document_utils import (
+        fetch_or_render_pdf_bytes,
+        render_financial_document_html,
+        resolve_customer_and_state,
+    )
+
+    await set_tenant_context(db, context.tenant_id)
+    pi = await ProformaInvoiceService.get_proforma(db, context.tenant_id, proforma_id)
+    _, cust_name, _ = await resolve_customer_and_state(db, context.tenant_id, pi.customer_id)
+    html_str = render_financial_document_html(
+        document_title="PROFORMA INVOICE",
+        mandatory_notice=pi.mandatory_marking_text,
+        doc_number=pi.proforma_number,
+        doc_date=pi.proforma_date.isoformat(),
+        secondary_date_label="Valid Until",
+        secondary_date_value=pi.validity_date.isoformat(),
+        customer_name=cust_name or "",
+        customer_address=None,
+        currency_code=pi.currency_code,
+        items=[
+            {
+                "description": it.description,
+                "hsn_sac_code": it.hsn_sac_code,
+                "quantity": it.quantity,
+                "unit_rate": it.unit_rate,
+                "taxable_value": it.taxable_value,
+                "tax_amount": it.tax_estimate_amount,
+                "line_total": it.line_total,
+            }
+            for it in pi.items
+        ],
+        subtotal_amount=pi.subtotal_amount,
+        discount_amount=pi.discount_amount,
+        taxable_amount=pi.taxable_amount,
+        tax_amount=pi.tax_estimate_amount,
+        total_amount=pi.total_amount,
+        payment_instructions=pi.payment_instructions,
+        terms_and_conditions=pi.terms_and_conditions,
+    )
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=context.tenant_id,
+        pdf_file_key=pi.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{pi.proforma_number.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )

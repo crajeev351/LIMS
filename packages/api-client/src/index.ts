@@ -255,6 +255,31 @@ export class ApiClient {
     return this.request<T>(path, { ...options, method: "DELETE" });
   }
 
+  /**
+   * Downloads a binary response (PDF, XLSX, CSV, ZIP) with authenticated headers.
+   */
+  public async downloadBlob(
+    path: string,
+    params?: Record<string, string | number | boolean | undefined>
+  ): Promise<{ blob: Blob; filename: string | null; contentType: string | null }> {
+    const headers = await this.buildHeaders(undefined, path);
+    headers.delete("Content-Type");
+    const response = await fetch(this.buildUrl(path, params), {
+      headers,
+      credentials: "include",
+    });
+    if (!response.ok) {
+      await this.handleErrorResponse(response);
+    }
+    const cd = response.headers.get("content-disposition") || "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] || null,
+      contentType: response.headers.get("content-type"),
+    };
+  }
+
   // -------------------------------------------------------------------------
   // Typed Domain Operations (Level L1.11)
   // -------------------------------------------------------------------------

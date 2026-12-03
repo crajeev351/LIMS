@@ -1575,7 +1575,7 @@ export default function MasterTestsPage() {
 
                             {filteredEditFormulas.length === 0 ? (
                               <div className="p-4 text-center text-xs text-slate-400">
-                                No formulas found matching "{editFormulaSearchQuery}"
+                                No formulas found matching &ldquo;{editFormulaSearchQuery}&rdquo;
                               </div>
                             ) : (
                               filteredEditFormulas.map((f) => {

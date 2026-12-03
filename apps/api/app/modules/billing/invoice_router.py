@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.deps import get_db_session
@@ -157,4 +158,75 @@ async def send_invoice(
         context.user.id,
         payload.recipient_email,
         payload.message,
+    )
+
+
+@invoice_router.get("/{invoice_id}/pdf")
+async def download_invoice_pdf(
+    invoice_id: uuid.UUID,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> Response:
+    from app.modules.billing.document_utils import (
+        fetch_or_render_pdf_bytes,
+        get_document_label,
+        render_financial_document_html,
+    )
+
+    await set_tenant_context(db, context.tenant_id)
+    inv = await InvoiceService.get_invoice(db, context.tenant_id, invoice_id)
+    title_lbl = await get_document_label(db, context.tenant_id, "TAX_INVOICE_TITLE")
+    tax_total = (
+        Decimal(str(inv.cgst_amount))
+        + Decimal(str(inv.sgst_amount))
+        + Decimal(str(inv.igst_amount))
+        + Decimal(str(inv.cess_amount))
+    )
+    doc_no = inv.invoice_number or inv.draft_reference
+    html_str = render_financial_document_html(
+        document_title=title_lbl.label_text,
+        mandatory_notice="REVERSE CHARGE APPLICABLE" if inv.is_reverse_charge else None,
+        doc_number=doc_no,
+        doc_date=inv.invoice_date.isoformat(),
+        secondary_date_label="Due Date",
+        secondary_date_value=inv.due_date.isoformat(),
+        customer_name=str(inv.customer_snapshot_json.get("name") or ""),
+        customer_address=str(inv.customer_snapshot_json.get("address") or ""),
+        currency_code=inv.currency_code,
+        items=[
+            {
+                "description": it.description,
+                "hsn_sac_code": it.hsn_sac_code,
+                "quantity": it.quantity,
+                "unit_rate": it.unit_rate,
+                "taxable_value": it.taxable_value,
+                "tax_amount": (
+                    Decimal(str(it.cgst_amount))
+                    + Decimal(str(it.sgst_amount))
+                    + Decimal(str(it.igst_amount))
+                    + Decimal(str(it.cess_amount))
+                ),
+                "line_total": it.line_total,
+            }
+            for it in inv.items
+        ],
+        subtotal_amount=inv.subtotal_amount,
+        discount_amount=inv.discount_amount,
+        taxable_amount=inv.taxable_amount,
+        tax_amount=tax_total,
+        total_amount=inv.total_amount,
+    )
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=context.tenant_id,
+        pdf_file_key=inv.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{doc_no.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
     )

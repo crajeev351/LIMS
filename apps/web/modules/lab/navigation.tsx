@@ -8,17 +8,24 @@ import {
   ClipboardCheck,
   ClipboardList,
   Cpu,
+  CreditCard,
   FileSpreadsheet,
+  FileText,
   FlaskConical,
   FolderTree,
   Gauge,
   History,
   Inbox,
   KeyRound,
+  Receipt,
+  Scale,
   Settings,
   ShieldCheck,
+  Tags,
+  Truck,
   UserPlus,
   Users,
+  Wallet,
   Workflow,
 } from "lucide-react";
 import type { NavItem } from "@/components/layout/DashboardShell";
@@ -55,6 +62,14 @@ export function getLabRoleCategory(
     return "AUDITOR";
   }
   if (
+    combined.includes("BILLING_EXEC") ||
+    combined.includes("BILL") ||
+    combined.includes("FINANCE") ||
+    combined.includes("ACCOUNT")
+  ) {
+    return "BILLING";
+  }
+  if (
     combined.includes("TECHNICAL_MGR") ||
     combined.includes("QUALITY_MGR") ||
     combined.includes("REPORT_MGR") ||
@@ -83,20 +98,13 @@ export function getLabRoleCategory(
   ) {
     return "SAMPLE_RECEIVER";
   }
-  if (
-    combined.includes("BILLING_EXEC") ||
-    combined.includes("BILL") ||
-    combined.includes("FINANCE") ||
-    combined.includes("ACCOUNT")
-  ) {
-    return "BILLING";
-  }
   return "OTHER";
 }
 
 export function getLabPortalHome(role?: string | null, roleName?: string | null): string {
   const cat = getLabRoleCategory(role, roleName);
   if (cat === "ADMIN") return "/lab/dashboard";
+  if (cat === "BILLING") return "/lab/billing";
   if (cat === "TECHNICIAN") return "/lab/testing";
   if (cat === "MANAGER") return "/lab/testing/review-queue";
   if (cat === "SIGNATORY") return "/lab/reports/preview";
@@ -180,6 +188,18 @@ export function canAccessLabPath(
       path === "/lab/reports/register" ||
       path === "/lab/audit-logs" ||
       path === "/lab/testing/review-queue" ||
+      path === "/lab/notifications" ||
+      path === "/lab/billing" ||
+      path.startsWith("/lab/billing/")
+    );
+  }
+
+  if (cat === "BILLING") {
+    return (
+      path === "/lab/billing" ||
+      path.startsWith("/lab/billing/") ||
+      path === "/lab/customers" ||
+      path.startsWith("/lab/customers/") ||
       path === "/lab/notifications"
     );
   }
@@ -260,6 +280,101 @@ export const labNavItems: NavItem[] = [
         label: "Report Register & Archive",
         href: "/lab/reports/register",
         icon: <FolderTree className="w-4 h-4" />,
+      },
+    ],
+  },
+  {
+    label: "Billing & Finance",
+    icon: <Wallet className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Accounts Dashboard",
+        href: "/lab/billing",
+        icon: <BarChart3 className="w-4 h-4" />,
+      },
+      {
+        label: "Quotations",
+        href: "/lab/billing/quotations",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        label: "Proforma Invoices",
+        href: "/lab/billing/proformas",
+        icon: <FileSpreadsheet className="w-4 h-4" />,
+      },
+      {
+        label: "Invoice Register",
+        href: "/lab/billing/invoices",
+        icon: <Receipt className="w-4 h-4" />,
+      },
+      {
+        label: "Create Tax Invoice",
+        href: "/lab/billing/invoices/new",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        label: "Record Payment",
+        href: "/lab/billing/payments/new",
+        icon: <CreditCard className="w-4 h-4" />,
+      },
+      {
+        label: "Payment Verification",
+        href: "/lab/billing/payments/verification",
+        icon: <ShieldCheck className="w-4 h-4" />,
+      },
+      {
+        label: "Payment Receipts",
+        href: "/lab/billing/payments/receipts",
+        icon: <Receipt className="w-4 h-4" />,
+      },
+      {
+        label: "Customer Ledger",
+        href: "/lab/billing/ledger",
+        icon: <BookOpen className="w-4 h-4" />,
+      },
+      {
+        label: "Outstanding & Collections",
+        href: "/lab/billing/outstanding",
+        icon: <Scale className="w-4 h-4" />,
+      },
+      {
+        label: "Credit Notes",
+        href: "/lab/billing/credit-notes",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        label: "Debit Notes",
+        href: "/lab/billing/debit-notes",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
+      {
+        label: "Operational Expenses",
+        href: "/lab/billing/expenses",
+        icon: <Wallet className="w-4 h-4" />,
+      },
+      { label: "Vendors", href: "/lab/billing/vendors", icon: <Truck className="w-4 h-4" /> },
+      { label: "Pricing Rules", href: "/lab/billing/pricing", icon: <Tags className="w-4 h-4" /> },
+      {
+        label: "Customer Pricing",
+        href: "/lab/billing/customer-pricing",
+        icon: <Users className="w-4 h-4" />,
+      },
+      {
+        label: "GST & Financial Controls",
+        href: "/lab/billing/gst-configuration",
+        icon: <Settings className="w-4 h-4" />,
+      },
+      {
+        label: "Financial Reports",
+        href: "/lab/billing/reports",
+        icon: <BarChart3 className="w-4 h-4" />,
+      },
+      {
+        label: "Financial Audit History",
+        href: "/lab/billing/audit-history",
+        icon: <History className="w-4 h-4" />,
       },
     ],
   },
@@ -451,9 +566,55 @@ export const auditorNavItems: NavItem[] = [
   },
 ];
 
+export const billingNavItems: NavItem[] = [
+  { label: "Accounts Dashboard", href: "/lab/billing", icon: <BarChart3 className="w-4 h-4" /> },
+  { label: "Customer Directory", href: "/lab/customers", icon: <Building2 className="w-4 h-4" /> },
+  { label: "Quotations", href: "/lab/billing/quotations", icon: <FileText className="w-4 h-4" /> },
+  {
+    label: "Proforma Invoices",
+    href: "/lab/billing/proformas",
+    icon: <FileSpreadsheet className="w-4 h-4" />,
+  },
+  { label: "Tax Invoices", href: "/lab/billing/invoices", icon: <Receipt className="w-4 h-4" /> },
+  {
+    label: "Payments",
+    href: "/lab/billing/payments/new",
+    icon: <CreditCard className="w-4 h-4" />,
+  },
+  { label: "Customer Ledger", href: "/lab/billing/ledger", icon: <BookOpen className="w-4 h-4" /> },
+  { label: "Outstanding", href: "/lab/billing/outstanding", icon: <Scale className="w-4 h-4" /> },
+  {
+    label: "Credit & Debit Notes",
+    href: "/lab/billing/credit-notes",
+    icon: <FileText className="w-4 h-4" />,
+  },
+  { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
+  {
+    label: "Expenses & Vendors",
+    href: "/lab/billing/expenses",
+    icon: <Truck className="w-4 h-4" />,
+  },
+  {
+    label: "GST & Pricing Config",
+    href: "/lab/billing/gst-configuration",
+    icon: <Settings className="w-4 h-4" />,
+  },
+  {
+    label: "Financial Reports",
+    href: "/lab/billing/reports",
+    icon: <BarChart3 className="w-4 h-4" />,
+  },
+  {
+    label: "Audit History",
+    href: "/lab/billing/audit-history",
+    icon: <History className="w-4 h-4" />,
+  },
+];
+
 export function getLabNavItemsForRole(role?: string | null, roleName?: string | null): NavItem[] {
   const cat = getLabRoleCategory(role, roleName);
   if (cat === "ADMIN") return labNavItems;
+  if (cat === "BILLING") return billingNavItems;
   if (cat === "TECHNICIAN") return technicianNavItems;
   if (cat === "MANAGER") return managerNavItems;
   if (cat === "SIGNATORY") return signatoryNavItems;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -16,7 +17,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
+  Wallet,
 } from "lucide-react";
+import { CustomerBillingTabs } from "@/components/billing/CustomerBillingTabs";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -138,6 +141,7 @@ export default function LabCustomersPage() {
   const [isUpdatingPortalStatus, setIsUpdatingPortalStatus] = useState(false);
   const [latestInviteResult, setLatestInviteResult] = useState<PortalInviteResult | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [billingDrawerCustomer, setBillingDrawerCustomer] = useState<CustomerRow | null>(null);
 
   const loadData = async () => {
     try {
@@ -426,6 +430,29 @@ export default function LabCustomersPage() {
               {row.portal_account_email}
             </div>
           )}
+        </div>
+      ),
+    },
+    {
+      header: "Billing & Ledger",
+      key: "billing_tabs",
+      render: (row: CustomerRow) => (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setBillingDrawerCustomer(row)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold whitespace-nowrap"
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Billing Tabs</span>
+          </button>
+          <Link
+            href={`/lab/customers/${row.id}`}
+            className="inline-flex items-center px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+            title="Open Customer Profile Page"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
         </div>
       ),
     },
@@ -1054,6 +1081,32 @@ export default function LabCustomersPage() {
                   )}
                 </>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Customer Billing, Invoices, Payments, Ledger & Credit Tabs */}
+        {billingDrawerCustomer && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    {billingDrawerCustomer.customer_code} — {billingDrawerCustomer.name}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Invoices, Payments, Authoritative Ledger Statement &amp; Credit Controls
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBillingDrawerCustomer(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
+              <CustomerBillingTabs customerId={billingDrawerCustomer.id} />
             </div>
           </div>
         )}

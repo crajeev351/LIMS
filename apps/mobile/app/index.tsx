@@ -62,6 +62,22 @@ export default function HomeScreen() {
         >
           <Text style={styles.buttonText}>Open Testing Workbench (Module 7)</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: "#0f172a", marginTop: 10 }]}
+          onPress={() => router.push("/billing")}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.buttonText}>Open Billing &amp; Accounts (Module 9)</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: "#475569", marginTop: 10 }]}
+          onPress={() => router.push("/login")}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.buttonText}>Laboratory Staff Sign-In</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Environment & Configuration Info Card */}

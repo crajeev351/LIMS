@@ -46,6 +46,31 @@ async def get_automation_policy(
     return await BillingAutomationService.get_automation_policy(db, context.tenant_id)
 
 
+@automation_router.get("/notifications")
+async def list_billing_notifications(
+    unread_only: bool = False,
+    page: int = 1,
+    page_size: int = 30,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
+    ),
+) -> Any:
+    from app.modules.notifications.escalation_service import NotificationEscalationService
+
+    await set_tenant_context(db, context.tenant_id)
+    return await NotificationEscalationService.list_user_notifications(
+        db=db,
+        tenant_id=context.tenant_id,
+        user_id=context.user_id,
+        unread_only=unread_only,
+        include_all_tenant=True,
+        page=page,
+        page_size=page_size,
+    )
+
+
 @automation_router.put("/policy", response_model=AutomationPolicyResponse)
 async def update_automation_policy(
     payload: AutomationPolicyUpdateRequest,

@@ -486,6 +486,21 @@
       "credit_hold_reason"
     ]
   },
+  "default_mobile_billing_policy": {
+    "allow_mobile_payment_entry": true,
+    "allow_mobile_invoice_view": true,
+    "allow_mobile_receipt_download": true,
+    "receipt_link_ttl_seconds": 300,
+    "web_only_restricted_actions": [
+      "ISSUE_TAX_INVOICE",
+      "CANCEL_TAX_INVOICE",
+      "APPROVE_REFUND",
+      "APPROVE_CREDIT_DEBIT_NOTE",
+      "EDIT_GST_TAX_CONFIGURATION",
+      "CLOSE_OR_REOPEN_FINANCIAL_PERIOD"
+    ],
+    "web_only_handoff_message": "Sensitive financial operations (tax invoice issuance, refund approvals, GST rules, and period locks) are restricted to the Web Portal."
+  },
   "notification_events": [
     {
       "event_code": "QUOTATION_CREATED_OR_SENT",

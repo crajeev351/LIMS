@@ -887,8 +887,15 @@ export default function LabAuthorizedSignatoriesPage() {
                     required
                     value={createForm.employee_id}
                     onChange={(e) => setCreateForm({ ...createForm, employee_id: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
                   >
+                    <option value="">
+                      {isMetaLoading
+                        ? "Loading laboratory personnel..."
+                        : metadata?.employees?.length
+                          ? "Select active laboratory personnel..."
+                          : "No active laboratory personnel found"}
+                    </option>
                     {(metadata?.employees || []).map((emp) => (
                       <option key={emp.user_id} value={emp.user_id}>
                         {emp.full_name} ({emp.email})

@@ -8,11 +8,10 @@ from collections.abc import AsyncGenerator
 
 import redis.asyncio as aioredis
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.logging import REQUEST_ID_CTX
-from app.infrastructure.db.engine import get_session_factory
+from app.infrastructure.db.engine import get_db_session
 from app.infrastructure.redis.client import get_redis_client as get_redis_instance
 from app.infrastructure.storage.service import S3StorageService, get_storage_service
 from app.modules.users.dependencies import (
@@ -31,20 +30,6 @@ def get_current_request_id() -> str:
     return REQUEST_ID_CTX.get()
 
 
-async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Request-scoped database session dependency provider with automatic commit/rollback."""
-    factory = get_session_factory()
-    async with factory() as session:
-        try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
-        finally:
-            await session.close()
-
-
 async def get_redis_client() -> AsyncGenerator[aioredis.Redis, None]:
     """Request-scoped Redis client dependency provider (DB 0: Application Cache)."""
     client = get_redis_instance(db=0)
@@ -56,7 +41,7 @@ def get_storage() -> S3StorageService:
     return get_storage_service()
 
 
-# Backward-compatible convenience aliases
+# Backward-compatible convenience alias pointing to the single shared engine get_db_session
 get_db = get_db_session
 
 

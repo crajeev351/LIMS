@@ -180,6 +180,12 @@ DEFAULT_DEPARTMENTS = [
         "description": "Structural construction materials, cube compression, core cutting, tensile rebar",
         "is_active": True,
     },
+    {
+        "code": "OTHER",
+        "name": "Other / Specialized Department",
+        "description": "Specialized, custom, or multi-disciplinary laboratory department",
+        "is_active": True,
+    },
 ]
 
 
@@ -207,6 +213,9 @@ def _load_departments() -> list[dict[str, Any]]:
             with open(DEPARTMENTS_FILE, encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, list) and len(data) > 0:
+                    if not any(str(d.get("code", "")).upper() == "OTHER" for d in data):
+                        data.append(DEFAULT_DEPARTMENTS[-1].copy())
+                        _save_departments(data)
                     return data
         except Exception as exc:
             logger.warning("Could not read departments file, falling back to defaults: %s", exc)
@@ -476,7 +485,7 @@ async def update_master_credentials(
                 status_code=400,
             )
         admin.password_hash = PasswordService.hash_password(payload.new_password)
-        changes["password"] = "Password successfully rotated"
+        changes["password"] = "Password successfully rotated"  # noqa: S105
 
     if payload.reset_mfa:
         admin.is_mfa_enabled = False

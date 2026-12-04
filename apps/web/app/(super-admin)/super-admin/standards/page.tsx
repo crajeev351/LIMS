@@ -637,6 +637,7 @@ export default function StandardsAndMethodsPage() {
                   <option value="BS">British Standards (BS)</option>
                   <option value="DIN">DIN</option>
                   <option value="IRC">IRC</option>
+                  <option value="OTHER">Other Standards Body</option>
                 </select>
 
                 <select
@@ -725,6 +726,7 @@ export default function StandardsAndMethodsPage() {
                       <option value="BS">BS</option>
                       <option value="DIN">DIN</option>
                       <option value="IRC">IRC</option>
+                      <option value="OTHER">Other</option>
                     </select>
                   </div>
                 </div>

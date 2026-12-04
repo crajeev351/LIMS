@@ -52,5 +52,11 @@
     "name": "Test 2",
     "description": null,
     "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "name": "Other / Specialized Department",
+    "description": "Specialized, custom, or multi-disciplinary laboratory department",
+    "is_active": true
   }
 ]

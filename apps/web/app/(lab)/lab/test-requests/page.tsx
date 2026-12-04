@@ -56,7 +56,7 @@ interface EquipmentOption {
 export default function TestRequestsPage() {
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
-  const { states, getStateMeta, isLoading: isMetaLoading } = useSchedulingMetadata();
+  const { states, priorities, getStateMeta, isLoading: isMetaLoading } = useSchedulingMetadata();
 
   const [rows, setRows] = useState<TestRequestRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -453,9 +453,14 @@ export default function TestRequestsPage() {
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
                     >
                       <option value="">Default (Normal)</option>
-                      <option value="NORMAL">Normal</option>
-                      <option value="URGENT">Urgent</option>
-                      <option value="EXPRESS">Express</option>
+                      {priorities
+                        .filter((p) => p.is_active)
+                        .map((p) => (
+                          <option key={p.code} value={p.code}>
+                            {p.name}
+                          </option>
+                        ))}
+                      <option value="OTHER">Other Priority</option>
                     </select>
                   </div>
                 </div>

@@ -339,6 +339,7 @@ export default function JobCardsRegisterPage() {
                       <option value="BY_SECTION">By Section</option>
                       <option value="BY_TECHNICIAN">By Analyst / Technician</option>
                       <option value="BY_TEST_METHOD">By Test Standard & Method</option>
+                      <option value="OTHER">Other Grouping</option>
                     </select>
                   </div>
 

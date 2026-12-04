@@ -290,6 +290,7 @@ export default function TestAttachmentsConsolePage() {
                     <option value="DEVICE_GRAPH">Machine / UTM Output Graph</option>
                     <option value="CALIBRATION_SHEET">Field Calibration Certificate</option>
                     <option value="SPECIMEN_FAILURE">Specimen Rupture / Fracture Defect</option>
+                    <option value="OTHER">Other Supporting Document / Evidence</option>
                   </select>
                 </div>
 

@@ -26,5 +26,12 @@
     "discount_rate_default": 0.0,
     "description": "One-off or sporadic testing customer",
     "is_active": true
+  },
+  {
+    "code": "OTHER",
+    "display_name": "Other / Custom Category",
+    "discount_rate_default": 0.0,
+    "description": "Other specialized or institutional client category",
+    "is_active": true
   }
 ]

@@ -34,6 +34,11 @@
       "code": "CALIBRATION",
       "label": "Calibration Certificates",
       "description": "Authorized for metrological calibration certificates and measurement uncertainty schedules."
+    },
+    {
+      "code": "OTHER",
+      "label": "Other / Custom Department",
+      "description": "Authorized for specialized, custom, or other laboratory scopes."
     }
   ],
   "signature_methods": [
@@ -62,6 +67,13 @@
       "code": "DIGITAL_CERTIFICATE",
       "label": "PKI / Digital Certificate Reference",
       "description": "Cryptographic signature certificate hash linked to verified report release.",
+      "supports_file_upload": true,
+      "supports_base64": true
+    },
+    {
+      "code": "OTHER",
+      "label": "Other Signature Method",
+      "description": "Custom or alternative authorized signature mechanism configured for the laboratory.",
       "supports_file_upload": true,
       "supports_base64": true
     }

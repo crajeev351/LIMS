@@ -422,6 +422,7 @@ export default function MeasurementUnitsPage() {
                       <option value="VOLUME">VOLUME</option>
                       <option value="PERCENTAGE">PERCENTAGE</option>
                       <option value="DIMENSIONLESS">DIMENSIONLESS</option>
+                      <option value="OTHER">OTHER</option>
                     </select>
                   </div>
                 </div>

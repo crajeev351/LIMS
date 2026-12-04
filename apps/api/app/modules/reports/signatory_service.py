@@ -48,6 +48,7 @@ from app.modules.reports.signatory_schemas import (
     AuthorizedSignatoryUpdateRequest,
     SignatoryEmployeeOption,
     SignatoryMetadataOptionsResponse,
+    SignatoryOptionItem,
     SignatoryTemplateSummary,
     SignatureAssetAccessResponse,
     SignatureAssetUploadResponse,
@@ -56,7 +57,12 @@ from app.modules.reports.signatory_schemas import (
     ValidateSignatoryRequest,
     ValidateSignatoryResponse,
 )
-from app.modules.users.models import EmployeeProfile, User, UserTenantMembership
+from app.modules.users.models import (
+    EmployeeProfile,
+    LaboratorySection,
+    User,
+    UserTenantMembership,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -90,9 +96,13 @@ class SignatoryService:
         scope_category: str | None,
         signature_method: str | None,
         signatory_status: str | None,
+        extra_scope_codes: set[str] | None = None,
     ) -> None:
         if scope_category is not None:
             allowed_scopes = {item["code"] for item in seed.get("scope_categories", [])}
+            if extra_scope_codes:
+                allowed_scopes.update(extra_scope_codes)
+            allowed_scopes.add("OTHER")
             if scope_category not in allowed_scopes:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -103,6 +113,7 @@ class SignatoryService:
                 )
         if signature_method is not None:
             allowed_methods = {item["code"] for item in seed.get("signature_methods", [])}
+            allowed_methods.add("OTHER")
             if signature_method not in allowed_methods:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -316,8 +327,12 @@ class SignatoryService:
             for t in (await db.execute(tpl_stmt)).scalars().all()
         ]
 
+        scope_categories = await cls._build_dynamic_scope_categories(
+            db=db, tenant_id=tenant_id, seed=seed
+        )
+
         return SignatoryMetadataOptionsResponse(
-            scope_categories=seed.get("scope_categories", []),
+            scope_categories=[SignatoryOptionItem.model_validate(s) for s in scope_categories],
             signature_methods=seed.get("signature_methods", []),
             signatory_statuses=seed.get("signatory_statuses", []),
             allowed_image_mimes=seed.get("allowed_image_mimes", ["image/png", "image/jpeg"]),
@@ -327,6 +342,64 @@ class SignatoryService:
             employees=employees,
             templates=templates,
         )
+
+    @classmethod
+    async def _build_dynamic_scope_categories(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        seed: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Merge ALL scope, active tenant LaboratorySection departments, seed scopes, and OTHER."""
+        seed_scopes = [dict(item) for item in seed.get("scope_categories", [])]
+        by_code: dict[str, dict[str, Any]] = {}
+        ordered: list[dict[str, Any]] = []
+
+        all_item = next((s for s in seed_scopes if s.get("code") == "ALL"), None)
+        if all_item:
+            ordered.append(all_item)
+            by_code["ALL"] = all_item
+
+        sec_rows = (
+            (
+                await db.execute(
+                    select(LaboratorySection)
+                    .where(
+                        LaboratorySection.tenant_id == tenant_id,
+                        LaboratorySection.is_active.is_(True),
+                    )
+                    .order_by(LaboratorySection.name.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for sec in sec_rows:
+            code = (sec.code or "").strip().upper()
+            if not code or code in {"ALL", "OTHER"} or code in by_code:
+                continue
+            entry = {
+                "code": code,
+                "label": f"{sec.name} ({code})",
+                "description": sec.description or f"Authorized scope for {sec.name} department.",
+            }
+            ordered.append(entry)
+            by_code[code] = entry
+
+        for item in seed_scopes:
+            code = str(item.get("code") or "").strip().upper()
+            if not code or code in {"ALL", "OTHER"} or code in by_code:
+                continue
+            ordered.append(item)
+            by_code[code] = item
+
+        other_item = next((s for s in seed_scopes if s.get("code") == "OTHER"), None) or {
+            "code": "OTHER",
+            "label": "Other / Custom Department",
+            "description": "Authorized for specialized, custom, or other laboratory scopes.",
+        }
+        ordered.append(other_item)
+        return ordered
 
     @classmethod
     async def _require_tenant_signatory(
@@ -356,11 +429,15 @@ class SignatoryService:
         payload: AuthorizedSignatoryCreateRequest,
     ) -> AuthorizedSignatoryDetailResponse:
         seed = cls.load_seed_config()
+        dynamic_scopes = await cls._build_dynamic_scope_categories(
+            db=db, tenant_id=tenant_id, seed=seed
+        )
         cls._validate_option_codes(
             seed=seed,
             scope_category=payload.scope_category,
             signature_method=payload.signature_method,
             signatory_status=None,
+            extra_scope_codes={item["code"] for item in dynamic_scopes},
         )
         if payload.valid_until is not None and payload.valid_until < payload.valid_from:
             raise HTTPException(
@@ -496,6 +573,12 @@ class SignatoryService:
             scope_category=payload.scope_category,
             signature_method=payload.signature_method,
             signatory_status=payload.status,
+            extra_scope_codes={
+                item["code"]
+                for item in await cls._build_dynamic_scope_categories(
+                    db=db, tenant_id=tenant_id, seed=seed
+                )
+            },
         )
 
         before_state = cls._audit_snapshot(sig)

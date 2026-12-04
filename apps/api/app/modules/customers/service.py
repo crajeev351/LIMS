@@ -5,6 +5,7 @@ import difflib
 import io
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import openpyxl
 from sqlalchemy import func, or_, select
@@ -65,35 +66,59 @@ class CustomerService:
         types_q = await db.execute(
             select(CustomerTypeMaster)
             .where(
-                CustomerTypeMaster.is_active,
+                CustomerTypeMaster.is_active.is_(True),
                 or_(
-                    CustomerTypeMaster.tenant_id is None,
+                    CustomerTypeMaster.tenant_id.is_(None),
                     CustomerTypeMaster.tenant_id == tenant_id,
                 ),
             )
             .order_by(CustomerTypeMaster.display_name)
         )
         c_types = [CustomerTypeResponse.model_validate(t) for t in types_q.scalars().all()]
+        if not any((t.code or "").upper() == "OTHER" for t in c_types):
+            other_type = CustomerTypeMaster(
+                tenant_id=tenant_id,
+                code="OTHER",
+                display_name="Other",
+                description="Educational institution, NGO, or specialized entity",
+                is_system=False,
+                is_active=True,
+            )
+            db.add(other_type)
+            await db.flush()
+            c_types.append(CustomerTypeResponse.model_validate(other_type))
 
         cats_q = await db.execute(
             select(CustomerCategoryMaster)
             .where(
-                CustomerCategoryMaster.is_active,
+                CustomerCategoryMaster.is_active.is_(True),
                 or_(
-                    CustomerCategoryMaster.tenant_id is None,
+                    CustomerCategoryMaster.tenant_id.is_(None),
                     CustomerCategoryMaster.tenant_id == tenant_id,
                 ),
             )
             .order_by(CustomerCategoryMaster.display_name)
         )
         c_cats = [CustomerCategoryResponse.model_validate(c) for c in cats_q.scalars().all()]
+        if not any((c.code or "").upper() == "OTHER" for c in c_cats):
+            other_cat = CustomerCategoryMaster(
+                tenant_id=tenant_id,
+                code="OTHER",
+                display_name="Other / Custom Category",
+                discount_rate_default=Decimal("0.00"),
+                description="Other specialized or institutional client category",
+                is_active=True,
+            )
+            db.add(other_cat)
+            await db.flush()
+            c_cats.append(CustomerCategoryResponse.model_validate(other_cat))
 
         terms_q = await db.execute(
             select(PaymentTermMaster)
             .where(
-                PaymentTermMaster.is_active,
+                PaymentTermMaster.is_active.is_(True),
                 or_(
-                    PaymentTermMaster.tenant_id is None,
+                    PaymentTermMaster.tenant_id.is_(None),
                     PaymentTermMaster.tenant_id == tenant_id,
                 ),
             )

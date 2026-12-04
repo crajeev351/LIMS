@@ -38,6 +38,9 @@ export default function InwardRegisterPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusOptions, setStatusOptions] = useState<Array<{ code: string; display_name: string }>>(
+    []
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
@@ -65,6 +68,21 @@ export default function InwardRegisterPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/api/v1/lab/inward/metadata/inward-statuses")
+      .then((res: any) => {
+        if (!cancelled && Array.isArray(res)) {
+          setStatusOptions(res);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -271,14 +289,12 @@ export default function InwardRegisterPage() {
                 className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white min-h-[44px]"
               >
                 <option value="">All Statuses</option>
-                <option value="DRAFT">Draft</option>
-                <option value="RECEIVED">Received</option>
-                <option value="UNDER_REVIEW">Under Review</option>
-                <option value="ACCEPTED">Accepted</option>
-                <option value="PARTIALLY_ACCEPTED">Partially Accepted</option>
-                <option value="REJECTED">Rejected</option>
-                <option value="ON_HOLD">On Hold</option>
-                <option value="CANCELLED">Cancelled</option>
+                {statusOptions.map((st) => (
+                  <option key={st.code} value={st.code}>
+                    {st.display_name}
+                  </option>
+                ))}
+                <option value="OTHER">Other</option>
               </select>
             </div>
           </div>

@@ -227,6 +227,7 @@ export default function TestRetestHubPage() {
                       Full Test Repeat (New Child Test Record)
                     </option>
                     <option value="OBSERVATION_REPEAT">Sub-Sample Replicate Repeat</option>
+                    <option value="OTHER">Other Specialized Repeat Scope</option>
                   </select>
                 </div>
 

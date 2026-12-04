@@ -70,6 +70,8 @@ export default function LabAuthorizedSignatoriesPage() {
   const { data: metadata, isLoading: isMetaLoading } = useQuery({
     queryKey: ["lab", "signatories", "metadata"],
     queryFn: () => api.getSignatoryMetadataOptions(),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const {
@@ -886,7 +888,15 @@ export default function LabAuthorizedSignatoriesPage() {
                   <select
                     required
                     value={createForm.employee_id}
-                    onChange={(e) => setCreateForm({ ...createForm, employee_id: e.target.value })}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      const found = metadata?.employees.find((emp) => emp.user_id === nextId);
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        employee_id: nextId,
+                        designation: prev.designation || found?.designation || "",
+                      }));
+                    }}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
                   >
                     <option value="">

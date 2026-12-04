@@ -762,6 +762,7 @@ export function CounterIntakeConsole() {
               <option value="Damaged">Damaged / Disturbed Container</option>
               <option value="Leaking">Leaking / Moisture Loss</option>
               <option value="Improper Packaging">Improper Packaging</option>
+              <option value="Other">Other (Specify in Instructions)</option>
             </select>
           </div>
 

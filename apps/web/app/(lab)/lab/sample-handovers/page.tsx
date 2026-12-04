@@ -592,6 +592,7 @@ export default function SampleHandoverPage() {
                       <option value="CONSUMED">Consumed in Testing</option>
                       <option value="RETAINED">Retained for Counter-Check</option>
                       <option value="DISPOSED">Authorized Disposal</option>
+                      <option value="OTHER">Other Disposition</option>
                     </select>
                   </div>
 

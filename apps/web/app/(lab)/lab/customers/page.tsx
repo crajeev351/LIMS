@@ -106,13 +106,19 @@ export default function LabCustomersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [customerTypeOptions, setCustomerTypeOptions] = useState<
+    Array<{ code: string; display_name: string }>
+  >([]);
+  const [customerCategoryOptions, setCustomerCategoryOptions] = useState<
+    Array<{ code: string; display_name: string }>
+  >([]);
 
   // New Customer Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [organizationName, setOrganizationName] = useState("");
   const [customerType, setCustomerType] = useState("COMPANY");
-  const [category, setCategory] = useState("CONTRACTOR");
+  const [category, setCategory] = useState("REGULAR_CLIENT");
   const [gstin, setGstin] = useState("");
   const [pan, setPan] = useState("");
   const [mobile, setMobile] = useState("");
@@ -166,6 +172,31 @@ export default function LabCustomersPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/api/v1/lab/customers/master-data")
+      .then((res: any) => {
+        if (cancelled || !res) return;
+        const types = Array.isArray(res.customer_types) ? res.customer_types : [];
+        const cats = Array.isArray(res.customer_categories) ? res.customer_categories : [];
+        setCustomerTypeOptions(types);
+        setCustomerCategoryOptions(cats);
+        if (types.length > 0) {
+          setCustomerType((prev) =>
+            types.some((t: any) => t.code === prev) ? prev : types[0].code
+          );
+        }
+        if (cats.length > 0) {
+          setCategory((prev) => (cats.some((c: any) => c.code === prev) ? prev : cats[0].code));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -546,11 +577,11 @@ export default function LabCustomersPage() {
                 className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white min-h-[44px]"
               >
                 <option value="">All Customer Types</option>
-                <option value="COMPANY">Company</option>
-                <option value="INDIVIDUAL">Individual</option>
-                <option value="GOVERNMENT">Government Department</option>
-                <option value="CONSULTANT">Consultant</option>
-                <option value="OTHER">Others</option>
+                {customerTypeOptions.map((ct) => (
+                  <option key={ct.code} value={ct.code}>
+                    {ct.display_name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -630,11 +661,15 @@ export default function LabCustomersPage() {
                       onChange={(e) => setCustomerType(e.target.value)}
                       className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
                     >
-                      <option value="COMPANY">Company</option>
-                      <option value="INDIVIDUAL">Individual</option>
-                      <option value="GOVERNMENT">Government Department</option>
-                      <option value="CONSULTANT">Consultant</option>
-                      <option value="OTHER">Others</option>
+                      {customerTypeOptions.length === 0 ? (
+                        <option value="">Loading customer types...</option>
+                      ) : (
+                        customerTypeOptions.map((ct) => (
+                          <option key={ct.code} value={ct.code}>
+                            {ct.display_name}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
 
@@ -647,10 +682,15 @@ export default function LabCustomersPage() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
                     >
-                      <option value="CONTRACTOR">Contractor</option>
-                      <option value="BUILDER">Builder / Developer</option>
-                      <option value="MANUFACTURER">Manufacturer</option>
-                      <option value="REGULAR_CLIENT">Regular Client</option>
+                      {customerCategoryOptions.length === 0 ? (
+                        <option value="">Loading categories...</option>
+                      ) : (
+                        customerCategoryOptions.map((cat) => (
+                          <option key={cat.code} value={cat.code}>
+                            {cat.display_name}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
 

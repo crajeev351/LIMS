@@ -723,6 +723,11 @@ export default function MasterTestsPage() {
                             {dept.name}
                           </option>
                         ))}
+                        {!departmentsList.some((d) => d.code === "OTHER") && (
+                          <option value="Other / Specialized Department">
+                            Other / Specialized Department
+                          </option>
+                        )}
                       </select>
                     </div>
                     <div>
@@ -1252,6 +1257,11 @@ export default function MasterTestsPage() {
                             {dept.name}
                           </option>
                         ))}
+                        {!departmentsList.some((d) => d.code === "OTHER") && (
+                          <option value="Other / Specialized Department">
+                            Other / Specialized Department
+                          </option>
+                        )}
                       </select>
                     </div>
                     <div>

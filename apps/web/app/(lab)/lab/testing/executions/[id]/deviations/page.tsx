@@ -265,6 +265,7 @@ export default function TestDeviationsConsolePage() {
                       <option value="ENVIRONMENTAL">Environmental Tolerance Breach</option>
                       <option value="EQUIPMENT">Equipment Substitution</option>
                       <option value="SAMPLE_CONDITION">Specimen Anomaly</option>
+                      <option value="OTHER">Other Deviation</option>
                     </select>
                   </div>
                   <div>

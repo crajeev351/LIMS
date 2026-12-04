@@ -96,14 +96,14 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
         let existingRefreshToken: string | null = null;
         if (typeof window !== "undefined") {
           existingToken =
-            sessionStorage.getItem("lims_lab_access_token") ||
-            localStorage.getItem("lims_lab_access_token");
+            localStorage.getItem("lims_lab_access_token") ||
+            sessionStorage.getItem("lims_lab_access_token");
           if (existingToken) {
             api.setAccessToken(existingToken);
           }
           existingRefreshToken =
-            sessionStorage.getItem("lims_lab_refresh_token") ||
-            localStorage.getItem("lims_lab_refresh_token");
+            localStorage.getItem("lims_lab_refresh_token") ||
+            sessionStorage.getItem("lims_lab_refresh_token");
         } else {
           existingToken = api.getAccessToken();
         }
@@ -113,17 +113,30 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
             setAccessToken(existingToken);
             await refreshProfile();
             if (isMounted) {
+              const latestToken =
+                typeof window !== "undefined"
+                  ? localStorage.getItem("lims_lab_access_token") ||
+                    sessionStorage.getItem("lims_lab_access_token") ||
+                    existingToken
+                  : existingToken;
+              setAccessToken(latestToken);
               setIsLoading(false);
               return;
             }
           } catch {
-            // Token might be expired, fallback to refresh
+            // Token and silent refresh (if attempted) failed
           }
         }
 
-        if (existingRefreshToken) {
+        const remainingRefreshToken =
+          typeof window !== "undefined"
+            ? localStorage.getItem("lims_lab_refresh_token") ||
+              sessionStorage.getItem("lims_lab_refresh_token")
+            : existingRefreshToken;
+
+        if (!existingToken && remainingRefreshToken) {
           try {
-            const refreshRes = await api.labRefreshToken(existingRefreshToken);
+            const refreshRes = await api.labRefreshToken(remainingRefreshToken);
             if (refreshRes && refreshRes.access_token) {
               if (!isMounted) return;
               setAccessToken(refreshRes.access_token);
@@ -171,8 +184,26 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
 
     initSession();
 
+    const handleUnauthorized = (ev: Event) => {
+      const detailPath = (ev as CustomEvent<{ path?: string }>).detail?.path || "";
+      if (
+        !detailPath.startsWith("/super-admin") &&
+        !detailPath.startsWith("/customer") &&
+        isMounted
+      ) {
+        setAccessToken(null);
+        setUser(null);
+      }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("lims:unauthorized", handleUnauthorized);
+    }
+
     return () => {
       isMounted = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("lims:unauthorized", handleUnauthorized);
+      }
     };
   }, [refreshProfile, setAccessToken]);
 

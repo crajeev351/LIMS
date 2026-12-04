@@ -39,13 +39,60 @@ export default function FormulasSandboxPage() {
   const [formulaToDelete, setFormulaToDelete] = useState<FormulaItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Sandbox state
+  // Sandbox state (normal key/value inputs synced from expression, no JSON required)
   const [sandboxExpr, setSandboxExpr] = useState("(load * 1000) / (length * width)");
-  const [sandboxParams, setSandboxParams] = useState(
-    JSON.stringify({ load: 450, length: 150, width: 150 }, null, 2)
-  );
+  const [paramRows, setParamRows] = useState<Array<{ key: string; value: string }>>([
+    { key: "load", value: "450" },
+    { key: "length", value: "150" },
+    { key: "width", value: "150" },
+  ]);
   const [sandboxResult, setSandboxResult] = useState<SandboxExecutionResult | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
+
+  const RESERVED_EXPR_TOKENS = new Set([
+    "round",
+    "abs",
+    "min",
+    "max",
+    "math",
+    "sqrt",
+    "pow",
+    "sum",
+    "pi",
+    "e",
+    "true",
+    "false",
+    "and",
+    "or",
+    "not",
+  ]);
+
+  const extractExpressionVars = (expr: string): string[] => {
+    const cleaned = expr.replace(/math\.[a-zA-Z_][a-zA-Z0-9_]*/g, " ");
+    const matches = cleaned.match(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g) || [];
+    const seen = new Set<string>();
+    const vars: string[] = [];
+    for (const token of matches) {
+      if (!RESERVED_EXPR_TOKENS.has(token) && !seen.has(token)) {
+        seen.add(token);
+        vars.push(token);
+      }
+    }
+    return vars;
+  };
+
+  const handleExprChange = (nextExpr: string) => {
+    setSandboxExpr(nextExpr);
+    const detected = extractExpressionVars(nextExpr);
+    if (detected.length > 0) {
+      setParamRows((prev) => {
+        const prevMap = new Map(prev.map((r) => [r.key.trim(), r.value]));
+        const nextRows = detected.map((v) => ({ key: v, value: prevMap.get(v) ?? "" }));
+        const extraRows = prev.filter((r) => r.key.trim() && !detected.includes(r.key.trim()));
+        return [...nextRows, ...extraRows];
+      });
+    }
+  };
 
   // Create Formula Form
   const [formulaForm, setFormulaForm] = useState({
@@ -75,12 +122,17 @@ export default function FormulasSandboxPage() {
     e.preventDefault();
     try {
       setIsExecuting(true);
-      let parsedParams: Record<string, number | string> = {};
-      try {
-        parsedParams = JSON.parse(sandboxParams);
-      } catch {
-        toastError("JSON Error", "Parameters must be valid JSON object (e.g. { load: 450 }).");
-        return;
+      const parsedParams: Record<string, number | string> = {};
+      for (const row of paramRows) {
+        const key = row.key.trim();
+        const rawVal = row.value.trim();
+        if (!key) continue;
+        if (rawVal === "") {
+          toastError("Missing Parameter Value", `Please enter a value for parameter "${key}".`);
+          return;
+        }
+        const num = Number(rawVal);
+        parsedParams[key] = Number.isNaN(num) ? rawVal : num;
       }
 
       const res = await api.executeFormulaSandbox({
@@ -318,25 +370,71 @@ export default function FormulasSandboxPage() {
                     type="text"
                     required
                     value={sandboxExpr}
-                    onChange={(e) => setSandboxExpr(e.target.value)}
+                    onChange={(e) => handleExprChange(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="e.g. (load * 1000) / (length * width)"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>Test Parameter Values (JSON)</span>
-                    <span className="text-[10px] text-slate-400 font-mono">key: value numbers</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={sandboxParams}
-                    onChange={(e) => setSandboxParams(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-amber-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder='{"load": 450, "length": 150, "width": 150}'
-                  />
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-300">
+                      Test Parameter Values
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setParamRows((prev) => [...prev, { key: "", value: "" }])}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-300 hover:text-blue-200"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add Parameter
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {paramRows.length === 0 ? (
+                      <div className="text-xs text-slate-400 bg-slate-950/70 border border-slate-700 rounded-xl px-3 py-2.5">
+                        No variables detected. Click &quot;Add Parameter&quot; if needed.
+                      </div>
+                    ) : (
+                      paramRows.map((row, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                          <input
+                            type="text"
+                            value={row.key}
+                            onChange={(e) =>
+                              setParamRows((prev) =>
+                                prev.map((r, i) => (i === idx ? { ...r, key: e.target.value } : r))
+                              )
+                            }
+                            placeholder="Parameter (e.g. load)"
+                            className="col-span-5 px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          <input
+                            type="number"
+                            step="any"
+                            value={row.value}
+                            onChange={(e) =>
+                              setParamRows((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx ? { ...r, value: e.target.value } : r
+                                )
+                              )
+                            }
+                            placeholder="Numeric value (e.g. 450)"
+                            className="col-span-6 px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-xl text-amber-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setParamRows((prev) => prev.filter((_, i) => i !== idx))}
+                            title="Remove parameter"
+                            className="col-span-1 p-2 text-slate-400 hover:text-rose-400 transition flex justify-center"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
 

@@ -41,14 +41,14 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
         let existingRefreshToken: string | null = null;
         if (typeof window !== "undefined") {
           existingToken =
-            sessionStorage.getItem("lims_super_admin_access_token") ||
-            localStorage.getItem("lims_super_admin_access_token");
+            localStorage.getItem("lims_super_admin_access_token") ||
+            sessionStorage.getItem("lims_super_admin_access_token");
           if (existingToken) {
             api.setAccessToken(existingToken);
           }
           existingRefreshToken =
-            sessionStorage.getItem("lims_super_admin_refresh_token") ||
-            localStorage.getItem("lims_super_admin_refresh_token");
+            localStorage.getItem("lims_super_admin_refresh_token") ||
+            sessionStorage.getItem("lims_super_admin_refresh_token");
         } else {
           existingToken = api.getAccessToken();
         }
@@ -57,19 +57,31 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
           try {
             const profile = await api.superAdminGetMe();
             if (isMounted) {
-              setAccessToken(existingToken);
+              const latestToken =
+                typeof window !== "undefined"
+                  ? localStorage.getItem("lims_super_admin_access_token") ||
+                    sessionStorage.getItem("lims_super_admin_access_token") ||
+                    existingToken
+                  : existingToken;
+              setAccessToken(latestToken);
               setAdmin(profile);
               setIsLoading(false);
               return;
             }
           } catch {
-            // Token might be expired, fallback to refresh
+            // Token and silent refresh (if attempted) did not succeed
           }
         }
 
-        if (existingRefreshToken) {
+        const remainingRefreshToken =
+          typeof window !== "undefined"
+            ? localStorage.getItem("lims_super_admin_refresh_token") ||
+              sessionStorage.getItem("lims_super_admin_refresh_token")
+            : existingRefreshToken;
+
+        if (!existingToken && remainingRefreshToken) {
           try {
-            const refreshRes = await api.superAdminRefreshToken(existingRefreshToken);
+            const refreshRes = await api.superAdminRefreshToken(remainingRefreshToken);
             if (refreshRes && refreshRes.access_token) {
               if (!isMounted) return;
               setAccessToken(refreshRes.access_token);
@@ -126,8 +138,22 @@ export function SuperAdminAuthProvider({ children }: { children: ReactNode }) {
 
     initSession();
 
+    const handleUnauthorized = (ev: Event) => {
+      const detailPath = (ev as CustomEvent<{ path?: string }>).detail?.path || "";
+      if (detailPath.startsWith("/super-admin") && isMounted) {
+        setAccessToken(null);
+        setAdmin(null);
+      }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("lims:unauthorized", handleUnauthorized);
+    }
+
     return () => {
       isMounted = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("lims:unauthorized", handleUnauthorized);
+      }
     };
   }, [setAccessToken]);
 

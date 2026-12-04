@@ -62,6 +62,7 @@ export class ApiClientError extends Error {
 
 export class ApiClient {
   private inMemoryAccessToken: string | null = null;
+  private inFlightRefreshes = new Map<string, Promise<boolean>>();
   private readonly config: ApiClientConfig;
 
   constructor(config: ApiClientConfig) {
@@ -2738,51 +2739,69 @@ export class ApiClient {
 
   private async attemptSilentRefresh(requestPath: string): Promise<boolean> {
     if (typeof window === "undefined") return false;
-    try {
-      const isSuperAdmin = requestPath.includes("/super-admin/");
-      const isCustomer = requestPath.includes("/customer-portal/");
-      const refreshKey = isSuperAdmin
-        ? "lims_super_admin_refresh_token"
-        : isCustomer
-          ? "lims_customer_refresh_token"
-          : "lims_lab_refresh_token";
-      const accessKey = isSuperAdmin
-        ? "lims_super_admin_access_token"
-        : isCustomer
-          ? "lims_customer_access_token"
-          : "lims_lab_access_token";
-      const refreshUrl = isSuperAdmin
-        ? `${this.config.baseUrl}/api/v1/super-admin/auth/refresh`
-        : isCustomer
-          ? `${this.config.baseUrl}/api/v1/customer-portal/auth/refresh`
-          : `${this.config.baseUrl}/api/v1/lab/auth/refresh`;
+    const isSuperAdmin = requestPath.includes("/super-admin/");
+    const isCustomer = requestPath.includes("/customer-portal/");
+    const refreshKey = isSuperAdmin
+      ? "lims_super_admin_refresh_token"
+      : isCustomer
+        ? "lims_customer_refresh_token"
+        : "lims_lab_refresh_token";
+    const accessKey = isSuperAdmin
+      ? "lims_super_admin_access_token"
+      : isCustomer
+        ? "lims_customer_access_token"
+        : "lims_lab_access_token";
+    const refreshUrl = isSuperAdmin
+      ? `${this.config.baseUrl}/api/v1/super-admin/auth/refresh`
+      : isCustomer
+        ? `${this.config.baseUrl}/api/v1/customer-portal/auth/refresh`
+        : `${this.config.baseUrl}/api/v1/lab/auth/refresh`;
 
-      const refreshToken = sessionStorage.getItem(refreshKey) || localStorage.getItem(refreshKey);
-      if (!refreshToken) return false;
-
-      const refreshRes = await fetch(refreshUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      });
-
-      if (refreshRes.ok) {
-        const data = await refreshRes.json();
-        if (data?.access_token) {
-          this.setAccessToken(data.access_token);
-          sessionStorage.setItem(accessKey, data.access_token);
-          localStorage.setItem(accessKey, data.access_token);
-          if (data.refresh_token) {
-            sessionStorage.setItem(refreshKey, data.refresh_token);
-            localStorage.setItem(refreshKey, data.refresh_token);
-          }
-          return true;
-        }
-      }
-    } catch {
-      // Silent refresh failed
+    const existingPromise = this.inFlightRefreshes.get(refreshKey);
+    if (existingPromise) {
+      return existingPromise;
     }
-    return false;
+
+    const refreshPromise = (async () => {
+      try {
+        const refreshToken = localStorage.getItem(refreshKey) || sessionStorage.getItem(refreshKey);
+        if (!refreshToken) return false;
+
+        const refreshRes = await fetch(refreshUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+
+        if (refreshRes.ok) {
+          const data = await refreshRes.json();
+          if (data?.access_token) {
+            this.setAccessToken(data.access_token);
+            sessionStorage.setItem(accessKey, data.access_token);
+            localStorage.setItem(accessKey, data.access_token);
+            if (data.refresh_token) {
+              sessionStorage.setItem(refreshKey, data.refresh_token);
+              localStorage.setItem(refreshKey, data.refresh_token);
+            }
+            return true;
+          }
+        } else if (refreshRes.status === 401 || refreshRes.status === 403) {
+          this.setAccessToken(null);
+          sessionStorage.removeItem(accessKey);
+          localStorage.removeItem(accessKey);
+          sessionStorage.removeItem(refreshKey);
+          localStorage.removeItem(refreshKey);
+        }
+      } catch {
+        // Silent refresh failed
+      }
+      return false;
+    })().finally(() => {
+      this.inFlightRefreshes.delete(refreshKey);
+    });
+
+    this.inFlightRefreshes.set(refreshKey, refreshPromise);
+    return refreshPromise;
   }
 
   private async handleErrorResponse(response: Response): Promise<never> {

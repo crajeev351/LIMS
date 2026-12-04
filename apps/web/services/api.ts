@@ -12,38 +12,47 @@ export const api = createApiClient({
     const path = window.location.pathname;
     if (path.startsWith("/super-admin")) {
       return (
-        sessionStorage.getItem("lims_super_admin_access_token") ||
         localStorage.getItem("lims_super_admin_access_token") ||
+        sessionStorage.getItem("lims_super_admin_access_token") ||
         null
       );
     }
     if (path.startsWith("/customer")) {
       return (
-        sessionStorage.getItem("lims_customer_access_token") ||
         localStorage.getItem("lims_customer_access_token") ||
+        sessionStorage.getItem("lims_customer_access_token") ||
         null
       );
     }
     if (path.startsWith("/lab")) {
       return (
-        sessionStorage.getItem("lims_lab_access_token") ||
         localStorage.getItem("lims_lab_access_token") ||
+        sessionStorage.getItem("lims_lab_access_token") ||
         null
       );
     }
     return (
-      sessionStorage.getItem("lims_lab_access_token") ||
       localStorage.getItem("lims_lab_access_token") ||
+      sessionStorage.getItem("lims_lab_access_token") ||
       null
     );
   },
   onUnauthorized: () => {
-    // In browser context: if 401 occurs and window is available, handle session expiry
+    // In browser context: if 401 occurs and window is available, clear active portal's stale tokens
     if (typeof window !== "undefined") {
-      // Clear in-memory token state
       api.setAccessToken(null);
-      // Optional: dispatch custom event or redirect if on protected page
-      window.dispatchEvent(new CustomEvent("lims:unauthorized"));
+      const path = window.location.pathname;
+      if (path.startsWith("/super-admin")) {
+        localStorage.removeItem("lims_super_admin_access_token");
+        sessionStorage.removeItem("lims_super_admin_access_token");
+      } else if (path.startsWith("/customer")) {
+        localStorage.removeItem("lims_customer_access_token");
+        sessionStorage.removeItem("lims_customer_access_token");
+      } else {
+        localStorage.removeItem("lims_lab_access_token");
+        sessionStorage.removeItem("lims_lab_access_token");
+      }
+      window.dispatchEvent(new CustomEvent("lims:unauthorized", { detail: { path } }));
     }
   },
 });

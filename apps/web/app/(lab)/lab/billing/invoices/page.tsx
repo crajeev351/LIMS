@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, Plus, Zap } from "lucide-react";
 import { api } from "@/services/api";
+import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import {
   formatCurrency,
@@ -34,10 +35,31 @@ interface InvoiceListRow {
 export default function InvoiceRegisterPage() {
   const { getWorkflowStates, settings } = useBillingMetadata();
   const { hasPermission } = usePermissions();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const qc = useQueryClient();
 
   const [customerId, setCustomerId] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
+
+  const autoAssembleMut = useMutation({
+    mutationFn: () =>
+      api.post<InvoiceListRow[]>(
+        `/api/v1/lab/billing/invoices/auto-assemble?auto_issue=true&gst_applicable=true${
+          customerId ? `&customer_id=${encodeURIComponent(customerId)}` : ""
+        }`,
+        {}
+      ),
+    onSuccess: (created) => {
+      toastSuccess(
+        created.length > 0
+          ? `Auto-generated ${created.length} invoice(s) for unbilled eligible tests.`
+          : "No pending unbilled items matched the active billing trigger policy."
+      );
+      void qc.invalidateQueries({ queryKey: ["billing-invoices-register"] });
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Auto-billing failed"),
+  });
 
   const invoicesQ = useQuery<InvoiceListRow[]>({
     queryKey: ["billing-invoices-register", customerId, statusFilter, search],
@@ -116,13 +138,24 @@ export default function InvoiceRegisterPage() {
       backLabel="Accounts Dashboard"
       actions={
         hasPermission("Billing:create:all") ? (
-          <Link
-            href="/lab/billing/invoices/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Tax Invoice</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => autoAssembleMut.mutate()}
+              disabled={autoAssembleMut.isPending}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Zap className="h-4 w-4 text-amber-500" />
+              <span>{autoAssembleMut.isPending ? "Generating..." : "Auto-Bill Pending Tests"}</span>
+            </button>
+            <Link
+              href="/lab/billing/invoices/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New Tax Invoice</span>
+            </Link>
+          </div>
         ) : undefined
       }
     >

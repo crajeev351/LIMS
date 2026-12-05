@@ -147,6 +147,7 @@ class PricingPreviewRequest(BaseModel):
     contract_code: str | None = None
     place_of_supply_state_code: str | None = None
     override_supply_category: str | None = None
+    gst_applicable: bool = True
     is_reverse_charge: bool = False
     rounding_rule_code: str | None = None
     allow_legacy_rate_fallback: bool = False

@@ -22,7 +22,11 @@ import { api } from "@/services/api";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { getLabNavItemsForRole, getLabRoleDisplayName } from "@/modules/lab/navigation";
+import {
+  getLabNavItemsForRole,
+  getLabRoleCategory,
+  getLabRoleDisplayName,
+} from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import type { ReleaseQueueItem } from "@lims/shared-types";
 
@@ -138,6 +142,26 @@ function LabReportReleaseQueueContent() {
       refetchReadyJobs(),
       selectedItem ? refetchHistory() : Promise.resolve(),
     ]);
+  };
+
+  const toggleSegregationFlag = async (
+    field: "require_releaser_distinct_from_generator" | "require_releaser_distinct_from_signatory"
+  ) => {
+    if (!metadata) return;
+    const nextValue = !metadata.segregation_policy[field];
+    setIsSubmitting(true);
+    try {
+      await api.updateReleaseWorkflowPolicy({
+        [field]: nextValue,
+        change_reason: `Toggled ${field} to ${nextValue} from Release Queue`,
+      });
+      await refetchMeta();
+      toastSuccess("Release segregation policy updated");
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : "Failed to update release policy");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleQuickGenerate = async (jobCardId: string) => {
@@ -270,6 +294,7 @@ function LabReportReleaseQueueContent() {
 
   const navItems = getLabNavItemsForRole(user?.role, user?.roleName);
   const roleLabel = getLabRoleDisplayName(user?.role, user?.roleName);
+  const isLabAdmin = getLabRoleCategory(user?.role, user?.roleName) === "ADMIN";
 
   return (
     <LabGuard>
@@ -479,27 +504,43 @@ function LabReportReleaseQueueContent() {
 
                     {/* Segregation Guard Summary */}
                     {metadata && (
-                      <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 flex flex-wrap items-center gap-3">
-                        <span className="font-semibold text-slate-800">Active Policy:</span>
-                        <span>
-                          Generator != Releaser:{" "}
-                          {metadata.segregation_policy.require_releaser_distinct_from_generator
-                            ? "Enforced"
-                            : "Optional"}
-                        </span>
-                        <span>
-                          Signatory != Releaser:{" "}
-                          {metadata.segregation_policy.require_releaser_distinct_from_signatory
-                            ? "Enforced"
-                            : "Optional"}
-                        </span>
-                        <span>
-                          Crypto Check:{" "}
-                          {metadata.segregation_policy
-                            .require_cryptographic_verification_before_release
-                            ? "Mandatory"
-                            : "Optional"}
-                        </span>
+                      <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="font-semibold text-slate-800">Active Policy:</span>
+                          <span>
+                            Generator != Releaser:{" "}
+                            {metadata.segregation_policy.require_releaser_distinct_from_generator
+                              ? "Enforced"
+                              : "Optional"}
+                          </span>
+                          <span>
+                            Signatory != Releaser:{" "}
+                            {metadata.segregation_policy.require_releaser_distinct_from_signatory
+                              ? "Enforced"
+                              : "Optional"}
+                          </span>
+                          <span>
+                            Crypto Check:{" "}
+                            {metadata.segregation_policy
+                              .require_cryptographic_verification_before_release
+                              ? "Mandatory"
+                              : "Optional"}
+                          </span>
+                        </div>
+                        {isLabAdmin && (
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() =>
+                              void toggleSegregationFlag("require_releaser_distinct_from_generator")
+                            }
+                            className="px-2.5 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                          >
+                            {metadata.segregation_policy.require_releaser_distinct_from_generator
+                              ? "Allow Generator Release"
+                              : "Enforce Generator != Releaser"}
+                          </button>
+                        )}
                       </div>
                     )}
 

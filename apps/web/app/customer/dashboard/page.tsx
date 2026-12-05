@@ -12,6 +12,7 @@ import {
   FlaskConical,
   LogOut,
   PackageCheck,
+  Receipt,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
@@ -204,6 +205,14 @@ export default function CustomerPortalDashboardPage() {
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Released Reports</span>
+            </Link>
+
+            <Link
+              href="/customer/billing"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Invoices &amp; Receipts</span>
             </Link>
 
             <Link

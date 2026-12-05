@@ -644,15 +644,34 @@ class InwardDetailResponse(BaseModel):
 # =========================================================================
 
 
+class InwardItemDirectUpdate(BaseModel):
+    """Direct update payload for an unlocked inward material item and its requested tests."""
+
+    item_id: uuid.UUID
+    material_category_id: uuid.UUID | None = None
+    sample_name: str | None = Field(default=None, min_length=2, max_length=255)
+    grade_or_specification: str | None = Field(default=None, max_length=150)
+    batch_number: str | None = Field(default=None, max_length=100)
+    quantity: Decimal | None = Field(default=None, ge=Decimal("0.001"))
+    requested_test_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        description="Optional replacement list of enabled lab_test_ids when not yet scheduled.",
+    )
+
+
 class InwardDirectUpdateRequest(BaseModel):
     """Direct update request for unlocked inward consignment."""
 
+    delivery_mode: str | None = None
+    courier_name: str | None = None
+    tracking_number: str | None = None
     customer_ref_number: str | None = None
     customer_ref_date: date | None = None
     carrier_vehicle_no: str | None = None
     sample_condition_on_receipt: str | None = None
     temperature_celsius: Decimal | None = None
     special_instructions: str | None = None
+    items: list[InwardItemDirectUpdate] | None = None
 
 
 class InwardAmendmentCreateRequest(BaseModel):

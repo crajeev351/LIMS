@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class InvoiceLineInput(BaseModel):
@@ -53,6 +53,8 @@ class InvoiceCreateDraftRequest(BaseModel):
     purchase_order_number: str | None = Field(default=None, max_length=120)
     place_of_supply_state_code: str | None = Field(default=None, max_length=10)
     override_supply_category: str | None = Field(default=None, max_length=40)
+    tax_configuration_id: uuid.UUID | None = None
+    gst_applicable: bool = True
     is_reverse_charge: bool = False
     rounding_rule_code: str | None = Field(default=None, max_length=50)
     idempotency_key: str | None = Field(default=None, max_length=120)
@@ -120,6 +122,14 @@ class InvoiceItemResponse(BaseModel):
     line_total: Decimal
     tax_snapshot_json: dict[str, Any] = Field(default_factory=dict)
     pricing_snapshot_id: uuid.UUID | None = None
+
+    @computed_field
+    @property
+    def discount_percent(self) -> Decimal:
+        gross = self.unit_rate * self.quantity
+        if gross <= Decimal("0.00") or self.discount_amount <= Decimal("0.00"):
+            return Decimal("0.00")
+        return ((self.discount_amount * Decimal("100")) / gross).quantize(Decimal("0.01"))
 
 
 class InvoiceResponse(BaseModel):

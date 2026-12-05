@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.engine import get_db_session
-from app.modules.access_control.dependencies import require_permission
+from app.modules.access_control.dependencies import require_any_permission, require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.catalogues.report_template_schemas import (
     CreateReportTemplateCategoryRequest,
@@ -57,9 +57,9 @@ async def get_template_metadata_options(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> TemplateMetadataOptionsResponse:
@@ -133,9 +133,9 @@ async def validate_template_placeholders(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> PlaceholderValidationResult:
@@ -163,9 +163,9 @@ async def list_templates(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> ReportTemplateListResponse:
@@ -193,9 +193,9 @@ async def get_template(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> ReportTemplateResponse:
@@ -218,9 +218,9 @@ async def get_effective_template(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> ResolvedReportTemplateResponse:
@@ -244,9 +244,9 @@ async def preview_template_get(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> ReportTemplatePreviewResponse:
@@ -271,9 +271,9 @@ async def preview_template_post(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> ReportTemplatePreviewResponse:
@@ -297,9 +297,9 @@ async def list_template_sections(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> list[ReportSectionConfigResponse]:

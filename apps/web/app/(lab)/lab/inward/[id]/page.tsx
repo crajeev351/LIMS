@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ArrowLeft, Clock, FileEdit, Lock, Package, ShieldCheck, User } from "lucide-react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Clock,
+  FileEdit,
+  Lock,
+  Package,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -14,6 +24,8 @@ import { api } from "@/services/api";
 
 export default function InwardDetailPage() {
   const params = useParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const inwardId = params.id as string;
 
   const { user, logout } = useLabAuth();
@@ -21,6 +33,34 @@ export default function InwardDetailPage() {
 
   const [detail, setDetail] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Direct Edit Material & Tests Modal State (when not downstream locked)
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [editCustRef, setEditCustRef] = useState("");
+  const [editCondition, setEditCondition] = useState("");
+  const [editInstructions, setEditInstructions] = useState("");
+  const [editItems, setEditItems] = useState<
+    Array<{
+      item_id: string;
+      sample_name: string;
+      material_category_id: string;
+      grade_or_specification: string;
+      batch_number: string;
+      quantity: string;
+      requested_test_ids: string[];
+    }>
+  >([]);
+  const [materialCategories, setMaterialCategories] = useState<
+    Array<{ id: string; display_name: string }>
+  >([]);
+  const [catalogueTests, setCatalogueTests] = useState<
+    Array<{ id: string; test_name: string; test_code: string }>
+  >([]);
+
+  // Delete Modal State
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Amendment Request Modal State
   const [isAmendmentModalOpen, setIsAmendmentModalOpen] = useState(false);
@@ -50,6 +90,108 @@ export default function InwardDetailPage() {
   useEffect(() => {
     if (inwardId) loadDetail();
   }, [inwardId]);
+
+  const openEditModal = async (currentDetail?: any) => {
+    const target = currentDetail || detail;
+    if (!target) return;
+    setEditCustRef(target.receiving_info?.customer_ref_number || "");
+    setEditCondition(target.receiving_info?.sample_condition_on_receipt || "");
+    setEditInstructions(target.receiving_info?.special_instructions || "");
+    setEditItems(
+      (target.items || []).map((it: any) => ({
+        item_id: it.id,
+        sample_name: it.sample_name || "",
+        material_category_id: it.material_category_id || "",
+        grade_or_specification: it.grade_or_specification || "",
+        batch_number: it.batch_number || "",
+        quantity: String(it.quantity ?? "1"),
+        requested_test_ids: Array.from(
+          new Set(
+            (it.samples || []).flatMap((s: any) =>
+              (s.requested_tests || []).map((rt: any) => String(rt.lab_test_id))
+            )
+          )
+        ),
+      }))
+    );
+    setIsEditModalOpen(true);
+
+    try {
+      const [catsRes, testsRes] = await Promise.all([
+        api.get("/api/v1/lab/inward/metadata/material-categories").catch(() => []),
+        api.get("/api/v1/lab/catalogue/tests?page_size=100&is_enabled=true").catch(() => ({
+          items: [],
+        })),
+      ]);
+      if (Array.isArray(catsRes)) {
+        setMaterialCategories(catsRes);
+      }
+      const rawTests = (testsRes as any)?.items || (Array.isArray(testsRes) ? testsRes : []);
+      setCatalogueTests(
+        rawTests.map((t: any) => ({
+          id: t.id,
+          test_name: t.master_test_name || t.name || t.test_name || "Lab Test",
+          test_code: t.master_test_code || t.code || t.test_code || "",
+        }))
+      );
+    } catch {
+      // Non-fatal lookup fallback
+    }
+  };
+
+  useEffect(() => {
+    if (
+      detail &&
+      searchParams.get("edit") === "1" &&
+      !detail.is_downstream_locked &&
+      detail.status !== "CANCELLED" &&
+      detail.status !== "REJECTED"
+    ) {
+      void openEditModal(detail);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail?.id]);
+
+  const handleSaveDirectEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSubmittingEdit(true);
+      await api.put(`/api/v1/lab/inward/${inwardId}`, {
+        customer_ref_number: editCustRef.trim(),
+        sample_condition_on_receipt: editCondition.trim(),
+        special_instructions: editInstructions.trim(),
+        items: editItems.map((it) => ({
+          item_id: it.item_id,
+          material_category_id: it.material_category_id || undefined,
+          sample_name: it.sample_name.trim(),
+          grade_or_specification: it.grade_or_specification.trim(),
+          batch_number: it.batch_number.trim(),
+          quantity: it.quantity || "1",
+          requested_test_ids: it.requested_test_ids,
+        })),
+      });
+      toastSuccess("Material inward details and requested tests updated.");
+      setIsEditModalOpen(false);
+      await loadDetail();
+    } catch (err: any) {
+      toastError(err?.message || "Failed to update inward entry.");
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  };
+
+  const handleDeleteInward = async () => {
+    try {
+      setIsDeleting(true);
+      await api.delete(`/api/v1/lab/inward/${inwardId}`);
+      toastSuccess(`Inward entry ${detail?.inward_number || ""} deleted.`);
+      router.push("/lab/inward");
+    } catch (err: any) {
+      toastError(err?.message || "Failed to delete inward entry.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleRequestAmendment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,6 +323,30 @@ export default function InwardDetailPage() {
                   <span>Acceptance Review</span>
                 </button>
               ) : null}
+
+              {/* Direct Edit & Delete Actions (unlocked consignments) */}
+              {!detail.is_downstream_locked &&
+                detail.status !== "CANCELLED" &&
+                detail.status !== "REJECTED" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void openEditModal()}
+                      className="flex items-center space-x-1.5 px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 min-h-[44px]"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      <span>Edit Material &amp; Tests</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsDeleteModalOpen(true)}
+                      className="flex items-center space-x-1.5 px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold rounded-xl hover:bg-rose-100 min-h-[44px]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Delete Entry</span>
+                    </button>
+                  </>
+                )}
 
               {/* Amendment Request Button */}
               {detail.is_downstream_locked && (
@@ -481,6 +647,261 @@ export default function InwardDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Modal: Direct Edit Material & Requested Tests */}
+        {isEditModalOpen && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Pencil className="w-5 h-5 text-blue-600" />
+                Edit Material Inward &amp; Assigned Tests
+              </h3>
+              <p className="text-xs text-slate-500">
+                Update material details or attach/remove requested tests before scheduling and
+                execution begin.
+              </p>
+
+              <form onSubmit={handleSaveDirectEdit} className="space-y-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Customer Ref No
+                    </label>
+                    <input
+                      type="text"
+                      value={editCustRef}
+                      onChange={(e) => setEditCustRef(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Condition on Receipt
+                    </label>
+                    <input
+                      type="text"
+                      value={editCondition}
+                      onChange={(e) => setEditCondition(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Special Instructions
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editInstructions}
+                      onChange={(e) => setEditInstructions(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="text-xs font-bold uppercase text-slate-600">
+                    Material Items &amp; Requested Tests
+                  </div>
+                  {editItems.map((it, idx) => (
+                    <div
+                      key={it.item_id}
+                      className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Material / Sample Name *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={it.sample_name}
+                            onChange={(e) =>
+                              setEditItems((prev) =>
+                                prev.map((x, i) =>
+                                  i === idx ? { ...x, sample_name: e.target.value } : x
+                                )
+                              )
+                            }
+                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Material Category
+                          </label>
+                          <select
+                            value={it.material_category_id}
+                            onChange={(e) =>
+                              setEditItems((prev) =>
+                                prev.map((x, i) =>
+                                  i === idx ? { ...x, material_category_id: e.target.value } : x
+                                )
+                              )
+                            }
+                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                          >
+                            <option value="">Select category...</option>
+                            {materialCategories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.display_name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Grade / Specification
+                          </label>
+                          <input
+                            type="text"
+                            value={it.grade_or_specification}
+                            onChange={(e) =>
+                              setEditItems((prev) =>
+                                prev.map((x, i) =>
+                                  i === idx ? { ...x, grade_or_specification: e.target.value } : x
+                                )
+                              )
+                            }
+                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Batch #
+                            </label>
+                            <input
+                              type="text"
+                              value={it.batch_number}
+                              onChange={(e) =>
+                                setEditItems((prev) =>
+                                  prev.map((x, i) =>
+                                    i === idx ? { ...x, batch_number: e.target.value } : x
+                                  )
+                                )
+                              }
+                              className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Quantity
+                            </label>
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0.001"
+                              value={it.quantity}
+                              onChange={(e) =>
+                                setEditItems((prev) =>
+                                  prev.map((x, i) =>
+                                    i === idx ? { ...x, quantity: e.target.value } : x
+                                  )
+                                )
+                              }
+                              className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+                          Assigned Laboratory Tests ({it.requested_test_ids.length} selected)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+                          {catalogueTests.map((t) => {
+                            const checked = it.requested_test_ids.includes(t.id);
+                            return (
+                              <label
+                                key={t.id}
+                                className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer rounded px-1.5 py-1 hover:bg-slate-50"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) =>
+                                    setEditItems((prev) =>
+                                      prev.map((x, i) => {
+                                        if (i !== idx) return x;
+                                        const nextIds = e.target.checked
+                                          ? [...x.requested_test_ids, t.id]
+                                          : x.requested_test_ids.filter((id) => id !== t.id);
+                                        return { ...x, requested_test_ids: nextIds };
+                                      })
+                                    )
+                                  }
+                                />
+                                <span className="truncate">
+                                  {t.test_code ? `${t.test_code} — ` : ""}
+                                  {t.test_name}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-end space-x-3 pt-3 border-t">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(false)}
+                    disabled={isSubmittingEdit}
+                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingEdit}
+                    className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 min-h-[44px]"
+                  >
+                    {isSubmittingEdit ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Delete Confirmation */}
+        {isDeleteModalOpen && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-rose-600" />
+                Delete Material Inward Entry
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Are you sure you want to delete{" "}
+                <strong className="font-mono text-slate-900">{detail.inward_number}</strong>? This
+                removes accidental or empty entries that have no scheduled testing or invoices.
+              </p>
+              <div className="flex items-center justify-end space-x-3 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteModalOpen(false)}
+                  disabled={isDeleting}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteInward()}
+                  disabled={isDeleting}
+                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {isDeleting ? "Deleting..." : "Delete Entry"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Modal: Controlled Amendment Request */}
         {isAmendmentModalOpen && (

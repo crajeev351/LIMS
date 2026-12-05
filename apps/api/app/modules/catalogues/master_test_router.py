@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.engine import get_db_session
-from app.modules.access_control.dependencies import require_permission
+from app.modules.access_control.dependencies import require_any_permission, require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.catalogues.master_test_schemas import (
     CreateMasterTestRequest,
@@ -87,9 +87,10 @@ async def get_master_test(
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
-        require_permission(
-            PermissionModule.SETTINGS.value,
-            PermissionAction.VIEW.value,
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.DATASHEETS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
         )
     ),
 ) -> MasterTestResponse:

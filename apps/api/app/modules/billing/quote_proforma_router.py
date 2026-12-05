@@ -168,46 +168,11 @@ async def download_quotation_pdf(
         require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
     ),
 ) -> Response:
-    from app.modules.billing.document_utils import (
-        fetch_or_render_pdf_bytes,
-        get_document_label,
-        render_financial_document_html,
-        resolve_customer_and_state,
-    )
+    from app.modules.billing.document_utils import fetch_or_render_pdf_bytes
 
     await set_tenant_context(db, context.tenant_id)
     quote = await QuotationService.get_quotation(db, context.tenant_id, quotation_id)
-    notice_lbl = await get_document_label(db, context.tenant_id, "QUOTATION_NOT_TAX_INVOICE")
-    _, cust_name, _ = await resolve_customer_and_state(db, context.tenant_id, quote.customer_id)
-    html_str = render_financial_document_html(
-        document_title="QUOTATION",
-        mandatory_notice=notice_lbl.label_text,
-        doc_number=quote.quotation_number,
-        doc_date=quote.quotation_date.isoformat(),
-        secondary_date_label="Valid Until",
-        secondary_date_value=quote.validity_date.isoformat(),
-        customer_name=cust_name or "",
-        customer_address=quote.billing_address_snapshot,
-        currency_code=quote.currency_code,
-        items=[
-            {
-                "description": it.description,
-                "hsn_sac_code": it.hsn_sac_code,
-                "quantity": it.quantity,
-                "unit_rate": it.unit_rate,
-                "taxable_value": it.taxable_value,
-                "tax_amount": it.tax_amount,
-                "line_total": it.line_total,
-            }
-            for it in quote.items
-        ],
-        subtotal_amount=quote.subtotal_amount,
-        discount_amount=quote.discount_amount,
-        taxable_amount=quote.taxable_amount,
-        tax_amount=quote.tax_amount,
-        total_amount=quote.total_payable_amount,
-        terms_and_conditions=quote.terms_and_conditions,
-    )
+    html_str = await QuotationService.build_quotation_html(db, context.tenant_id, quote)
     pdf_bytes = await fetch_or_render_pdf_bytes(
         tenant_id=context.tenant_id,
         pdf_file_key=quote.pdf_file_key,

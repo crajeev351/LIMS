@@ -78,9 +78,13 @@ export default function PricingManagementPage() {
 
   const [triggerMode, setTriggerMode] = useState("");
   const [excludeRetests, setExcludeRetests] = useState(true);
+  const [autoCreateInvoice, setAutoCreateInvoice] = useState<boolean | null>(null);
+  const [autoIssueInvoice, setAutoIssueInvoice] = useState<boolean | null>(null);
+  const [defaultGstApplicable, setDefaultGstApplicable] = useState<boolean | null>(null);
 
   const [previewTestId, setPreviewTestId] = useState("");
   const [previewQty, setPreviewQty] = useState("1");
+  const [previewGst, setPreviewGst] = useState(true);
   const [previewResult, setPreviewResult] = useState<Record<string, unknown> | null>(null);
 
   const rulesQ = useQuery<PricingRuleRow[]>({
@@ -97,6 +101,20 @@ export default function PricingManagementPage() {
     queryKey: ["billing-trigger-policy"],
     queryFn: () => api.get("/api/v1/lab/billing/pricing/trigger-policy"),
   });
+
+  const autoPolicyQ = useQuery<{
+    auto_create_invoice_on_trigger: boolean;
+    auto_issue_invoice_on_trigger: boolean;
+    default_gst_applicable: boolean;
+  }>({
+    queryKey: ["billing-automation-policy"],
+    queryFn: () => api.get("/api/v1/lab/billing/automations/policy"),
+  });
+
+  const effAutoCreate =
+    autoCreateInvoice ?? autoPolicyQ.data?.auto_create_invoice_on_trigger ?? true;
+  const effAutoIssue = autoIssueInvoice ?? autoPolicyQ.data?.auto_issue_invoice_on_trigger ?? true;
+  const effDefaultGst = defaultGstApplicable ?? autoPolicyQ.data?.default_gst_applicable ?? true;
 
   const testsQ = useQuery<LabTestOption[]>({
     queryKey: ["lab-tests-catalogue-lookup"],
@@ -181,15 +199,22 @@ export default function PricingManagementPage() {
   });
 
   const triggerMut = useMutation({
-    mutationFn: () =>
-      api.put("/api/v1/lab/billing/pricing/trigger-policy", {
+    mutationFn: async () => {
+      await api.put("/api/v1/lab/billing/pricing/trigger-policy", {
         trigger_mode: triggerMode || triggerQ.data?.trigger_mode,
         exclude_internal_retests: excludeRetests,
         change_reason: "Updated from Pricing Management UI",
-      }),
+      });
+      await api.put("/api/v1/lab/billing/automations/policy", {
+        auto_create_invoice_on_trigger: effAutoCreate,
+        auto_issue_invoice_on_trigger: effAutoIssue,
+        default_gst_applicable: effDefaultGst,
+      });
+    },
     onSuccess: () => {
-      toastSuccess("Billing trigger policy saved.");
+      toastSuccess("Billing trigger & automation policy saved.");
       void qc.invalidateQueries({ queryKey: ["billing-trigger-policy"] });
+      void qc.invalidateQueries({ queryKey: ["billing-automation-policy"] });
     },
     onError: (err) =>
       toastError(err instanceof Error ? err.message : "Failed to update trigger policy"),
@@ -199,6 +224,7 @@ export default function PricingManagementPage() {
     mutationFn: () =>
       api.post<Record<string, unknown>>("/api/v1/lab/billing/pricing/preview", {
         allow_legacy_rate_fallback: true,
+        gst_applicable: previewGst,
         lines: [{ lab_test_id: previewTestId, quantity: previewQty }],
       }),
     onSuccess: (res) => setPreviewResult(res),
@@ -377,37 +403,66 @@ export default function PricingManagementPage() {
         {/* Billing Trigger Policy & Calculator */}
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-sm font-bold text-slate-900">
-            Billing Trigger Policy &amp; Price Preview
+            Billing Trigger Policy &amp; Automation
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={triggerMode || triggerQ.data?.trigger_mode || triggerModes[0]?.code || ""}
-              onChange={(e) => setTriggerMode(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-            >
-              {triggerModes.map((m) => (
-                <option key={m.code} value={m.code}>
-                  {m.display_name}
-                </option>
-              ))}
-            </select>
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-              <input
-                type="checkbox"
-                checked={excludeRetests}
-                onChange={(e) => setExcludeRetests(e.target.checked)}
-              />
-              <span>Exclude internal retests</span>
-            </label>
-            {hasPermission("Billing:configure:all") && (
-              <button
-                type="button"
-                onClick={() => triggerMut.mutate()}
-                className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={triggerMode || triggerQ.data?.trigger_mode || triggerModes[0]?.code || ""}
+                onChange={(e) => setTriggerMode(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               >
-                Update Trigger Policy
-              </button>
-            )}
+                {triggerModes.map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </select>
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={excludeRetests}
+                  onChange={(e) => setExcludeRetests(e.target.checked)}
+                />
+                <span>Exclude internal retests</span>
+              </label>
+              {hasPermission("Billing:configure:all") && (
+                <button
+                  type="button"
+                  onClick={() => triggerMut.mutate()}
+                  disabled={triggerMut.isPending}
+                  className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
+                >
+                  Save Trigger Policy
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={effAutoCreate}
+                  onChange={(e) => setAutoCreateInvoice(e.target.checked)}
+                />
+                <span>Auto-generate bills at trigger stage</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={effAutoIssue}
+                  onChange={(e) => setAutoIssueInvoice(e.target.checked)}
+                />
+                <span>Auto-issue generated invoices</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={effDefaultGst}
+                  onChange={(e) => setDefaultGstApplicable(e.target.checked)}
+                />
+                <span>Bill with GST by default</span>
+              </label>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
@@ -431,6 +486,14 @@ export default function PricingManagementPage() {
               onChange={(e) => setPreviewQty(e.target.value)}
               className="w-20 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
             />
+            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={previewGst}
+                onChange={(e) => setPreviewGst(e.target.checked)}
+              />
+              <span>With GST</span>
+            </label>
             <button
               type="button"
               disabled={!previewTestId}

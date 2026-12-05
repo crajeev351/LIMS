@@ -17,6 +17,9 @@ class AutomationPolicyResponse(BaseModel):
     gateway_reconciliation_batch_limit: int
     monthly_summary_auto_send: bool
     customer_whatsapp_enabled: bool
+    auto_create_invoice_on_trigger: bool = True
+    auto_issue_invoice_on_trigger: bool = True
+    default_gst_applicable: bool = True
     internal_note_strip_fields: list[str]
 
 
@@ -28,6 +31,9 @@ class AutomationPolicyUpdateRequest(BaseModel):
     gateway_reconciliation_batch_limit: int = Field(..., ge=1, le=1000)
     monthly_summary_auto_send: bool = True
     customer_whatsapp_enabled: bool = True
+    auto_create_invoice_on_trigger: bool = True
+    auto_issue_invoice_on_trigger: bool = True
+    default_gst_applicable: bool = True
     internal_note_strip_fields: list[str] = Field(default_factory=list)
     change_reason: str | None = Field(default=None, max_length=300)
 

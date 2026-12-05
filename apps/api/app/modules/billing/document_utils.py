@@ -6,9 +6,12 @@ Payment Receipts (L9.8), Ledger Statements (L9.9), and Credit/Debit Notes (L9.10
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import html
 import io
+import logging
+import os
 import textwrap
 import uuid
 from datetime import UTC, date, datetime
@@ -506,6 +509,7 @@ def render_financial_document_html(
             f"<td>{html.escape(str(it.get('hsn_sac_code') or '-'))}</td>"
             f"<td style='text-align:right'>{html.escape(str(it.get('quantity', '1')))}</td>"
             f"<td style='text-align:right'>{html.escape(str(it.get('unit_rate', '0.00')))}</td>"
+            f"<td style='text-align:right'>{html.escape(str(it.get('discount_amount', '0.00')))}</td>"
             f"<td style='text-align:right'>{html.escape(str(it.get('taxable_value', '0.00')))}</td>"
             f"<td style='text-align:right'>{html.escape(str(it.get('tax_amount', '0.00')))}</td>"
             f"<td style='text-align:right'>{html.escape(str(it.get('line_total', '0.00')))}</td>"
@@ -539,7 +543,7 @@ def render_financial_document_html(
 <p><strong>No:</strong> {html.escape(doc_number)} | <strong>Date:</strong> {html.escape(doc_date)} | <strong>{html.escape(secondary_date_label)}:</strong> {html.escape(secondary_date_value)}</p>
 <p><strong>Customer:</strong> {html.escape(customer_name)}<br/>{html.escape(customer_address or "")}</p>
 <table>
-<thead><tr><th>#</th><th>Description</th><th>SAC/HSN</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>Tax</th><th>Total</th></tr></thead>
+<thead><tr><th>#</th><th>Description</th><th>SAC/HSN</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>Tax</th><th>Total</th></tr></thead>
 <tbody>{rows_html}</tbody>
 </table>
 <p style="text-align:right">
@@ -619,12 +623,20 @@ async def record_billing_document_delivery(
     recipient_email: str,
     actor_user_id: uuid.UUID,
     message: str | None = None,
+    pdf_file_key: str | None = None,
+    attachment_filename: str | None = None,
+    html_fallback: str | None = None,
 ) -> EmailLog:
-    """Dispatch document notification & email audit log through shared platform pipelines."""
+    """Dispatch billing document email via SMTP (with optional PDF attachment) and record audit logs."""
+    logger = logging.getLogger(__name__)
+    clean_recipient = recipient_email.strip()
+    doc_label = entity_type.replace("_", " ").title()
+    subject = f"{doc_label} {document_number}"
+
     email_log = EmailLog(
-        recipient_email=recipient_email.strip(),
+        recipient_email=clean_recipient,
         template_name=f"BILLING_{entity_type}",
-        subject=f"{entity_type.replace('_', ' ').title()} {document_number}",
+        subject=subject,
         tenant_id=tenant_id,
         status="QUEUED",
         retry_count=0,
@@ -637,14 +649,82 @@ async def record_billing_document_delivery(
             event_code=f"BILLING_{entity_type}_SENT",
             target_role_code="ACCOUNTS_MGR",
             severity="INFO",
-            title=f"{entity_type.replace('_', ' ').title()} Sent: {document_number}",
-            message=message or f"Dispatched {document_number} to {recipient_email}",
+            title=f"{doc_label} Sent: {document_number}",
+            message=message or f"Dispatched {document_number} to {clean_recipient}",
             entity_type=entity_type,
             entity_id=entity_id,
             channels_dispatched=["EMAIL", "IN_APP"],
         )
     )
     await db.flush()
+
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        from app.modules.notifications.email_service import get_email_service
+
+        attachments: list[tuple[str, bytes, str]] | None = None
+        if pdf_file_key or html_fallback:
+            try:
+                pdf_bytes = await fetch_or_render_pdf_bytes(
+                    tenant_id=tenant_id,
+                    pdf_file_key=pdf_file_key,
+                    html_fallback=html_fallback
+                    or f"<html><body><h2>{html.escape(subject)}</h2></body></html>",
+                )
+                fname = attachment_filename or f"{document_number.replace('/', '_')}.pdf"
+                attachments = [(fname, pdf_bytes, "pdf")]
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Failed to prepare PDF attachment for %s: %s", document_number, exc)
+
+        safe_msg = html.escape(message.strip()) if message and message.strip() else ""
+        msg_block = f"<p>{safe_msg}</p>" if safe_msg else ""
+        attach_note = (
+            "<p>Please find the official PDF document attached to this email.</p>"
+            if attachments
+            else ""
+        )
+        html_body = (
+            '<html><body style="font-family:Arial,sans-serif;color:#1e293b;">'
+            f"<h3>{html.escape(subject)}</h3>"
+            f"<p>Dear Customer,</p>"
+            f"<p>Your {html.escape(doc_label.lower())} <strong>{html.escape(document_number)}</strong> is ready.</p>"
+            f"{msg_block}{attach_note}"
+            '<p style="color:#64748b;font-size:12px;">Sent via Imperium LIMS</p>'
+            "</body></html>"
+        )
+        text_body = (
+            f"{subject}\n\n"
+            f"Dear Customer,\n"
+            f"Your {doc_label.lower()} ({document_number}) is ready.\n"
+            + (f"\nNote: {message.strip()}\n" if message and message.strip() else "")
+            + ("\nPlease find the PDF attached.\n" if attachments else "")
+        )
+
+        try:
+            provider_id = await asyncio.to_thread(
+                get_email_service().send_smtp_email,
+                recipient_email=clean_recipient,
+                subject=subject,
+                html_content=html_body,
+                text_content=text_body,
+                attachments=attachments,
+            )
+            email_log.status = "SENT"
+            email_log.sent_at = datetime.now(UTC)
+            email_log.provider_message_id = provider_id
+            await db.flush()
+        except Exception as exc:  # noqa: BLE001
+            email_log.status = "FAILED"
+            email_log.error_message = str(exc)[:950]
+            email_log.retry_count = (email_log.retry_count or 0) + 1
+            logger.warning(
+                "SMTP delivery failed for %s (%s) to %s: %s",
+                entity_type,
+                document_number,
+                clean_recipient,
+                exc,
+            )
+            await db.flush()
+
     return email_log
 
 

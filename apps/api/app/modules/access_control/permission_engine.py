@@ -61,6 +61,12 @@ class EffectivePermissions(BaseModel):
     ) -> bool:
         """Evaluates whether the caller holds the given permission meeting minimum scope requirements."""
         mod_perms = self.modules.get(module)
+        if self.is_admin:
+            explicit_deny = (
+                mod_perms is not None and action in mod_perms and mod_perms[action].granted is False
+            )
+            return not explicit_deny
+
         if not mod_perms:
             return False
 

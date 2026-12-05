@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
@@ -207,46 +206,18 @@ async def download_payment_receipt_pdf(
     ),
 ) -> Response:
     from app.core.exceptions import NotFoundError
-    from app.modules.billing.document_utils import (
-        fetch_or_render_pdf_bytes,
-        get_document_label,
-        render_financial_document_html,
-        resolve_customer_and_state,
-    )
+    from app.modules.billing.document_utils import fetch_or_render_pdf_bytes
 
     await set_tenant_context(db, context.tenant_id)
     pay = await PaymentService.get_payment(db, context.tenant_id, payment_id)
     if not pay.receipt:
         raise NotFoundError("Payment receipt is available only after payment verification.")
-    title_lbl = await get_document_label(db, context.tenant_id, "PAYMENT_RECEIPT_TITLE")
-    _, cust_name, _ = await resolve_customer_and_state(db, context.tenant_id, pay.customer_id)
-    html_str = render_financial_document_html(
-        document_title=title_lbl.label_text,
-        mandatory_notice="ADVANCE PAYMENT RECEIPT" if pay.is_advance else None,
-        doc_number=pay.receipt.receipt_number,
-        doc_date=pay.receipt.receipt_date.isoformat(),
-        secondary_date_label="Method / Ref",
-        secondary_date_value=f"{pay.payment_method_code} / {pay.payment_reference or '-'}",
-        customer_name=cust_name or "",
-        customer_address=None,
-        currency_code=pay.currency_code,
-        items=[
-            {
-                "description": f"Payment received via {pay.payment_method_code}"
-                + (" (Advance)" if pay.is_advance else ""),
-                "hsn_sac_code": None,
-                "quantity": Decimal("1.000"),
-                "unit_rate": pay.amount,
-                "taxable_value": pay.amount,
-                "tax_amount": Decimal("0.00"),
-                "line_total": pay.amount,
-            }
-        ],
-        subtotal_amount=pay.amount,
-        discount_amount=Decimal("0.00"),
-        taxable_amount=pay.amount,
-        tax_amount=Decimal("0.00"),
-        total_amount=pay.amount,
+    html_str = await PaymentService.build_receipt_html(
+        db,
+        context.tenant_id,
+        pay,
+        receipt_number=pay.receipt.receipt_number,
+        receipt_date_iso=pay.receipt.receipt_date.isoformat(),
     )
     pdf_bytes = await fetch_or_render_pdf_bytes(
         tenant_id=context.tenant_id,

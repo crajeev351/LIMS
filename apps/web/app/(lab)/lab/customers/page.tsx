@@ -99,6 +99,13 @@ export default function LabCustomersPage() {
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
+  const combinedRole = `${String(user?.role || "")} ${String(user?.roleName || "")}`.toUpperCase();
+  const isLabAdmin =
+    combinedRole.includes("LAB_ADMIN") ||
+    combinedRole.includes("TENANT_ADMIN") ||
+    combinedRole.includes("SUPER_ADMIN") ||
+    combinedRole.includes("LAB ADMINISTRATOR");
+
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -131,6 +138,8 @@ export default function LabCustomersPage() {
 
   // Duplicate Warning
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+  const [overrideDuplicate, setOverrideDuplicate] = useState(false);
+  const [overrideJustification, setOverrideJustification] = useState("");
 
   // Customer Portal Access Modal State
   const [portalModalCustomer, setPortalModalCustomer] = useState<CustomerRow | null>(null);
@@ -247,12 +256,18 @@ export default function LabCustomersPage() {
         billing_address: billingAddress.trim() || undefined,
         city: city.trim() || undefined,
         state: state.trim() || undefined,
+        ...(overrideDuplicate
+          ? {
+              override_duplicate_warning: true,
+              override_justification: overrideJustification.trim(),
+            }
+          : {}),
       };
 
       const res = (await api.post("/api/v1/lab/customers", payload)) as any;
       toastSuccess(`Customer created: ${res.name} (${res.customer_code})`);
 
-      if (sendPortalInvite && email.trim() && res?.id) {
+      if (isLabAdmin && sendPortalInvite && email.trim() && res?.id) {
         try {
           const inviteRes = (await api.post(
             `/api/v1/lab/customers/${res.id}/portal-access/invite`,
@@ -279,7 +294,11 @@ export default function LabCustomersPage() {
       resetForm();
       loadData();
     } catch (err: any) {
-      toastError(err.message || "Failed to create customer.");
+      const msg = err?.message || "Failed to create customer.";
+      if (String(msg).includes("DUPLICATE_WARNING")) {
+        setDuplicateWarning(msg);
+      }
+      toastError(msg);
     } finally {
       setIsSaving(false);
     }
@@ -299,6 +318,8 @@ export default function LabCustomersPage() {
     setState("");
     setSendPortalInvite(false);
     setDuplicateWarning(null);
+    setOverrideDuplicate(false);
+    setOverrideJustification("");
   };
 
   const fetchPortalAccessState = async (customerId: string, fallbackName: string) => {
@@ -450,20 +471,24 @@ export default function LabCustomersPage() {
       key: "status",
       render: (row: CustomerRow) => <StatusBadge status={row.status} />,
     },
-    {
-      header: "Portal Access",
-      key: "portal_access_status",
-      render: (row: CustomerRow) => (
-        <div className="space-y-0.5">
-          <StatusBadge status={row.portal_access_status || "NOT_INVITED"} size="sm" />
-          {row.portal_account_email && (
-            <div className="text-[10px] text-slate-500 font-medium truncate max-w-[170px]">
-              {row.portal_account_email}
-            </div>
-          )}
-        </div>
-      ),
-    },
+    ...(isLabAdmin
+      ? [
+          {
+            header: "Portal Access",
+            key: "portal_access_status",
+            render: (row: CustomerRow) => (
+              <div className="space-y-0.5">
+                <StatusBadge status={row.portal_access_status || "NOT_INVITED"} size="sm" />
+                {row.portal_account_email && (
+                  <div className="text-[10px] text-slate-500 font-medium truncate max-w-[170px]">
+                    {row.portal_account_email}
+                  </div>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
     {
       header: "Billing & Ledger",
       key: "billing_tabs",
@@ -487,25 +512,31 @@ export default function LabCustomersPage() {
         </div>
       ),
     },
-    {
-      header: "Portal Login",
-      key: "actions",
-      render: (row: CustomerRow) => {
-        const portalStatus = row.portal_access_status || "NOT_INVITED";
-        const isManage = portalStatus === "ACTIVE" || portalStatus === "SUSPENDED";
-        const isResend = portalStatus === "INVITED";
-        return (
-          <button
-            type="button"
-            onClick={() => openPortalModal(row)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors whitespace-nowrap"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>{isManage ? "Manage Portal" : isResend ? "Resend / Manage" : "Send Login"}</span>
-          </button>
-        );
-      },
-    },
+    ...(isLabAdmin
+      ? [
+          {
+            header: "Portal Login",
+            key: "actions",
+            render: (row: CustomerRow) => {
+              const portalStatus = row.portal_access_status || "NOT_INVITED";
+              const isManage = portalStatus === "ACTIVE" || portalStatus === "SUSPENDED";
+              const isResend = portalStatus === "INVITED";
+              return (
+                <button
+                  type="button"
+                  onClick={() => openPortalModal(row)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>
+                    {isManage ? "Manage Portal" : isResend ? "Resend / Manage" : "Send Login"}
+                  </span>
+                </button>
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -612,9 +643,31 @@ export default function LabCustomersPage() {
               </h3>
 
               {duplicateWarning && (
-                <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-start space-x-2 text-xs text-amber-800">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <span>{duplicateWarning}</span>
+                <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2.5 text-xs text-amber-900">
+                  <div className="flex items-start space-x-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <span>{duplicateWarning}</span>
+                  </div>
+                  <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={overrideDuplicate}
+                      onChange={(e) => setOverrideDuplicate(e.target.checked)}
+                      className="rounded border-amber-400 text-amber-700 focus:ring-amber-500"
+                    />
+                    <span>Create anyway (confirm not a duplicate)</span>
+                  </label>
+                  {overrideDuplicate && (
+                    <input
+                      type="text"
+                      value={overrideJustification}
+                      onChange={(e) => setOverrideJustification(e.target.value)}
+                      minLength={5}
+                      required
+                      placeholder="Reason to override (min 5 chars, e.g. Distinct subsidiary account)"
+                      className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs text-slate-900"
+                    />
+                  )}
                 </div>
               )}
 
@@ -788,25 +841,27 @@ export default function LabCustomersPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sendPortalInvite}
-                      disabled={!email.trim()}
-                      onChange={(e) => setSendPortalInvite(e.target.checked)}
-                      className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-xs leading-relaxed text-slate-700">
-                      <span className="font-semibold text-slate-900 block">
-                        Send Customer Portal login invitation after saving
+                {isLabAdmin && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sendPortalInvite}
+                        disabled={!email.trim()}
+                        onChange={(e) => setSendPortalInvite(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      <span className="text-xs leading-relaxed text-slate-700">
+                        <span className="font-semibold text-slate-900 block">
+                          Send Customer Portal login invitation after saving
+                        </span>
+                        {email.trim()
+                          ? "Dispatches a single-use cryptographic link (72h expiry) to the Billing Email so the customer can set their own password securely."
+                          : "Enter a Billing Email above to automatically dispatch a Customer Portal password-setup link."}
                       </span>
-                      {email.trim()
-                        ? "Dispatches a single-use cryptographic link (72h expiry) to the Billing Email so the customer can set their own password securely."
-                        : "Enter a Billing Email above to automatically dispatch a Customer Portal password-setup link."}
-                    </span>
-                  </label>
-                </div>
+                    </label>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t">
                   <button
@@ -830,7 +885,7 @@ export default function LabCustomersPage() {
         )}
 
         {/* Modal: Send / Manage Customer Portal Login */}
-        {portalModalCustomer && (
+        {isLabAdmin && portalModalCustomer && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-5 max-h-[92vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">

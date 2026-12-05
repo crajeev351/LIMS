@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCard } from "lucide-react";
@@ -66,6 +66,15 @@ function PaymentEntryContent() {
     (inv) => inv.is_locked && Number(inv.outstanding_amount) > 0
   );
 
+  // Auto-fill amount when arriving via ?invoiceId=... or selecting an invoice
+  useEffect(() => {
+    if (!primaryInvoiceId || isAdvance || amount) return;
+    const match = openInvoices.find((inv) => inv.id === primaryInvoiceId);
+    if (match) {
+      setAmount(String(Number(match.outstanding_amount)));
+    }
+  }, [primaryInvoiceId, isAdvance, amount, openInvoices]);
+
   const submitMut = useMutation({
     mutationFn: () =>
       api.post<{ id: string; status: string }>("/api/v1/lab/billing/payments", {
@@ -81,11 +90,8 @@ function PaymentEntryContent() {
         cheque_date:
           selectedMethodObj?.requires_cheque_details && chequeDate ? chequeDate : undefined,
         is_advance: isAdvance,
-        auto_allocate_fifo: !isAdvance && autoFifo && !primaryInvoiceId,
-        allocations:
-          !isAdvance && primaryInvoiceId
-            ? [{ invoice_id: primaryInvoiceId, allocated_amount: amount }]
-            : [],
+        auto_allocate_fifo: !isAdvance && (autoFifo || Boolean(primaryInvoiceId)),
+        allocations: [],
         remarks: remarks.trim() || undefined,
         idempotency_key: crypto.randomUUID(),
       }),
@@ -119,7 +125,15 @@ function PaymentEntryContent() {
             <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
               Customer *
             </label>
-            <CustomerSelector value={customerId} onChange={setCustomerId} required />
+            <CustomerSelector
+              value={customerId}
+              onChange={(cid) => {
+                setCustomerId(cid);
+                setPrimaryInvoiceId("");
+                setAmount("");
+              }}
+              required
+            />
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -239,7 +253,14 @@ function PaymentEntryContent() {
           {!isAdvance && customerId && (
             <select
               value={primaryInvoiceId}
-              onChange={(e) => setPrimaryInvoiceId(e.target.value)}
+              onChange={(e) => {
+                const chosenId = e.target.value;
+                setPrimaryInvoiceId(chosenId);
+                const chosenInv = openInvoices.find((inv) => inv.id === chosenId);
+                if (chosenInv) {
+                  setAmount(String(Number(chosenInv.outstanding_amount)));
+                }
+              }}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
             >
               <option value="">Allocate via FIFO / Later after verification</option>

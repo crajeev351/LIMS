@@ -36,6 +36,29 @@ async def get_effective_permissions_context(
     return effective
 
 
+def _attach_effective_state(
+    request: Request,
+    effective: EffectivePermissions,
+    module: str,
+    action: str,
+) -> None:
+    request.state.effective_permissions = effective
+    request.state.effective_scope = effective.get_scope(module, action)
+
+
+async def _resolve_effective_permissions(
+    context: AuthenticatedContext,
+    db: AsyncSession,
+) -> EffectivePermissions:
+    engine = get_permission_engine()
+    return await engine.get_effective_permissions(
+        db=db,
+        membership_id=context.membership.id,
+        tenant_id=context.membership.tenant_id,
+        permission_version=context.membership.permission_version,
+    )
+
+
 def require_permission(
     module: str,
     action: str,
@@ -48,21 +71,55 @@ def require_permission(
         context: AuthenticatedContext = Depends(get_current_authenticated_context),
         db: AsyncSession = Depends(get_db_session),
     ) -> EffectivePermissions:
-        engine = get_permission_engine()
-        effective = await engine.get_effective_permissions(
-            db=db,
-            membership_id=context.membership.id,
-            tenant_id=context.membership.tenant_id,
-            permission_version=context.membership.permission_version,
-        )
+        effective = await _resolve_effective_permissions(context, db)
 
         if not effective.has_permission(module=module, action=action, min_scope=min_scope):
             raise ForbiddenError(
                 f"Permission denied: operation requires '{module}:{action}' privilege."
             )
 
-        request.state.effective_permissions = effective
-        request.state.effective_scope = effective.get_scope(module, action)
+        _attach_effective_state(request, effective, module, action)
         return effective
 
     return _permission_dependency
+
+
+def require_any_permission(
+    *requirements: tuple[str, str] | tuple[str, str, PermissionScope | str | None],
+) -> Callable[..., Any]:
+    """Dependency factory requiring the caller to hold at least one of the listed privileges."""
+
+    async def _any_permission_dependency(
+        request: Request,
+        context: AuthenticatedContext = Depends(get_current_authenticated_context),
+        db: AsyncSession = Depends(get_db_session),
+    ) -> EffectivePermissions:
+        effective = await _resolve_effective_permissions(context, db)
+
+        for req in requirements:
+            mod = req[0]
+            act = req[1]
+            min_scope = req[2] if len(req) > 2 else None
+            if effective.has_permission(module=mod, action=act, min_scope=min_scope):
+                _attach_effective_state(request, effective, mod, act)
+                return effective
+
+        labels = " or ".join(f"'{r[0]}:{r[1]}'" for r in requirements)
+        raise ForbiddenError(f"Permission denied: operation requires {labels} privilege.")
+
+    return _any_permission_dependency
+
+
+async def require_lab_admin(
+    request: Request,
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> EffectivePermissions:
+    """Restricts administrative operations exclusively to Lab Administrators."""
+    effective = await _resolve_effective_permissions(context, db)
+    if not effective.is_admin:
+        raise ForbiddenError(
+            "Only Lab Administrators can manage customer portal access and login settings."
+        )
+    request.state.effective_permissions = effective
+    return effective

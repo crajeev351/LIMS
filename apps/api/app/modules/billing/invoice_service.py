@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -381,7 +382,16 @@ class InvoiceService:
         igst_acc = _ZERO
         cess_acc = _ZERO
         line_total_acc = _ZERO
-        first_supply_category: str | None = payload.override_supply_category
+        first_supply_category: str | None = (
+            "EXEMPT" if not payload.gst_applicable else payload.override_supply_category
+        )
+        eff_supply_fallback = (
+            "EXEMPT"
+            if not payload.gst_applicable
+            else (
+                payload.override_supply_category or ("INTRA_STATE" if pos_state is None else None)
+            )
+        )
 
         for idx, line in enumerate(lines_to_price, start=1):
             if line.lab_test_id is not None or line.master_test_id is not None:
@@ -393,7 +403,8 @@ class InvoiceService:
                         as_of_date=inv_date,
                         contract_code=line.contract_code,
                         place_of_supply_state_code=pos_state,
-                        override_supply_category=payload.override_supply_category,
+                        override_supply_category=eff_supply_fallback,
+                        gst_applicable=payload.gst_applicable,
                         is_reverse_charge=payload.is_reverse_charge,
                         rounding_rule_code=payload.rounding_rule_code,
                         lines=[
@@ -405,8 +416,10 @@ class InvoiceService:
                                 material_category_code=line.material_category_code,
                                 contract_code=line.contract_code,
                                 charge_rule_codes=line.charge_rule_codes,
-                                override_tax_configuration_id=line.tax_configuration_id,
-                                override_supply_category=payload.override_supply_category,
+                                override_tax_configuration_id=(
+                                    line.tax_configuration_id or payload.tax_configuration_id
+                                ),
+                                override_supply_category=eff_supply_fallback,
                             )
                         ],
                     ),
@@ -481,9 +494,23 @@ class InvoiceService:
                 l_tax_amt = _ZERO
                 l_rate_pct = _ZERO
                 tax_snap: dict[str, Any] = {}
-                supply_cat = payload.override_supply_category
+                supply_cat = "EXEMPT" if not payload.gst_applicable else eff_supply_fallback
+                eff_line_tax_cfg_id = (
+                    (
+                        line.tax_configuration_id
+                        or payload.tax_configuration_id
+                        or await TaxEngineService.resolve_default_tax_config_id(
+                            db,
+                            tenant_id,
+                            as_of_date=inv_date,
+                            hsn_sac_code=line.hsn_sac_code,
+                        )
+                    )
+                    if payload.gst_applicable
+                    else None
+                )
 
-                if line.tax_configuration_id is not None:
+                if payload.gst_applicable and eff_line_tax_cfg_id is not None:
                     t_res = await TaxEngineService.calculate_tax(
                         db,
                         tenant_id,
@@ -491,14 +518,15 @@ class InvoiceService:
                             customer_id=customer.id,
                             as_of_date=inv_date,
                             place_of_supply_state_code=pos_state,
-                            override_supply_category=payload.override_supply_category,
+                            override_supply_category=eff_supply_fallback,
                             is_reverse_charge=payload.is_reverse_charge,
                             rounding_rule_code=payload.rounding_rule_code,
                             lines=[
                                 TaxCalculationLineInput(
                                     line_reference=f"INV-LINE-{idx}",
                                     taxable_value=taxable,
-                                    tax_configuration_id=line.tax_configuration_id,
+                                    tax_configuration_id=eff_line_tax_cfg_id,
+                                    override_supply_category=eff_supply_fallback,
                                 )
                             ],
                         ),
@@ -514,6 +542,8 @@ class InvoiceService:
                     if first_supply_category is None:
                         first_supply_category = supply_cat
                     tax_snap = {
+                        "gst_applicable": True,
+                        "tax_configuration_id": str(tl.tax_configuration_id),
                         "supply_category": supply_cat,
                         "total_rate_percent": str(l_rate_pct),
                         "components": [
@@ -524,6 +554,13 @@ class InvoiceService:
                             }
                             for c in tl.components
                         ],
+                    }
+                else:
+                    tax_snap = {
+                        "gst_applicable": False,
+                        "supply_category": "EXEMPT",
+                        "total_rate_percent": "0.00",
+                        "components": [],
                     }
 
                 l_total = _q2(taxable + l_tax_amt)
@@ -543,7 +580,7 @@ class InvoiceService:
                     surcharges_breakdown_json=[],
                     minimum_charge_applied=False,
                     taxable_value=taxable,
-                    tax_configuration_id=line.tax_configuration_id,
+                    tax_configuration_id=eff_line_tax_cfg_id,
                     hsn_sac_code=line.hsn_sac_code,
                     supply_category=supply_cat,
                     tax_breakdown_json=tax_snap,
@@ -845,38 +882,7 @@ class InvoiceService:
         inv.invoice_date = eff_date
 
         # Generate immutable PDF & S3 SHA-256 prior to locking row
-        title_lbl = await get_document_label(db, tenant_id, "TAX_INVOICE_TITLE")
-        tax_total = _q2(inv.cgst_amount + inv.sgst_amount + inv.igst_amount + inv.cess_amount)
-        html_str = render_financial_document_html(
-            document_title=title_lbl.label_text,
-            mandatory_notice="REVERSE CHARGE APPLICABLE" if inv.is_reverse_charge else None,
-            doc_number=inv.invoice_number,
-            doc_date=inv.invoice_date.isoformat(),
-            secondary_date_label="Due Date",
-            secondary_date_value=inv.due_date.isoformat(),
-            customer_name=str(inv.customer_snapshot_json.get("name") or ""),
-            customer_address=str(inv.customer_snapshot_json.get("address") or ""),
-            currency_code=inv.currency_code,
-            items=[
-                {
-                    "description": it.description,
-                    "hsn_sac_code": it.hsn_sac_code,
-                    "quantity": it.quantity,
-                    "unit_rate": it.unit_rate,
-                    "taxable_value": it.taxable_value,
-                    "tax_amount": _q2(
-                        it.cgst_amount + it.sgst_amount + it.igst_amount + it.cess_amount
-                    ),
-                    "line_total": it.line_total,
-                }
-                for it in inv.items
-            ],
-            subtotal_amount=inv.subtotal_amount,
-            discount_amount=inv.discount_amount,
-            taxable_amount=inv.taxable_amount,
-            tax_amount=tax_total,
-            total_amount=inv.total_amount,
-        )
+        html_str = await InvoiceService.build_invoice_html(db, tenant_id, inv)
         pdf_key, pdf_sha, _ = await render_and_store_financial_pdf(
             tenant_id=tenant_id,
             category="invoices",
@@ -1058,6 +1064,55 @@ class InvoiceService:
         return await InvoiceService.get_invoice(db, tenant_id, inv.id)
 
     @staticmethod
+    async def build_invoice_html(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inv: Any,
+    ) -> str:
+        title_lbl = await get_document_label(db, tenant_id, "TAX_INVOICE_TITLE")
+        tax_total = _q2(
+            Decimal(str(inv.cgst_amount))
+            + Decimal(str(inv.sgst_amount))
+            + Decimal(str(inv.igst_amount))
+            + Decimal(str(inv.cess_amount))
+        )
+        doc_no = inv.invoice_number or inv.draft_reference
+        return render_financial_document_html(
+            document_title=title_lbl.label_text,
+            mandatory_notice="REVERSE CHARGE APPLICABLE" if inv.is_reverse_charge else None,
+            doc_number=doc_no,
+            doc_date=inv.invoice_date.isoformat(),
+            secondary_date_label="Due Date",
+            secondary_date_value=inv.due_date.isoformat(),
+            customer_name=str(inv.customer_snapshot_json.get("name") or ""),
+            customer_address=str(inv.customer_snapshot_json.get("address") or ""),
+            currency_code=inv.currency_code,
+            items=[
+                {
+                    "description": it.description,
+                    "hsn_sac_code": it.hsn_sac_code,
+                    "quantity": it.quantity,
+                    "unit_rate": it.unit_rate,
+                    "discount_amount": it.discount_amount,
+                    "taxable_value": it.taxable_value,
+                    "tax_amount": _q2(
+                        Decimal(str(it.cgst_amount))
+                        + Decimal(str(it.sgst_amount))
+                        + Decimal(str(it.igst_amount))
+                        + Decimal(str(it.cess_amount))
+                    ),
+                    "line_total": it.line_total,
+                }
+                for it in inv.items
+            ],
+            subtotal_amount=inv.subtotal_amount,
+            discount_amount=inv.discount_amount,
+            taxable_amount=inv.taxable_amount,
+            tax_amount=tax_total,
+            total_amount=inv.total_amount,
+        )
+
+    @staticmethod
     async def send_invoice(
         db: AsyncSession,
         tenant_id: uuid.UUID,
@@ -1069,14 +1124,125 @@ class InvoiceService:
         inv = await InvoiceService.get_invoice_model(db, tenant_id, invoice_id)
         if not inv.is_locked or inv.status == "DRAFT":
             raise ValidationError("Only issued tax invoices can be delivered to customers.")
+        doc_no = inv.invoice_number or inv.draft_reference
+        html_str = await InvoiceService.build_invoice_html(db, tenant_id, inv)
         await record_billing_document_delivery(
             db,
             tenant_id=tenant_id,
             entity_type="TAX_INVOICE",
             entity_id=inv.id,
-            document_number=inv.invoice_number or inv.draft_reference,
+            document_number=doc_no,
             recipient_email=recipient_email,
             actor_user_id=user_id,
             message=message,
+            pdf_file_key=inv.pdf_file_key,
+            attachment_filename=f"{doc_no.replace('/', '_')}.pdf",
+            html_fallback=html_str,
         )
         return (await InvoiceService.enrich_invoices(db, tenant_id, [inv]))[0]
+
+    @staticmethod
+    async def auto_assemble_for_trigger(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        trigger_stage: str,
+        inward_entry_id: uuid.UUID | None = None,
+        customer_id: uuid.UUID | None = None,
+    ) -> list[InvoiceResponse]:
+        """Automatically assemble (and optionally issue) invoices when operational trigger stage matches policy."""
+        from app.modules.billing.automation_service import BillingAutomationService
+        from app.modules.billing.models_config import BillingTriggerPolicy
+
+        policy = await db.scalar(
+            select(BillingTriggerPolicy).where(BillingTriggerPolicy.tenant_id == tenant_id)
+        )
+        if not policy or not policy.is_active:
+            return []
+        if policy.trigger_mode == "MANUAL_SELECTION" or policy.trigger_mode != trigger_stage:
+            return []
+
+        auto_cfg = await BillingAutomationService.get_automation_policy(db, tenant_id)
+        if not auto_cfg.auto_create_invoice_on_trigger:
+            return []
+
+        return await InvoiceService.auto_assemble_pending_invoices(
+            db,
+            tenant_id,
+            user_id,
+            inward_entry_id=inward_entry_id,
+            customer_id=customer_id,
+            auto_issue=auto_cfg.auto_issue_invoice_on_trigger,
+            gst_applicable=auto_cfg.default_gst_applicable,
+        )
+
+    @staticmethod
+    async def auto_assemble_pending_invoices(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        inward_entry_id: uuid.UUID | None = None,
+        customer_id: uuid.UUID | None = None,
+        auto_issue: bool = False,
+        gst_applicable: bool = True,
+    ) -> list[InvoiceResponse]:
+        """Group eligible unbilled items by (customer_id, inward_entry_id) and generate invoices idempotently."""
+        billable = await PricingEngineService.list_billable_items(
+            db,
+            tenant_id,
+            customer_id=customer_id,
+            inward_entry_id=inward_entry_id,
+        )
+        if not billable.items:
+            return []
+
+        grouped: dict[tuple[uuid.UUID, uuid.UUID], list[uuid.UUID]] = {}
+        for item in billable.items:
+            grouped.setdefault((item.customer_id, item.inward_entry_id), []).append(item.source_id)
+
+        created: list[InvoiceResponse] = []
+        for (cust_id, inw_id), source_ids in grouped.items():
+            # Skip if an uncancelled DRAFT invoice already holds items for this inward consignment
+            existing_draft = await db.scalar(
+                select(Invoice.id).where(
+                    Invoice.tenant_id == tenant_id,
+                    Invoice.customer_id == cust_id,
+                    Invoice.inward_entry_id == inw_id,
+                    Invoice.status == "DRAFT",
+                )
+            )
+            if existing_draft is not None:
+                continue
+
+            draft = await InvoiceService.create_draft_invoice(
+                db,
+                tenant_id,
+                user_id,
+                InvoiceCreateDraftRequest(
+                    customer_id=cust_id,
+                    inward_entry_id=inw_id,
+                    source_ids=source_ids,
+                    gst_applicable=gst_applicable,
+                ),
+            )
+            if auto_issue:
+                try:
+                    async with db.begin_nested():
+                        issued = await InvoiceService.issue_invoice(
+                            db,
+                            tenant_id,
+                            draft.id,
+                            user_id,
+                            idempotency_key=f"AUTO-{inw_id}-{billable.trigger_mode}",
+                        )
+                        created.append(issued)
+                        continue
+                except Exception as exc:
+                    # Leave as assembled Draft if period lock / numbering needs review
+                    logging.getLogger(__name__).warning(
+                        "Non-fatal auto-issue error on draft %s: %s", draft.id, exc
+                    )
+            created.append(draft)
+        return created

@@ -1069,6 +1069,83 @@ class TaxEngineService:
         return cfg, matched_rule, hsn_code
 
     @staticmethod
+    async def resolve_default_tax_config_id(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        *,
+        as_of_date: date,
+        hsn_sac_id: uuid.UUID | None = None,
+        hsn_sac_code: str | None = None,
+    ) -> uuid.UUID | None:
+        """Resolve an active effective-dated TaxConfiguration from HSN/SAC or tenant default."""
+        if hsn_sac_id is not None:
+            hsn = await db.scalar(
+                select(HsnSacMaster).where(
+                    HsnSacMaster.id == hsn_sac_id,
+                    or_(HsnSacMaster.tenant_id == tenant_id, HsnSacMaster.tenant_id.is_(None)),
+                    HsnSacMaster.is_active.is_(True),
+                )
+            )
+            if hsn and hsn.default_tax_configuration_id is not None:
+                cfg = await db.scalar(
+                    select(TaxConfiguration).where(
+                        TaxConfiguration.id == hsn.default_tax_configuration_id,
+                        TaxConfiguration.tenant_id == tenant_id,
+                        TaxConfiguration.is_active.is_(True),
+                        TaxConfiguration.effective_from <= as_of_date,
+                        or_(
+                            TaxConfiguration.effective_to.is_(None),
+                            TaxConfiguration.effective_to >= as_of_date,
+                        ),
+                    )
+                )
+                if cfg:
+                    return cfg.id
+
+        if hsn_sac_code and hsn_sac_code.strip():
+            hsn_by_code = await db.scalar(
+                select(HsnSacMaster)
+                .where(
+                    HsnSacMaster.code == hsn_sac_code.strip(),
+                    or_(HsnSacMaster.tenant_id == tenant_id, HsnSacMaster.tenant_id.is_(None)),
+                    HsnSacMaster.is_active.is_(True),
+                )
+                .order_by(HsnSacMaster.tenant_id.desc().nullslast())
+                .limit(1)
+            )
+            if hsn_by_code and hsn_by_code.default_tax_configuration_id is not None:
+                cfg = await db.scalar(
+                    select(TaxConfiguration).where(
+                        TaxConfiguration.id == hsn_by_code.default_tax_configuration_id,
+                        TaxConfiguration.tenant_id == tenant_id,
+                        TaxConfiguration.is_active.is_(True),
+                        TaxConfiguration.effective_from <= as_of_date,
+                        or_(
+                            TaxConfiguration.effective_to.is_(None),
+                            TaxConfiguration.effective_to >= as_of_date,
+                        ),
+                    )
+                )
+                if cfg:
+                    return cfg.id
+
+        default_cfg = await db.scalar(
+            select(TaxConfiguration)
+            .where(
+                TaxConfiguration.tenant_id == tenant_id,
+                TaxConfiguration.is_active.is_(True),
+                TaxConfiguration.effective_from <= as_of_date,
+                or_(
+                    TaxConfiguration.effective_to.is_(None),
+                    TaxConfiguration.effective_to >= as_of_date,
+                ),
+            )
+            .order_by(TaxConfiguration.effective_from.desc(), TaxConfiguration.version.desc())
+            .limit(1)
+        )
+        return default_cfg.id if default_cfg else None
+
+    @staticmethod
     async def calculate_tax(
         db: AsyncSession,
         tenant_id: uuid.UUID,

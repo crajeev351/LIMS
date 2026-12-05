@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Receipt,
   Search,
   ShieldCheck,
   X,
@@ -204,12 +205,20 @@ function CustomerPortalReportsContent() {
               Certificates
             </h1>
           </div>
-          <Link
-            href="/customer/verify"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-semibold hover:bg-blue-100"
-          >
-            <ShieldCheck className="w-4 h-4" /> Verify Certificate by ULR
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/customer/billing"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100"
+            >
+              <Receipt className="w-4 h-4" /> Invoices &amp; Receipts
+            </Link>
+            <Link
+              href="/customer/verify"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-semibold hover:bg-blue-100"
+            >
+              <ShieldCheck className="w-4 h-4" /> Verify Certificate by ULR
+            </Link>
+          </div>
         </div>
       </header>
 

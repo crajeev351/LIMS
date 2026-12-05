@@ -56,6 +56,7 @@ interface SidebarNavProps {
   openCategories: Record<string, boolean>;
   onToggleCategory: (label: string) => void;
   onNavigate?: () => void;
+  depth?: number;
 }
 
 function SidebarNav({
@@ -64,7 +65,9 @@ function SidebarNav({
   openCategories,
   onToggleCategory,
   onNavigate,
+  depth = 0,
 }: SidebarNavProps) {
+  const isNested = depth > 0;
   return (
     <>
       {navItems.map((item) => {
@@ -83,23 +86,26 @@ function SidebarNav({
           const hasActiveChild = itemHasActiveChild(item, activeHref);
           const isOpen = Boolean(openCategories[item.label]);
           return (
-            <div key={`category-${item.label}`} className="space-y-0.5">
+            <div key={`category-${depth}-${item.label}`} className="space-y-0.5">
               <button
                 type="button"
                 onClick={() => onToggleCategory(item.label)}
                 aria-expanded={isOpen}
                 className={cn(
-                  "w-full group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
+                  "w-full group flex items-center justify-between transition-all duration-150 tracking-wide",
+                  isNested
+                    ? "px-2.5 py-2 rounded-lg text-xs font-medium"
+                    : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
                   hasActiveChild
                     ? "bg-[#003EED]/10 text-[#003EED]"
                     : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className={cn("flex items-center min-w-0", isNested ? "gap-2.5" : "gap-3")}>
                   {item.icon && (
                     <span
                       className={cn(
-                        "transition-colors",
+                        "shrink-0 transition-colors",
                         hasActiveChild
                           ? "text-[#003EED]"
                           : "text-[#8794A2] group-hover:text-[#0E0E0F]"
@@ -108,9 +114,9 @@ function SidebarNav({
                       {item.icon}
                     </span>
                   )}
-                  <span>{item.label}</span>
+                  <span className="text-left leading-snug">{item.label}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {item.badge !== undefined && (
                     <span
                       className={cn(
@@ -125,7 +131,7 @@ function SidebarNav({
                   )}
                   <ChevronDown
                     className={cn(
-                      "w-4 h-4 transition-transform duration-150",
+                      "w-3.5 h-3.5 transition-transform duration-150",
                       hasActiveChild ? "text-[#003EED]" : "text-[#8794A2]",
                       isOpen ? "rotate-0" : "-rotate-90"
                     )}
@@ -135,50 +141,14 @@ function SidebarNav({
 
               {isOpen && (
                 <div className="mt-1 ml-3 pl-2 border-l border-[#EDF0F3] space-y-0.5">
-                  {item.children.map((child) => {
-                    const isChildActive = Boolean(child.href && child.href === activeHref);
-                    return (
-                      <Link
-                        key={child.href || child.label}
-                        href={child.href || "#"}
-                        onClick={onNavigate}
-                        className={cn(
-                          "group flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium leading-snug tracking-wide transition-all duration-150",
-                          isChildActive
-                            ? "bg-[#003EED] text-white font-semibold shadow-xs"
-                            : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
-                        )}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {child.icon && (
-                            <span
-                              className={cn(
-                                "shrink-0 transition-colors",
-                                isChildActive
-                                  ? "text-white"
-                                  : "text-[#8794A2] group-hover:text-[#0E0E0F]"
-                              )}
-                            >
-                              {child.icon}
-                            </span>
-                          )}
-                          <span>{child.label}</span>
-                        </div>
-                        {child.badge !== undefined && (
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-2xs font-bold shrink-0",
-                              isChildActive
-                                ? "bg-white/20 text-white"
-                                : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
-                            )}
-                          >
-                            {child.badge}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
+                  <SidebarNav
+                    navItems={item.children}
+                    activeHref={activeHref}
+                    openCategories={openCategories}
+                    onToggleCategory={onToggleCategory}
+                    onNavigate={onNavigate}
+                    depth={depth + 1}
+                  />
                 </div>
               )}
             </div>
@@ -192,17 +162,20 @@ function SidebarNav({
             href={item.href || "#"}
             onClick={onNavigate}
             className={cn(
-              "group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-150",
+              "group flex items-center justify-between transition-all duration-150 leading-snug tracking-wide",
+              isNested
+                ? "px-2.5 py-2 rounded-lg text-xs font-medium"
+                : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
               isActive
-                ? "bg-[#003EED] text-white shadow-xs"
+                ? "bg-[#003EED] text-white font-semibold shadow-xs"
                 : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
             )}
           >
-            <div className="flex items-center gap-3">
+            <div className={cn("flex items-center min-w-0", isNested ? "gap-2.5" : "gap-3")}>
               {item.icon && (
                 <span
                   className={cn(
-                    "transition-colors",
+                    "shrink-0 transition-colors",
                     isActive ? "text-white" : "text-[#8794A2] group-hover:text-[#0E0E0F]"
                   )}
                 >
@@ -214,7 +187,7 @@ function SidebarNav({
             {item.badge !== undefined && (
               <span
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-2xs font-bold",
+                  "px-2 py-0.5 rounded-full text-2xs font-bold shrink-0",
                   isActive
                     ? "bg-white/20 text-white"
                     : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
@@ -274,11 +247,15 @@ export function DashboardShell({
 
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    for (const item of effectiveNavItems) {
-      if (item.children && item.children.length > 0) {
-        initial[item.label] = Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref);
+    const visit = (items: NavItem[]) => {
+      for (const item of items) {
+        if (item.children && item.children.length > 0) {
+          initial[item.label] = Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref);
+          visit(item.children);
+        }
       }
-    }
+    };
+    visit(effectiveNavItems);
     return initial;
   });
 
@@ -286,20 +263,25 @@ export function DashboardShell({
     setOpenCategories((prev) => {
       let changed = false;
       const next = { ...prev };
-      for (const item of effectiveNavItems) {
-        if (
-          item.children &&
-          (Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref)) &&
-          next[item.label] === undefined
-        ) {
-          next[item.label] = true;
-          changed = true;
+      const visit = (items: NavItem[]) => {
+        for (const item of items) {
+          if (item.children && item.children.length > 0) {
+            if (
+              (Boolean(item.defaultOpen) || itemHasActiveChild(item, activeHref)) &&
+              next[item.label] === undefined
+            ) {
+              next[item.label] = true;
+              changed = true;
+            }
+            if (itemHasActiveChild(item, activeHref) && !next[item.label]) {
+              next[item.label] = true;
+              changed = true;
+            }
+            visit(item.children);
+          }
         }
-        if (item.children && itemHasActiveChild(item, activeHref) && !next[item.label]) {
-          next[item.label] = true;
-          changed = true;
-        }
-      }
+      };
+      visit(effectiveNavItems);
       return changed ? next : prev;
     });
   }, [activeHref, effectiveNavItems]);

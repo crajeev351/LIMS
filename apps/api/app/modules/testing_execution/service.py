@@ -25,7 +25,13 @@ from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.equipment.calibration_service import CalibrationService
 from app.modules.equipment.models import Instrument
 from app.modules.inward.models import Sample
-from app.modules.scheduling.models import JobCard, ReasonCatalogue, TestRecord, TestRecordSample
+from app.modules.scheduling.models import (
+    JobCard,
+    JobCardItem,
+    ReasonCatalogue,
+    TestRecord,
+    TestRecordSample,
+)
 from app.modules.testing_execution.datasheet_service import DatasheetService
 from app.modules.testing_execution.models import (
     DatasheetRecord,
@@ -84,6 +90,64 @@ class ExecutionService:
             db.add(settings)
             await db.flush()
         return settings
+
+    @classmethod
+    async def sync_job_card_status(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        job_card_id: uuid.UUID | None,
+    ) -> None:
+        """Synchronize parent JobCard status with execution completion across all items."""
+        if not job_card_id:
+            return
+        total_items = (
+            await db.execute(
+                select(func.count(JobCardItem.id)).where(
+                    JobCardItem.job_card_id == job_card_id,
+                    JobCardItem.tenant_id == tenant_id,
+                )
+            )
+        ).scalar() or 0
+        completed_items = (
+            await db.execute(
+                select(func.count(func.distinct(TestExecution.test_record_id))).where(
+                    TestExecution.job_card_id == job_card_id,
+                    TestExecution.tenant_id == tenant_id,
+                    TestExecution.status == "COMPLETED",
+                )
+            )
+        ).scalar() or 0
+        incomplete_execs = (
+            await db.execute(
+                select(func.count(TestExecution.id)).where(
+                    TestExecution.job_card_id == job_card_id,
+                    TestExecution.tenant_id == tenant_id,
+                    TestExecution.status != "COMPLETED",
+                )
+            )
+        ).scalar() or 0
+
+        if total_items > 0 and completed_items >= total_items and incomplete_execs == 0:
+            await db.execute(
+                update(JobCard)
+                .where(
+                    JobCard.id == job_card_id,
+                    JobCard.tenant_id == tenant_id,
+                    JobCard.status != "CANCELLED",
+                )
+                .values(status="COMPLETED")
+            )
+        elif incomplete_execs > 0:
+            await db.execute(
+                update(JobCard)
+                .where(
+                    JobCard.id == job_card_id,
+                    JobCard.tenant_id == tenant_id,
+                    JobCard.status == "COMPLETED",
+                )
+                .values(status="IN_PROGRESS")
+            )
 
     @classmethod
     async def get_technician_dashboard(
@@ -994,22 +1058,9 @@ class ExecutionService:
             remarks=payload.remarks,
         )
         db.add(event)
+        await db.flush()
 
-        # Check if all sibling items in the Job Card are completed
-        job_card_id = execution.job_card_id
-        incomplete_stmt = select(func.count(TestExecution.id)).where(
-            TestExecution.job_card_id == job_card_id,
-            TestExecution.tenant_id == tenant_id,
-            TestExecution.status != "COMPLETED",
-        )
-        remaining = (await db.execute(incomplete_stmt)).scalar() or 0
-        if remaining == 0:
-            await db.execute(
-                update(JobCard)
-                .where(JobCard.id == job_card_id, JobCard.tenant_id == tenant_id)
-                .values(status="COMPLETED")
-            )
-
+        await cls.sync_job_card_status(db, tenant_id, execution.job_card_id)
         await db.flush()
         return await cls.get_execution(db, tenant_id, execution.id)
 

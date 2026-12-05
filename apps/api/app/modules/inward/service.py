@@ -498,6 +498,21 @@ class InwardService:
                     created_by_id=actor_id,
                 )
 
+            with contextlib.suppress(Exception):
+                from app.modules.billing.invoice_service import InvoiceService
+
+                async with db.begin_nested():
+                    created_invs = await InvoiceService.auto_assemble_for_trigger(
+                        db,
+                        tenant_id,
+                        actor_id or entry.received_by_id,
+                        trigger_stage="ON_INWARD_ACCEPTED",
+                        inward_entry_id=entry.id,
+                    )
+                if created_invs:
+                    await db.commit()
+                    await set_tenant_context(db, tenant_id)
+
         resp = await cls.get_inward_entry(db, tenant_id, entry.id)
         resp.credit_warning = credit_eval.warning_message
         return resp
@@ -533,6 +548,7 @@ class InwardService:
                 .selectinload(Sample.requested_tests),
                 selectinload(InwardEntry.status_history),
             )
+            .execution_options(populate_existing=True)
         )
         res = await db.execute(stmt)
         entry = res.scalar_one_or_none()
@@ -979,6 +995,21 @@ class InwardService:
                     inward_id=entry.id,
                     created_by_id=actor_id,
                 )
+
+            with contextlib.suppress(Exception):
+                from app.modules.billing.invoice_service import InvoiceService
+
+                async with db.begin_nested():
+                    created_invs = await InvoiceService.auto_assemble_for_trigger(
+                        db,
+                        tenant_id,
+                        actor_id or entry.received_by_id,
+                        trigger_stage="ON_INWARD_ACCEPTED",
+                        inward_entry_id=entry.id,
+                    )
+                if created_invs:
+                    await db.commit()
+                    await set_tenant_context(db, tenant_id)
 
         return await cls.get_inward_entry(db, tenant_id, entry.id)
 
@@ -2627,6 +2658,11 @@ class InwardService:
                 InwardEntry.id == inward_id,
                 InwardEntry.deleted_at.is_(None),
             )
+            .options(
+                selectinload(InwardEntry.items)
+                .selectinload(InwardItem.samples)
+                .selectinload(Sample.requested_tests)
+            )
             .with_for_update()
         )
         res = await db.execute(stmt)
@@ -2647,7 +2683,7 @@ class InwardService:
         if effective_scope in ("assigned", "section"):
             section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
             all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
-            matched = False
+            matched = len(all_rts) == 0
             missing_sec_test_ids = set()
             for rt in all_rts:
                 if rt.assigned_section_id and rt.assigned_section_id in section_uuids:
@@ -2669,21 +2705,284 @@ class InwardService:
                     "You are not authorized to update inward consignments outside your assigned sections."
                 )
 
+        if req.delivery_mode is not None and req.delivery_mode.strip():
+            entry.delivery_mode = req.delivery_mode.strip().upper()
+        if req.courier_name is not None:
+            entry.courier_name = req.courier_name.strip() or None
+        if req.tracking_number is not None:
+            entry.tracking_number = req.tracking_number.strip() or None
         if req.customer_ref_number is not None:
-            entry.customer_ref_number = req.customer_ref_number.strip()
+            entry.customer_ref_number = req.customer_ref_number.strip() or None
         if req.customer_ref_date is not None:
             entry.customer_ref_date = req.customer_ref_date
         if req.carrier_vehicle_no is not None:
-            entry.carrier_vehicle_no = req.carrier_vehicle_no.strip()
+            entry.carrier_vehicle_no = req.carrier_vehicle_no.strip() or None
         if req.sample_condition_on_receipt is not None:
-            entry.sample_condition_on_receipt = req.sample_condition_on_receipt.strip()
+            entry.sample_condition_on_receipt = req.sample_condition_on_receipt.strip() or None
         if req.temperature_celsius is not None:
             entry.temperature_celsius = req.temperature_celsius
         if req.special_instructions is not None:
-            entry.special_instructions = req.special_instructions.strip()
+            entry.special_instructions = req.special_instructions.strip() or None
 
+        tests_modified = False
+        if req.items:
+            from app.modules.scheduling.models import TestRecord, TestRequest, TestRequestItem
+
+            items_by_id = {it.id: it for it in entry.items}
+            # Validate requested test ids across all patched items
+            all_new_test_ids = {
+                tid
+                for patch in req.items
+                if patch.requested_test_ids is not None
+                for tid in patch.requested_test_ids
+            }
+            enabled_test_map: dict[uuid.UUID, LaboratoryEnabledTest] = {}
+            if all_new_test_ids:
+                t_rows = (
+                    await db.scalars(
+                        select(LaboratoryEnabledTest).where(
+                            LaboratoryEnabledTest.tenant_id == tenant_id,
+                            LaboratoryEnabledTest.id.in_(all_new_test_ids),
+                            LaboratoryEnabledTest.is_enabled.is_(True),
+                        )
+                    )
+                ).all()
+                enabled_test_map = {t.id: t for t in t_rows}
+                missing = all_new_test_ids - set(enabled_test_map.keys())
+                if missing:
+                    raise ValueError(
+                        "One or more selected laboratory tests are invalid or disabled."
+                    )
+
+            for patch in req.items:
+                item_obj = items_by_id.get(patch.item_id)
+                if not item_obj:
+                    raise ValueError(f"Material item '{patch.item_id}' not found on consignment.")
+                if patch.material_category_id is not None:
+                    item_obj.material_category_id = patch.material_category_id
+                if patch.sample_name is not None:
+                    item_obj.sample_name = patch.sample_name.strip()
+                if patch.grade_or_specification is not None:
+                    item_obj.grade_or_specification = patch.grade_or_specification.strip() or None
+                if patch.batch_number is not None:
+                    item_obj.batch_number = patch.batch_number.strip() or None
+                if patch.quantity is not None:
+                    item_obj.quantity = patch.quantity
+
+                if patch.requested_test_ids is not None:
+                    has_active_records = await db.scalar(
+                        select(TestRecord.id)
+                        .where(
+                            TestRecord.tenant_id == tenant_id,
+                            TestRecord.inward_entry_id == entry.id,
+                            TestRecord.status != "CANCELLED",
+                        )
+                        .limit(1)
+                    )
+                    if has_active_records:
+                        raise ConflictError(
+                            "Tests are already scheduled/executed. Controlled amendment required to alter tests."
+                        )
+                    # Clear any unscheduled/draft TestRequestItems referencing this item's tests
+                    old_rts = [rt for s in item_obj.samples for rt in s.requested_tests]
+                    old_rt_ids = [rt.id for rt in old_rts]
+                    if old_rt_ids:
+                        draft_tris = (
+                            await db.scalars(
+                                select(TestRequestItem).where(
+                                    TestRequestItem.tenant_id == tenant_id,
+                                    TestRequestItem.inward_requested_test_id.in_(old_rt_ids),
+                                )
+                            )
+                        ).all()
+                        for d_tri in draft_tris:
+                            await db.delete(d_tri)
+                        for s in item_obj.samples:
+                            for rt in list(s.requested_tests):
+                                await db.delete(rt)
+                        await db.flush()
+
+                    target_sample = item_obj.samples[0] if item_obj.samples else None
+                    if target_sample is not None:
+                        if entry.status in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+                            target_sample.is_acceptance_approved = True
+                        for tid in patch.requested_test_ids:
+                            et = enabled_test_map[tid]
+                            db.add(
+                                InwardRequestedTest(
+                                    tenant_id=tenant_id,
+                                    sample_id=target_sample.id,
+                                    lab_test_id=tid,
+                                    status="PENDING_SCHEDULING",
+                                    quoted_price=et.standard_price or Decimal("0.00"),
+                                    priority="REGULAR",
+                                    assigned_section_id=et.section_id,
+                                )
+                            )
+                        # Remove empty TestRequest if no items remain so create_from_inward regenerates cleanly
+                        existing_treqs = (
+                            await db.scalars(
+                                select(TestRequest).where(
+                                    TestRequest.tenant_id == tenant_id,
+                                    TestRequest.inward_entry_id == entry.id,
+                                )
+                            )
+                        ).all()
+                        for treq in existing_treqs:
+                            rem_tri = await db.scalar(
+                                select(TestRequestItem.id)
+                                .where(TestRequestItem.test_request_id == treq.id)
+                                .limit(1)
+                            )
+                            if rem_tri is None:
+                                await db.delete(treq)
+                    tests_modified = True
+
+        entry_status = entry.status
         await db.commit()
+        await set_tenant_context(db, tenant_id)
+
+        if tests_modified and entry_status in ("ACCEPTED", "PARTIALLY_ACCEPTED"):
+            with contextlib.suppress(Exception):
+                from app.modules.scheduling.test_request_service import TestRequestService
+
+                await TestRequestService.create_from_inward(
+                    db=db,
+                    tenant_id=tenant_id,
+                    inward_id=inward_id,
+                    created_by_id=actor_id,
+                )
+
         return await cls.get_inward_entry(db, tenant_id, inward_id)
+
+    @classmethod
+    async def delete_inward_entry(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        inward_id: uuid.UUID,
+        actor_id: uuid.UUID,
+        reason: str | None = None,
+        effective_scope: str | None = None,
+        assigned_section_ids: list[uuid.UUID] | list[str] | None = None,
+    ) -> dict[str, object]:
+        """Safely soft-deletes an accidental/unexecuted inward consignment and cleans unscheduled draft requests."""
+        from app.modules.billing.models_ledger import BillingLink, Invoice
+        from app.modules.scheduling.models import TestRecord, TestRequest, TestRequestItem
+
+        await set_tenant_context(db, tenant_id)
+        stmt = (
+            select(InwardEntry)
+            .where(
+                InwardEntry.tenant_id == tenant_id,
+                InwardEntry.id == inward_id,
+                InwardEntry.deleted_at.is_(None),
+            )
+            .options(
+                selectinload(InwardEntry.items)
+                .selectinload(InwardItem.samples)
+                .selectinload(Sample.requested_tests)
+            )
+            .with_for_update()
+        )
+        entry = (await db.execute(stmt)).scalar_one_or_none()
+        if not entry:
+            raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
+
+        if entry.is_downstream_locked:
+            raise ConflictError("Consignment is locked downstream and cannot be deleted.")
+
+        has_test_records = await db.scalar(
+            select(TestRecord.id)
+            .where(
+                TestRecord.tenant_id == tenant_id,
+                TestRecord.inward_entry_id == entry.id,
+                TestRecord.status != "CANCELLED",
+            )
+            .limit(1)
+        )
+        if has_test_records:
+            raise ConflictError(
+                "Cannot delete consignment because testing schedules or job card records already exist."
+            )
+
+        has_invoice = await db.scalar(
+            select(Invoice.id)
+            .where(
+                Invoice.tenant_id == tenant_id,
+                Invoice.inward_entry_id == entry.id,
+                Invoice.status != "CANCELLED",
+            )
+            .limit(1)
+        )
+        if has_invoice:
+            raise ConflictError(
+                "Cannot delete consignment because an active or draft invoice references it."
+            )
+
+        all_rts = [rt for it in entry.items for s in it.samples for rt in s.requested_tests]
+        if all_rts:
+            rt_ids = [rt.id for rt in all_rts]
+            has_billing_link = await db.scalar(
+                select(BillingLink.id)
+                .where(
+                    BillingLink.tenant_id == tenant_id,
+                    BillingLink.source_id.in_(rt_ids),
+                    BillingLink.is_active_invoice_bill.is_(True),
+                )
+                .limit(1)
+            )
+            if has_billing_link:
+                raise ConflictError("Cannot delete consignment because billed links exist.")
+
+        if effective_scope in ("assigned", "section") and all_rts:
+            section_uuids = [uuid.UUID(str(s)) for s in (assigned_section_ids or [])]
+            matched = any(
+                rt.assigned_section_id and rt.assigned_section_id in section_uuids for rt in all_rts
+            )
+            if not matched:
+                raise ForbiddenError(
+                    "You are not authorized to delete inward consignments outside your assigned sections."
+                )
+
+        # Clean up any unexecuted TestRequests linked solely to this deleted inward
+        treqs = (
+            await db.scalars(
+                select(TestRequest).where(
+                    TestRequest.tenant_id == tenant_id,
+                    TestRequest.inward_entry_id == entry.id,
+                )
+            )
+        ).all()
+        for treq in treqs:
+            t_items = (
+                await db.scalars(
+                    select(TestRequestItem).where(TestRequestItem.test_request_id == treq.id)
+                )
+            ).all()
+            for tri in t_items:
+                await db.delete(tri)
+            await db.delete(treq)
+
+        prev_status = entry.status
+        entry.status = "CANCELLED"
+        entry.deleted_at = datetime.now(UTC)
+        db.add(
+            InwardStatusHistory(
+                tenant_id=tenant_id,
+                inward_entry_id=entry.id,
+                previous_status=prev_status,
+                new_status="CANCELLED",
+                changed_by_id=actor_id,
+                reason=(reason.strip() if reason else "Material inward entry deleted"),
+            )
+        )
+        await db.commit()
+        return {
+            "deleted": True,
+            "inward_id": str(entry.id),
+            "inward_number": entry.inward_number,
+        }
 
     @classmethod
     async def set_downstream_lock(

@@ -44,15 +44,25 @@ interface InvoiceLookupRow {
 }
 
 interface NoteManagementPanelProps {
-  mode: "CREDIT_NOTE" | "DEBIT_NOTE";
+  mode?: "CREDIT_NOTE" | "DEBIT_NOTE";
+  allowModeSwitch?: boolean;
 }
 
-export function NoteManagementPanel({ mode }: NoteManagementPanelProps) {
+export function NoteManagementPanel({
+  mode: initialMode = "CREDIT_NOTE",
+  allowModeSwitch = false,
+}: NoteManagementPanelProps) {
+  const [activeMode, setActiveMode] = useState<"CREDIT_NOTE" | "DEBIT_NOTE">(initialMode);
+  const mode = allowModeSwitch ? activeMode : initialMode;
   const isCredit = mode === "CREDIT_NOTE";
   const endpointBase = isCredit
     ? "/api/v1/lab/billing/credit-notes"
     : "/api/v1/lab/billing/debit-notes";
-  const title = isCredit ? "Credit Note Management" : "Debit Note Management";
+  const title = allowModeSwitch
+    ? "Credit & Debit Notes"
+    : isCredit
+      ? "Credit Note Management"
+      : "Debit Note Management";
   const subtitle = isCredit
     ? "Controlled GST credit adjustments linked to issued tax invoices with remaining-balance caps."
     : "Upward GST debit adjustments linked to issued tax invoices.";
@@ -238,6 +248,36 @@ export function NoteManagementPanel({ mode }: NoteManagementPanelProps) {
       subtitle={subtitle}
       backHref="/lab/billing"
       backLabel="Accounts Dashboard"
+      actions={
+        allowModeSwitch ? (
+          <div className="inline-flex overflow-hidden rounded-xl border border-slate-300 bg-white text-xs font-semibold shadow-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode("CREDIT_NOTE");
+                setSelectedNote(null);
+              }}
+              className={`px-3.5 py-2 ${
+                isCredit ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Credit Notes
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMode("DEBIT_NOTE");
+                setSelectedNote(null);
+              }}
+              className={`px-3.5 py-2 ${
+                !isCredit ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Debit Notes
+            </button>
+          </div>
+        ) : undefined
+      }
     >
       {hasPermission("Billing:create:all") && (
         <form

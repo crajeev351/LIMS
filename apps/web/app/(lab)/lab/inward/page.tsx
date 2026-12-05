@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, FileText, Filter, Package, Plus, Search } from "lucide-react";
+import { Download, FileText, Filter, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -44,6 +44,8 @@ export default function InwardRegisterPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InwardRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadData = async () => {
     try {
@@ -130,6 +132,21 @@ export default function InwardRegisterPage() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setIsDeleting(true);
+      await api.delete(`/api/v1/lab/inward/${deleteTarget.inward_id}`);
+      toastSuccess(`Inward entry ${deleteTarget.inward_number} deleted.`);
+      setDeleteTarget(null);
+      await loadData();
+    } catch (err: any) {
+      toastError(err?.message || "Failed to delete inward entry.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const columns: Column<InwardRow>[] = [
     {
       header: "Inward Number",
@@ -197,17 +214,40 @@ export default function InwardRegisterPage() {
     {
       header: "Actions",
       key: "actions",
-      render: (row: InwardRow) => (
-        <div className="flex items-center space-x-2">
-          <Link
-            href={`/lab/inward/${row.inward_id}`}
-            className="p-1.5 text-slate-600 hover:text-blue-600 rounded-lg hover:bg-slate-100 min-h-[36px] min-w-[36px] flex items-center justify-center"
-            title="View 10-D Detail"
-          >
-            <FileText className="w-4 h-4" />
-          </Link>
-        </div>
-      ),
+      render: (row: InwardRow) => {
+        const canDirectModify =
+          !row.is_downstream_locked && row.status !== "CANCELLED" && row.status !== "REJECTED";
+        return (
+          <div className="flex items-center space-x-1">
+            <Link
+              href={`/lab/inward/${row.inward_id}`}
+              className="p-1.5 text-slate-600 hover:text-blue-600 rounded-lg hover:bg-slate-100 min-h-[36px] min-w-[36px] flex items-center justify-center"
+              title="View 10-D Detail"
+            >
+              <FileText className="w-4 h-4" />
+            </Link>
+            {canDirectModify && (
+              <>
+                <Link
+                  href={`/lab/inward/${row.inward_id}?edit=1`}
+                  className="p-1.5 text-slate-600 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  title="Edit Material / Assign Tests"
+                >
+                  <Pencil className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(row)}
+                  className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  title="Delete Inward Entry"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -314,6 +354,41 @@ export default function InwardRegisterPage() {
             />
           </div>
         </div>
+
+        {deleteTarget && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-rose-600" />
+                Delete Material Inward Entry
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Are you sure you want to delete{" "}
+                <strong className="font-mono text-slate-900">{deleteTarget.inward_number}</strong> (
+                {deleteTarget.materials_summary} • {deleteTarget.requested_tests_count} tests)? This
+                is only permitted before testing or invoicing begins.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={isDeleting}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmDelete()}
+                  disabled={isDeleting}
+                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {isDeleting ? "Deleting..." : "Delete Entry"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </DashboardShell>
     </LabGuard>
   );

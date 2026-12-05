@@ -195,14 +195,26 @@ export function LabAuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       }
     };
+    const handleStorageChange = (ev: StorageEvent) => {
+      if (ev.key !== "lims_lab_access_token" || !isMounted) return;
+      if (!ev.newValue) {
+        setAccessToken(null);
+        setUser(null);
+        return;
+      }
+      setAccessToken(ev.newValue);
+      void refreshProfile().catch(() => {});
+    };
     if (typeof window !== "undefined") {
       window.addEventListener("lims:unauthorized", handleUnauthorized);
+      window.addEventListener("storage", handleStorageChange);
     }
 
     return () => {
       isMounted = false;
       if (typeof window !== "undefined") {
         window.removeEventListener("lims:unauthorized", handleUnauthorized);
+        window.removeEventListener("storage", handleStorageChange);
       }
     };
   }, [refreshProfile, setAccessToken]);

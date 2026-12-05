@@ -828,6 +828,37 @@ class ReportReleaseWorkflowService:
         except Exception as exc:  # pragma: no cover
             logger.warning("Non-fatal workflow notification error: %s", exc)
 
+        # L9: Trigger automated billing if tenant trigger_mode is ON_REPORT_RELEASED
+        try:
+            from app.modules.billing.invoice_service import InvoiceService
+            from app.modules.scheduling.models import JobCardItem, TestRecord
+
+            inw_ids = list(
+                (
+                    await db.scalars(
+                        select(TestRecord.inward_entry_id)
+                        .join(JobCardItem, JobCardItem.test_record_id == TestRecord.id)
+                        .where(
+                            JobCardItem.job_card_id == report.job_card_id,
+                            TestRecord.tenant_id == tenant_id,
+                        )
+                        .distinct()
+                    )
+                ).all()
+            )
+            for inw_id in inw_ids:
+                if inw_id:
+                    async with db.begin_nested():
+                        await InvoiceService.auto_assemble_for_trigger(
+                            db,
+                            tenant_id,
+                            actor_user_id,
+                            trigger_stage="ON_REPORT_RELEASED",
+                            inward_entry_id=inw_id,
+                        )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Non-fatal automated billing trigger error: %s", exc)
+
         return ReportWorkflowTransitionResponse(
             report_id=report.id,
             version_id=version.id,

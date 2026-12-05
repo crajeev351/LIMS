@@ -9,6 +9,7 @@ Enforces Global Rule Block: Zero hardcoded business values.
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from datetime import UTC, date, datetime
@@ -31,11 +32,14 @@ from app.modules.configuration.numbering_service import NumberingService
 from app.modules.customers.models import Customer
 from app.modules.inward.models import InwardEntry, InwardItem, InwardRequestedTest, Sample
 from app.modules.scheduling.models import (
+    JobCard,
+    JobCardItem,
     ReasonCatalogue,
     SchedulingAuditLog,
     TestRecord,
     TestRequest,
     TestRequestItem,
+    TestSchedule,
     WorkflowStateDefinition,
     WorkflowTransition,
 )
@@ -117,6 +121,75 @@ class TestRequestService:
             raise NotFoundError(f"Test request '{request_id}' not found.")
         if not req.items:
             raise ValidationError("Test request has no requested items to schedule.")
+        if req.status in ("REJECTED", "CANCELLED"):
+            raise ConflictError(
+                f"Cannot schedule or dispatch test request '{req.request_number}' because its status is '{req.status}'."
+            )
+
+        # Prevent duplicate dispatch/re-running when all target items already have active or completed Job Cards
+        item_ids_all = [it.id for it in req.items]
+        target_items = (
+            [it for it in req.items if it.is_confirmed]
+            if any(it.is_confirmed for it in req.items)
+            else list(req.items)
+        )
+        target_item_ids = {it.id for it in target_items}
+        pre_records = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.tenant_id == tenant_id,
+                        TestRecord.test_request_item_id.in_(item_ids_all),
+                        TestRecord.status != "CANCELLED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if pre_records:
+            pre_tr_ids = [tr.id for tr in pre_records]
+            covered_jc_rows = (
+                await db.execute(
+                    select(JobCardItem.test_record_id, JobCard.job_card_number, JobCard.status)
+                    .join(JobCard, JobCardItem.job_card_id == JobCard.id)
+                    .where(
+                        JobCard.tenant_id == tenant_id,
+                        JobCardItem.test_record_id.in_(pre_tr_ids),
+                        JobCard.status != "CANCELLED",
+                        JobCardItem.status != "CANCELLED",
+                    )
+                )
+            ).all()
+            covered_tr_ids = {row[0] for row in covered_jc_rows}
+            tr_by_item = {tr.test_request_item_id: tr for tr in pre_records}
+            uncovered_target_items = [
+                it
+                for it in target_items
+                if (
+                    it.id not in tr_by_item
+                    or (
+                        tr_by_item[it.id].status != "COMPLETED"
+                        and tr_by_item[it.id].id not in covered_tr_ids
+                    )
+                )
+            ]
+            if target_item_ids and not uncovered_target_items:
+                jc_nums = sorted({row[1] for row in covered_jc_rows if row[1]})
+                jc_hint = f" (Job Card(s): {', '.join(jc_nums)})" if jc_nums else ""
+                all_done = all(
+                    tr_by_item[it.id].status == "COMPLETED"
+                    for it in target_items
+                    if it.id in tr_by_item
+                )
+                if all_done:
+                    raise ConflictError(
+                        f"All tests for '{req.request_number}' are already completed{jc_hint}. "
+                        "Use Retest on the Test Record if a repeat test is required."
+                    )
+                raise ConflictError(
+                    f"All tests for '{req.request_number}' are already scheduled and assigned{jc_hint}."
+                )
 
         # 1. Auto-accept parent InwardEntry if still RECEIVED
         inward = (
@@ -329,8 +402,8 @@ class TestRequestService:
             .all()
         )
         for jc in jc_rows:
-            jc.technician_id = payload.technician_id
             if jc.status == "DRAFT":
+                jc.technician_id = payload.technician_id
                 jc.status = "ASSIGNED"
 
         for tr in existing_records:
@@ -408,6 +481,22 @@ class TestRequestService:
                     )
                 )
                 handovers_created += 1
+
+        try:
+            from app.modules.billing.invoice_service import InvoiceService
+
+            async with db.begin_nested():
+                await InvoiceService.auto_assemble_for_trigger(
+                    db,
+                    tenant_id,
+                    user_id,
+                    trigger_stage="ON_TEST_CONFIRMED",
+                    inward_entry_id=req.inward_entry_id,
+                )
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Non-fatal automated billing trigger error: %s", exc
+            )
 
         await db.commit()
         refreshed_req = await cls.get_test_request(db, tenant_id, request_id)
@@ -836,6 +925,103 @@ class TestRequestService:
                     )
                 )
 
+        # Compute scheduling & execution progress across TestRecords / TestSchedules / JobCards
+        scheduled_items_count = 0
+        completed_items_count = 0
+        job_card_numbers: list[str] = []
+        job_card_ids: list[uuid.UUID] = []
+        latest_job_card_status: str | None = None
+        execution_stage = "UNSCHEDULED"
+
+        item_ids = [it.id for it in req.items]
+        tr_rows: list[tuple[uuid.UUID, uuid.UUID, str]] = []
+        jc_rows_info: list[tuple[uuid.UUID, uuid.UUID, str, str]] = []
+        sched_tr_ids: set[uuid.UUID] = set()
+
+        if item_ids:
+            tr_rows = (
+                await db.execute(
+                    select(TestRecord.id, TestRecord.test_request_item_id, TestRecord.status).where(
+                        TestRecord.tenant_id == tenant_id,
+                        TestRecord.test_request_item_id.in_(item_ids),
+                        TestRecord.status != "CANCELLED",
+                    )
+                )
+            ).all()
+            tr_ids = [r[0] for r in tr_rows]
+            if tr_ids:
+                sched_tr_ids = set(
+                    (
+                        await db.execute(
+                            select(TestSchedule.test_record_id).where(
+                                TestSchedule.tenant_id == tenant_id,
+                                TestSchedule.test_record_id.in_(tr_ids),
+                                TestSchedule.status != "CANCELLED",
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                jc_rows_info = (
+                    await db.execute(
+                        select(
+                            JobCardItem.test_record_id,
+                            JobCard.id,
+                            JobCard.job_card_number,
+                            JobCard.status,
+                        )
+                        .join(JobCard, JobCardItem.job_card_id == JobCard.id)
+                        .where(
+                            JobCard.tenant_id == tenant_id,
+                            JobCardItem.test_record_id.in_(tr_ids),
+                            JobCard.status != "CANCELLED",
+                            JobCardItem.status != "CANCELLED",
+                        )
+                    )
+                ).all()
+
+            tr_to_item = {r[0]: r[1] for r in tr_rows}
+            scheduled_item_ids: set[uuid.UUID] = set()
+            for tr_id in sched_tr_ids:
+                if tr_id in tr_to_item:
+                    scheduled_item_ids.add(tr_to_item[tr_id])
+            for tr_id, _jc_id, _jc_num, _jc_status in jc_rows_info:
+                if tr_id in tr_to_item:
+                    scheduled_item_ids.add(tr_to_item[tr_id])
+
+            completed_item_ids = {r[1] for r in tr_rows if r[2] == "COMPLETED"}
+            scheduled_items_count = len(scheduled_item_ids)
+            completed_items_count = len(completed_item_ids)
+
+            distinct_jcs: dict[uuid.UUID, tuple[str, str]] = {}
+            for _tr_id, jc_id, jc_num, jc_status in jc_rows_info:
+                distinct_jcs[jc_id] = (jc_num, jc_status)
+
+            sorted_jcs = sorted(distinct_jcs.items(), key=lambda kv: kv[1][0])
+            job_card_ids = [kv[0] for kv in sorted_jcs]
+            job_card_numbers = [kv[1][0] for kv in sorted_jcs]
+            jc_statuses = [kv[1][1] for kv in sorted_jcs]
+            if jc_statuses:
+                if all(st == "COMPLETED" for st in jc_statuses):
+                    latest_job_card_status = "COMPLETED"
+                elif any(st == "IN_PROGRESS" for st in jc_statuses):
+                    latest_job_card_status = "IN_PROGRESS"
+                else:
+                    latest_job_card_status = jc_statuses[-1]
+
+        confirmed_count = sum(1 for it in req.items if it.is_confirmed)
+        if req.status in ("REJECTED", "CANCELLED"):
+            execution_stage = req.status
+        elif confirmed_count > 0 and completed_items_count >= confirmed_count:
+            execution_stage = "COMPLETED"
+        elif latest_job_card_status == "IN_PROGRESS" or any(r[2] == "IN_PROGRESS" for r in tr_rows):
+            execution_stage = "IN_PROGRESS"
+        elif confirmed_count > 0 and scheduled_items_count >= confirmed_count:
+            execution_stage = "SCHEDULED"
+        elif scheduled_items_count > 0:
+            execution_stage = "PARTIALLY_SCHEDULED"
+
         return TestRequestResponse(
             id=req.id,
             tenant_id=req.tenant_id,
@@ -859,6 +1045,12 @@ class TestRequestService:
             required_completion_date=req.required_completion_date,
             amendment_count=req.amendment_count,
             items=items_resp,
+            scheduled_items_count=scheduled_items_count,
+            completed_items_count=completed_items_count,
+            job_card_numbers=job_card_numbers,
+            job_card_ids=job_card_ids,
+            latest_job_card_status=latest_job_card_status,
+            execution_stage=execution_stage,
             created_at=req.created_at,
             updated_at=req.updated_at,
         )
@@ -1103,6 +1295,22 @@ class TestRequestService:
             },
         )
         db.add(audit_log)
+
+        try:
+            from app.modules.billing.invoice_service import InvoiceService
+
+            async with db.begin_nested():
+                await InvoiceService.auto_assemble_for_trigger(
+                    db,
+                    tenant_id,
+                    user_id,
+                    trigger_stage="ON_TEST_CONFIRMED",
+                    inward_entry_id=req.inward_entry_id,
+                )
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Non-fatal automated billing trigger error: %s", exc
+            )
 
         await db.commit()
         await set_tenant_context(db, tenant_id)

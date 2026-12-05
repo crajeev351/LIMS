@@ -94,6 +94,9 @@ async def _price_document_lines(
     currency_code: str,
     place_of_supply_state_code: str | None,
     lines: list[FinancialDocumentLineInput],
+    gst_applicable: bool = True,
+    default_tax_configuration_id: uuid.UUID | None = None,
+    override_supply_category: str | None = None,
 ) -> tuple[
     list[dict[str, Any]], Decimal, Decimal, Decimal, Decimal, Decimal, dict[str, Decimal], bool
 ]:
@@ -109,6 +112,9 @@ async def _price_document_lines(
     total_payable = _ZERO
     aggregated_tax: dict[str, Decimal] = {}
     requires_discount_approval = False
+    eff_supply_fallback = override_supply_category or (
+        "INTRA_STATE" if place_of_supply_state_code is None else None
+    )
 
     for idx, line in enumerate(lines, start=1):
         if line.discount_percent > max_disc_pct:
@@ -123,6 +129,8 @@ async def _price_document_lines(
                     as_of_date=as_of_date,
                     contract_code=line.contract_code,
                     place_of_supply_state_code=place_of_supply_state_code,
+                    override_supply_category=eff_supply_fallback,
+                    gst_applicable=gst_applicable,
                     lines=[
                         PricingQuoteLineInput(
                             lab_test_id=line.lab_test_id,
@@ -132,7 +140,10 @@ async def _price_document_lines(
                             material_category_code=line.material_category_code,
                             contract_code=line.contract_code,
                             charge_rule_codes=line.charge_rule_codes,
-                            override_tax_configuration_id=line.tax_configuration_id,
+                            override_tax_configuration_id=(
+                                line.tax_configuration_id or default_tax_configuration_id
+                            ),
+                            override_supply_category=eff_supply_fallback,
                         )
                     ],
                 ),
@@ -140,6 +151,8 @@ async def _price_document_lines(
                 user_id=user_id,
             )
             pl = preview.lines[0]
+            if pl.discount_percent > max_disc_pct:
+                requires_discount_approval = True
             # Extra explicit quote discount if requested above automated pricing rules
             extra_disc = _ZERO
             if line.discount_percent > _ZERO and pl.discount_percent == _ZERO:
@@ -162,8 +175,43 @@ async def _price_document_lines(
             eff_disc = _q2(pl.discount_amount + extra_disc)
             eff_taxable = max(_ZERO, _q2(pl.taxable_value - extra_disc))
             eff_tax = pl.tax_amount
-            eff_line_total = _q2(eff_taxable + eff_tax)
             tax_breakup = dict(pl.tax_breakdown_json or {})
+            if extra_disc > _ZERO and gst_applicable and pl.tax_configuration_id is not None:
+                re_tax = await TaxEngineService.calculate_tax(
+                    db,
+                    tenant_id,
+                    TaxCalculationRequest(
+                        customer_id=customer_id,
+                        as_of_date=as_of_date,
+                        place_of_supply_state_code=place_of_supply_state_code,
+                        override_supply_category=eff_supply_fallback,
+                        lines=[
+                            TaxCalculationLineInput(
+                                line_reference=f"LINE-{idx}",
+                                taxable_value=eff_taxable,
+                                tax_configuration_id=pl.tax_configuration_id,
+                                override_supply_category=eff_supply_fallback,
+                            )
+                        ],
+                    ),
+                )
+                re_tl = re_tax.lines[0]
+                eff_tax = re_tl.tax_amount
+                tax_breakup = {
+                    "gst_applicable": True,
+                    "tax_configuration_id": str(re_tl.tax_configuration_id),
+                    "supply_category": re_tax.supply_category,
+                    "total_rate_percent": str(re_tl.total_tax_rate_percent),
+                    "components": [
+                        {
+                            "component_code": c.component_code,
+                            "rate_percent": str(c.rate_percent),
+                            "tax_amount": str(c.tax_amount),
+                        }
+                        for c in re_tl.components
+                    ],
+                }
+            eff_line_total = _q2(eff_taxable + eff_tax)
             for comp_code, comp_amt in _extract_component_amounts(tax_breakup).items():
                 aggregated_tax[comp_code] = aggregated_tax.get(comp_code, _ZERO) + comp_amt
 
@@ -197,9 +245,23 @@ async def _price_document_lines(
             taxable = max(_ZERO, _q2(gross - disc_amt))
             tax_amt = _ZERO
             custom_tax_breakup: dict[str, Any] = {}
-            supply_cat = None
+            supply_cat = "EXEMPT" if not gst_applicable else eff_supply_fallback
+            eff_line_tax_cfg_id = (
+                (
+                    line.tax_configuration_id
+                    or default_tax_configuration_id
+                    or await TaxEngineService.resolve_default_tax_config_id(
+                        db,
+                        tenant_id,
+                        as_of_date=as_of_date,
+                        hsn_sac_code=line.hsn_sac_code,
+                    )
+                )
+                if gst_applicable
+                else None
+            )
 
-            if line.tax_configuration_id is not None:
+            if gst_applicable and eff_line_tax_cfg_id is not None:
                 tax_res = await TaxEngineService.calculate_tax(
                     db,
                     tenant_id,
@@ -207,11 +269,13 @@ async def _price_document_lines(
                         customer_id=customer_id,
                         as_of_date=as_of_date,
                         place_of_supply_state_code=place_of_supply_state_code,
+                        override_supply_category=eff_supply_fallback,
                         lines=[
                             TaxCalculationLineInput(
                                 line_reference=f"LINE-{idx}",
                                 taxable_value=taxable,
-                                tax_configuration_id=line.tax_configuration_id,
+                                tax_configuration_id=eff_line_tax_cfg_id,
+                                override_supply_category=eff_supply_fallback,
                             )
                         ],
                     ),
@@ -220,7 +284,10 @@ async def _price_document_lines(
                 tax_amt = tl.tax_amount
                 supply_cat = tax_res.supply_category
                 custom_tax_breakup = {
+                    "gst_applicable": True,
+                    "tax_configuration_id": str(tl.tax_configuration_id),
                     "supply_category": tax_res.supply_category,
+                    "total_rate_percent": str(tl.total_tax_rate_percent),
                     "components": [
                         {
                             "component_code": c.component_code,
@@ -234,6 +301,13 @@ async def _price_document_lines(
                     aggregated_tax[c.component_code] = (
                         aggregated_tax.get(c.component_code, _ZERO) + c.tax_amount
                     )
+            else:
+                custom_tax_breakup = {
+                    "gst_applicable": False,
+                    "supply_category": "EXEMPT",
+                    "total_rate_percent": "0.00",
+                    "components": [],
+                }
 
             line_total = _q2(taxable + tax_amt)
             snap = ServicePricingSnapshot(
@@ -252,7 +326,7 @@ async def _price_document_lines(
                 surcharges_breakdown_json=[],
                 minimum_charge_applied=False,
                 taxable_value=taxable,
-                tax_configuration_id=line.tax_configuration_id,
+                tax_configuration_id=eff_line_tax_cfg_id,
                 hsn_sac_code=line.hsn_sac_code,
                 supply_category=supply_cat,
                 tax_breakdown_json=custom_tax_breakup,
@@ -379,6 +453,9 @@ class QuotationService:
             currency_code=currency,
             place_of_supply_state_code=pos_state,
             lines=payload.lines,
+            gst_applicable=payload.gst_applicable,
+            default_tax_configuration_id=payload.tax_configuration_id,
+            override_supply_category=payload.override_supply_category,
         )
 
         alloc = await NumberingService.allocate_next_number(
@@ -592,15 +669,14 @@ class QuotationService:
         return len(candidates)
 
     @staticmethod
-    async def generate_quotation_pdf(
+    async def build_quotation_html(
         db: AsyncSession,
         tenant_id: uuid.UUID,
-        quotation_id: uuid.UUID,
-    ) -> Quotation:
-        quote = await QuotationService.get_quotation(db, tenant_id, quotation_id, lock=True)
+        quote: Quotation,
+    ) -> str:
         notice_lbl = await get_document_label(db, tenant_id, "QUOTATION_NOT_TAX_INVOICE")
         _, cust_name, _ = await resolve_customer_and_state(db, tenant_id, quote.customer_id)
-        html_str = render_financial_document_html(
+        return render_financial_document_html(
             document_title="QUOTATION",
             mandatory_notice=notice_lbl.label_text,
             doc_number=quote.quotation_number,
@@ -616,6 +692,7 @@ class QuotationService:
                     "hsn_sac_code": it.hsn_sac_code,
                     "quantity": it.quantity,
                     "unit_rate": it.unit_rate,
+                    "discount_amount": it.discount_amount,
                     "taxable_value": it.taxable_value,
                     "tax_amount": it.tax_amount,
                     "line_total": it.line_total,
@@ -629,6 +706,15 @@ class QuotationService:
             total_amount=quote.total_payable_amount,
             terms_and_conditions=quote.terms_and_conditions,
         )
+
+    @staticmethod
+    async def generate_quotation_pdf(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        quotation_id: uuid.UUID,
+    ) -> Quotation:
+        quote = await QuotationService.get_quotation(db, tenant_id, quotation_id, lock=True)
+        html_str = await QuotationService.build_quotation_html(db, tenant_id, quote)
         key, sha256, _ = await render_and_store_financial_pdf(
             tenant_id=tenant_id,
             category="quotations",
@@ -656,6 +742,7 @@ class QuotationService:
             )
         if not quote.pdf_file_key:
             quote = await QuotationService.generate_quotation_pdf(db, tenant_id, quotation_id)
+        html_str = await QuotationService.build_quotation_html(db, tenant_id, quote)
         await record_billing_document_delivery(
             db,
             tenant_id=tenant_id,
@@ -665,6 +752,9 @@ class QuotationService:
             recipient_email=recipient_email,
             actor_user_id=user_id,
             message=message,
+            pdf_file_key=quote.pdf_file_key,
+            attachment_filename=f"{quote.quotation_number.replace('/', '_')}.pdf",
+            html_fallback=html_str,
         )
         from app.modules.billing.document_utils import emit_billing_lifecycle_event
 
@@ -1042,6 +1132,9 @@ class ProformaInvoiceService:
             currency_code=currency,
             place_of_supply_state_code=pos_state,
             lines=payload.lines,
+            gst_applicable=payload.gst_applicable,
+            default_tax_configuration_id=payload.tax_configuration_id,
+            override_supply_category=payload.override_supply_category,
         )
 
         alloc = await NumberingService.allocate_next_number(
@@ -1198,6 +1291,7 @@ class ProformaInvoiceService:
                     "hsn_sac_code": it.hsn_sac_code,
                     "quantity": it.quantity,
                     "unit_rate": it.unit_rate,
+                    "discount_amount": it.discount_amount,
                     "taxable_value": it.taxable_value,
                     "tax_amount": it.tax_estimate_amount,
                     "line_total": it.line_total,

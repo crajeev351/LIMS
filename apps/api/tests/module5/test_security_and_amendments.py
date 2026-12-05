@@ -38,6 +38,7 @@ from app.modules.inward.schemas import (
     InwardDirectUpdateRequest,
     InwardEntryCreateRequest,
     InwardItemCreate,
+    InwardItemDirectUpdate,
     InwardRequestedTestCreate,
     SampleCreate,
 )
@@ -694,3 +695,85 @@ async def test_amendment_rejection_leaves_consignment_unchanged(db_session: Asyn
     # Consignment remains unchanged
     current_entry = await InwardService.get_inward_entry(session, tenant_id, entry.id)
     assert current_entry.customer_ref_number == "REF-STABLE-VALUE"
+
+
+@pytest.mark.asyncio
+async def test_direct_edit_item_attach_tests_and_delete_unlocked_inward(
+    db_session: AsyncSession,
+) -> None:
+    """Verify editing material item fields/requested tests on unlocked inward and deleting accidental entries."""
+    fx = await setup_security_fixture(db_session, "edit_del")
+    session = db_session
+    tenant_id = fx["tenant"].id
+    user_rec = fx["user_rec"]
+    customer = fx["customer"]
+    let = fx["let"]
+
+    # 1. Create an accidental entry with 0 tests attached
+    req = InwardEntryCreateRequest(
+        customer_id=customer.id,
+        delivery_mode="HAND_DELIVERY",
+        customer_ref_number="REF-ZERO-TESTS",
+        items=[
+            InwardItemCreate(
+                item_index=1,
+                sample_name="Testing 1.2",
+                quantity=Decimal("1.000"),
+                samples=[SampleCreate(sample_sub_index=1, requested_tests=[])],
+            )
+        ],
+    )
+    entry = await InwardService.create_inward_entry(session, tenant_id, req, actor_id=user_rec.id)
+    item_id = entry.items[0].id
+    assert len(entry.items[0].samples[0].requested_tests) == 0
+
+    # 2. Directly edit material details and attach missing test
+    updated = await InwardService.update_inward_entry(
+        db=session,
+        tenant_id=tenant_id,
+        inward_id=entry.id,
+        req=InwardDirectUpdateRequest(
+            customer_ref_number="REF-FIXED",
+            items=[
+                InwardItemDirectUpdate(
+                    item_id=item_id,
+                    sample_name="Concrete Cube M25 (Fixed)",
+                    quantity=Decimal("3.000"),
+                    requested_test_ids=[let.id],
+                )
+            ],
+        ),
+        actor_id=user_rec.id,
+    )
+    assert updated.customer_ref_number == "REF-FIXED"
+    assert updated.items[0].sample_name == "Concrete Cube M25 (Fixed)"
+    assert updated.items[0].quantity == Decimal("3.000")
+    assert [rt.lab_test_id for rt in updated.items[0].samples[0].requested_tests] == [let.id]
+
+    # 3. Create another accidental entry and delete it cleanly while unlocked
+    acc_entry = await InwardService.create_inward_entry(
+        session, tenant_id, req, actor_id=user_rec.id
+    )
+    del_res = await InwardService.delete_inward_entry(
+        db=session,
+        tenant_id=tenant_id,
+        inward_id=acc_entry.id,
+        actor_id=user_rec.id,
+        reason="Accidental entry with 0 tests",
+    )
+    assert del_res["deleted"] is True
+
+    listing = await InwardService.list_inward_entries(db=session, tenant_id=tenant_id)
+    listed_ids = {item.id for item in listing.items}
+    assert acc_entry.id not in listed_ids
+    assert entry.id in listed_ids
+
+    # 4. Downstream lock must block deletion with ConflictError
+    await InwardService.set_downstream_lock(session, tenant_id, entry.id, is_locked=True)
+    with pytest.raises(ConflictError):
+        await InwardService.delete_inward_entry(
+            db=session,
+            tenant_id=tenant_id,
+            inward_id=entry.id,
+            actor_id=user_rec.id,
+        )

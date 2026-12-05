@@ -294,157 +294,197 @@ export const labNavItems: NavItem[] = [
         icon: <BarChart3 className="w-4 h-4" />,
       },
       {
-        label: "Quotations",
-        href: "/lab/billing/quotations",
+        label: "Pricing & Tax Setup",
+        icon: <Tags className="w-4 h-4" />,
+        defaultOpen: false,
+        children: [
+          {
+            label: "Pricing Rules & Automation",
+            href: "/lab/billing/pricing",
+            icon: <Tags className="w-4 h-4" />,
+          },
+          {
+            label: "Customer Pricing",
+            href: "/lab/billing/customer-pricing",
+            icon: <Users className="w-4 h-4" />,
+          },
+          {
+            label: "GST & Financial Controls",
+            href: "/lab/billing/gst-configuration",
+            icon: <Settings className="w-4 h-4" />,
+          },
+        ],
+      },
+      {
+        label: "Estimates & Invoicing",
         icon: <FileText className="w-4 h-4" />,
+        defaultOpen: false,
+        children: [
+          {
+            label: "Quotations",
+            href: "/lab/billing/quotations",
+            icon: <FileText className="w-4 h-4" />,
+          },
+          {
+            label: "Proforma Invoices",
+            href: "/lab/billing/proformas",
+            icon: <FileSpreadsheet className="w-4 h-4" />,
+          },
+          {
+            label: "Create Tax Invoice",
+            href: "/lab/billing/invoices/new",
+            icon: <FileText className="w-4 h-4" />,
+          },
+          {
+            label: "Invoice Register",
+            href: "/lab/billing/invoices",
+            icon: <Receipt className="w-4 h-4" />,
+          },
+        ],
       },
       {
-        label: "Proforma Invoices",
-        href: "/lab/billing/proformas",
-        icon: <FileSpreadsheet className="w-4 h-4" />,
-      },
-      {
-        label: "Invoice Register",
-        href: "/lab/billing/invoices",
-        icon: <Receipt className="w-4 h-4" />,
-      },
-      {
-        label: "Create Tax Invoice",
-        href: "/lab/billing/invoices/new",
-        icon: <FileText className="w-4 h-4" />,
-      },
-      {
-        label: "Record Payment",
-        href: "/lab/billing/payments/new",
+        label: "Payments & Collections",
         icon: <CreditCard className="w-4 h-4" />,
+        defaultOpen: false,
+        children: [
+          {
+            label: "Record Payment",
+            href: "/lab/billing/payments/new",
+            icon: <CreditCard className="w-4 h-4" />,
+          },
+          {
+            label: "Payment Verification",
+            href: "/lab/billing/payments/verification",
+            icon: <ShieldCheck className="w-4 h-4" />,
+          },
+          {
+            label: "Payment Receipts",
+            href: "/lab/billing/payments/receipts",
+            icon: <Receipt className="w-4 h-4" />,
+          },
+          {
+            label: "Outstanding & Collections",
+            href: "/lab/billing/outstanding",
+            icon: <Scale className="w-4 h-4" />,
+          },
+        ],
       },
       {
-        label: "Payment Verification",
-        href: "/lab/billing/payments/verification",
-        icon: <ShieldCheck className="w-4 h-4" />,
-      },
-      {
-        label: "Payment Receipts",
-        href: "/lab/billing/payments/receipts",
-        icon: <Receipt className="w-4 h-4" />,
-      },
-      {
-        label: "Customer Ledger",
-        href: "/lab/billing/ledger",
+        label: "Ledgers & Adjustments",
         icon: <BookOpen className="w-4 h-4" />,
+        defaultOpen: false,
+        children: [
+          {
+            label: "Customer Ledger",
+            href: "/lab/billing/ledger",
+            icon: <BookOpen className="w-4 h-4" />,
+          },
+          {
+            label: "Credit & Debit Notes",
+            href: "/lab/billing/credit-debit-notes",
+            icon: <FileText className="w-4 h-4" />,
+          },
+          { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
+        ],
       },
       {
-        label: "Outstanding & Collections",
-        href: "/lab/billing/outstanding",
-        icon: <Scale className="w-4 h-4" />,
-      },
-      {
-        label: "Credit Notes",
-        href: "/lab/billing/credit-notes",
-        icon: <FileText className="w-4 h-4" />,
-      },
-      {
-        label: "Debit Notes",
-        href: "/lab/billing/debit-notes",
-        icon: <FileText className="w-4 h-4" />,
-      },
-      { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
-      {
-        label: "Operational Expenses",
-        href: "/lab/billing/expenses",
-        icon: <Wallet className="w-4 h-4" />,
-      },
-      { label: "Vendors", href: "/lab/billing/vendors", icon: <Truck className="w-4 h-4" /> },
-      { label: "Pricing Rules", href: "/lab/billing/pricing", icon: <Tags className="w-4 h-4" /> },
-      {
-        label: "Customer Pricing",
-        href: "/lab/billing/customer-pricing",
-        icon: <Users className="w-4 h-4" />,
-      },
-      {
-        label: "GST & Financial Controls",
-        href: "/lab/billing/gst-configuration",
-        icon: <Settings className="w-4 h-4" />,
-      },
-      {
-        label: "Financial Reports",
-        href: "/lab/billing/reports",
+        label: "Expenses & Reporting",
         icon: <BarChart3 className="w-4 h-4" />,
-      },
-      {
-        label: "Financial Audit History",
-        href: "/lab/billing/audit-history",
-        icon: <History className="w-4 h-4" />,
+        defaultOpen: false,
+        children: [
+          { label: "Vendors", href: "/lab/billing/vendors", icon: <Truck className="w-4 h-4" /> },
+          {
+            label: "Operational Expenses",
+            href: "/lab/billing/expenses",
+            icon: <Wallet className="w-4 h-4" />,
+          },
+          {
+            label: "Financial Reports",
+            href: "/lab/billing/reports",
+            icon: <BarChart3 className="w-4 h-4" />,
+          },
+          {
+            label: "Financial Audit History",
+            href: "/lab/billing/audit-history",
+            icon: <History className="w-4 h-4" />,
+          },
+        ],
       },
     ],
   },
   {
     label: "Users & Organization",
-    isSection: true,
-  },
-  {
-    label: "Employees",
-    href: "/lab/users",
     icon: <Users className="w-4 h-4" />,
-  },
-  {
-    label: "Invite Employee",
-    href: "/lab/users/invite",
-    icon: <UserPlus className="w-4 h-4" />,
-  },
-  {
-    label: "Roles & Access",
-    href: "/lab/roles",
-    icon: <KeyRound className="w-4 h-4" />,
-  },
-  {
-    label: "Departments & Sections",
-    href: "/lab/sections",
-    icon: <FolderTree className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Employees",
+        href: "/lab/users",
+        icon: <Users className="w-4 h-4" />,
+      },
+      {
+        label: "Invite Employee",
+        href: "/lab/users/invite",
+        icon: <UserPlus className="w-4 h-4" />,
+      },
+      {
+        label: "Roles & Access",
+        href: "/lab/roles",
+        icon: <KeyRound className="w-4 h-4" />,
+      },
+      {
+        label: "Departments & Sections",
+        href: "/lab/sections",
+        icon: <FolderTree className="w-4 h-4" />,
+      },
+    ],
   },
   {
     label: "Laboratory & Settings",
-    isSection: true,
-  },
-  {
-    label: "Equipment & Instruments",
-    href: "/lab/equipment",
-    icon: <Cpu className="w-4 h-4" />,
-  },
-  {
-    label: "Test Catalogue & Formulas",
-    href: "/lab/catalogue/tests",
-    icon: <FlaskConical className="w-4 h-4" />,
-  },
-  {
-    label: "Technical: Test Methods",
-    href: "/technical/tests",
-    icon: <BookOpen className="w-4 h-4" />,
-  },
-  {
-    label: "Technical: Equipment Health",
-    href: "/technical/equipment",
-    icon: <Gauge className="w-4 h-4" />,
-  },
-  {
-    label: "Lab Settings & Numbering",
-    href: "/lab/settings",
     icon: <Settings className="w-4 h-4" />,
-  },
-  {
-    label: "Report Templates",
-    href: "/lab/settings/report-templates",
-    icon: <FileSpreadsheet className="w-4 h-4" />,
-  },
-  {
-    label: "Authorized Signatories",
-    href: "/lab/settings/signatories",
-    icon: <ShieldCheck className="w-4 h-4" />,
-  },
-  {
-    label: "Notifications & Escalations",
-    href: "/lab/notifications",
-    icon: <Bell className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Equipment & Instruments",
+        href: "/lab/equipment",
+        icon: <Cpu className="w-4 h-4" />,
+      },
+      {
+        label: "Test Catalogue & Formulas",
+        href: "/lab/catalogue/tests",
+        icon: <FlaskConical className="w-4 h-4" />,
+      },
+      {
+        label: "Technical: Test Methods",
+        href: "/technical/tests",
+        icon: <BookOpen className="w-4 h-4" />,
+      },
+      {
+        label: "Technical: Equipment Health",
+        href: "/technical/equipment",
+        icon: <Gauge className="w-4 h-4" />,
+      },
+      {
+        label: "Lab Settings & Numbering",
+        href: "/lab/settings",
+        icon: <Settings className="w-4 h-4" />,
+      },
+      {
+        label: "Report Templates",
+        href: "/lab/settings/report-templates",
+        icon: <FileSpreadsheet className="w-4 h-4" />,
+      },
+      {
+        label: "Authorized Signatories",
+        href: "/lab/settings/signatories",
+        icon: <ShieldCheck className="w-4 h-4" />,
+      },
+      {
+        label: "Notifications & Escalations",
+        href: "/lab/notifications",
+        icon: <Bell className="w-4 h-4" />,
+      },
+    ],
   },
 ];
 
@@ -569,80 +609,122 @@ export const auditorNavItems: NavItem[] = [
 export const billingNavItems: NavItem[] = [
   { label: "Accounts Dashboard", href: "/lab/billing", icon: <BarChart3 className="w-4 h-4" /> },
   { label: "Customer Directory", href: "/lab/customers", icon: <Building2 className="w-4 h-4" /> },
-  { label: "Quotations", href: "/lab/billing/quotations", icon: <FileText className="w-4 h-4" /> },
   {
-    label: "Proforma Invoices",
-    href: "/lab/billing/proformas",
-    icon: <FileSpreadsheet className="w-4 h-4" />,
+    label: "Pricing & Tax Setup",
+    icon: <Tags className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Pricing Rules & Automation",
+        href: "/lab/billing/pricing",
+        icon: <Tags className="w-4 h-4" />,
+      },
+      {
+        label: "Customer Pricing",
+        href: "/lab/billing/customer-pricing",
+        icon: <Users className="w-4 h-4" />,
+      },
+      {
+        label: "GST & Financial Controls",
+        href: "/lab/billing/gst-configuration",
+        icon: <Settings className="w-4 h-4" />,
+      },
+    ],
   },
   {
-    label: "Invoice Register",
-    href: "/lab/billing/invoices",
-    icon: <Receipt className="w-4 h-4" />,
-  },
-  {
-    label: "Create Tax Invoice",
-    href: "/lab/billing/invoices/new",
+    label: "Estimates & Invoicing",
     icon: <FileText className="w-4 h-4" />,
+    defaultOpen: true,
+    children: [
+      {
+        label: "Quotations",
+        href: "/lab/billing/quotations",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        label: "Proforma Invoices",
+        href: "/lab/billing/proformas",
+        icon: <FileSpreadsheet className="w-4 h-4" />,
+      },
+      {
+        label: "Create Tax Invoice",
+        href: "/lab/billing/invoices/new",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      {
+        label: "Invoice Register",
+        href: "/lab/billing/invoices",
+        icon: <Receipt className="w-4 h-4" />,
+      },
+    ],
   },
   {
-    label: "Record Payment",
-    href: "/lab/billing/payments/new",
+    label: "Payments & Collections",
     icon: <CreditCard className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Record Payment",
+        href: "/lab/billing/payments/new",
+        icon: <CreditCard className="w-4 h-4" />,
+      },
+      {
+        label: "Payment Verification",
+        href: "/lab/billing/payments/verification",
+        icon: <ShieldCheck className="w-4 h-4" />,
+      },
+      {
+        label: "Payment Receipts",
+        href: "/lab/billing/payments/receipts",
+        icon: <Receipt className="w-4 h-4" />,
+      },
+      {
+        label: "Outstanding & Collections",
+        href: "/lab/billing/outstanding",
+        icon: <Scale className="w-4 h-4" />,
+      },
+    ],
   },
   {
-    label: "Payment Verification",
-    href: "/lab/billing/payments/verification",
-    icon: <ShieldCheck className="w-4 h-4" />,
+    label: "Ledgers & Adjustments",
+    icon: <BookOpen className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      {
+        label: "Customer Ledger",
+        href: "/lab/billing/ledger",
+        icon: <BookOpen className="w-4 h-4" />,
+      },
+      {
+        label: "Credit & Debit Notes",
+        href: "/lab/billing/credit-debit-notes",
+        icon: <FileText className="w-4 h-4" />,
+      },
+      { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
+    ],
   },
   {
-    label: "Payment Receipts",
-    href: "/lab/billing/payments/receipts",
-    icon: <Receipt className="w-4 h-4" />,
-  },
-  { label: "Customer Ledger", href: "/lab/billing/ledger", icon: <BookOpen className="w-4 h-4" /> },
-  {
-    label: "Outstanding & Collections",
-    href: "/lab/billing/outstanding",
-    icon: <Scale className="w-4 h-4" />,
-  },
-  {
-    label: "Credit Notes",
-    href: "/lab/billing/credit-notes",
-    icon: <FileText className="w-4 h-4" />,
-  },
-  {
-    label: "Debit Notes",
-    href: "/lab/billing/debit-notes",
-    icon: <FileText className="w-4 h-4" />,
-  },
-  { label: "Refunds", href: "/lab/billing/refunds", icon: <Wallet className="w-4 h-4" /> },
-  {
-    label: "Operational Expenses",
-    href: "/lab/billing/expenses",
-    icon: <Wallet className="w-4 h-4" />,
-  },
-  { label: "Vendors", href: "/lab/billing/vendors", icon: <Truck className="w-4 h-4" /> },
-  { label: "Pricing Rules", href: "/lab/billing/pricing", icon: <Tags className="w-4 h-4" /> },
-  {
-    label: "Customer Pricing",
-    href: "/lab/billing/customer-pricing",
-    icon: <Users className="w-4 h-4" />,
-  },
-  {
-    label: "GST & Financial Controls",
-    href: "/lab/billing/gst-configuration",
-    icon: <Settings className="w-4 h-4" />,
-  },
-  {
-    label: "Financial Reports",
-    href: "/lab/billing/reports",
+    label: "Expenses & Reporting",
     icon: <BarChart3 className="w-4 h-4" />,
-  },
-  {
-    label: "Financial Audit History",
-    href: "/lab/billing/audit-history",
-    icon: <History className="w-4 h-4" />,
+    defaultOpen: false,
+    children: [
+      { label: "Vendors", href: "/lab/billing/vendors", icon: <Truck className="w-4 h-4" /> },
+      {
+        label: "Operational Expenses",
+        href: "/lab/billing/expenses",
+        icon: <Wallet className="w-4 h-4" />,
+      },
+      {
+        label: "Financial Reports",
+        href: "/lab/billing/reports",
+        icon: <BarChart3 className="w-4 h-4" />,
+      },
+      {
+        label: "Financial Audit History",
+        href: "/lab/billing/audit-history",
+        icon: <History className="w-4 h-4" />,
+      },
+    ],
   },
 ];
 

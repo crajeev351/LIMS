@@ -277,6 +277,8 @@ class SubmissionService:
             test_record.status = "PENDING_REVIEW"
 
         await db.flush()
+        if execution:
+            await ExecutionService.sync_job_card_status(db, tenant_id, execution.job_card_id)
 
         # L8.12: Notify Technical Reviewer / Section Head of submitted datasheet
         try:
@@ -416,6 +418,16 @@ class SubmissionService:
                 execution.completed_at = None
 
         await db.flush()
+        if datasheet.execution_id:
+            exec_jc = (
+                await db.execute(
+                    select(TestExecution.job_card_id).where(
+                        TestExecution.id == datasheet.execution_id,
+                        TestExecution.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar()
+            await ExecutionService.sync_job_card_status(db, tenant_id, exec_jc)
 
         # L8.12: Notify Technician when datasheet is returned for correction
         try:
@@ -544,6 +556,40 @@ class SubmissionService:
                     execution.completed_at = now
 
         await db.flush()
+        if datasheet.execution_id:
+            exec_jc = (
+                await db.execute(
+                    select(TestExecution.job_card_id).where(
+                        TestExecution.id == datasheet.execution_id,
+                        TestExecution.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar()
+            await ExecutionService.sync_job_card_status(db, tenant_id, exec_jc)
+        try:
+            from app.modules.billing.invoice_service import InvoiceService
+
+            tr_inward_id = (
+                await db.execute(
+                    select(TestRecord.inward_entry_id).where(
+                        TestRecord.id == datasheet.test_record_id,
+                        TestRecord.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar()
+            if tr_inward_id:
+                async with db.begin_nested():
+                    await InvoiceService.auto_assemble_for_trigger(
+                        db,
+                        tenant_id,
+                        user_id,
+                        trigger_stage="ON_TEST_COMPLETED",
+                        inward_entry_id=tr_inward_id,
+                    )
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Non-fatal automated billing trigger error: %s", exc
+            )
 
         # L8.12: Notify Quality Manager when datasheet is approved in technical review
         try:
@@ -734,6 +780,41 @@ class SubmissionService:
                 # For CLARIFICATION_REQUESTED, execution stays as-is (completed but awaiting clarification)
 
         await db.flush()
+        if datasheet.execution_id:
+            exec_jc = (
+                await db.execute(
+                    select(TestExecution.job_card_id).where(
+                        TestExecution.id == datasheet.execution_id,
+                        TestExecution.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar()
+            await ExecutionService.sync_job_card_status(db, tenant_id, exec_jc)
+        if payload.decision == TechnicalReviewDecision.APPROVE:
+            try:
+                from app.modules.billing.invoice_service import InvoiceService
+
+                tr_inward_id = (
+                    await db.execute(
+                        select(TestRecord.inward_entry_id).where(
+                            TestRecord.id == datasheet.test_record_id,
+                            TestRecord.tenant_id == tenant_id,
+                        )
+                    )
+                ).scalar()
+                if tr_inward_id:
+                    async with db.begin_nested():
+                        await InvoiceService.auto_assemble_for_trigger(
+                            db,
+                            tenant_id,
+                            user_id,
+                            trigger_stage="ON_TEST_COMPLETED",
+                            inward_entry_id=tr_inward_id,
+                        )
+            except Exception as exc:
+                logging.getLogger(__name__).warning(
+                    "Non-fatal automated billing trigger error: %s", exc
+                )
 
         # L8.12: Notify Quality Manager or Technician after technical review decision
         try:
@@ -854,7 +935,27 @@ class SubmissionService:
         if test_record:
             test_record.status = "REOPENED"
 
+        if datasheet.execution_id:
+            exec_stmt = select(TestExecution).where(
+                TestExecution.id == datasheet.execution_id,
+                TestExecution.tenant_id == tenant_id,
+            )
+            execution = (await db.execute(exec_stmt)).scalars().first()
+            if execution:
+                execution.status = "IN_PROGRESS"
+                execution.completed_at = None
+
         await db.flush()
+        if datasheet.execution_id:
+            exec_jc = (
+                await db.execute(
+                    select(TestExecution.job_card_id).where(
+                        TestExecution.id == datasheet.execution_id,
+                        TestExecution.tenant_id == tenant_id,
+                    )
+                )
+            ).scalar()
+            await ExecutionService.sync_job_card_status(db, tenant_id, exec_jc)
 
         return {
             "datasheet_id": datasheet.id,

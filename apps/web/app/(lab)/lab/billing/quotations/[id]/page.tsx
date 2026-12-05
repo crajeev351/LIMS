@@ -37,6 +37,7 @@ interface QuotationDetail {
     quantity: string;
     unit_rate: string;
     discount_amount: string;
+    discount_percent?: string;
     taxable_value: string;
     tax_amount: string;
     line_total: string;
@@ -131,7 +132,12 @@ export default function QuotationPreviewPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="text-xs text-slate-600">
               Date: <strong>{formatDate(q.quotation_date, settings)}</strong> • Valid Until:{" "}
-              <strong>{formatDate(q.validity_date, settings)}</strong> • Total:{" "}
+              <strong>{formatDate(q.validity_date, settings)}</strong> • Discount:{" "}
+              <strong className="text-emerald-700">
+                {formatCurrency(q.discount_amount, settings, q.currency_code)}
+              </strong>{" "}
+              • Tax: <strong>{formatCurrency(q.tax_amount, settings, q.currency_code)}</strong> •
+              Total:{" "}
               <strong className="text-slate-900">
                 {formatCurrency(q.total_payable_amount, settings, q.currency_code)}
               </strong>
@@ -225,6 +231,7 @@ export default function QuotationPreviewPage() {
                   <th className="px-4 py-2.5">Description</th>
                   <th className="px-4 py-2.5 text-right">Qty</th>
                   <th className="px-4 py-2.5 text-right">Rate</th>
+                  <th className="px-4 py-2.5 text-right">Discount</th>
                   <th className="px-4 py-2.5 text-right">Taxable</th>
                   <th className="px-4 py-2.5 text-right">Tax</th>
                   <th className="px-4 py-2.5 text-right">Line Total</th>
@@ -237,6 +244,12 @@ export default function QuotationPreviewPage() {
                     <td className="px-4 py-2.5 text-right font-mono">{it.quantity}</td>
                     <td className="px-4 py-2.5 text-right font-mono">
                       {formatCurrency(it.unit_rate, settings, q.currency_code)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-emerald-700">
+                      {formatCurrency(it.discount_amount, settings, q.currency_code)}
+                      {it.discount_percent && Number(it.discount_percent) > 0
+                        ? ` (${it.discount_percent}%)`
+                        : ""}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono">
                       {formatCurrency(it.taxable_value, settings, q.currency_code)}

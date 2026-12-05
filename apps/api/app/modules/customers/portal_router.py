@@ -3,13 +3,12 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.engine import get_db_session
 from app.infrastructure.db.rls import set_tenant_context
-from app.modules.access_control.dependencies import require_permission
-from app.modules.access_control.enums import PermissionAction, PermissionModule
+from app.modules.access_control.dependencies import require_lab_admin
 from app.modules.customers.portal_schemas import (
     AcceptCustomerInviteRequest,
     CustomerPortalAccessStateResponse,
@@ -65,9 +64,7 @@ async def get_customer_portal_access(
     customer_id: uuid.UUID,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.VIEW.value)
-    ),
+    _perm: Any = Depends(require_lab_admin),
 ) -> CustomerPortalAccessStateResponse:
     """Returns portal account status, invite history, and suggested email for a customer."""
     await set_tenant_context(db, context.tenant_id)
@@ -90,9 +87,7 @@ async def send_customer_portal_invite(
     request: Request,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
-    ),
+    _perm: Any = Depends(require_lab_admin),
 ) -> CustomerPortalInviteResponse:
     """Generates a single-use cryptographic link so the customer sets their own password."""
     svc = CustomerPortalService()
@@ -119,9 +114,7 @@ async def suspend_customer_portal_access(
     payload: CustomerPortalStatusUpdateRequest | None = None,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
-    ),
+    _perm: Any = Depends(require_lab_admin),
 ) -> CustomerPortalAccessStateResponse:
     return await CustomerPortalService.update_portal_status(
         db=db,
@@ -146,9 +139,7 @@ async def reactivate_customer_portal_access(
     payload: CustomerPortalStatusUpdateRequest | None = None,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
-    ),
+    _perm: Any = Depends(require_lab_admin),
 ) -> CustomerPortalAccessStateResponse:
     return await CustomerPortalService.update_portal_status(
         db=db,
@@ -173,9 +164,7 @@ async def revoke_customer_portal_access(
     payload: CustomerPortalStatusUpdateRequest | None = None,
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
-    _perm: Any = Depends(
-        require_permission(PermissionModule.CUSTOMERS.value, PermissionAction.EDIT.value)
-    ),
+    _perm: Any = Depends(require_lab_admin),
 ) -> CustomerPortalAccessStateResponse:
     return await CustomerPortalService.update_portal_status(
         db=db,
@@ -314,3 +303,116 @@ async def get_customer_overview(
 ) -> CustomerPortalOverviewResponse:
     """Returns real-time consignments, samples, and test tracking scoped to the customer."""
     return await CustomerPortalService.get_customer_overview(db=db, ctx=ctx)
+
+
+@customer_portal_public_router.get(
+    "/invoices",
+    status_code=status.HTTP_200_OK,
+    summary="List Customer GST Tax Invoices",
+)
+async def list_customer_invoices(
+    ctx: CustomerAuthenticatedContext = Depends(get_current_customer_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[dict[str, Any]]:
+    """List issued/locked GST Tax Invoices strictly scoped to the authenticated customer."""
+    from app.modules.billing.invoice_service import InvoiceService
+
+    await set_tenant_context(db, ctx.tenant_id)
+    rows = await InvoiceService.list_invoices(db, ctx.tenant_id, customer_id=ctx.customer.id)
+    return [r.model_dump(mode="json") for r in rows if r.is_locked and r.status != "DRAFT"]
+
+
+@customer_portal_public_router.get(
+    "/invoices/{invoice_id}/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Download Customer GST Tax Invoice PDF",
+)
+async def download_customer_invoice_pdf(
+    invoice_id: uuid.UUID,
+    ctx: CustomerAuthenticatedContext = Depends(get_current_customer_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> Response:
+    from app.core.exceptions import NotFoundError
+    from app.modules.billing.document_utils import fetch_or_render_pdf_bytes
+    from app.modules.billing.invoice_service import InvoiceService
+
+    await set_tenant_context(db, ctx.tenant_id)
+    inv = await InvoiceService.get_invoice(db, ctx.tenant_id, invoice_id)
+    if inv.customer_id != ctx.customer.id or not inv.is_locked or inv.status == "DRAFT":
+        raise NotFoundError("Tax invoice not found for this customer account.")
+    doc_no = inv.invoice_number or inv.draft_reference
+    html_str = await InvoiceService.build_invoice_html(db, ctx.tenant_id, inv)
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=ctx.tenant_id,
+        pdf_file_key=inv.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{doc_no.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )
+
+
+@customer_portal_public_router.get(
+    "/receipts",
+    status_code=status.HTTP_200_OK,
+    summary="List Customer Payment Receipts",
+)
+async def list_customer_receipts(
+    ctx: CustomerAuthenticatedContext = Depends(get_current_customer_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[dict[str, Any]]:
+    """List verified payments and issued receipts strictly scoped to the authenticated customer."""
+    from app.modules.billing.payment_service import PaymentService
+
+    await set_tenant_context(db, ctx.tenant_id)
+    rows = await PaymentService.list_payments(db, ctx.tenant_id, customer_id=ctx.customer.id)
+    return [
+        r.model_dump(mode="json")
+        for r in rows
+        if r.receipt is not None and r.status in {"VERIFIED", "PARTIALLY_REFUNDED"}
+    ]
+
+
+@customer_portal_public_router.get(
+    "/receipts/{payment_id}/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Download Customer Payment Receipt PDF",
+)
+async def download_customer_receipt_pdf(
+    payment_id: uuid.UUID,
+    ctx: CustomerAuthenticatedContext = Depends(get_current_customer_context),
+    db: AsyncSession = Depends(get_db_session),
+) -> Response:
+    from app.core.exceptions import NotFoundError
+    from app.modules.billing.document_utils import fetch_or_render_pdf_bytes
+    from app.modules.billing.payment_service import PaymentService
+
+    await set_tenant_context(db, ctx.tenant_id)
+    pay = await PaymentService.get_payment(db, ctx.tenant_id, payment_id)
+    if (
+        pay.customer_id != ctx.customer.id
+        or not pay.receipt
+        or pay.status not in {"VERIFIED", "PARTIALLY_REFUNDED"}
+    ):
+        raise NotFoundError("Payment receipt not found for this customer account.")
+    html_str = await PaymentService.build_receipt_html(
+        db,
+        ctx.tenant_id,
+        pay,
+        receipt_number=pay.receipt.receipt_number,
+        receipt_date_iso=pay.receipt.receipt_date.isoformat(),
+    )
+    pdf_bytes = await fetch_or_render_pdf_bytes(
+        tenant_id=ctx.tenant_id,
+        pdf_file_key=pay.receipt.pdf_file_key,
+        html_fallback=html_str,
+    )
+    safe_name = f"{pay.receipt.receipt_number.replace('/', '_')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    )

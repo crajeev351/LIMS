@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class FinancialDocumentLineInput(BaseModel):
@@ -48,6 +48,9 @@ class QuotationCreateRequest(BaseModel):
     validity_date: date | None = None
     validity_days: int | None = Field(default=None, ge=1, le=365)
     place_of_supply_state_code: str | None = Field(default=None, max_length=10)
+    override_supply_category: str | None = Field(default=None, max_length=40)
+    tax_configuration_id: uuid.UUID | None = None
+    gst_applicable: bool = True
     terms_and_conditions: str | None = None
     site_address_snapshot: str | None = None
     lines: list[FinancialDocumentLineInput] = Field(..., min_length=1)
@@ -68,6 +71,14 @@ class QuotationItemResponse(BaseModel):
     tax_breakup_json: dict[str, Any] = Field(default_factory=dict)
     line_total: Decimal
     pricing_snapshot_id: uuid.UUID | None = None
+
+    @computed_field
+    @property
+    def discount_percent(self) -> Decimal:
+        gross = self.unit_rate * self.quantity
+        if gross <= Decimal("0.00") or self.discount_amount <= Decimal("0.00"):
+            return Decimal("0.00")
+        return ((self.discount_amount * Decimal("100")) / gross).quantize(Decimal("0.01"))
 
 
 class QuotationResponse(BaseModel):
@@ -135,6 +146,9 @@ class ProformaCreateRequest(BaseModel):
     validity_date: date | None = None
     validity_days: int | None = Field(default=None, ge=1, le=365)
     place_of_supply_state_code: str | None = Field(default=None, max_length=10)
+    override_supply_category: str | None = Field(default=None, max_length=40)
+    tax_configuration_id: uuid.UUID | None = None
+    gst_applicable: bool = True
     payment_instructions: str | None = None
     terms_and_conditions: str | None = None
     lines: list[FinancialDocumentLineInput] = Field(..., min_length=1)
@@ -154,6 +168,14 @@ class ProformaItemResponse(BaseModel):
     tax_estimate_amount: Decimal
     line_total: Decimal
     pricing_snapshot_id: uuid.UUID | None = None
+
+    @computed_field
+    @property
+    def discount_percent(self) -> Decimal:
+        gross = self.unit_rate * self.quantity
+        if gross <= Decimal("0.00") or self.discount_amount <= Decimal("0.00"):
+            return Decimal("0.00")
+        return ((self.discount_amount * Decimal("100")) / gross).quantize(Decimal("0.01"))
 
 
 class ProformaResponse(BaseModel):

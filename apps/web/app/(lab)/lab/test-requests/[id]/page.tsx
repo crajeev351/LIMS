@@ -57,6 +57,13 @@ interface TestRequestDetail {
   rejection_remarks?: string | null;
   created_at: string;
   items: TestRequestItemDetail[];
+  scheduled_items_count?: number;
+  completed_items_count?: number;
+  job_card_numbers?: string[];
+  latest_job_card_status?: string | null;
+  execution_stage?: string;
+  is_fully_scheduled?: boolean;
+  is_completed?: boolean;
 }
 
 interface SectionOption {
@@ -541,38 +548,69 @@ export default function TestRequestDetailPage() {
                   </div>
                 )}
 
-                {isConfirmed && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={async () => {
-                        try {
-                          setIsSubmitting(true);
-                          await api.post(
-                            `/api/v1/lab/test-records/generate-from-request/${requestId}`
-                          );
-                          toastSuccess("Test records generated and synchronized successfully!");
-                          await loadData();
-                        } catch (err: any) {
-                          toastError(err.message || "Failed to generate test records.");
-                        } finally {
-                          setIsSubmitting(false);
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
-                      title="Sync or generate test records for scheduling"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{isSubmitting ? "Syncing..." : "Sync Test Records"}</span>
-                    </button>
-                    <Link
-                      href="/lab/scheduling"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
-                    >
-                      <span>Proceed to Scheduling</span>
-                    </Link>
-                  </div>
-                )}
+                {isConfirmed &&
+                  (request.is_completed ||
+                  request.is_fully_scheduled ||
+                  request.execution_stage === "COMPLETED" ||
+                  request.execution_stage === "SCHEDULED" ||
+                  request.execution_stage === "IN_PROGRESS" ? (
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border ${
+                          request.is_completed || request.execution_stage === "COMPLETED"
+                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                            : "text-indigo-700 bg-indigo-50 border-indigo-200"
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>
+                          {request.is_completed || request.execution_stage === "COMPLETED"
+                            ? "Testing Completed"
+                            : "Scheduled / Job Card Issued"}
+                          {request.job_card_numbers && request.job_card_numbers.length > 0
+                            ? ` (${request.job_card_numbers.join(", ")})`
+                            : ""}
+                        </span>
+                      </span>
+                      <Link
+                        href="/lab/job-cards"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
+                      >
+                        <span>View Job Cards</span>
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={async () => {
+                          try {
+                            setIsSubmitting(true);
+                            await api.post(
+                              `/api/v1/lab/test-records/generate-from-request/${requestId}`
+                            );
+                            toastSuccess("Test records generated and synchronized successfully!");
+                            await loadData();
+                          } catch (err: any) {
+                            toastError(err.message || "Failed to generate test records.");
+                          } finally {
+                            setIsSubmitting(false);
+                          }
+                        }}
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
+                        title="Sync or generate test records for scheduling"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{isSubmitting ? "Syncing..." : "Sync Test Records"}</span>
+                      </button>
+                      <Link
+                        href="/lab/scheduling"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                      >
+                        <span>Proceed to Scheduling</span>
+                      </Link>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>

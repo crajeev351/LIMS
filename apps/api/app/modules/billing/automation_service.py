@@ -125,6 +125,11 @@ class BillingAutomationService:
             ),
             monthly_summary_auto_send=bool(defaults.get("monthly_summary_auto_send", True)),
             customer_whatsapp_enabled=bool(defaults.get("customer_whatsapp_enabled", True)),
+            auto_create_invoice_on_trigger=bool(
+                defaults.get("auto_create_invoice_on_trigger", True)
+            ),
+            auto_issue_invoice_on_trigger=bool(defaults.get("auto_issue_invoice_on_trigger", True)),
+            default_gst_applicable=bool(defaults.get("default_gst_applicable", True)),
             internal_note_strip_fields=[
                 str(f) for f in defaults.get("internal_note_strip_fields", [])
             ],

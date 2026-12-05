@@ -571,9 +571,15 @@ class PricingEngineService:
             gross_line = _q2(applied_rate * line.quantity)
             subtotal_acc += gross_line
 
-            # Step 4: Bulk Quantity / Category Discount
-            discount_percent = Decimal("0.00")
-            discount_rule: TestPricingRule | None = None
+            # Step 4: Bulk Quantity / Category Discount (also preserve rule-level discount on Customer/Contract/Material/Section rules)
+            discount_percent = (
+                (selected_rule.discount_percent or Decimal("0.00"))
+                if selected_rule is not None
+                else Decimal("0.00")
+            )
+            discount_rule: TestPricingRule | None = (
+                selected_rule if discount_percent > Decimal("0.00") else None
+            )
             bulk_candidates = [
                 r
                 for r in active_rules
@@ -584,8 +590,10 @@ class PricingEngineService:
             ]
             if bulk_candidates:
                 bulk_candidates.sort(key=lambda r: (r.priority_order, -r.min_quantity))
-                discount_rule = bulk_candidates[0]
-                discount_percent = discount_rule.discount_percent or Decimal("0.00")
+                cand_disc = bulk_candidates[0].discount_percent or Decimal("0.00")
+                if cand_disc >= discount_percent:
+                    discount_rule = bulk_candidates[0]
+                    discount_percent = cand_disc
             elif customer_obj is not None:
                 cat_candidates = [
                     r
@@ -597,8 +605,10 @@ class PricingEngineService:
                     and (r.discount_percent or Decimal("0.00")) > Decimal("0.00")
                 ]
                 if cat_candidates:
-                    discount_rule = cat_candidates[0]
-                    discount_percent = discount_rule.discount_percent or Decimal("0.00")
+                    cand_disc = cat_candidates[0].discount_percent or Decimal("0.00")
+                    if cand_disc >= discount_percent:
+                        discount_rule = cat_candidates[0]
+                        discount_percent = cand_disc
 
             discount_amount = _q2(gross_line * (discount_percent / Decimal("100")))
             net_after_discount = gross_line - discount_amount
@@ -648,70 +658,94 @@ class PricingEngineService:
             line_tax_amount = Decimal("0.00")
             line_total = taxable_val
 
-            if eff_tax_cfg_id is not None or eff_hsn_id is not None:
-                tax_res = await TaxEngineService.calculate_tax(
-                    db,
-                    tenant_id,
-                    TaxCalculationRequest(
-                        customer_id=payload.customer_id,
-                        as_of_date=as_of_date,
-                        place_of_supply_state_code=payload.place_of_supply_state_code,
-                        override_supply_category=(
-                            eff_supply_override
-                            or (
-                                "INTRA_STATE"
-                                if (
-                                    customer_obj is None
-                                    and payload.place_of_supply_state_code is None
-                                )
-                                else None
-                            )
-                        ),
-                        is_reverse_charge=payload.is_reverse_charge,
-                        rounding_rule_code=payload.rounding_rule_code,
-                        lines=[
-                            TaxCalculationLineInput(
-                                taxable_value=taxable_val,
-                                tax_configuration_id=eff_tax_cfg_id,
-                                hsn_sac_id=eff_hsn_id,
-                                override_supply_category=eff_supply_override,
-                            )
-                        ],
-                    ),
-                )
-                t_line = tax_res.lines[0]
-                eff_tax_cfg_id = t_line.tax_configuration_id
-                hsn_code_resolved = t_line.hsn_sac_code or hsn_code_resolved
-                supply_category_resolved = t_line.supply_category
-                line_tax_amount = tax_res.total_tax_amount
-                line_total = tax_res.grand_total
+            if not payload.gst_applicable:
+                supply_category_resolved = "EXEMPT"
+                eff_tax_cfg_id = None
                 tax_breakdown_json = {
-                    "tax_rule_id": str(t_line.tax_rule_id),
-                    "total_rate_percent": str(t_line.total_tax_rate_percent),
-                    "is_reverse_charge": t_line.is_reverse_charge,
-                    "rounding_rule_code": tax_res.rounding_rule_code,
-                    "round_off_amount": str(tax_res.round_off_amount),
-                    "components": [
-                        {
-                            "component_code": c.component_code,
-                            "rate_percent": str(c.rate_percent),
-                            "tax_amount": str(c.tax_amount),
-                        }
-                        for c in t_line.components
-                    ],
-                }
-            elif payload.allow_legacy_rate_fallback:
-                rate_pct = enabled_test.gst_rate_percent
-                line_tax_amount = _q2(taxable_val * (rate_pct / Decimal("100")))
-                line_total = taxable_val + line_tax_amount
-                tax_breakdown_json = {
-                    "legacy_gst_rate_percent": str(rate_pct),
+                    "gst_applicable": False,
+                    "supply_category": "EXEMPT",
+                    "total_rate_percent": "0.00",
                     "components": [],
                 }
             else:
-                raise ValidationError(
-                    f"Enabled test '{enabled_test.id}' has no linked active M9 tax_configuration_id."
-                )
+                if eff_tax_cfg_id is None and eff_hsn_id is None:
+                    eff_tax_cfg_id = await TaxEngineService.resolve_default_tax_config_id(
+                        db,
+                        tenant_id,
+                        as_of_date=as_of_date,
+                        hsn_sac_id=eff_hsn_id,
+                        hsn_sac_code=enabled_test.sac_code,
+                    )
+
+                if eff_tax_cfg_id is not None or eff_hsn_id is not None:
+                    customer_has_state = bool(
+                        customer_obj and (customer_obj.state_code or customer_obj.encrypted_gstin)
+                    )
+                    fallback_supply = eff_supply_override or (
+                        "INTRA_STATE"
+                        if (not customer_has_state and payload.place_of_supply_state_code is None)
+                        else None
+                    )
+                    tax_res = await TaxEngineService.calculate_tax(
+                        db,
+                        tenant_id,
+                        TaxCalculationRequest(
+                            customer_id=payload.customer_id,
+                            as_of_date=as_of_date,
+                            place_of_supply_state_code=payload.place_of_supply_state_code,
+                            override_supply_category=fallback_supply,
+                            is_reverse_charge=payload.is_reverse_charge,
+                            rounding_rule_code=payload.rounding_rule_code,
+                            lines=[
+                                TaxCalculationLineInput(
+                                    taxable_value=taxable_val,
+                                    tax_configuration_id=eff_tax_cfg_id,
+                                    hsn_sac_id=eff_hsn_id,
+                                    override_supply_category=fallback_supply,
+                                )
+                            ],
+                        ),
+                    )
+                    t_line = tax_res.lines[0]
+                    eff_tax_cfg_id = t_line.tax_configuration_id
+                    hsn_code_resolved = t_line.hsn_sac_code or hsn_code_resolved
+                    supply_category_resolved = t_line.supply_category
+                    line_tax_amount = tax_res.total_tax_amount
+                    line_total = tax_res.grand_total
+                    tax_breakdown_json = {
+                        "gst_applicable": True,
+                        "tax_configuration_id": str(t_line.tax_configuration_id),
+                        "tax_rule_id": str(t_line.tax_rule_id),
+                        "supply_category": t_line.supply_category,
+                        "total_rate_percent": str(t_line.total_tax_rate_percent),
+                        "is_reverse_charge": t_line.is_reverse_charge,
+                        "rounding_rule_code": tax_res.rounding_rule_code,
+                        "round_off_amount": str(tax_res.round_off_amount),
+                        "components": [
+                            {
+                                "component_code": c.component_code,
+                                "rate_percent": str(c.rate_percent),
+                                "tax_amount": str(c.tax_amount),
+                            }
+                            for c in t_line.components
+                        ],
+                    }
+                elif payload.allow_legacy_rate_fallback:
+                    rate_pct = enabled_test.gst_rate_percent
+                    line_tax_amount = _q2(taxable_val * (rate_pct / Decimal("100")))
+                    line_total = taxable_val + line_tax_amount
+                    tax_breakdown_json = {
+                        "legacy_gst_rate_percent": str(rate_pct),
+                        "components": [],
+                    }
+                else:
+                    supply_category_resolved = "EXEMPT"
+                    tax_breakdown_json = {
+                        "gst_applicable": False,
+                        "supply_category": "EXEMPT",
+                        "total_rate_percent": "0.00",
+                        "components": [],
+                    }
 
             tax_acc += line_tax_amount
 
@@ -870,6 +904,50 @@ class PricingEngineService:
         )
         billed_set = {(row[0], row[1]) for row in active_billed_links}
 
+        today_ref = date.today()
+        cust_rules_stmt = (
+            select(TestPricingRule)
+            .where(
+                TestPricingRule.tenant_id == tenant_id,
+                TestPricingRule.pricing_dimension == "CUSTOMER_RATE",
+                TestPricingRule.is_active.is_(True),
+                TestPricingRule.effective_from <= today_ref,
+                or_(
+                    TestPricingRule.effective_to.is_(None),
+                    TestPricingRule.effective_to >= today_ref,
+                ),
+            )
+            .order_by(
+                TestPricingRule.priority_order.asc(),
+                TestPricingRule.effective_from.desc(),
+                TestPricingRule.created_at.desc(),
+            )
+        )
+        if customer_id is not None:
+            cust_rules_stmt = cust_rules_stmt.where(TestPricingRule.customer_id == customer_id)
+        cust_rate_map: dict[tuple[uuid.UUID, uuid.UUID], TestPricingRule] = {}
+        for cr in (await db.scalars(cust_rules_stmt)).all():
+            if cr.customer_id is not None:
+                key = (cr.customer_id, cr.laboratory_enabled_test_id)
+                if key not in cust_rate_map and cr.min_quantity <= Decimal("1"):
+                    cust_rate_map[key] = cr
+
+        def _estimate_customer_amount(
+            c_id: uuid.UUID,
+            et_obj: LaboratoryEnabledTest,
+            qty: Decimal,
+            fallback_rate: Decimal,
+        ) -> Decimal:
+            rule = cust_rate_map.get((c_id, et_obj.id))
+            if rule is not None and rule.min_quantity <= qty:
+                unit_r = rule.rate if rule.rate is not None else fallback_rate
+                disc_p = rule.discount_percent or Decimal("0.00")
+                gross = _q2(unit_r * qty)
+                net = gross - _q2(gross * (disc_p / Decimal("100")))
+                floor = _q2(et_obj.minimum_price * qty)
+                return max(net, floor) if net < floor else _q2(net)
+            return _q2(fallback_rate * qty)
+
         items: list[BillableItemResponse] = []
 
         if mode in ("ON_INWARD_ACCEPTED", "MANUAL_SELECTION"):
@@ -922,7 +1000,12 @@ class PricingEngineService:
                         quantity=Decimal("1.000"),
                         status=req_test.status,
                         is_retest=False,
-                        estimated_taxable_amount=req_test.quoted_price or et.standard_price,
+                        estimated_taxable_amount=_estimate_customer_amount(
+                            inw.customer_id,
+                            et,
+                            Decimal("1.000"),
+                            req_test.quoted_price or et.standard_price,
+                        ),
                         currency_code=currency_code,
                     )
                 )
@@ -983,8 +1066,11 @@ class PricingEngineService:
                         quantity=Decimal(str(tri.quantity_confirmed)),
                         status=tr.status,
                         is_retest=False,
-                        estimated_taxable_amount=_q2(
-                            et_tri.standard_price * tri.quantity_confirmed
+                        estimated_taxable_amount=_estimate_customer_amount(
+                            inw_tri.customer_id,
+                            et_tri,
+                            Decimal(str(tri.quantity_confirmed)),
+                            et_tri.standard_price,
                         ),
                         currency_code=currency_code,
                     )
@@ -1051,8 +1137,11 @@ class PricingEngineService:
                         quantity=Decimal(str(tri_rec.quantity_confirmed)),
                         status=trc.status,
                         is_retest=trc.is_retest,
-                        estimated_taxable_amount=_q2(
-                            et_rec.standard_price * tri_rec.quantity_confirmed
+                        estimated_taxable_amount=_estimate_customer_amount(
+                            inw_rec.customer_id,
+                            et_rec,
+                            Decimal(str(tri_rec.quantity_confirmed)),
+                            et_rec.standard_price,
                         ),
                         currency_code=currency_code,
                     )

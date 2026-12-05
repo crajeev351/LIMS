@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -50,6 +49,35 @@ async def list_invoices(
         status=status_filter,
         derived_status=derived_status,
         search=search,
+    )
+
+
+@invoice_router.post(
+    "/auto-assemble",
+    response_model=list[InvoiceResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def auto_assemble_pending_invoices(
+    customer_id: uuid.UUID | None = Query(default=None),
+    inward_entry_id: uuid.UUID | None = Query(default=None),
+    auto_issue: bool = Query(default=False),
+    gst_applicable: bool = Query(default=True),
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.BILLING.value, PermissionAction.CREATE.value)
+    ),
+) -> list[InvoiceResponse]:
+    """Batch auto-generate Draft (and optionally Issue) Tax Invoices for all unbilled eligible tests."""
+    await set_tenant_context(db, context.tenant_id)
+    return await InvoiceService.auto_assemble_pending_invoices(
+        db,
+        context.tenant_id,
+        context.user.id,
+        customer_id=customer_id,
+        inward_entry_id=inward_entry_id,
+        auto_issue=auto_issue,
+        gst_applicable=gst_applicable,
     )
 
 
@@ -183,55 +211,12 @@ async def download_invoice_pdf(
         require_permission(PermissionModule.BILLING.value, PermissionAction.VIEW.value)
     ),
 ) -> Response:
-    from app.modules.billing.document_utils import (
-        fetch_or_render_pdf_bytes,
-        get_document_label,
-        render_financial_document_html,
-    )
+    from app.modules.billing.document_utils import fetch_or_render_pdf_bytes
 
     await set_tenant_context(db, context.tenant_id)
     inv = await InvoiceService.get_invoice(db, context.tenant_id, invoice_id)
-    title_lbl = await get_document_label(db, context.tenant_id, "TAX_INVOICE_TITLE")
-    tax_total = (
-        Decimal(str(inv.cgst_amount))
-        + Decimal(str(inv.sgst_amount))
-        + Decimal(str(inv.igst_amount))
-        + Decimal(str(inv.cess_amount))
-    )
     doc_no = inv.invoice_number or inv.draft_reference
-    html_str = render_financial_document_html(
-        document_title=title_lbl.label_text,
-        mandatory_notice="REVERSE CHARGE APPLICABLE" if inv.is_reverse_charge else None,
-        doc_number=doc_no,
-        doc_date=inv.invoice_date.isoformat(),
-        secondary_date_label="Due Date",
-        secondary_date_value=inv.due_date.isoformat(),
-        customer_name=str(inv.customer_snapshot_json.get("name") or ""),
-        customer_address=str(inv.customer_snapshot_json.get("address") or ""),
-        currency_code=inv.currency_code,
-        items=[
-            {
-                "description": it.description,
-                "hsn_sac_code": it.hsn_sac_code,
-                "quantity": it.quantity,
-                "unit_rate": it.unit_rate,
-                "taxable_value": it.taxable_value,
-                "tax_amount": (
-                    Decimal(str(it.cgst_amount))
-                    + Decimal(str(it.sgst_amount))
-                    + Decimal(str(it.igst_amount))
-                    + Decimal(str(it.cess_amount))
-                ),
-                "line_total": it.line_total,
-            }
-            for it in inv.items
-        ],
-        subtotal_amount=inv.subtotal_amount,
-        discount_amount=inv.discount_amount,
-        taxable_amount=inv.taxable_amount,
-        tax_amount=tax_total,
-        total_amount=inv.total_amount,
-    )
+    html_str = await InvoiceService.build_invoice_html(db, context.tenant_id, inv)
     pdf_bytes = await fetch_or_render_pdf_bytes(
         tenant_id=context.tenant_id,
         pdf_file_key=inv.pdf_file_key,

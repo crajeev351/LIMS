@@ -92,9 +92,15 @@ export default function CustomerPricingPage() {
     {
       key: "laboratory_enabled_test_id",
       header: "Test",
-      render: (r) => (
-        <span className="font-mono text-[11px]">{r.laboratory_enabled_test_id.slice(0, 8)}</span>
-      ),
+      render: (r) => {
+        const t = (testsQ.data || []).find((x) => x.id === r.laboratory_enabled_test_id);
+        const label = t
+          ? `${t.master_test_code || t.test_code || t.code || ""} — ${
+              t.master_test_name || t.test_name || t.name || "Lab Test"
+            }`
+          : r.laboratory_enabled_test_id.slice(0, 8);
+        return <span className="text-xs font-medium text-slate-800">{label}</span>;
+      },
     },
     {
       key: "rate",

@@ -552,6 +552,58 @@ async def test_l9_13_rbac_templates_endpoint_matrix_rate_limit_redaction_and_no_
     assert "4111-2222-3333-4444" not in formatted
     assert "[REDACTED]" in formatted
 
+    # 7b. Customer Portal Management strictly Lab Admin only (Accounts/Finance blocked 403)
+    for role_code in ("ACCOUNTS_MGR", "ACCOUNTANT", "REPORT_MGR", "VIEWER_AUDITOR"):
+        assert (
+            await client.get(
+                f"/api/v1/lab/customers/{cust.id}/portal-access",
+                headers=headers_by_role[role_code],
+            )
+        ).status_code == 403
+        assert (
+            await client.post(
+                f"/api/v1/lab/customers/{cust.id}/portal-access/invite",
+                headers=headers_by_role[role_code],
+                json={"email": f"portal-{tag}@test.local"},
+            )
+        ).status_code == 403
+
+    admin_email = f"lab_admin-{tag}@test.local"
+    admin_u = User(
+        email=admin_email, normalized_email=admin_email, password_hash="x", is_active=True
+    )
+    db_session.add(admin_u)
+    await db_session.flush()
+    admin_mem = UserTenantMembership(
+        user_id=admin_u.id,
+        tenant_id=tenant.id,
+        laboratory_id=lab.id,
+        status="ACTIVE",
+        is_initial_admin=False,
+        permission_version=1,
+    )
+    db_session.add(admin_mem)
+    await db_session.flush()
+    await _bind_system_template_role(
+        db_session,
+        tenant_id=tenant.id,
+        membership_id=admin_mem.id,
+        template_code="LAB_ADMIN",
+    )
+    admin_tok = jwt_svc.create_access_token(
+        subject=str(admin_u.id),
+        audience=AUDIENCE_LAB,
+        tenant_id=tenant.id,
+        membership_id=admin_mem.id,
+        permission_version=1,
+    )
+    assert (
+        await client.get(
+            f"/api/v1/lab/customers/{cust.id}/portal-access",
+            headers={"Authorization": f"Bearer {admin_tok}"},
+        )
+    ).status_code == 200
+
     # 8. Audit Completeness & Direct DB RLS Verification
     await set_tenant_context(db_session, tenant.id)
     audit_count = await db_session.scalar(

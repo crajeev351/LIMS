@@ -506,10 +506,22 @@ async def test_unified_employee_me_role_dispatch_formula_and_approval_flow(
         assert dispatch_res.status_code == 200, dispatch_res.text
         d_body = dispatch_res.json()
         assert d_body["test_request"]["status"] == "CONFIRMED"
+        assert d_body["test_request"]["execution_stage"] == "SCHEDULED"
+        assert d_body["test_request"]["scheduled_items_count"] == 1
+        assert d_body["test_request"]["confirmed_items_count"] == 1
+        assert d_body["test_request"]["is_fully_scheduled"] is True
         assert d_body["test_records_count"] == 1
         assert d_body["schedules_count"] == 1
         assert d_body["job_cards_count"] == 1
         assert d_body["handovers_created"] == 1
+
+        # Calling dispatch a second time on an already-scheduled request must be rejected
+        dup_dispatch = await client.post(
+            f"/api/v1/lab/test-requests/{portal_env['test_request_id']}/dispatch",
+            json={"technician_id": str(portal_env["tech_id"])},
+            headers=admin_hdr,
+        )
+        assert dup_dispatch.status_code == 409, dup_dispatch.text
 
         job_card_id = d_body["job_card_ids"][0]
         test_record_id = d_body["test_record_ids"][0]

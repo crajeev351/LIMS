@@ -14,6 +14,7 @@ import {
 import { BillingShell } from "@/components/billing/BillingShell";
 import { BillingStatusPill } from "@/components/billing/BillingStatusPill";
 import { StepUpConfirmModal } from "@/components/billing/StepUpConfirmModal";
+import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 
 interface PaymentRow {
   id: string;
@@ -32,13 +33,15 @@ interface PaymentRow {
   currency_code: string;
   payment_method_code: string;
   payment_reference?: string | null;
+  received_by_user_id?: string | null;
   is_advance: boolean;
   status: string;
 }
 
 export default function PaymentVerificationPage() {
-  const { getWorkflowStates, settings } = useBillingMetadata();
-  const { hasPermission } = usePermissions();
+  const { user } = useLabAuth();
+  const { metadata, getWorkflowStates, settings } = useBillingMetadata();
+  const { hasPermission, isAdmin } = usePermissions();
   const { success: toastSuccess, error: toastError } = useToast();
   const qc = useQueryClient();
 
@@ -78,6 +81,32 @@ export default function PaymentVerificationPage() {
       void qc.invalidateQueries({ queryKey: ["billing-payments-verification"] });
     },
     onError: (err) => toastError(err instanceof Error ? err.message : "Bounce failed"),
+  });
+
+  const allowSelfVerifyMut = useMutation({
+    mutationFn: async () => {
+      const methods = metadata?.payment_methods || [];
+      const targets =
+        methods.length > 0
+          ? methods.map((m) => m.code)
+          : ["CASH", "UPI", "NEFT", "RTGS", "IMPS", "CHEQUE", "BANK_TRANSFER", "OTHER"];
+      await Promise.all(
+        targets.map((code) =>
+          api.put("/api/v1/lab/billing/payments/verification-policy", {
+            payment_method_code: code,
+            auto_verify_up_to_amount: "0.00",
+            require_second_person_verification: false,
+            require_gateway_webhook: false,
+            allowed_verifier_roles_json: ["LAB_ADMIN", "ACCOUNTS_MGR"],
+            is_active: true,
+          })
+        )
+      );
+    },
+    onSuccess: () => {
+      toastSuccess("Self-verification enabled: Finance can now verify payments she recorded.");
+    },
+    onError: (err) => toastError(err instanceof Error ? err.message : "Policy update failed"),
   });
 
   const states = getWorkflowStates("PAYMENT");
@@ -161,37 +190,51 @@ export default function PaymentVerificationPage() {
     {
       key: "actions",
       header: "Controls",
-      render: (r) => (
-        <div className="flex flex-wrap gap-1.5">
-          {r.status === "PENDING_VERIFICATION" && hasPermission("Payments:approve:all") && (
-            <>
-              <button
-                type="button"
-                onClick={() => setModalAction({ payment: r, mode: "VERIFIED" })}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-              >
-                Verify &amp; Receipt
-              </button>
-              <button
-                type="button"
-                onClick={() => setModalAction({ payment: r, mode: "FAILED" })}
-                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-              >
-                Mark Failed
-              </button>
-            </>
-          )}
-          {r.status === "VERIFIED" && hasPermission("Billing:approve:all") && (
-            <button
-              type="button"
-              onClick={() => setModalAction({ payment: r, mode: "BOUNCED" })}
-              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
-            >
-              Cheque Bounce / Reverse
-            </button>
-          )}
-        </div>
-      ),
+      render: (r) => {
+        const isPending = r.status === "PENDING" || r.status === "PENDING_VERIFICATION";
+        const canApprove =
+          hasPermission("Payments:approve:all") || hasPermission("Billing:approve:all");
+        const isSelfRecorded = Boolean(user?.id && r.received_by_user_id === user.id);
+
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap gap-1.5">
+              {isPending && canApprove && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setModalAction({ payment: r, mode: "VERIFIED" })}
+                    className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Verify &amp; Receipt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalAction({ payment: r, mode: "FAILED" })}
+                    className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                  >
+                    Mark Failed
+                  </button>
+                </>
+              )}
+              {r.status === "VERIFIED" && hasPermission("Billing:approve:all") && (
+                <button
+                  type="button"
+                  onClick={() => setModalAction({ payment: r, mode: "BOUNCED" })}
+                  className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
+                >
+                  Cheque Bounce / Reverse
+                </button>
+              )}
+            </div>
+            {isPending && isSelfRecorded && (
+              <span className="text-[10px] text-amber-700">
+                Recorded by you (2nd-person rule requires another verifier unless disabled)
+              </span>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -202,18 +245,32 @@ export default function PaymentVerificationPage() {
       backHref="/lab/billing"
       backLabel="Accounts Dashboard"
       actions={
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-        >
-          <option value="">All Payment States</option>
-          {states.map((s) => (
-            <option key={s.state_code} value={s.state_code}>
-              {s.display_name}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={allowSelfVerifyMut.isPending}
+              onClick={() => allowSelfVerifyMut.mutate()}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {allowSelfVerifyMut.isPending
+                ? "Updating Policy..."
+                : "Allow Finance Self-Verification"}
+            </button>
+          )}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+          >
+            <option value="">All Payment States</option>
+            {states.map((s) => (
+              <option key={s.state_code} value={s.state_code}>
+                {s.display_name}
+              </option>
+            ))}
+          </select>
+        </div>
       }
     >
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

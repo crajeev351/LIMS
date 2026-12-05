@@ -71,6 +71,12 @@ class TestRequestResponse(BaseModel):
     required_completion_date: date | None = None
     amendment_count: int
     items: list[TestRequestItemResponse] = Field(default_factory=list)
+    scheduled_items_count: int = 0
+    completed_items_count: int = 0
+    job_card_numbers: list[str] = Field(default_factory=list)
+    job_card_ids: list[uuid.UUID] = Field(default_factory=list)
+    latest_job_card_status: str | None = None
+    execution_stage: str = "UNSCHEDULED"
     created_at: datetime
     updated_at: datetime
 
@@ -78,6 +84,27 @@ class TestRequestResponse(BaseModel):
     @property
     def total_items_count(self) -> int:
         return len(self.items)
+
+    @computed_field
+    @property
+    def confirmed_items_count(self) -> int:
+        return sum(1 for it in self.items if it.is_confirmed)
+
+    @computed_field
+    @property
+    def is_fully_scheduled(self) -> bool:
+        return (
+            self.confirmed_items_count > 0
+            and self.scheduled_items_count >= self.confirmed_items_count
+        )
+
+    @computed_field
+    @property
+    def is_completed(self) -> bool:
+        return (
+            self.confirmed_items_count > 0
+            and self.completed_items_count >= self.confirmed_items_count
+        )
 
 
 class TestRequestListResponse(BaseModel):

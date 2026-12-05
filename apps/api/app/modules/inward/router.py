@@ -554,15 +554,60 @@ async def update_inward_entry(
     scope_str = (
         eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
     )
-    return await InwardService.update_inward_entry(
-        db=db,
-        tenant_id=tenant_id,
-        inward_id=inward_id,
-        req=req,
-        actor_id=actor_id,
-        effective_scope=scope_str,
-        assigned_section_ids=assigned_secs,
+    try:
+        return await InwardService.update_inward_entry(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            req=req,
+            actor_id=actor_id,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@router.delete(
+    "/{inward_id}",
+    summary="Delete an accidental or unexecuted inward consignment (blocked if locked downstream)",
+)
+async def delete_inward_entry(
+    inward_id: uuid.UUID,
+    request: Request,
+    reason: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: uuid.UUID = Depends(get_current_tenant_id),
+    actor_id: uuid.UUID = Depends(get_current_user_id),
+    _perm: Any = Depends(
+        require_permission(PermissionModule.MATERIAL_INWARD.value, PermissionAction.DELETE.value)
+    ),
+) -> dict[str, object]:
+    """Soft-deletes an accidental inward entry if no testing or invoicing exists."""
+    eff_perms = getattr(request.state, "effective_permissions", None)
+    eff_scope = getattr(request.state, "effective_scope", None)
+    assigned_secs = eff_perms.assigned_section_ids if eff_perms else None
+    scope_str = (
+        eff_scope.value if hasattr(eff_scope, "value") else str(eff_scope) if eff_scope else None
     )
+    try:
+        return await InwardService.delete_inward_entry(
+            db=db,
+            tenant_id=tenant_id,
+            inward_id=inward_id,
+            actor_id=actor_id,
+            reason=reason,
+            effective_scope=scope_str,
+            assigned_section_ids=assigned_secs,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
 
 
 @router.post(

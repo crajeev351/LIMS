@@ -34,6 +34,14 @@ interface TestRequestRow {
   required_completion_date: string | null;
   total_items_count: number;
   confirmed_items_count: number;
+  scheduled_items_count?: number;
+  completed_items_count?: number;
+  job_card_numbers?: string[];
+  job_card_ids?: string[];
+  latest_job_card_status?: string | null;
+  execution_stage?: string;
+  is_fully_scheduled?: boolean;
+  is_completed?: boolean;
   created_at: string;
 }
 
@@ -203,12 +211,21 @@ export default function TestRequestsPage() {
       header: "Tests / Confirmed",
       key: "total_items_count",
       render: (row: TestRequestRow) => (
-        <div className="flex items-center gap-1.5 text-xs">
-          <span className="font-bold text-slate-900 dark:text-white">{row.total_items_count}</span>
-          <span className="text-slate-400">/</span>
-          <span className="text-emerald-600 font-semibold">
-            {row.confirmed_items_count} confirmed
-          </span>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="font-bold text-slate-900 dark:text-white">
+              {row.total_items_count}
+            </span>
+            <span className="text-slate-400">/</span>
+            <span className="text-emerald-600 font-semibold">
+              {row.confirmed_items_count} confirmed
+            </span>
+          </div>
+          {row.job_card_numbers && row.job_card_numbers.length > 0 && (
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              JC: {row.job_card_numbers.join(", ")}
+            </div>
+          )}
         </div>
       ),
     },
@@ -216,6 +233,35 @@ export default function TestRequestsPage() {
       header: "Status",
       key: "status",
       render: (row: TestRequestRow) => {
+        if (row.is_completed || row.execution_stage === "COMPLETED") {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="w-3 h-3" />
+              Completed
+            </span>
+          );
+        }
+        if (row.execution_stage === "IN_PROGRESS") {
+          return (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              In Testing
+            </span>
+          );
+        }
+        if (row.is_fully_scheduled || row.execution_stage === "SCHEDULED") {
+          return (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Scheduled
+            </span>
+          );
+        }
+        if (row.execution_stage === "PARTIALLY_SCHEDULED") {
+          return (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              Partially Scheduled
+            </span>
+          );
+        }
         const meta = getStateMeta(row.status, "TEST_REQUEST");
         const colorCode = meta?.color_code || "#64748B";
         const displayName = meta?.display_name || row.status;
@@ -245,27 +291,64 @@ export default function TestRequestsPage() {
     {
       header: "Actions",
       key: "actions",
-      render: (row: TestRequestRow) => (
-        <div className="flex items-center gap-2">
-          {row.status !== "REJECTED" && row.status !== "CANCELLED" && (
-            <button
-              type="button"
-              onClick={() => openDispatchModal(row)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors"
+      render: (row: TestRequestRow) => {
+        const isTerminal = row.status === "REJECTED" || row.status === "CANCELLED";
+        const isAlreadyDispatched =
+          Boolean(row.is_completed) ||
+          Boolean(row.is_fully_scheduled) ||
+          row.execution_stage === "COMPLETED" ||
+          row.execution_stage === "SCHEDULED" ||
+          row.execution_stage === "IN_PROGRESS";
+        const canDispatch = !isTerminal && !isAlreadyDispatched;
+
+        return (
+          <div className="flex items-center gap-2">
+            {canDispatch && (
+              <button
+                type="button"
+                onClick={() => openDispatchModal(row)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors"
+              >
+                <Send className="w-3.5 h-3.5" />
+                {row.execution_stage === "PARTIALLY_SCHEDULED"
+                  ? "Schedule Remaining"
+                  : row.status === "CONFIRMED"
+                    ? "Schedule & Job Card"
+                    : "Accept & Assign"}
+              </button>
+            )}
+            {isAlreadyDispatched && !isTerminal && (
+              <Link
+                href="/lab/job-cards"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                  row.is_completed || row.execution_stage === "COMPLETED"
+                    ? "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
+                    : "text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100"
+                }`}
+              >
+                {row.is_completed || row.execution_stage === "COMPLETED" ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Testing Done</span>
+                  </>
+                ) : (
+                  <>
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Job Card Issued</span>
+                  </>
+                )}
+              </Link>
+            )}
+            <Link
+              href={`/lab/test-requests/${row.id}`}
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors"
             >
-              <Send className="w-3.5 h-3.5" />
-              {row.status === "CONFIRMED" ? "Schedule & Job Card" : "Accept & Assign"}
-            </button>
-          )}
-          <Link
-            href={`/lab/test-requests/${row.id}`}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors"
-          >
-            <span>Details</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      ),
+              <span>Details</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        );
+      },
     },
   ];
 

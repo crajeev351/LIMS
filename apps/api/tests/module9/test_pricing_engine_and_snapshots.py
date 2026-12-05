@@ -814,3 +814,208 @@ async def test_billing_trigger_policies_retest_exclusion_and_double_billing_filt
         headers=headers,
     )
     assert b4_after.json()["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_customer_rate_discount_gst_toggle_and_auto_assemble(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Verify CUSTOMER_RATE discount_percent preservation, gst_applicable toggle, default tax resolution, and auto-assemble."""
+    ctx = await _provision_pricing_lab(db_session)
+    headers = {"Authorization": f"Bearer {ctx['token']}"}
+    tenant: Tenant = ctx["tenant"]  # type: ignore[assignment]
+    user: User = ctx["user"]  # type: ignore[assignment]
+    customer: Customer = ctx["customer"]  # type: ignore[assignment]
+    section: LaboratorySection = ctx["section"]  # type: ignore[assignment]
+    mat_cat: MaterialCategory = ctx["mat_cat"]  # type: ignore[assignment]
+    mt: MasterTest = ctx["master_test"]  # type: ignore[assignment]
+
+    # Enable test WITHOUT explicit tax_configuration_id to verify active GST regime auto-resolution
+    enable_resp = await client.post(
+        "/api/v1/lab/catalogue/tests",
+        headers=headers,
+        json={
+            "master_test_id": str(mt.id),
+            "section_id": str(section.id),
+            "standard_price": "750.00",
+            "minimum_price": "500.00",
+            "turnaround_time_hours": 24,
+        },
+    )
+    assert enable_resp.status_code == 201, enable_resp.text
+    enabled_test_id = enable_resp.json()["id"]
+
+    # Create active validated TaxConfiguration with CGST+SGST & IGST
+    tax_cfg = await client.post(
+        "/api/v1/lab/billing/tax/configurations",
+        headers=headers,
+        json={
+            "code": f"STD-GST-{uuid.uuid4().hex[:5]}",
+            "name": "Standard Lab Testing GST",
+            "tax_regime": "GST",
+            "components": [
+                {"component_code": "CGST", "component_name": "Central GST", "display_order": 1},
+                {"component_code": "SGST", "component_name": "State GST", "display_order": 2},
+                {"component_code": "IGST", "component_name": "Integrated GST", "display_order": 3},
+            ],
+            "rules": [
+                {
+                    "supply_category": "INTRA_STATE",
+                    "place_of_supply_mode": "INTRA_STATE",
+                    "component_rates": [
+                        {"component_code": "CGST", "rate_percent": "9.00"},
+                        {"component_code": "SGST", "rate_percent": "9.00"},
+                    ],
+                },
+                {
+                    "supply_category": "INTER_STATE",
+                    "place_of_supply_mode": "INTER_STATE",
+                    "component_rates": [{"component_code": "IGST", "rate_percent": "18.00"}],
+                },
+            ],
+        },
+    )
+    assert tax_cfg.status_code == 201, tax_cfg.text
+    act_tax = await client.post(
+        f"/api/v1/lab/billing/tax/configurations/{tax_cfg.json()['id']}/activate",
+        headers=headers,
+        json={"validated_by_professional_name": "CA Test"},
+    )
+    assert act_tax.status_code == 200, act_tax.text
+
+    # Customer special rate 750.00 with 10% discount => 675.00 taxable + 18% GST = 121.50 => 796.50
+    cust_rule = await client.post(
+        "/api/v1/lab/billing/pricing/rules",
+        headers=headers,
+        json={
+            "laboratory_enabled_test_id": enabled_test_id,
+            "pricing_dimension": "CUSTOMER_RATE",
+            "customer_id": str(customer.id),
+            "rate": "750.00",
+            "discount_percent": "10.00",
+            "priority_order": 10,
+            "effective_from": date.today().isoformat(),
+        },
+    )
+    assert cust_rule.status_code == 201, cust_rule.text
+
+    with_gst = await client.post(
+        "/api/v1/lab/billing/pricing/preview",
+        headers=headers,
+        json={
+            "customer_id": str(customer.id),
+            "gst_applicable": True,
+            "lines": [{"lab_test_id": enabled_test_id, "quantity": "1"}],
+        },
+    )
+    assert with_gst.status_code == 200, with_gst.text
+    wg = with_gst.json()
+    assert Decimal(wg["discount_amount"]) == Decimal("75.00")
+    assert Decimal(wg["taxable_amount"]) == Decimal("675.00")
+    assert Decimal(wg["tax_amount"]) == Decimal("121.50")
+    assert Decimal(wg["grand_total"]) == Decimal("796.50")
+
+    without_gst = await client.post(
+        "/api/v1/lab/billing/pricing/preview",
+        headers=headers,
+        json={
+            "customer_id": str(customer.id),
+            "gst_applicable": False,
+            "lines": [{"lab_test_id": enabled_test_id, "quantity": "1"}],
+        },
+    )
+    assert without_gst.status_code == 200, without_gst.text
+    wog = without_gst.json()
+    assert Decimal(wog["taxable_amount"]) == Decimal("675.00")
+    assert Decimal(wog["tax_amount"]) == Decimal("0.00")
+    assert Decimal(wog["grand_total"]) == Decimal("675.00")
+
+    # Confirmed test record triggers automated assembly via POST /invoices/auto-assemble
+    await set_super_admin_context(db_session, True)
+    inw = InwardEntry(
+        tenant_id=tenant.id,
+        inward_number=f"INW-AUTO-{uuid.uuid4().hex[:5]}",
+        customer_id=customer.id,
+        received_by_id=user.id,
+        status="ACCEPTED",
+    )
+    db_session.add(inw)
+    await db_session.flush()
+    ii = InwardItem(
+        tenant_id=tenant.id,
+        inward_entry_id=inw.id,
+        item_index=1,
+        material_category_id=mat_cat.id,
+        sample_name="Auto Bill Specimen",
+    )
+    db_session.add(ii)
+    await db_session.flush()
+    samp = Sample(
+        tenant_id=tenant.id,
+        inward_entry_id=inw.id,
+        inward_item_id=ii.id,
+        sample_number=f"SMP-AUTO-{uuid.uuid4().hex[:5]}",
+        sample_sub_index=1,
+    )
+    db_session.add(samp)
+    await db_session.flush()
+    req_t = InwardRequestedTest(
+        tenant_id=tenant.id,
+        sample_id=samp.id,
+        lab_test_id=uuid.UUID(enabled_test_id),
+        assigned_section_id=section.id,
+        status="SCHEDULED",
+        quoted_price=Decimal("750.00"),
+    )
+    db_session.add(req_t)
+    await db_session.flush()
+    tr = TestRequest(
+        tenant_id=tenant.id,
+        inward_entry_id=inw.id,
+        request_number=f"TR-AUTO-{uuid.uuid4().hex[:5]}",
+        status="CONFIRMED",
+    )
+    db_session.add(tr)
+    await db_session.flush()
+    tri = TestRequestItem(
+        tenant_id=tenant.id,
+        test_request_id=tr.id,
+        inward_item_id=ii.id,
+        sample_id=samp.id,
+        inward_requested_test_id=req_t.id,
+        lab_test_id=uuid.UUID(enabled_test_id),
+        confirmed_section_id=section.id,
+        is_confirmed=True,
+        quantity_confirmed=Decimal("1.00"),
+    )
+    db_session.add(tri)
+    await db_session.flush()
+    trc = TestRecord(
+        tenant_id=tenant.id,
+        test_id_number=f"TST-AUTO-{uuid.uuid4().hex[:5]}",
+        test_request_item_id=tri.id,
+        inward_entry_id=inw.id,
+        lab_test_id=uuid.UUID(enabled_test_id),
+        section_id=section.id,
+        status="CONFIRMED",
+        is_retest=False,
+    )
+    db_session.add(trc)
+    await db_session.commit()
+
+    await client.put(
+        "/api/v1/lab/billing/pricing/trigger-policy",
+        headers=headers,
+        json={"trigger_mode": "ON_TEST_CONFIRMED", "exclude_internal_retests": True},
+    )
+    auto_resp = await client.post(
+        f"/api/v1/lab/billing/invoices/auto-assemble?customer_id={customer.id}&inward_entry_id={inw.id}&auto_issue=false&gst_applicable=true",
+        headers=headers,
+    )
+    assert auto_resp.status_code == 201, auto_resp.text
+    created_invs = auto_resp.json()
+    assert len(created_invs) == 1
+    assert Decimal(created_invs[0]["discount_amount"]) == Decimal("75.00")
+    assert Decimal(created_invs[0]["taxable_amount"]) == Decimal("675.00")
+    assert Decimal(created_invs[0]["total_amount"]) == Decimal("796.50")

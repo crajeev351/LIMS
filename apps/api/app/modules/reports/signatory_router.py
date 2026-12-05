@@ -31,7 +31,7 @@ from app.common.deps import (
     get_storage,
 )
 from app.infrastructure.storage.service import S3StorageService
-from app.modules.access_control.dependencies import require_permission
+from app.modules.access_control.dependencies import require_any_permission, require_permission
 from app.modules.access_control.enums import PermissionAction, PermissionModule
 from app.modules.reports.signatory_schemas import (
     AssignTemplateSignatoriesRequest,
@@ -63,7 +63,10 @@ async def get_signatory_metadata_options(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     db: AsyncSession = Depends(get_db),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> SignatoryMetadataOptionsResponse:
     """Return dynamic signatory scope categories, methods, statuses, employees, and templates."""
@@ -107,7 +110,10 @@ async def list_signatories(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     db: AsyncSession = Depends(get_db),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> AuthorizedSignatoryListResponse:
     """List tenant authorized signatories with optional status and scope filters."""
@@ -131,7 +137,10 @@ async def get_signatory(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     db: AsyncSession = Depends(get_db),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> AuthorizedSignatoryDetailResponse:
     """Fetch a single authorized signatory record scoped to tenant."""
@@ -294,7 +303,10 @@ async def get_signatory_signature_asset(
     db: AsyncSession = Depends(get_db),
     storage: S3StorageService = Depends(get_storage),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> SignatureAssetAccessResponse:
     """Generate short-lived presigned URL or authorized inline data URI for signature/stamp preview."""
@@ -319,7 +331,10 @@ async def validate_signatory_eligibility(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     db: AsyncSession = Depends(get_db),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> ValidateSignatoryResponse:
     """Validate signatory status, date bounds, scope category/tests, and template bindings."""
@@ -368,7 +383,10 @@ async def list_template_signatories(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     db: AsyncSession = Depends(get_db),
     _perm: Any = Depends(
-        require_permission(PermissionModule.SETTINGS.value, PermissionAction.VIEW.value)
+        require_any_permission(
+            (PermissionModule.REPORTS.value, PermissionAction.VIEW.value),
+            (PermissionModule.SETTINGS.value, PermissionAction.VIEW.value),
+        )
     ),
 ) -> list[TemplateSignatoryBindingResponse]:
     """List ordered authorized signatories bound to a report template."""

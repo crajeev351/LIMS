@@ -570,32 +570,20 @@ class PaymentService:
         return await PaymentService.get_payment(db, tenant_id, pay.id)
 
     @staticmethod
-    async def _finalize_verified_payment(
+    async def build_receipt_html(
         db: AsyncSession,
         tenant_id: uuid.UUID,
-        pay: Payment,
-        *,
-        verifier_user_id: uuid.UUID,
-        allocations: list[PaymentAllocationInput],
-        auto_allocate_fifo: bool,
-    ) -> None:
-        pay.status = "VERIFIED"
-        pay.verified_by_user_id = verifier_user_id
-        pay.verified_at = datetime.now(UTC)
-        pay.updated_by = verifier_user_id
-        await db.flush()
-
-        # Issue gapless immutable PaymentReceipt
-        rcp_alloc = await NumberingService.allocate_next_number(
-            db, tenant_id, NumberingEntityType.PAYMENT_RECEIPT.value, as_of_date=pay.payment_date
-        )
+        pay: Any,
+        receipt_number: str,
+        receipt_date_iso: str,
+    ) -> str:
         title_lbl = await get_document_label(db, tenant_id, "PAYMENT_RECEIPT_TITLE")
         _, cust_name, _ = await resolve_customer_and_state(db, tenant_id, pay.customer_id)
-        html_str = render_financial_document_html(
+        return render_financial_document_html(
             document_title=title_lbl.label_text,
             mandatory_notice="ADVANCE PAYMENT RECEIPT" if pay.is_advance else None,
-            doc_number=rcp_alloc.formatted_number,
-            doc_date=pay.payment_date.isoformat(),
+            doc_number=receipt_number,
+            doc_date=receipt_date_iso,
             secondary_date_label="Method / Ref",
             secondary_date_value=f"{pay.payment_method_code} / {pay.payment_reference or '-'}",
             customer_name=cust_name or "",
@@ -618,6 +606,34 @@ class PaymentService:
             taxable_amount=pay.amount,
             tax_amount=_ZERO,
             total_amount=pay.amount,
+        )
+
+    @staticmethod
+    async def _finalize_verified_payment(
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        pay: Payment,
+        *,
+        verifier_user_id: uuid.UUID,
+        allocations: list[PaymentAllocationInput],
+        auto_allocate_fifo: bool,
+    ) -> None:
+        pay.status = "VERIFIED"
+        pay.verified_by_user_id = verifier_user_id
+        pay.verified_at = datetime.now(UTC)
+        pay.updated_by = verifier_user_id
+        await db.flush()
+
+        # Issue gapless immutable PaymentReceipt
+        rcp_alloc = await NumberingService.allocate_next_number(
+            db, tenant_id, NumberingEntityType.PAYMENT_RECEIPT.value, as_of_date=pay.payment_date
+        )
+        html_str = await PaymentService.build_receipt_html(
+            db,
+            tenant_id,
+            pay,
+            receipt_number=rcp_alloc.formatted_number,
+            receipt_date_iso=pay.payment_date.isoformat(),
         )
         pdf_key, pdf_sha, _ = await render_and_store_financial_pdf(
             tenant_id=tenant_id,
@@ -812,6 +828,8 @@ class PaymentService:
                     )
                 ).all()
             )
+            if pay.primary_invoice_id is not None:
+                invs.sort(key=lambda row: 0 if row.id == pay.primary_invoice_id else 1)
             remaining_fund = available
             for inv in invs:
                 if remaining_fund <= _ZERO:

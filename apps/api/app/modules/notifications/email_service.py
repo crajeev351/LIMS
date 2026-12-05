@@ -12,6 +12,7 @@ import smtplib
 import uuid
 from datetime import UTC, datetime
 from email.header import Header
+from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, make_msgid
@@ -609,29 +610,39 @@ class EmailService:
         subject: str,
         html_content: str,
         text_content: str,
+        attachments: list[tuple[str, bytes, str]] | None = None,
     ) -> str:
         """Synchronously transmits an email via configured SMTP relay.
 
         Supports:
         - Mailpit dev container (port 1025).
         - Explicit STARTTLS or direct SSL.
+        - Optional binary attachments as (filename, data, mime_subtype).
         - Returns upstream message ID.
 
         Raises:
             Exception: If connection, authentication, or transmission fails.
         """
-        msg = MIMEMultipart("alternative")
+        alt_part = MIMEMultipart("alternative")
+        alt_part.attach(MIMEText(text_content, "plain", "utf-8"))
+        alt_part.attach(MIMEText(html_content, "html", "utf-8"))
+
+        if attachments:
+            msg: MIMEMultipart = MIMEMultipart("mixed")
+            msg.attach(alt_part)
+            for filename, data, mime_subtype in attachments:
+                att = MIMEApplication(data, _subtype=mime_subtype or "octet-stream")
+                att.add_header("Content-Disposition", "attachment", filename=filename)
+                msg.attach(att)
+        else:
+            msg = alt_part
+
         msg["Subject"] = Header(subject, "utf-8")
         from_display = formataddr((self.settings.smtp_from_name, self.settings.smtp_from_email))
         msg["From"] = from_display
         msg["To"] = recipient_email
         message_id = make_msgid(domain="imperiumofficial.in")
         msg["Message-ID"] = message_id
-
-        part_text = MIMEText(text_content, "plain", "utf-8")
-        part_html = MIMEText(html_content, "html", "utf-8")
-        msg.attach(part_text)
-        msg.attach(part_html)
 
         host = self.settings.smtp_host
         port = self.settings.smtp_port

@@ -23,13 +23,13 @@
     "audit:duplication": "apps/api/.venv/Scripts/python.exe infrastructure/scripts/duplication_check.py"
   },
   "devDependencies": {
-    "@types/node": "^22.13.1",
-    "prettier": "^3.5.0",
-    "typescript": "^5.7.3"
+    "@types/node": "^26.6.11",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
   },
   "pnpm": {
     "overrides": {
-      "typescript": "^5.7.3"
+      "typescript": "^7.0.2"
     }
   }
 }

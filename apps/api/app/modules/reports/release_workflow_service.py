@@ -684,9 +684,13 @@ class ReportReleaseWorkflowService:
                 detail="Cannot release report: mandatory quality invariants did not pass",
             )
 
-        # Segregation of duties checks
+        # Segregation of duties checks (Lab Admin retains full override for solo E2E runs)
+        from app.modules.access_control.dependencies import is_tenant_lab_admin
+
+        is_lab_admin = await is_tenant_lab_admin(db, tenant_id, actor_user_id)
         if (
-            policy.require_releaser_distinct_from_generator
+            not is_lab_admin
+            and policy.require_releaser_distinct_from_generator
             and version.generated_by_user_id
             and version.generated_by_user_id == actor_user_id
         ):
@@ -696,7 +700,8 @@ class ReportReleaseWorkflowService:
             )
 
         if (
-            policy.require_releaser_distinct_from_signatory
+            not is_lab_admin
+            and policy.require_releaser_distinct_from_signatory
             and version.signed_by_user_id
             and version.signed_by_user_id == actor_user_id
         ):

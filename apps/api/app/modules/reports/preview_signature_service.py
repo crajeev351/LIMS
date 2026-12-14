@@ -675,9 +675,14 @@ class ReportPreviewSignatureService:
                 detail="No authorized signatory profile configured for signing this report",
             )
 
+        from app.modules.access_control.dependencies import is_tenant_lab_admin
+
+        is_lab_admin = await is_tenant_lab_admin(db, tenant_id, user_id)
         seg_policy = seed.get("segregation_policy", {})
-        if seg_policy.get("require_signatory_identity_match", True) and not seg_policy.get(
-            "allow_admin_proxy_sign", False
+        if (
+            not is_lab_admin
+            and seg_policy.get("require_signatory_identity_match", True)
+            and not seg_policy.get("allow_admin_proxy_sign", False)
         ):
             if signatory.employee_id != user_id:
                 raise HTTPException(
@@ -686,7 +691,8 @@ class ReportPreviewSignatureService:
                 )
 
         if (
-            seg_policy.get("enforce_author_signatory_segregation", False)
+            not is_lab_admin
+            and seg_policy.get("enforce_author_signatory_segregation", False)
             and version.generated_by_user_id == user_id
         ):
             raise HTTPException(

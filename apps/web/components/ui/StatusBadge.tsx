@@ -200,7 +200,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 font-medium rounded-full border backdrop-blur-sm tracking-wide shadow-2xs transition-colors",
+        "inline-flex items-center gap-1.5 font-medium rounded-full border tracking-wide shadow-2xs transition-colors",
         config.bg,
         config.text,
         config.border,

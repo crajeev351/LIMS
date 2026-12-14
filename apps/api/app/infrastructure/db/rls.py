@@ -67,3 +67,15 @@ async def set_super_admin_context(session: AsyncSession, is_super_admin: bool = 
 async def reset_super_admin_context(session: AsyncSession) -> None:
     """Explicitly resets/clears the super admin context for the current transaction."""
     await session.execute(text("SELECT set_config('app.is_super_admin', '', true)"))
+
+
+async def switch_super_admin_to_tenant(session: AsyncSession, tenant_id: uuid.UUID | str) -> None:
+    """Atomically clears super admin context and sets tenant RLS context in one round-trip."""
+    tenant_str = str(tenant_id).strip()
+    await session.execute(
+        text(
+            "SELECT set_config('app.is_super_admin', '', true), "
+            "set_config('app.current_tenant_id', :tenant_id, true)"
+        ),
+        {"tenant_id": tenant_str},
+    )

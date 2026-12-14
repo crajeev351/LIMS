@@ -658,8 +658,15 @@ class SubmissionService:
                 f"Datasheet cannot be reviewed in status '{datasheet.status}'. Must be 'SUBMITTED'."
             )
 
-        # Segregation of duties: reviewer cannot be the submitter
-        if datasheet.submitted_by_user_id and datasheet.submitted_by_user_id == user_id:
+        # Segregation of duties: reviewer cannot be the submitter (bypassed only for Lab Admin)
+        from app.modules.access_control.dependencies import is_tenant_lab_admin
+
+        is_lab_admin = await is_tenant_lab_admin(db, tenant_id, user_id)
+        if (
+            not is_lab_admin
+            and datasheet.submitted_by_user_id
+            and datasheet.submitted_by_user_id == user_id
+        ):
             raise ForbiddenError(
                 "Segregation of duties violation: You cannot review a datasheet you submitted."
             )
@@ -2071,17 +2078,27 @@ class SubmissionService:
         if not datasheet:
             raise NotFoundError("Datasheet record not found.")
 
-        # 2. Segregation of duties: Verifier cannot be the original submitter
-        if datasheet.submitted_by_user_id and datasheet.submitted_by_user_id == user_id:
-            raise ForbiddenError(
-                "Segregation of duties violation: You cannot verify a datasheet you submitted."
-            )
+        # 2. Check user is Quality Manager, Technical Manager, or Lab Admin
+        from app.modules.access_control.dependencies import is_tenant_lab_admin
 
-        # 3. Check user is Quality Manager, Technical Manager, or Lab Admin
         user_role = await ExecutionService.get_user_role(db, tenant_id, user_id)
-        if user_role not in ("quality_manager", "technical_manager", "lab_admin"):
+        is_lab_admin = user_role == "lab_admin" or await is_tenant_lab_admin(db, tenant_id, user_id)
+        if (
+            user_role not in ("quality_manager", "technical_manager", "lab_admin")
+            and not is_lab_admin
+        ):
             raise ForbiddenError(
                 "Only Quality Managers, Technical Managers, or Lab Administrators can verify datasheets."
+            )
+
+        # 3. Segregation of duties: Verifier cannot be the original submitter (bypassed for Lab Admin)
+        if (
+            not is_lab_admin
+            and datasheet.submitted_by_user_id
+            and datasheet.submitted_by_user_id == user_id
+        ):
+            raise ForbiddenError(
+                "Segregation of duties violation: You cannot verify a datasheet you submitted."
             )
 
         # 4. Validate status is APPROVED (must come from technical review)
@@ -2103,8 +2120,8 @@ class SubmissionService:
         )
         tech_review_rec = (await db.execute(tech_review_stmt)).scalars().first()
 
-        # Verifier cannot be the technical reviewer
-        if tech_review_rec and tech_review_rec.action_by_user_id == user_id:
+        # Verifier cannot be the technical reviewer (bypassed for Lab Admin)
+        if not is_lab_admin and tech_review_rec and tech_review_rec.action_by_user_id == user_id:
             raise ForbiddenError(
                 "Segregation of duties violation: You cannot verify a datasheet you approved technically."
             )

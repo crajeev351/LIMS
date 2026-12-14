@@ -1,14 +1,17 @@
 """FastAPI Dependencies for Role and Permission Authorization."""
 
+import uuid
 from collections.abc import Callable
 from typing import Any
 
 from fastapi import Depends, Request
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ForbiddenError
 from app.infrastructure.db.engine import get_db_session
 from app.modules.access_control.enums import PermissionScope
+from app.modules.access_control.models import Role, UserRole
 from app.modules.access_control.permission_engine import (
     EffectivePermissions,
     get_permission_engine,
@@ -17,6 +20,7 @@ from app.modules.users.dependencies import (
     AuthenticatedContext,
     get_current_authenticated_context,
 )
+from app.modules.users.models import UserTenantMembership
 
 
 async def get_effective_permissions_context(
@@ -108,6 +112,51 @@ def require_any_permission(
         raise ForbiddenError(f"Permission denied: operation requires {labels} privilege.")
 
     return _any_permission_dependency
+
+
+async def is_tenant_lab_admin(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+) -> bool:
+    """Return True only when the user is the initial tenant admin or holds an active LAB_ADMIN role."""
+    if not user_id:
+        return False
+
+    membership = await db.scalar(
+        select(UserTenantMembership).where(
+            UserTenantMembership.tenant_id == tenant_id,
+            UserTenantMembership.user_id == user_id,
+            UserTenantMembership.status == "ACTIVE",
+        )
+    )
+    if membership:
+        if getattr(membership, "is_initial_admin", False):
+            return True
+        admin_role_id = await db.scalar(
+            select(Role.id)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(
+                UserRole.membership_id == membership.id,
+                Role.is_active.is_(True),
+                or_(Role.code == "LAB_ADMIN", Role.code.like("LAB_ADMIN_%")),
+            )
+            .limit(1)
+        )
+        return admin_role_id is not None
+
+    from app.modules.laboratories.models import LabUser
+
+    lab_user = await db.scalar(
+        select(LabUser).where(
+            LabUser.id == user_id,
+            LabUser.tenant_id == tenant_id,
+            LabUser.is_active.is_(True),
+        )
+    )
+    if lab_user:
+        return bool(lab_user.is_initial_admin) or str(lab_user.role or "").upper() == "LAB_ADMIN"
+    return False
 
 
 async def require_lab_admin(

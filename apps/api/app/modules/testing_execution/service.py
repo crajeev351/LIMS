@@ -1246,8 +1246,15 @@ class ExecutionService:
         for r_code, r_name in roles:
             combined = f"{r_code or ''} {r_name or ''}".upper()
 
+            # Explicit LAB_ADMIN takes precedence over secondary roles so admin always has full access
+            if (
+                (r_code or "").upper() == "LAB_ADMIN"
+                or "LAB_ADMIN" in combined
+                or "LAB ADMIN" in combined
+            ):
+                has_lab_admin = True
             # Quality Manager check
-            if "QUALITY" in combined and ("MANAGER" in combined or "MGR" in combined):
+            elif "QUALITY" in combined and ("MANAGER" in combined or "MGR" in combined):
                 has_quality_manager = True
             # Technical Manager check
             elif "TECHNICAL" in combined and ("MANAGER" in combined or "MGR" in combined):
@@ -1255,18 +1262,18 @@ class ExecutionService:
             # Section Head check
             elif "SECTION" in combined and "HEAD" in combined:
                 has_section_head = True
-            # Lab Admin / Director check
+            # Director / Lead check
             elif "ADMIN" in combined or "DIRECTOR" in combined or "LEAD" in combined:
                 has_lab_admin = True
 
+        if has_lab_admin:
+            return "lab_admin"
         if has_quality_manager:
             return "quality_manager"
         if has_technical_manager:
             return "technical_manager"
         if has_section_head:
             return "section_head"
-        if has_lab_admin:
-            return "lab_admin"
 
         # Check if user has section assignment (technician role)
         from app.modules.users.models import UserSectionAssignment

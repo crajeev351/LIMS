@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ForbiddenError, NotFoundError, ValidationError
+from app.modules.access_control.dependencies import is_tenant_lab_admin
 from app.modules.access_control.models import Role, UserRole
 from app.modules.billing.models_config import ApprovalDecision, ApprovalPolicy, ApprovalRequest
 from app.modules.configuration.audit_service import ConfigurationAuditService
@@ -200,16 +201,23 @@ class BillingApprovalService:
                 db, tenant_id, req.subject_type, amount=req.amount_snapshot or _ZERO
             )
 
+        user_codes = await BillingApprovalService.get_user_role_codes(db, tenant_id, actor_user_id)
+        is_lab_admin = any(
+            c == "LAB_ADMIN" or c.startswith("LAB_ADMIN_") for c in user_codes
+        ) or await is_tenant_lab_admin(db, tenant_id, actor_user_id)
+
         enforce_mc = policy.enforce_maker_checker if policy is not None else True
-        if enforce_mc and req.requested_by_user_id == actor_user_id:
+        if enforce_mc and req.requested_by_user_id == actor_user_id and not is_lab_admin:
             raise ForbiddenError(
                 "Maker-checker control: the user who submitted this request cannot approve or reject it."
             )
 
-        if not override_role_check and policy is not None and policy.approver_role_codes_json:
-            user_codes = await BillingApprovalService.get_user_role_codes(
-                db, tenant_id, actor_user_id
-            )
+        if (
+            not is_lab_admin
+            and not override_role_check
+            and policy is not None
+            and policy.approver_role_codes_json
+        ):
             if not BillingApprovalService._matches_role_requirements(
                 user_codes, policy.approver_role_codes_json
             ):

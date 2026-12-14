@@ -634,3 +634,103 @@ async def test_payments_verification_fifo_bounce_advances_and_webhook(
         await client.get(f"/api/v1/lab/billing/invoices/{inv1_id}", headers=mgr_headers)
     ).json()
     assert inv1_final["derived_payment_status"] == "PAID"
+
+
+@pytest.mark.asyncio
+async def test_lab_admin_can_record_and_verify_payment_solo(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Lab Admin (is_initial_admin) can record and self-verify a Cheque payment while non-admins remain blocked."""
+    ctx = await _provision_payment_lab(db_session)
+    customer_id: uuid.UUID = ctx["customer_id"]  # type: ignore[assignment]
+    rec_headers: dict[str, str] = ctx["rec_headers"]  # type: ignore[assignment]
+    mgr_headers: dict[str, str] = ctx["mgr_headers"]  # type: ignore[assignment]
+    tag = str(ctx["tag"])
+
+    eff_from = (date.today() - timedelta(days=30)).isoformat()
+    tax_cfg = await client.post(
+        "/api/v1/lab/billing/tax/configurations",
+        headers=mgr_headers,
+        json={
+            "code": f"SOLO_GST_{tag}",
+            "name": "Zero Rated Tax Solo",
+            "effective_from": eff_from,
+            "rules": [
+                {
+                    "supply_category": "INTRA_STATE",
+                    "effective_from": eff_from,
+                    "component_rates": [],
+                }
+            ],
+        },
+    )
+    assert tax_cfg.status_code == 201
+    tax_cfg_id = tax_cfg.json()["id"]
+    await client.post(
+        f"/api/v1/lab/billing/tax/configurations/{tax_cfg_id}/activate",
+        headers=mgr_headers,
+        json={"validated_by_professional_name": "CA Auditor", "activate_rules": True},
+    )
+
+    inv_id = await _create_and_issue_invoice(
+        client,
+        mgr_headers,
+        customer_id,
+        tax_cfg_id,
+        "450.00",
+        date.today(),
+        f"solo-inv-{tag}",
+    )
+
+    # Non-admin records cheque & cannot self-verify (403)
+    rec_chq = await client.post(
+        "/api/v1/lab/billing/payments",
+        headers=rec_headers,
+        json={
+            "customer_id": str(customer_id),
+            "invoice_id": inv_id,
+            "amount": "200.00",
+            "payment_method_code": "CHEQUE",
+            "payment_reference": f"SOLO-NONADMIN-{tag}",
+            "cheque_number": _dyn_digits(6),
+            "cheque_date": date.today().isoformat(),
+            "bank_details_json": {"bank": "HDFC"},
+            "idempotency_key": f"solo-nonadmin-{tag}",
+        },
+    )
+    assert rec_chq.status_code == 201, rec_chq.text
+    nonadmin_self = await client.post(
+        f"/api/v1/lab/billing/payments/{rec_chq.json()['id']}/verify",
+        headers=rec_headers,
+        json={"decision": "VERIFIED", "auto_allocate_fifo": True},
+    )
+    assert nonadmin_self.status_code == 403
+
+    # Lab Admin (mgr_headers has is_initial_admin=True) records cheque AND verifies it solo (200)
+    admin_chq = await client.post(
+        "/api/v1/lab/billing/payments",
+        headers=mgr_headers,
+        json={
+            "customer_id": str(customer_id),
+            "invoice_id": inv_id,
+            "amount": "250.00",
+            "payment_method_code": "CHEQUE",
+            "payment_reference": f"SOLO-ADMIN-{tag}",
+            "cheque_number": _dyn_digits(6),
+            "cheque_date": date.today().isoformat(),
+            "bank_details_json": {"bank": "ICICI"},
+            "idempotency_key": f"solo-admin-{tag}",
+        },
+    )
+    assert admin_chq.status_code == 201, admin_chq.text
+    admin_pay_id = admin_chq.json()["id"]
+    assert admin_chq.json()["status"] == "PENDING"
+
+    admin_self_ver = await client.post(
+        f"/api/v1/lab/billing/payments/{admin_pay_id}/verify",
+        headers=mgr_headers,
+        json={"decision": "VERIFIED", "auto_allocate_fifo": True},
+    )
+    assert admin_self_ver.status_code == 200, admin_self_ver.text
+    assert admin_self_ver.json()["status"] == "VERIFIED"
+    assert admin_self_ver.json()["receipt"]["is_locked"] is True

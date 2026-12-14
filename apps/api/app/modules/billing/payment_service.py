@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from app.modules.access_control.dependencies import is_tenant_lab_admin
 from app.modules.billing.approval_service import BillingApprovalService
 from app.modules.billing.document_utils import (
     get_document_label,
@@ -512,12 +513,13 @@ class PaymentService:
                 PaymentVerificationPolicy.is_active.is_(True),
             )
         )
+        is_lab_admin = await is_tenant_lab_admin(db, tenant_id, verifier_user_id)
         enforce_second = ver_policy.require_second_person_verification if ver_policy else True
-        if enforce_second and pay.received_by_user_id == verifier_user_id:
+        if enforce_second and pay.received_by_user_id == verifier_user_id and not is_lab_admin:
             raise ForbiddenError(
                 "Second-person payment verification control: the staff member who recorded this payment cannot verify it."
             )
-        if ver_policy and ver_policy.allowed_verifier_roles_json:
+        if not is_lab_admin and ver_policy and ver_policy.allowed_verifier_roles_json:
             user_roles = await BillingApprovalService.get_user_role_codes(
                 db, tenant_id, verifier_user_id
             )

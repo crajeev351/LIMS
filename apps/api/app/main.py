@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.api.v1.health import health_live, health_ready, health_router
 from app.core.config import Settings, get_settings
@@ -149,7 +150,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # 1. Register Centralized Exception Handlers
     register_exception_handlers(application, current_settings)
 
-    # 2. Register Request Correlation & Access Logging Middleware
+    # 2. Register Response Compression & Request Correlation Middleware
+    application.add_middleware(GZipMiddleware, minimum_size=1024)
     application.add_middleware(RequestCorrelationMiddleware)
 
     # 3. Register Explicit CORS Middleware

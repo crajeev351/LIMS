@@ -102,9 +102,45 @@ class EffectivePermissions(BaseModel):
 class PermissionEngine:
     """Core authorization engine computing and caching effective permissions."""
 
+    _local_cache: dict[tuple[str, int], tuple[float, EffectivePermissions]] = {}
+    _LOCAL_TTL_SECONDS: float = 60.0
+    _LOCAL_MAX_ENTRIES: int = 2048
+
     @staticmethod
     def _cache_key(membership_id: uuid.UUID, permission_version: int) -> str:
         return f"lims:perm:{membership_id}:{permission_version}"
+
+    @classmethod
+    def _get_local_cached(
+        cls, membership_id: uuid.UUID, permission_version: int
+    ) -> EffectivePermissions | None:
+        import time
+
+        key = (str(membership_id), permission_version)
+        entry = cls._local_cache.get(key)
+        if entry is None:
+            return None
+        expires_at, perm = entry
+        if time.monotonic() >= expires_at:
+            cls._local_cache.pop(key, None)
+            return None
+        return perm
+
+    @classmethod
+    def _set_local_cached(
+        cls,
+        membership_id: uuid.UUID,
+        permission_version: int,
+        effective: EffectivePermissions,
+    ) -> None:
+        import time
+
+        if len(cls._local_cache) >= cls._LOCAL_MAX_ENTRIES:
+            cls._local_cache.clear()
+        cls._local_cache[(str(membership_id), permission_version)] = (
+            time.monotonic() + cls._LOCAL_TTL_SECONDS,
+            effective,
+        )
 
     async def get_effective_permissions(
         self,
@@ -114,17 +150,22 @@ class PermissionEngine:
         permission_version: int,
         use_cache: bool = True,
     ) -> EffectivePermissions:
-        """Retrieves or calculates effective permissions, utilizing Redis cache keyed by permission_version."""
+        """Retrieves or calculates effective permissions, utilizing fast in-process + Redis cache keyed by permission_version."""
         redis = None
         cache_key = self._cache_key(membership_id, permission_version)
 
         if use_cache:
+            local_hit = self._get_local_cached(membership_id, permission_version)
+            if local_hit is not None:
+                return local_hit
             try:
                 redis = get_redis_client(db=0)
                 cached = await redis.get(cache_key)
                 if cached:
                     data = json.loads(cached)
-                    return EffectivePermissions.model_validate(data)
+                    parsed = EffectivePermissions.model_validate(data)
+                    self._set_local_cached(membership_id, permission_version, parsed)
+                    return parsed
             except Exception as exc:
                 logger.warning("Redis permission cache read error (%s): %s", cache_key, exc)
 
@@ -308,7 +349,9 @@ class PermissionEngine:
                 assigned_section_ids=assigned_sections,
             )
 
-            # Store in Redis
+            # Store in fast in-process cache and Redis
+            if use_cache:
+                self._set_local_cached(membership_id, permission_version, effective)
             if redis is not None:
                 try:
                     await redis.set(
@@ -329,7 +372,13 @@ class PermissionEngine:
         membership_id: uuid.UUID,
         permission_version: int | None = None,
     ) -> None:
-        """Synchronously invalidates cached permissions in Redis."""
+        """Invalidates cached permissions in local process memory and Redis."""
+        mem_str = str(membership_id)
+        if permission_version is not None:
+            self._local_cache.pop((mem_str, permission_version), None)
+        else:
+            for k in [key for key in self._local_cache if key[0] == mem_str]:
+                self._local_cache.pop(k, None)
         try:
             redis = get_redis_client(db=0)
             if permission_version is not None:

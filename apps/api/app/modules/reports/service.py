@@ -23,6 +23,7 @@ from app.core.config import get_settings
 from app.core.exceptions import ForbiddenError, NotFoundError, ValidationError
 from app.infrastructure.db.rls import set_tenant_context
 from app.infrastructure.storage.service import get_storage_service
+from app.modules.access_control.dependencies import is_tenant_lab_admin
 from app.modules.configuration.models import ReportTemplate
 from app.modules.configuration.numbering_service import NumberingService
 from app.modules.reports.assembler import ReportDataAssembler
@@ -609,15 +610,16 @@ class ReportGenerationService:
                 f"Cannot release report in status '{version.status}'. Must be SIGNED."
             )
 
-        # Segregation of duties: releaser cannot be the generator or signatory
-        if version.generated_by_user_id and version.generated_by_user_id == user_id:
-            raise ForbiddenError(
-                "Segregation of duties violation: Cannot release a report you generated."
-            )
-        if version.signed_by_user_id and version.signed_by_user_id == user_id:
-            raise ForbiddenError(
-                "Segregation of duties violation: Cannot release a report you signed."
-            )
+        # Segregation of duties: releaser cannot be the generator or signatory (Lab Admin retains full end-to-end access)
+        if not await is_tenant_lab_admin(self.session, tenant_id, user_id):
+            if version.generated_by_user_id and version.generated_by_user_id == user_id:
+                raise ForbiddenError(
+                    "Segregation of duties violation: Cannot release a report you generated."
+                )
+            if version.signed_by_user_id and version.signed_by_user_id == user_id:
+                raise ForbiddenError(
+                    "Segregation of duties violation: Cannot release a report you signed."
+                )
 
         now = datetime.now(UTC)
         version.status = "RELEASED"

@@ -69,14 +69,11 @@ export function ConfirmationDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Frosted Backdrop Overlay */}
-      <div
-        className="fixed inset-0 bg-[#0E0E0F]/40 backdrop-blur-sm transition-opacity"
-        onClick={() => !isLoading && onClose()}
-      />
+      {/* Scrim Backdrop Overlay */}
+      <div className="fixed inset-0 bg-[#0E0E0F]/45" onClick={() => !isLoading && onClose()} />
 
-      {/* Modern Glass Modal Card */}
-      <div className="relative w-full max-w-lg rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-2xl backdrop-blur-2xl z-10 animate-in fade-in zoom-in-95 duration-200">
+      {/* Modal Card */}
+      <div className="relative w-full max-w-lg rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.core.exceptions import ConflictError, ForbiddenError
 from app.infrastructure.db.rls import set_tenant_context
 from app.infrastructure.storage import get_storage_service
+from app.modules.access_control.dependencies import is_tenant_lab_admin
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.configuration.models import LaboratoryOperationalSettings
 from app.modules.configuration.numbering_schemas import NumberingEntityType
@@ -3191,8 +3192,10 @@ class InwardService:
                 f"Amendment #{amendment.amendment_number} is already {amendment.status} and cannot be reviewed again."
             )
 
-        # Segregation of duties: Quality reviewer cannot be the amendment requester
-        if amendment.requested_by_id == actor_id:
+        # Segregation of duties: Quality reviewer cannot be the amendment requester (Lab Admin retains full end-to-end access)
+        if amendment.requested_by_id == actor_id and not await is_tenant_lab_admin(
+            db, tenant_id, actor_id
+        ):
             raise ForbiddenError(
                 "Segregation of duties: The user who requested the amendment cannot review or approve it."
             )

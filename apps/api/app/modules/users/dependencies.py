@@ -14,7 +14,7 @@ from app.infrastructure.db.engine import get_db_session
 from app.infrastructure.db.rls import (
     reset_super_admin_context,
     set_super_admin_context,
-    set_tenant_context,
+    switch_super_admin_to_tenant,
 )
 from app.modules.common.enums import MembershipStatus
 from app.modules.users.models import User, UserTenantMembership
@@ -84,25 +84,33 @@ async def get_current_authenticated_context(
 
     # Query with super-admin bypass to find user and membership across tenants
     await set_super_admin_context(db, True)
+    switched_to_tenant = False
     try:
-        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        user: User | None = None
+        membership: UserTenantMembership | None = None
+
+        if membership_id:
+            row = (
+                await db.execute(
+                    select(User, UserTenantMembership)
+                    .join(UserTenantMembership, UserTenantMembership.user_id == User.id)
+                    .where(
+                        User.id == user_id,
+                        UserTenantMembership.id == membership_id,
+                    )
+                    .options(selectinload(UserTenantMembership.profile))
+                )
+            ).first()
+            if row is not None:
+                user, membership = row[0], row[1]
+
+        if user is None:
+            user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
 
         if not user or not user.is_active:
             raise UnauthorizedError("User identity not found or deactivated.")
 
-        # Find membership
-        if membership_id:
-            membership = (
-                await db.execute(
-                    select(UserTenantMembership)
-                    .where(
-                        UserTenantMembership.id == membership_id,
-                        UserTenantMembership.user_id == user.id,
-                    )
-                    .options(selectinload(UserTenantMembership.profile))
-                )
-            ).scalar_one_or_none()
-        else:
+        if membership is None and not membership_id:
             # Fallback to single active membership if mid wasn't in token
             memberships = (
                 (
@@ -119,23 +127,27 @@ async def get_current_authenticated_context(
                 .all()
             )
             membership = memberships[0] if memberships else None
+
+        if not membership:
+            raise UnauthorizedError("Active laboratory membership not found.")
+
+        if membership.status != MembershipStatus.ACTIVE.value:
+            if membership.status == MembershipStatus.SUSPENDED.value:
+                raise ForbiddenError("Your account in this laboratory is currently suspended.")
+            raise ForbiddenError(f"Membership is in status {membership.status}.")
+
+        # STALE TOKEN CHECK: Monotonically increasing permission_version check
+        if token_pv is not None and token_pv < membership.permission_version:
+            raise UnauthorizedError(
+                "Access revoked or permissions modified. Please re-authenticate."
+            )
+
+        # Establish isolated PostgreSQL RLS context and clear super-admin flag in one round-trip
+        await switch_super_admin_to_tenant(db, membership.tenant_id)
+        switched_to_tenant = True
     finally:
-        await reset_super_admin_context(db)
-
-    if not membership:
-        raise UnauthorizedError("Active laboratory membership not found.")
-
-    if membership.status != MembershipStatus.ACTIVE.value:
-        if membership.status == MembershipStatus.SUSPENDED.value:
-            raise ForbiddenError("Your account in this laboratory is currently suspended.")
-        raise ForbiddenError(f"Membership is in status {membership.status}.")
-
-    # STALE TOKEN CHECK: Monotonically increasing permission_version check
-    if token_pv is not None and token_pv < membership.permission_version:
-        raise UnauthorizedError("Access revoked or permissions modified. Please re-authenticate.")
-
-    # Establish isolated PostgreSQL RLS context
-    await set_tenant_context(db, membership.tenant_id)
+        if not switched_to_tenant:
+            await reset_super_admin_context(db)
 
     # Attach to request state for downstream auditing and authorization
     request.state.tenant_id = membership.tenant_id

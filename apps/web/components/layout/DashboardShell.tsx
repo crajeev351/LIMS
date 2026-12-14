@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, Bell, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
@@ -59,7 +59,7 @@ interface SidebarNavProps {
   depth?: number;
 }
 
-function SidebarNav({
+const SidebarNav = memo(function SidebarNav({
   navItems,
   activeHref,
   openCategories,
@@ -92,7 +92,7 @@ function SidebarNav({
                 onClick={() => onToggleCategory(item.label)}
                 aria-expanded={isOpen}
                 className={cn(
-                  "w-full group flex items-center justify-between transition-all duration-150 tracking-wide",
+                  "w-full group flex items-center justify-between transition-colors duration-100 tracking-wide",
                   isNested
                     ? "px-2.5 py-2 rounded-lg text-xs font-medium"
                     : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
@@ -160,9 +160,10 @@ function SidebarNav({
           <Link
             key={item.href || item.label}
             href={item.href || "#"}
+            prefetch={true}
             onClick={onNavigate}
             className={cn(
-              "group flex items-center justify-between transition-all duration-150 leading-snug tracking-wide",
+              "group flex items-center justify-between transition-colors duration-100 leading-snug tracking-wide",
               isNested
                 ? "px-2.5 py-2 rounded-lg text-xs font-medium"
                 : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
@@ -201,7 +202,7 @@ function SidebarNav({
       })}
     </>
   );
-}
+});
 
 export interface DashboardShellProps {
   portalType: "super-admin" | "lab";
@@ -229,10 +230,13 @@ export function DashboardShell({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const labAuth = useOptionalLabAuth();
-  const effectiveNavItems =
-    portalType === "lab"
-      ? getLabNavItemsForRole(labAuth?.user?.role, labAuth?.user?.roleName)
-      : navItems;
+  const effectiveNavItems = useMemo(
+    () =>
+      portalType === "lab"
+        ? getLabNavItemsForRole(labAuth?.user?.role, labAuth?.user?.roleName)
+        : navItems,
+    [portalType, labAuth?.user?.role, labAuth?.user?.roleName, navItems]
+  );
   const effectiveUserFullName =
     portalType === "lab" && labAuth?.user?.fullName ? labAuth.user.fullName : userFullName;
   const effectiveUserEmail =
@@ -243,7 +247,10 @@ export function DashboardShell({
       : userRole;
   const effectiveOnLogout = onLogout || (portalType === "lab" ? labAuth?.logout : undefined);
 
-  const activeHref = getActiveHref(pathname, effectiveNavItems, portalType);
+  const activeHref = useMemo(
+    () => getActiveHref(pathname, effectiveNavItems, portalType),
+    [pathname, effectiveNavItems, portalType]
+  );
 
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -286,12 +293,12 @@ export function DashboardShell({
     });
   }, [activeHref, effectiveNavItems]);
 
-  const toggleCategory = (label: string) => {
+  const toggleCategory = useCallback((label: string) => {
     setOpenCategories((prev) => ({
       ...prev,
       [label]: !prev[label],
     }));
-  };
+  }, []);
 
   // Compute breadcrumbs from current pathname
   const pathSegments = pathname.split("/").filter(Boolean);
@@ -372,7 +379,7 @@ export function DashboardShell({
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-[#0E0E0F]/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0E0E0F]/45"
             onClick={() => setIsMobileMenuOpen(false)}
           />
           <div className="relative w-72 max-w-[80vw] bg-white h-full flex flex-col p-4 shadow-2xl z-10">

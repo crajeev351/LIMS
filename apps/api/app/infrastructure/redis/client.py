@@ -38,8 +38,8 @@ def get_redis_pool(db: int = 0, settings: Settings | None = None) -> ConnectionP
             clean_url,
             max_connections=20,
             decode_responses=True,
-            socket_timeout=5.0,
-            socket_connect_timeout=5.0,
+            socket_timeout=1.0,
+            socket_connect_timeout=0.5,
         )
     return _pools[db]
 

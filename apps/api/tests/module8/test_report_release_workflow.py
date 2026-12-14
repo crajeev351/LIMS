@@ -697,3 +697,132 @@ async def test_rejection_flow_policy_update_and_cross_tenant_isolation(
             json={"withdrawal_reason": "Cross-tenant tamper attempt"},
         )
     ).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_lab_admin_can_complete_full_report_workflow_solo(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Lab Admin (is_initial_admin / LAB_ADMIN) can generate, sign, submit & release solo without SoD lockouts."""
+    env = await setup_l89_env(db_session, prefix="ADMIN")
+    tenant: Tenant = env["tenant"]  # type: ignore[assignment]
+    signatory: AuthorizedSignatory = env["signatory"]  # type: ignore[assignment]
+
+    s = uuid.uuid4().hex[:8]
+    await set_super_admin_context(db_session, True)
+    admin_email = f"lab_admin_solo_{s}@facility.local"
+    admin_user = User(
+        email=admin_email,
+        normalized_email=admin_email,
+        password_hash="not_used_in_token_tests",
+        is_active=True,
+    )
+    db_session.add(admin_user)
+    await db_session.flush()
+
+    admin_mem = UserTenantMembership(
+        user_id=admin_user.id,
+        tenant_id=tenant.id,
+        laboratory_id=tenant.laboratory_id,
+        status="ACTIVE",
+        is_initial_admin=True,
+        permission_version=1,
+    )
+    db_session.add(admin_mem)
+    await db_session.flush()
+
+    db_session.add(
+        EmployeeProfile(
+            tenant_id=tenant.id,
+            membership_id=admin_mem.id,
+            employee_id=f"EMP-ADMIN-{s[:6]}",
+            full_name="Solo Lab Admin",
+            official_email=admin_email,
+            mobile_number=f"+919988{int(uuid.uuid4().hex[:6], 16) % 1000000:06d}",
+        )
+    )
+    admin_role = Role(
+        tenant_id=tenant.id,
+        name="Lab Admin Guard",
+        code="LAB_ADMIN",
+        is_system_template=False,
+    )
+    db_session.add(admin_role)
+    await db_session.flush()
+    db_session.add(
+        UserRole(
+            tenant_id=tenant.id,
+            membership_id=admin_mem.id,
+            role_id=admin_role.id,
+        )
+    )
+    admin_token = get_jwt_service().create_access_token(
+        subject=str(admin_user.id),
+        audience=AUDIENCE_LAB,
+        tenant_id=tenant.id,
+        membership_id=admin_mem.id,
+        permission_version=1,
+    )
+    await db_session.commit()
+
+    # Admin generates the report itself
+    gen_svc = ReportGenerationService(db_session)
+    v1 = await gen_svc.generate_report(
+        job_card_id=env["job_card_1"],  # type: ignore[arg-type]
+        template_id=env["report_template_id"],  # type: ignore[arg-type]
+        tenant_id=tenant.id,
+        user_id=admin_user.id,
+    )
+    await db_session.commit()
+    report_id = v1.report_id
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # 1. Submit for signatory
+    sub_sig = await client.post(
+        f"/api/v1/reports/{report_id}/submit-for-signatory",
+        headers=admin_headers,
+        json={"signatory_id": str(signatory.id), "remarks": "Admin solo run"},
+    )
+    assert sub_sig.status_code == 200, sub_sig.text
+    assert sub_sig.json()["status"] == "PENDING_SIGNATORY"
+
+    # 2. Same Lab Admin signs even with distinct signatory record & generated_by_user_id == admin_user.id
+    png_b64 = base64.b64encode(VALID_PNG_BYTES).decode("ascii")
+    sign_resp = await client.post(
+        f"/api/v1/reports/{report_id}/sign",
+        headers=admin_headers,
+        json={
+            "signatory_id": str(signatory.id),
+            "capture_mode": "DRAWN_PAD",
+            "captured_signature_base64": f"data:image/png;base64,{png_b64}",
+            "signing_remarks": "Signed by Lab Admin solo",
+        },
+    )
+    assert sign_resp.status_code == 200, sign_resp.text
+    assert sign_resp.json()["status"] == "SIGNED"
+
+    # 3. Same Lab Admin submits for release
+    sub_rel = await client.post(
+        f"/api/v1/reports/{report_id}/submit-for-release",
+        headers=admin_headers,
+        json={"remarks": "Admin forwarding to final release"},
+    )
+    assert sub_rel.status_code == 200, sub_rel.text
+    assert sub_rel.json()["status"] == "PENDING_RELEASE"
+
+    # 4. Same Lab Admin approves final release even though admin generated AND signed
+    ok_release = await client.post(
+        f"/api/v1/reports/{report_id}/approve-release",
+        headers=admin_headers,
+        json={
+            "release_remarks": "Solo Lab Admin release verification",
+            "checklist_confirmations": {
+                "VERIFY_QUALITY_INVARIANTS": True,
+                "VERIFY_SIGNATURE_DIGEST": True,
+                "VERIFY_CUSTOMER_METADATA": True,
+            },
+        },
+    )
+    assert ok_release.status_code == 200, ok_release.text
+    assert ok_release.json()["status"] == "RELEASED"
+    assert ok_release.json()["is_locked"] is True

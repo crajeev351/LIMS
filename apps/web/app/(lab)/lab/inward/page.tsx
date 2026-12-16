@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, FileText, Filter, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileText,
+  Filter,
+  Lock,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -226,7 +236,7 @@ export default function InwardRegisterPage() {
             >
               <FileText className="w-4 h-4" />
             </Link>
-            {canDirectModify && (
+            {canDirectModify ? (
               <>
                 <Link
                   href={`/lab/inward/${row.inward_id}?edit=1`}
@@ -244,7 +254,15 @@ export default function InwardRegisterPage() {
                   <Trash2 className="w-4 h-4" />
                 </button>
               </>
-            )}
+            ) : row.is_downstream_locked ? (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200"
+                title="Strictly locked after testing or billing has started"
+              >
+                <Lock className="w-3 h-3" />
+                Locked
+              </span>
+            ) : null}
           </div>
         );
       },

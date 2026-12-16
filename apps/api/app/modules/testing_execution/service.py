@@ -24,7 +24,7 @@ from app.modules.access_control.models import Role, UserRole
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest
 from app.modules.equipment.calibration_service import CalibrationService
 from app.modules.equipment.models import Instrument
-from app.modules.inward.models import Sample
+from app.modules.inward.models import InwardEntry, Sample
 from app.modules.scheduling.models import (
     JobCard,
     JobCardItem,
@@ -825,6 +825,16 @@ class ExecutionService:
                 remarks=payload.remarks,
             )
             db.add(event)
+
+        if tr.inward_entry_id:
+            await db.execute(
+                update(InwardEntry)
+                .where(
+                    InwardEntry.id == tr.inward_entry_id,
+                    InwardEntry.tenant_id == tenant_id,
+                )
+                .values(is_downstream_locked=True)
+            )
 
         # 6. Record Equipment Usages
         if payload.equipment_ids:

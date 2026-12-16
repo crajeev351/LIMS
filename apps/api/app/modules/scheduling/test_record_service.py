@@ -5,7 +5,7 @@ import math
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -431,6 +431,16 @@ class TestRecordService:
                         )
                     )
                     created_records.append(test_rec)
+
+        if created_records:
+            await db.execute(
+                update(InwardEntry)
+                .where(
+                    InwardEntry.id == req.inward_entry_id,
+                    InwardEntry.tenant_id == tenant_id,
+                )
+                .values(is_downstream_locked=True)
+            )
 
         await db.commit()
 

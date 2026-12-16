@@ -374,7 +374,7 @@ export default function InwardDetailPage() {
                   {detail.is_downstream_locked ? (
                     <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
                       <Lock className="w-3 h-3" />
-                      <span>Downstream Locked</span>
+                      <span>Locked (Tested)</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">

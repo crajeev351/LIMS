@@ -777,3 +777,107 @@ async def test_direct_edit_item_attach_tests_and_delete_unlocked_inward(
             inward_id=entry.id,
             actor_id=user_rec.id,
         )
+
+
+@pytest.mark.asyncio
+async def test_accepted_and_tested_inward_strictly_non_editable_even_without_flag(
+    db_session: AsyncSession,
+) -> None:
+    """Any inward consignment with downstream TestRecord/testing activity is strictly non-editable & non-deletable."""
+    from app.modules.scheduling.models import TestRecord, TestRequest, TestRequestItem
+
+    fx = await setup_security_fixture(db_session, "strict_lock")
+    session = db_session
+    tenant_id = fx["tenant"].id
+    user_rec = fx["user_rec"]
+    customer = fx["customer"]
+    let = fx["let"]
+
+    req = InwardEntryCreateRequest(
+        customer_id=customer.id,
+        delivery_mode="HAND_DELIVERY",
+        customer_ref_number="REF-TESTED",
+        items=[
+            InwardItemCreate(
+                item_index=1,
+                sample_name="River Sand",
+                quantity=Decimal("1.000"),
+                samples=[
+                    SampleCreate(
+                        sample_sub_index=1,
+                        requested_tests=[InwardRequestedTestCreate(lab_test_id=let.id)],
+                    )
+                ],
+            )
+        ],
+    )
+    entry = await InwardService.create_inward_entry(session, tenant_id, req, actor_id=user_rec.id)
+    item_id = entry.items[0].id
+    sample_id = entry.items[0].samples[0].id
+    rt_id = entry.items[0].samples[0].requested_tests[0].id
+
+    # Simulate legacy / pre-existing accepted & tested record where is_downstream_locked flag stayed False
+    tr = TestRequest(
+        tenant_id=tenant_id,
+        request_number=f"REQ-LCK-{uuid.uuid4().hex[:6]}",
+        inward_entry_id=entry.id,
+        status="CONFIRMED",
+    )
+    session.add(tr)
+    await session.flush()
+
+    tri = TestRequestItem(
+        tenant_id=tenant_id,
+        test_request_id=tr.id,
+        inward_item_id=item_id,
+        sample_id=sample_id,
+        inward_requested_test_id=rt_id,
+        lab_test_id=let.id,
+        confirmed_section_id=let.section_id,
+    )
+    session.add(tri)
+    await session.flush()
+
+    trec = TestRecord(
+        tenant_id=tenant_id,
+        test_id_number=f"TST-LCK-{uuid.uuid4().hex[:6]}",
+        test_request_item_id=tri.id,
+        inward_entry_id=entry.id,
+        lab_test_id=let.id,
+        section_id=let.section_id,
+        status="IN_PROGRESS",
+        priority="NORMAL",
+        is_retest=False,
+    )
+    session.add(trec)
+    await session.commit()
+
+    # Register & detail must report strict lock even though DB flag wasn't manually flipped
+    reg = await InwardService.get_inward_register(
+        db=session, tenant_id=tenant_id, search=entry.inward_number
+    )
+    assert len(reg.items) == 1
+    assert reg.items[0].is_downstream_locked is True
+
+    detail = await InwardService.get_inward_detail(
+        db=session, tenant_id=tenant_id, inward_id=entry.id
+    )
+    assert detail.is_downstream_locked is True
+
+    # Both metadata edits and deletions must fail strictly with ConflictError
+    with pytest.raises(ConflictError):
+        await InwardService.update_inward_entry(
+            db=session,
+            tenant_id=tenant_id,
+            inward_id=entry.id,
+            req=InwardDirectUpdateRequest(customer_ref_number="TAMPERED"),
+            actor_id=user_rec.id,
+        )
+
+    with pytest.raises(ConflictError):
+        await InwardService.delete_inward_entry(
+            db=session,
+            tenant_id=tenant_id,
+            inward_id=entry.id,
+            actor_id=user_rec.id,
+        )

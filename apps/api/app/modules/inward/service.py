@@ -716,6 +716,13 @@ class InwardService:
             for h in entry.status_history
         ]
 
+        locked_ids = (
+            set()
+            if entry.is_downstream_locked
+            else await cls._get_locked_inward_ids(db, tenant_id, [entry.id])
+        )
+        effective_locked = bool(entry.is_downstream_locked or entry.id in locked_ids)
+
         return InwardEntryResponse(
             id=entry.id,
             tenant_id=entry.tenant_id,
@@ -739,7 +746,7 @@ class InwardService:
             status=entry.status,
             total_items_count=entry.total_items_count,
             total_samples_count=entry.total_samples_count,
-            is_downstream_locked=entry.is_downstream_locked,
+            is_downstream_locked=effective_locked,
             created_at=entry.created_at,
             updated_at=entry.updated_at,
             items=items_resp,
@@ -840,6 +847,9 @@ class InwardService:
         res = await db.execute(stmt)
         rows = res.all()
 
+        unlocked_ids = [entry.id for entry, _, _ in rows if not entry.is_downstream_locked]
+        locked_ids = await cls._get_locked_inward_ids(db, tenant_id, unlocked_ids)
+
         items = [
             InwardEntryListItem(
                 id=entry.id,
@@ -852,7 +862,7 @@ class InwardService:
                 status=entry.status,
                 total_items_count=entry.total_items_count,
                 total_samples_count=entry.total_samples_count,
-                is_downstream_locked=entry.is_downstream_locked,
+                is_downstream_locked=bool(entry.is_downstream_locked or entry.id in locked_ids),
                 customer_ref_number=entry.customer_ref_number,
                 created_at=entry.created_at,
             )
@@ -2065,6 +2075,9 @@ class InwardService:
             t_rows = (await db.execute(t_stmt)).all()
             test_name_map = {r[0]: r[1] for r in t_rows}
 
+        unlocked_ids = [entry.id for entry, _, _ in rows if not entry.is_downstream_locked]
+        locked_ids = await cls._get_locked_inward_ids(db, tenant_id, unlocked_ids)
+
         items_resp: list[InwardRegisterRowResponse] = []
         for entry, cust_name, cust_code in rows:
             mat_names = [it.sample_name for it in entry.items if it.sample_name]
@@ -2097,7 +2110,7 @@ class InwardService:
                     delivery_mode=entry.delivery_mode,
                     customer_ref_number=entry.customer_ref_number,
                     customer_ref_date=entry.customer_ref_date,
-                    is_downstream_locked=entry.is_downstream_locked,
+                    is_downstream_locked=bool(entry.is_downstream_locked or entry.id in locked_ids),
                     created_at=entry.created_at,
                     updated_at=entry.updated_at,
                 )
@@ -2640,6 +2653,67 @@ class InwardService:
     # =========================================================================
 
     @classmethod
+    async def _get_locked_inward_ids(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        entry_ids: list[uuid.UUID],
+    ) -> set[uuid.UUID]:
+        """Returns inward IDs that already have downstream testing, job cards, custody changes, or billing."""
+        if not entry_ids:
+            return set()
+        from sqlalchemy import union
+
+        from app.modules.billing.models_ledger import BillingLink, Invoice
+        from app.modules.scheduling.models import JobCardItem, TestRecord
+
+        q_tr = select(TestRecord.inward_entry_id).where(
+            TestRecord.tenant_id == tenant_id,
+            TestRecord.inward_entry_id.in_(entry_ids),
+            TestRecord.status != "CANCELLED",
+        )
+        q_jci = (
+            select(Sample.inward_entry_id)
+            .join(JobCardItem, JobCardItem.sample_id == Sample.id)
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.inward_entry_id.in_(entry_ids),
+            )
+        )
+        q_smp = select(Sample.inward_entry_id).where(
+            Sample.tenant_id == tenant_id,
+            Sample.inward_entry_id.in_(entry_ids),
+            Sample.operational_status != "AVAILABLE_FOR_TESTING",
+        )
+        q_rt = (
+            select(Sample.inward_entry_id)
+            .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.inward_entry_id.in_(entry_ids),
+                InwardRequestedTest.status != "PENDING_SCHEDULING",
+            )
+        )
+        q_inv = select(Invoice.inward_entry_id).where(
+            Invoice.tenant_id == tenant_id,
+            Invoice.inward_entry_id.in_(entry_ids),
+            Invoice.status != "CANCELLED",
+        )
+        q_bl = (
+            select(Sample.inward_entry_id)
+            .join(InwardRequestedTest, InwardRequestedTest.sample_id == Sample.id)
+            .join(BillingLink, BillingLink.source_id == InwardRequestedTest.id)
+            .where(
+                Sample.tenant_id == tenant_id,
+                Sample.inward_entry_id.in_(entry_ids),
+                BillingLink.tenant_id == tenant_id,
+                BillingLink.is_active_invoice_bill.is_(True),
+            )
+        )
+        rows = (await db.execute(union(q_tr, q_jci, q_smp, q_rt, q_inv, q_bl))).scalars().all()
+        return {r for r in rows if r is not None}
+
+    @classmethod
     async def update_inward_entry(
         cls,
         db: AsyncSession,
@@ -2672,7 +2746,10 @@ class InwardService:
             raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
 
         # Downstream protection gate (PDF Section 2.8 & 5)
-        if entry.is_downstream_locked:
+        is_locked = entry.is_downstream_locked or (
+            entry.id in await cls._get_locked_inward_ids(db, tenant_id, [entry.id])
+        )
+        if is_locked:
             raise ConflictError(
                 "Consignment is locked downstream. Direct modifications are forbidden. Controlled amendment request required."
             )
@@ -2890,7 +2967,9 @@ class InwardService:
         if not entry:
             raise ValueError(f"Inward consignment with ID '{inward_id}' was not found.")
 
-        if entry.is_downstream_locked:
+        if entry.is_downstream_locked or (
+            entry.id in await cls._get_locked_inward_ids(db, tenant_id, [entry.id])
+        ):
             raise ConflictError("Consignment is locked downstream and cannot be deleted.")
 
         has_test_records = await db.scalar(

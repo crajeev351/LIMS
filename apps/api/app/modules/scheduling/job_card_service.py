@@ -13,7 +13,7 @@ import hashlib
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -284,6 +284,33 @@ class JobCardService:
             )
 
             created_cards.append(job_card)
+
+        locked_sample_ids = {
+            s.test_record.test_request_item.sample_id
+            for s in schedules
+            if s.test_record and s.test_record.test_request_item
+        }
+        locked_tr_inward_ids = {s.test_record.inward_entry_id for s in schedules if s.test_record}
+        if locked_tr_inward_ids:
+            await db.execute(
+                update(InwardEntry)
+                .where(
+                    InwardEntry.tenant_id == tenant_id,
+                    InwardEntry.id.in_(locked_tr_inward_ids),
+                )
+                .values(is_downstream_locked=True)
+            )
+        elif locked_sample_ids:
+            await db.execute(
+                update(InwardEntry)
+                .where(
+                    InwardEntry.tenant_id == tenant_id,
+                    InwardEntry.id.in_(
+                        select(Sample.inward_entry_id).where(Sample.id.in_(locked_sample_ids))
+                    ),
+                )
+                .values(is_downstream_locked=True)
+            )
 
         await db.commit()
 

@@ -221,15 +221,15 @@ class Settings(BaseSettings):
     )
 
     # =========================================================================
-    # 8. Email & Notifications (Gmail SMTP Relay)
+    # 8. Email & Notifications (Configured via .env / environment variables)
     # =========================================================================
-    smtp_host: str = Field(default="smtp.gmail.com", alias="SMTP_HOST")
-    smtp_port: int = Field(default=587, alias="SMTP_PORT")
-    smtp_user: str = Field(default="imperiumofficialtest@gmail.com", alias="SMTP_USER")
-    smtp_password: SecretStr = Field(default=SecretStr("veayisivqntmqujv"), alias="SMTP_PASSWORD")
-    smtp_from_email: str = Field(default="imperiumofficialtest@gmail.com", alias="SMTP_FROM_EMAIL")
+    smtp_host: str = Field(default="localhost", alias="SMTP_HOST")
+    smtp_port: int = Field(default=1025, alias="SMTP_PORT")
+    smtp_user: str = Field(default="", alias="SMTP_USER")
+    smtp_password: SecretStr = Field(default=SecretStr(""), alias="SMTP_PASSWORD")
+    smtp_from_email: str = Field(default="noreply@imperiumofficial.in", alias="SMTP_FROM_EMAIL")
     smtp_from_name: str = Field(default="Imperium LIMS Support", alias="SMTP_FROM_NAME")
-    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+    smtp_use_tls: bool = Field(default=False, alias="SMTP_USE_TLS")
     smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
 
     # =========================================================================

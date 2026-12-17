@@ -140,8 +140,11 @@ class LaboratoryService:
         latest_transaction: SubscriptionTransaction | None = None,
         include_details: bool = True,
     ) -> LaboratoryResponse:
-        """Enriches and converts Laboratory model to standard API response."""
-        # 1. Resolve Laboratory Type
+        """Enriches and converts Laboratory model to standard API response.
+
+        Uses already-loaded relationships when available to avoid N+1 queries.
+        """
+        # 1. Resolve Laboratory Type - use already loaded relationship
         lab_type_resp = None
         if "laboratory_type" in lab.__dict__ and lab.laboratory_type is not None:
             lab_type_resp = LaboratoryTypeResponse.model_validate(lab.laboratory_type)
@@ -150,7 +153,7 @@ class LaboratoryService:
             if lab_type:
                 lab_type_resp = LaboratoryTypeResponse.model_validate(lab_type)
 
-        # 2. Resolve Tenant
+        # 2. Resolve Tenant - use already loaded relationship
         tenant_resp = None
         if "tenant" in lab.__dict__ and lab.tenant is not None:
             tenant_resp = TenantResponse.model_validate(lab.tenant)
@@ -160,7 +163,7 @@ class LaboratoryService:
             if tenant_obj:
                 tenant_resp = TenantResponse.model_validate(tenant_obj)
 
-        # 3. Resolve Primary Contact
+        # 3. Resolve Primary Contact - use already loaded relationship
         primary_contact_resp = None
         if "contacts" in lab.__dict__ and lab.contacts:
             primary_contact = next((c for c in lab.contacts if c.is_primary), lab.contacts[0])
@@ -175,21 +178,25 @@ class LaboratoryService:
             if contact_obj:
                 primary_contact_resp = LabContactResponse.model_validate(contact_obj)
 
-        # 4. Resolve Subscription & Transaction if not provided
+        # 4. Resolve Subscription & Transaction - use already loaded relationship if available
         if subscription is None:
-            sub_query = (
-                select(Subscription)
-                .options(
-                    selectinload(Subscription.plan),
-                    selectinload(Subscription.duration_option),
-                    selectinload(Subscription.transactions),
+            # Try to get from already-loaded relationship
+            if "subscriptions" in lab.__dict__ and lab.subscriptions:
+                subscription = max(lab.subscriptions, key=lambda s: s.created_at)
+            else:
+                sub_query = (
+                    select(Subscription)
+                    .options(
+                        selectinload(Subscription.plan),
+                        selectinload(Subscription.duration_option),
+                        selectinload(Subscription.transactions),
+                    )
+                    .where(Subscription.laboratory_id == lab.id)
+                    .order_by(Subscription.created_at.desc())
+                    .limit(1)
                 )
-                .where(Subscription.laboratory_id == lab.id)
-                .order_by(Subscription.created_at.desc())
-                .limit(1)
-            )
-            sub_result = await db.execute(sub_query)
-            subscription = sub_result.scalar_one_or_none()
+                sub_result = await db.execute(sub_query)
+                subscription = sub_result.scalar_one_or_none()
 
         sub_resp = None
         trans_resp = None
@@ -227,42 +234,72 @@ class LaboratoryService:
         events_resp: list[LaboratoryEventResponse] = []
 
         if include_details:
-            lic_query = (
-                select(LicenseKey)
-                .where(LicenseKey.laboratory_id == lab.id)
-                .order_by(LicenseKey.created_at.desc())
-            )
-            lic_result = await db.execute(lic_query)
-            licenses_resp = [
-                LicenseSummaryResponse.model_validate(l) for l in lic_result.scalars().all()
-            ]
-
-            trans_query = (
-                select(SubscriptionTransaction)
-                .where(SubscriptionTransaction.laboratory_id == lab.id)
-                .order_by(SubscriptionTransaction.created_at.desc())
-            )
-            trans_result = await db.execute(trans_query)
-            transactions_resp = [
-                TransactionSummaryResponse.model_validate(t) for t in trans_result.scalars().all()
-            ]
-
-            events_query = (
-                select(SubscriptionEvent)
-                .where(SubscriptionEvent.laboratory_id == lab.id)
-                .order_by(SubscriptionEvent.created_at.desc())
-            )
-            events_result = await db.execute(events_query)
-            events_resp = [
-                LaboratoryEventResponse(
-                    id=e.id,
-                    event_type=e.event_type,
-                    description=f"Status transitioned from {e.previous_status or 'INITIAL'} to {e.new_status}",
-                    actor_id=e.actor_id,
-                    created_at=e.created_at,
+            # Licenses - use already loaded if available, otherwise query
+            if "license_keys" in lab.__dict__ and lab.license_keys is not None:
+                licenses_resp = [
+                    LicenseSummaryResponse.model_validate(lic) for lic in lab.license_keys
+                ]
+            else:
+                lic_query = (
+                    select(LicenseKey)
+                    .where(LicenseKey.laboratory_id == lab.id)
+                    .order_by(LicenseKey.created_at.desc())
                 )
-                for e in events_result.scalars().all()
-            ]
+                lic_result = await db.execute(lic_query)
+                licenses_resp = [
+                    LicenseSummaryResponse.model_validate(lic) for lic in lic_result.scalars().all()
+                ]
+
+            # Transactions - use already loaded if available
+            if (
+                "subscription_transactions" in lab.__dict__
+                and lab.subscription_transactions is not None
+            ):
+                transactions_resp = [
+                    TransactionSummaryResponse.model_validate(t)
+                    for t in lab.subscription_transactions
+                ]
+            else:
+                trans_query = (
+                    select(SubscriptionTransaction)
+                    .where(SubscriptionTransaction.laboratory_id == lab.id)
+                    .order_by(SubscriptionTransaction.created_at.desc())
+                )
+                trans_result = await db.execute(trans_query)
+                transactions_resp = [
+                    TransactionSummaryResponse.model_validate(t)
+                    for t in trans_result.scalars().all()
+                ]
+
+            # Events - use already loaded if available
+            if "subscription_events" in lab.__dict__ and lab.subscription_events is not None:
+                events_resp = [
+                    LaboratoryEventResponse(
+                        id=e.id,
+                        event_type=e.event_type,
+                        description=f"Status transitioned from {e.previous_status or 'INITIAL'} to {e.new_status}",
+                        actor_id=e.actor_id,
+                        created_at=e.created_at,
+                    )
+                    for e in lab.subscription_events
+                ]
+            else:
+                events_query = (
+                    select(SubscriptionEvent)
+                    .where(SubscriptionEvent.laboratory_id == lab.id)
+                    .order_by(SubscriptionEvent.created_at.desc())
+                )
+                events_result = await db.execute(events_query)
+                events_resp = [
+                    LaboratoryEventResponse(
+                        id=e.id,
+                        event_type=e.event_type,
+                        description=f"Status transitioned from {e.previous_status or 'INITIAL'} to {e.new_status}",
+                        actor_id=e.actor_id,
+                        created_at=e.created_at,
+                    )
+                    for e in events_result.scalars().all()
+                ]
 
         return LaboratoryResponse(
             id=lab.id,
@@ -530,7 +567,6 @@ class LaboratoryService:
         # 5.8 Commit transaction
         await db.commit()
         await set_super_admin_context(db, True)
-        await set_super_admin_context(db, True)
 
         # Query freshly committed laboratory with all eager associations
         fresh_query = (
@@ -570,6 +606,14 @@ class LaboratoryService:
                 selectinload(Laboratory.laboratory_type),
                 selectinload(Laboratory.tenant),
                 selectinload(Laboratory.contacts),
+                selectinload(Laboratory.subscriptions).options(
+                    selectinload(Subscription.plan),
+                    selectinload(Subscription.duration_option),
+                    selectinload(Subscription.transactions),
+                ),
+                selectinload(Laboratory.license_keys),
+                selectinload(Laboratory.subscription_transactions),
+                selectinload(Laboratory.subscription_events),
             )
             .where(Laboratory.id == lab_id)
         )
@@ -578,7 +622,7 @@ class LaboratoryService:
         if not lab:
             raise NotFoundError(f"Laboratory with ID '{lab_id}' was not found.")
 
-        return await self._format_laboratory_response(db=db, lab=lab)
+        return await self._format_laboratory_response(db=db, lab=lab, include_details=True)
 
     async def list_laboratories(
         self,
@@ -689,6 +733,11 @@ class LaboratoryService:
                 selectinload(Laboratory.laboratory_type),
                 selectinload(Laboratory.tenant),
                 selectinload(Laboratory.contacts),
+                selectinload(Laboratory.subscriptions).options(
+                    selectinload(Subscription.plan),
+                    selectinload(Subscription.duration_option),
+                    selectinload(Subscription.transactions),
+                ),
             )
             .offset(offset)
             .limit(page_size)

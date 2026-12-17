@@ -45,6 +45,11 @@ lab_auth_router = APIRouter(prefix="/auth", tags=["Laboratory Authentication"])
 lab_portal_router = APIRouter(prefix="", tags=["Laboratory Portal"])
 
 
+async def get_auth_service(request: Request) -> LabAuthService:
+    """FastAPI dependency to get request-scoped LabAuthService."""
+    return get_lab_auth_service(request)
+
+
 def _extract_client_ip(request: Request) -> str:
     """Extracts client IP address safely considering reverse proxies."""
     forwarded = request.headers.get("x-forwarded-for")
@@ -67,7 +72,7 @@ async def login(
     payload: LabLoginRequest,
     request: Request,
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabLoginResponse:
     client_ip = _extract_client_ip(request)
     user_agent = request.headers.get("user-agent")
@@ -93,7 +98,7 @@ async def refresh_tokens(
     payload: LabRefreshTokenRequest,
     request: Request,
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabRefreshTokenResponse:
     client_ip = _extract_client_ip(request)
     user_agent = request.headers.get("user-agent")
@@ -117,8 +122,9 @@ async def refresh_tokens(
 )
 async def logout(
     payload: LabLogoutRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabLogoutResponse:
     return await auth_service.logout(
         db=db,
@@ -140,7 +146,7 @@ async def forgot_password(
     payload: LabForgotPasswordRequest,
     request: Request,
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabForgotPasswordResponse:
     client_ip = _extract_client_ip(request)
     user_agent = request.headers.get("user-agent")
@@ -166,7 +172,7 @@ async def reset_password(
     payload: LabResetPasswordRequest,
     request: Request,
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabResetPasswordResponse:
     client_ip = _extract_client_ip(request)
     user_agent = request.headers.get("user-agent")

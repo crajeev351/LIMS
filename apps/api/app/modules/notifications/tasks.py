@@ -16,7 +16,10 @@ from app.infrastructure.db.rls import set_super_admin_context
 from app.modules.common.enums import EmailLogStatus
 from app.modules.laboratories.models import Tenant
 from app.modules.licenses.models import EmailLog
-from app.modules.notifications.email_service import get_email_service
+from app.modules.notifications.email_service import (
+    EmailService,
+    get_email_service,
+)
 from app.modules.notifications.escalation_service import NotificationEscalationService
 
 logger = logging.getLogger("app.notifications.worker")
@@ -64,6 +67,14 @@ def send_email_task(
     subject: str,
     html_content: str,
     text_content: str,
+    smtp_host: str | None = None,
+    smtp_port: int | None = None,
+    smtp_user: str | None = None,
+    smtp_password: str | None = None,
+    smtp_use_tls: bool | None = None,
+    smtp_use_ssl: bool | None = None,
+    smtp_from_email: str | None = None,
+    smtp_from_name: str | None = None,
 ) -> dict[str, str]:
     """Background task delivering transactional emails via SMTP relay.
 
@@ -73,7 +84,36 @@ def send_email_task(
     - Masks any potential credential or key leak in logs.
     """
     email_log_id = uuid.UUID(email_log_id_str)
-    email_service = get_email_service()
+
+    # Create custom email service if test SMTP settings are provided
+    if any(
+        arg is not None
+        for arg in [
+            smtp_host,
+            smtp_port,
+            smtp_user,
+            smtp_password,
+            smtp_use_tls,
+            smtp_use_ssl,
+            smtp_from_email,
+            smtp_from_name,
+        ]
+    ):
+        from app.core.config import SecretStr, Settings
+
+        test_settings = Settings(
+            smtp_host=smtp_host or "localhost",
+            smtp_port=smtp_port or 1025,
+            smtp_user=smtp_user or "",
+            smtp_password=SecretStr(smtp_password or ""),
+            smtp_use_tls=smtp_use_tls if smtp_use_tls is not None else False,
+            smtp_use_ssl=smtp_use_ssl if smtp_use_ssl is not None else False,
+            smtp_from_email=smtp_from_email or "test@imperium.local",
+            smtp_from_name=smtp_from_name or "Imperium LIMS Test",
+        )
+        email_service = EmailService(settings=test_settings)
+    else:
+        email_service = get_email_service()
 
     try:
         message_id = email_service.send_smtp_email(

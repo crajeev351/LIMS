@@ -23,8 +23,10 @@ from typing import Any
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select
 
+from app.core.config import Settings
 from app.core.security.jwt import AUDIENCE_SUPER_ADMIN, get_jwt_service
 from app.core.security.password import PasswordService
 from app.infrastructure.celery.app import celery_app
@@ -48,6 +50,27 @@ from app.modules.subscriptions.models import (
 MAILPIT_API_URL = "http://127.0.0.1:8025/api/v1"
 ADMIN_PASSWORD = "Strong!LabPassw0rd2026#Valid"
 NEW_STRONG_PASSWORD = "NewEven!StrongerPassw0rd2026#"
+
+
+def get_test_settings() -> Settings:
+    """Returns Settings configured for Mailpit email testing (localhost:1025, no auth, no TLS)."""
+    return Settings(
+        environment="development",
+        debug=True,
+        smtp_host="127.0.0.1",
+        smtp_port=1025,
+        smtp_user="",
+        smtp_password=SecretStr(""),
+        smtp_from_email="test@imperium.local",
+        smtp_from_name="Imperium LIMS Test",
+        smtp_use_tls=False,
+        smtp_use_ssl=False,
+        # Use eager Celery for synchronous task execution in tests
+        celery_task_always_eager=True,
+        # Override redis to use test DBs
+        redis_db=0,
+        redis_rate_limit_db=3,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -635,7 +658,7 @@ async def test_logout_revokes_session(active_lab_setup: dict[str, Any]) -> None:
 @pytest.mark.asyncio
 async def test_forgot_and_reset_password_flow(active_lab_setup: dict[str, Any]) -> None:
     """Verifies forgot-password OTP issuance via Celery, Mailpit delivery, and password reset."""
-    app = create_app()
+    app = create_app(get_test_settings())
     transport = ASGITransport(app=app)
 
     async with AsyncClient(transport=transport, base_url="http://test") as client:

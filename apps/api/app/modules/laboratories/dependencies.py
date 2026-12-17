@@ -43,6 +43,11 @@ from app.modules.users.models import User, UserTenantMembership
 logger = logging.getLogger("app.lab.dependencies")
 
 
+async def get_auth_service(request: Request) -> LabAuthService:
+    """FastAPI dependency to get request-scoped LabAuthService."""
+    return get_lab_auth_service(request)
+
+
 class BlockedTenantTaskError(Exception):
     """Raised when a background worker task refuses execution because the tenant is blocked."""
 
@@ -281,7 +286,8 @@ async def get_current_lab_user(
 async def require_active_tenant(
     user: LabUser = Depends(get_current_lab_user),
     db: AsyncSession = Depends(get_db_session),
-    auth_service: LabAuthService = Depends(get_lab_auth_service),
+    request: Request = Depends(),
+    auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabUser:
     """FastAPI dependency enforcing the Dual-State Gatekeeper on operational endpoints.
 

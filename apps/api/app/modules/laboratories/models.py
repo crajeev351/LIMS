@@ -2,6 +2,15 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.modules.licenses.models import LicenseKey
+    from app.modules.subscriptions.models import (
+        Subscription,
+        SubscriptionEvent,
+        SubscriptionTransaction,
+    )
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import UUID
@@ -186,6 +195,27 @@ class Laboratory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     users: Mapped[list["LabUser"]] = relationship(
         "LabUser",
         back_populates="laboratory",
+    )
+    # Subscription-related relationships for eager loading
+    subscriptions: Mapped[list["Subscription"]] = relationship(
+        "Subscription",
+        back_populates="laboratory",
+        foreign_keys="Subscription.laboratory_id",
+    )
+    license_keys: Mapped[list["LicenseKey"]] = relationship(
+        "LicenseKey",
+        back_populates="laboratory",
+        foreign_keys="LicenseKey.laboratory_id",
+    )
+    subscription_transactions: Mapped[list["SubscriptionTransaction"]] = relationship(
+        "SubscriptionTransaction",
+        back_populates="laboratory",
+        foreign_keys="SubscriptionTransaction.laboratory_id",
+    )
+    subscription_events: Mapped[list["SubscriptionEvent"]] = relationship(
+        "SubscriptionEvent",
+        back_populates="laboratory",
+        foreign_keys="SubscriptionEvent.laboratory_id",
     )
 
 

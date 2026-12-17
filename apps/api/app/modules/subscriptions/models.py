@@ -230,6 +230,7 @@ class Subscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     laboratory: Mapped["Laboratory"] = relationship(
         "Laboratory",
         foreign_keys=[laboratory_id],
+        back_populates="subscriptions",
     )
     tenant: Mapped["Tenant"] = relationship(
         "Tenant",
@@ -356,6 +357,7 @@ class SubscriptionTransaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     laboratory: Mapped["Laboratory"] = relationship(
         "Laboratory",
         foreign_keys=[laboratory_id],
+        back_populates="subscription_transactions",
     )
     subscription: Mapped["Subscription"] = relationship(
         "Subscription", back_populates="transactions"
@@ -438,3 +440,8 @@ class SubscriptionEvent(UUIDPrimaryKeyMixin, Base):
 
     # Relationships
     subscription: Mapped["Subscription"] = relationship("Subscription", back_populates="events")
+    laboratory: Mapped["Laboratory"] = relationship(
+        "Laboratory",
+        foreign_keys=[laboratory_id],
+        back_populates="subscription_events",
+    )

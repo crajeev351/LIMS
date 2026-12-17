@@ -747,9 +747,19 @@ class EmailService:
 _email_service: EmailService | None = None
 
 
-def get_email_service() -> EmailService:
-    """Returns singleton instance of EmailService."""
+def get_email_service(settings=None) -> EmailService:
+    """Returns singleton instance of EmailService.
+
+    If settings is provided and no service exists yet, creates a new service with those settings.
+    If a service already exists, returns it (settings parameter is ignored).
+    """
     global _email_service
     if _email_service is None:
-        _email_service = EmailService()
+        _email_service = EmailService(settings=settings)
     return _email_service
+
+
+def reset_email_service() -> None:
+    """Resets the email service singleton (for testing purposes)."""
+    global _email_service
+    _email_service = None

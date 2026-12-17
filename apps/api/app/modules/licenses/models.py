@@ -2,10 +2,14 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.modules.laboratories.models import Laboratory
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.modules.common.enums import (
@@ -111,6 +115,13 @@ class LicenseKey(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("status IN ('GENERATED', 'SENT')"),
         ),
+    )
+
+    # Relationships
+    laboratory: Mapped["Laboratory"] = relationship(
+        "Laboratory",
+        foreign_keys=[laboratory_id],
+        back_populates="license_keys",
     )
 
 

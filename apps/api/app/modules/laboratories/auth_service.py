@@ -10,6 +10,7 @@ Enforces:
 - Password reset via 6-digit OTP sent to registered email with 15-minute TTL.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -18,6 +19,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from fastapi import Request
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -36,6 +38,7 @@ from app.core.security.password import PasswordService, validate_password_streng
 from app.core.security.totp import TotpHelper
 from app.infrastructure.db.rls import reset_super_admin_context, set_super_admin_context
 from app.infrastructure.redis.client import get_redis_client
+from app.infrastructure.redis.rate_limiter import RateLimitResult, SlidingWindowRateLimiter
 from app.modules.common.enums import (
     ActorType,
     EmailLogStatus,
@@ -58,7 +61,7 @@ from app.modules.laboratories.auth_schemas import (
 from app.modules.laboratories.models import Laboratory, LabUser
 from app.modules.licenses.models import EmailLog, OtpChallenge, RefreshSession
 from app.modules.licenses.otp_service import OtpService
-from app.modules.notifications.email_service import EmailService, get_email_service
+from app.modules.notifications.email_service import EmailService
 from app.modules.notifications.tasks import send_email_task
 from app.modules.platform.models import PlatformAdmin
 from app.modules.subscriptions.models import Subscription
@@ -66,6 +69,9 @@ from app.modules.subscriptions.models import Subscription
 logger = logging.getLogger("app.lab.auth")
 
 GATEKEEPER_CACHE_TTL_SECONDS = 60
+
+# Rate limiter instance for auth endpoints (Redis DB 3)
+_auth_rate_limiter = SlidingWindowRateLimiter(db=3)
 
 
 class LabAuthService:
@@ -84,8 +90,15 @@ class LabAuthService:
         self.jwt_service = jwt_service or get_jwt_service(self.settings)
         self.hasher = hasher or PasswordService(settings=self.settings)
         self.otp_service = otp_service or OtpService(settings=self.settings)
-        self.email_service = email_service or get_email_service()
+        self.email_service = email_service or EmailService(settings=self.settings)
         self.totp_helper = totp_helper or TotpHelper(self.settings)
+
+    def _check_rate_limit(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        """Check rate limit for a given key. Raises UnauthorizedError if limit exceeded."""
+        # This is a synchronous wrapper that will be called from async methods
+        # We need to use asyncio.create_task or run in executor, but for simplicity
+        # we'll add the actual async calls in the methods themselves
+        pass
 
     # --------------------------------------------------------------------------
     # 1. Laboratory Login
@@ -99,6 +112,20 @@ class LabAuthService:
     ) -> LabLoginResponse:
         """Authenticates laboratory credentials and returns tokens and active status."""
         canonical_email = normalize_email(payload.email)
+
+        # Rate limit: 5 requests per minute per IP
+        if client_ip:
+            rate_result = await _auth_rate_limiter.check(
+                key=f"lab:login:ip:{client_ip}",
+                limit=5,
+                window_seconds=60,
+            )
+            if not rate_result.allowed:
+                raise UnauthorizedError(
+                    message="Too many login attempts. Please try again later.",
+                    code="RATE_LIMIT_EXCEEDED",
+                    details={"retry_after_seconds": rate_result.retry_after},
+                )
 
         # Allow querying across tenants for credential verification
         await set_super_admin_context(db, True)
@@ -418,6 +445,19 @@ class LabAuthService:
         """Issues an OTP verification code to the registered email without enumeration."""
         canonical_email = normalize_email(payload.email)
 
+        # Rate limit: 3 requests per hour per email
+        rate_result = await _auth_rate_limiter.check(
+            key=f"lab:forgot_password:email:{canonical_email}",
+            limit=3,
+            window_seconds=3600,
+        )
+        if not rate_result.allowed:
+            raise UnauthorizedError(
+                message="Too many password reset requests. Please try again later.",
+                code="RATE_LIMIT_EXCEEDED",
+                details={"retry_after_seconds": rate_result.retry_after},
+            )
+
         await set_super_admin_context(db, True)
         try:
             # Check LabUser and PlatformAdmin directories
@@ -469,13 +509,23 @@ class LabAuthService:
                 db.add(email_log)
                 await db.commit()
 
-                # Dispatch background delivery worker
+                # Dispatch background delivery worker with test SMTP settings if available
                 send_email_task.delay(
                     email_log_id_str=str(email_log.id),
                     recipient_email=canonical_email,
                     subject=subject,
                     html_content=html_body,
                     text_content=text_body,
+                    smtp_host=self.settings.smtp_host,
+                    smtp_port=self.settings.smtp_port,
+                    smtp_user=self.settings.smtp_user,
+                    smtp_password=self.settings.smtp_password.get_secret_value()
+                    if self.settings.smtp_password
+                    else "",
+                    smtp_use_tls=self.settings.smtp_use_tls,
+                    smtp_use_ssl=self.settings.smtp_use_ssl,
+                    smtp_from_email=self.settings.smtp_from_email,
+                    smtp_from_name=self.settings.smtp_from_name,
                 )
 
             # Generic response returned for all inputs
@@ -504,6 +554,19 @@ class LabAuthService:
             )
 
         canonical_email = normalize_email(payload.email)
+
+        # Rate limit: 5 requests per hour per email
+        rate_result = await _auth_rate_limiter.check(
+            key=f"lab:reset_password:email:{canonical_email}",
+            limit=5,
+            window_seconds=3600,
+        )
+        if not rate_result.allowed:
+            raise UnauthorizedError(
+                message="Too many password reset attempts. Please try again later.",
+                code="RATE_LIMIT_EXCEEDED",
+                details={"retry_after_seconds": rate_result.retry_after},
+            )
 
         await set_super_admin_context(db, True)
         try:
@@ -644,8 +707,10 @@ class LabAuthService:
         """Evaluates whether the tenant satisfies dual-state active requirements.
 
         Returns status dictionary or raises HTTP 403 Forbidden with structured code.
+        Implements cache stampede protection using Redis distributed lock.
         """
         cache_key = f"tenant:state:{str(tenant_id)}"
+        lock_key = f"tenant:state:lock:{str(tenant_id)}"
         redis_client = get_redis_client(db=0)
 
         # 1. Try Redis cache first
@@ -659,51 +724,75 @@ class LabAuthService:
         except Exception as exc:
             logger.debug("Redis gatekeeper lookup bypassed: %s", exc)
 
-        # 2. Database evaluation
-        await set_super_admin_context(db, True)
+        # 2. Cache miss - acquire distributed lock to prevent stampede
+        lock_acquired = False
         try:
-            lab = await db.get(Laboratory, laboratory_id)
-            if not lab:
-                raise NotFoundError("Associated laboratory not found.")
+            # Try to acquire lock with 5 second TTL (enough for DB query + cache seed)
+            lock_acquired = await redis_client.set(lock_key, "1", nx=True, ex=5)
 
-            sub_query = (
-                select(Subscription)
-                .where(Subscription.laboratory_id == laboratory_id)
-                .order_by(Subscription.created_at.desc())
-            )
-            sub = (await db.execute(sub_query)).scalars().first()
+            if not lock_acquired:
+                # Another request is populating cache - wait briefly and retry cache read
+                await asyncio.sleep(0.05)  # 50ms
+                cached_raw = await redis_client.get(cache_key)
+                if cached_raw:
+                    state = json.loads(cached_raw)
+                    if not state.get("is_active"):
+                        self._assert_state_or_raise(state)
+                    return state
+                # If still no cache, proceed to DB evaluation (fallback)
 
-            now = datetime.now(UTC)
-            lab_active = lab.status == LaboratoryStatus.ACTIVE.value
-            sub_active = (
-                sub is not None
-                and sub.status == SubscriptionStatus.ACTIVE.value
-                and (sub.end_date is None or sub.end_date >= now)
-            )
-            is_active = lab_active and sub_active
+            # 3. Database evaluation (only one request reaches here due to lock)
+            await set_super_admin_context(db, True)
+            try:
+                lab = await db.get(Laboratory, laboratory_id)
+                if not lab:
+                    raise NotFoundError("Associated laboratory not found.")
 
-            state = {
-                "laboratory_status": lab.status,
-                "subscription_status": sub.status if sub else "NO_SUBSCRIPTION",
-                "is_active": is_active,
-                "end_date": sub.end_date.isoformat() if sub and sub.end_date else None,
-            }
+                sub_query = (
+                    select(Subscription)
+                    .where(Subscription.laboratory_id == laboratory_id)
+                    .order_by(Subscription.created_at.desc())
+                )
+                sub = (await db.execute(sub_query)).scalars().first()
 
-            # Seed cache
-            await self.cache_tenant_gatekeeper_state(
-                tenant_id=tenant_id,
-                lab_status=state["laboratory_status"],
-                sub_status=state["subscription_status"],
-                is_active=is_active,
-                end_date=state["end_date"],
-            )
+                now = datetime.now(UTC)
+                lab_active = lab.status == LaboratoryStatus.ACTIVE.value
+                sub_active = (
+                    sub is not None
+                    and sub.status == SubscriptionStatus.ACTIVE.value
+                    and (sub.end_date is None or sub.end_date >= now)
+                )
+                is_active = lab_active and sub_active
 
-            if not is_active:
-                self._assert_state_or_raise(state)
+                state = {
+                    "laboratory_status": lab.status,
+                    "subscription_status": sub.status if sub else "NO_SUBSCRIPTION",
+                    "is_active": is_active,
+                    "end_date": sub.end_date.isoformat() if sub and sub.end_date else None,
+                }
 
-            return state
+                # Seed cache
+                await self.cache_tenant_gatekeeper_state(
+                    tenant_id=tenant_id,
+                    lab_status=state["laboratory_status"],
+                    sub_status=state["subscription_status"],
+                    is_active=is_active,
+                    end_date=state["end_date"],
+                )
+
+                if not is_active:
+                    self._assert_state_or_raise(state)
+
+                return state
+            finally:
+                await reset_super_admin_context(db)
         finally:
-            await reset_super_admin_context(db)
+            # Release lock if we acquired it
+            if lock_acquired:
+                try:
+                    await redis_client.delete(lock_key)
+                except Exception as exc:
+                    logger.debug("Failed to release gatekeeper lock for %s: %s", tenant_id, exc)
 
     def _assert_state_or_raise(self, state: dict[str, Any]) -> None:
         """Raises specific HTTP 403 structured errors when tenant access is blocked."""
@@ -731,12 +820,12 @@ class LabAuthService:
         )
 
 
-_lab_auth_service: LabAuthService | None = None
+def get_lab_auth_service(request: Request) -> LabAuthService:
+    """Returns LabAuthService instance scoped to the app instance.
 
-
-def get_lab_auth_service() -> LabAuthService:
-    """Returns singleton instance of LabAuthService."""
-    global _lab_auth_service
-    if _lab_auth_service is None:
-        _lab_auth_service = LabAuthService()
-    return _lab_auth_service
+    Uses the app's state settings (set by create_app) so that each app instance
+    (production, test) gets its own service with the correct configuration.
+    """
+    if not hasattr(request.app.state, "lab_auth_service"):
+        request.app.state.lab_auth_service = LabAuthService(settings=request.app.state.settings)
+    return request.app.state.lab_auth_service

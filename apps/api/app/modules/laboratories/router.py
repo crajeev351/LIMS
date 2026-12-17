@@ -275,17 +275,28 @@ async def reactivate_laboratory(
     status_code=status.HTTP_200_OK,
     summary="Lookup Laboratory Categories",
 )
-@lookups_router.get(
-    "/lab-types",
-    response_model=list[LaboratoryTypeResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Lookup Laboratory Categories",
-)
 async def lookup_lab_types(
     active_only: bool = Query(default=True),
     current_admin: PlatformAdmin = Depends(require_permission("lab:read")),
     db: AsyncSession = Depends(get_db_session),
 ) -> list[LaboratoryTypeResponse]:
+    return await laboratory_service.list_laboratory_types(db=db, active_only=active_only)
+
+
+@lookups_router.get(
+    "/lab-types",
+    response_model=list[LaboratoryTypeResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Lookup Laboratory Categories (alias)",
+    deprecated=True,
+    include_in_schema=False,
+)
+async def lookup_lab_types_alias(
+    active_only: bool = Query(default=True),
+    current_admin: PlatformAdmin = Depends(require_permission("lab:read")),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[LaboratoryTypeResponse]:
+    """Deprecated alias for /categories. Use /categories instead."""
     return await laboratory_service.list_laboratory_types(db=db, active_only=active_only)
 
 
@@ -305,12 +316,6 @@ async def lookup_subscription_plans(
 
 @lookups_router.get(
     "/durations",
-    response_model=list[SubscriptionDurationOptionResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Lookup Subscription Duration Options",
-)
-@lookups_router.get(
-    "/duration-options",
     response_model=list[SubscriptionDurationOptionResponse],
     status_code=status.HTTP_200_OK,
     summary="Lookup Subscription Duration Options",

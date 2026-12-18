@@ -198,8 +198,12 @@ class TestRequestDispatchRequest(BaseModel):
     scheduled_date: date | None = Field(
         None, description="Target test execution date (defaults to today if omitted)"
     )
-    start_time: str = Field(default="09:00", description="Optional slot start HH:MM")
-    end_time: str = Field(default="11:00", description="Optional slot end HH:MM")
+    start_time: str | None = Field(
+        default=None, description="Optional slot start HH:MM (auto-computed if omitted)"
+    )
+    end_time: str | None = Field(
+        default=None, description="Optional slot end HH:MM (auto-computed if omitted)"
+    )
     equipment_id: uuid.UUID | None = Field(None, description="Optional assigned instrument ID")
     priority: str | None = Field(
         None, description="Optional priority override (NORMAL, URGENT, EXPRESS)"

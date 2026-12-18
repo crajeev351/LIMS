@@ -63,6 +63,51 @@ class TestRequestService:
     """Core domain service for Test Request operations."""
 
     @classmethod
+    async def _resolve_dispatch_slot_times(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+        sched_date: date,
+        start_time: str | None,
+        end_time: str | None,
+    ) -> tuple[str, str]:
+        """Resolves dispatch slot start/end HH:MM using lab local time when dispatching for today."""
+        if start_time and end_time:
+            return start_time, end_time
+
+        from zoneinfo import ZoneInfo
+
+        from app.modules.configuration.models import LaboratoryOperationalSettings
+
+        tz_name = (
+            await db.execute(
+                select(LaboratoryOperationalSettings.timezone).where(
+                    LaboratoryOperationalSettings.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none() or "Asia/Kolkata"
+        try:
+            tz = ZoneInfo(tz_name)
+        except Exception:
+            tz = ZoneInfo("Asia/Kolkata")
+
+        now_local = datetime.now(tz)
+        if sched_date != now_local.date():
+            return start_time or "09:00", end_time or "11:00"
+
+        total_minutes = now_local.hour * 60 + now_local.minute
+        rounded_start_min = ((total_minutes + 14) // 15) * 15
+        start_min = max(9 * 60, min(rounded_start_min, 23 * 60 + 30))
+        end_min = min(start_min + 120, 23 * 60 + 45)
+        if end_min <= start_min:
+            start_min = 23 * 60 + 15
+            end_min = 23 * 60 + 45
+
+        computed_start = f"{start_min // 60:02d}:{start_min % 60:02d}"
+        computed_end = f"{end_min // 60:02d}:{end_min % 60:02d}"
+        return start_time or computed_start, end_time or computed_end
+
+    @classmethod
     async def dispatch_test_request(
         cls,
         db: AsyncSession,
@@ -302,6 +347,13 @@ class TestRequestService:
 
         # 4. Schedule each TestRecord if not already scheduled
         sched_date = payload.scheduled_date or date_cls.today()
+        slot_start, slot_end = await cls._resolve_dispatch_slot_times(
+            db=db,
+            tenant_id=tenant_id,
+            sched_date=sched_date,
+            start_time=payload.start_time,
+            end_time=payload.end_time,
+        )
         tr_ids = [tr.id for tr in existing_records]
         existing_schedules = (
             (
@@ -326,8 +378,8 @@ class TestRequestService:
                     payload=TestScheduleCreateRequest(
                         test_record_id=tr.id,
                         scheduled_date=sched_date,
-                        start_time=payload.start_time,
-                        end_time=payload.end_time,
+                        start_time=slot_start,
+                        end_time=slot_end,
                         section_id=tr.section_id,
                         technician_id=payload.technician_id,
                         equipment_id=payload.equipment_id,

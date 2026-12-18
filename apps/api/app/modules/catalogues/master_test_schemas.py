@@ -106,6 +106,10 @@ class CreateMasterTestRequest(BaseModel):
         max_length=3000,
         description="Detailed test scope, principle, and apparatus notes",
     )
+    assign_to_all_labs: bool = Field(
+        default=False,
+        description="Automatically enable this platform test across all active laboratories",
+    )
 
 
 class UpdateMasterTestRequest(BaseModel):
@@ -131,6 +135,7 @@ class UpdateMasterTestRequest(BaseModel):
     minimum_sample_quantity: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=3000)
     is_active: bool | None = Field(default=None)
+    assign_to_all_labs: bool = Field(default=False)
 
 
 class MasterTestResponse(BaseModel):
@@ -182,3 +187,11 @@ class MasterTestListResponse(BaseModel):
     page: int
     page_size: int
     total_pages: int = 1
+
+
+class SyncMasterTestsToLabsResponse(BaseModel):
+    """Summary returned after distributing platform master tests to active laboratories."""
+
+    master_tests_synced: int
+    laboratories_updated: int
+    enabled_tests_created: int

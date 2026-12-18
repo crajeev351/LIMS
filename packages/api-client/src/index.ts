@@ -1455,6 +1455,14 @@ export class ApiClient {
     return this.delete<void>(`/api/v1/super-admin/master-tests/${id}`);
   }
 
+  public async syncSuperAdminMasterTestsToLabs(): Promise<
+    import("@lims/shared-types").SyncMasterTestsToLabsResponse
+  > {
+    return this.post<import("@lims/shared-types").SyncMasterTestsToLabsResponse>(
+      "/api/v1/super-admin/master-tests/sync-to-labs"
+    );
+  }
+
   public async getSuperAdminStandards(params?: {
     organization?: string;
     status?: string;
@@ -1798,6 +1806,14 @@ export class ApiClient {
     return this.post<import("@lims/shared-types").LaboratoryEnabledTestItem>(
       "/api/v1/lab/catalogue/tests",
       payload
+    );
+  }
+
+  public async syncLabPlatformTests(): Promise<
+    import("@lims/shared-types").SyncMasterTestsToLabsResponse
+  > {
+    return this.post<import("@lims/shared-types").SyncMasterTestsToLabsResponse>(
+      "/api/v1/lab/catalogue/tests/sync-platform"
     );
   }
 

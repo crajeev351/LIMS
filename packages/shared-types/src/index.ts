@@ -1051,6 +1051,12 @@ export interface MasterTestListResponse {
   total_pages: number;
 }
 
+export interface SyncMasterTestsToLabsResponse {
+  master_tests_synced: number;
+  laboratories_updated: number;
+  enabled_tests_created: number;
+}
+
 export interface CreateMasterTestInput {
   code: string;
   name: string;
@@ -1062,6 +1068,7 @@ export interface CreateMasterTestInput {
   default_turnaround_days?: number;
   nabl_accredited?: boolean;
   formula_id?: string | null;
+  assign_to_all_labs?: boolean;
 }
 
 export interface UpdateMasterTestInput {
@@ -1082,6 +1089,7 @@ export interface UpdateMasterTestInput {
   method_id?: string | null;
   default_unit_id?: string | null;
   is_active?: boolean;
+  assign_to_all_labs?: boolean;
 }
 
 export interface TestMethodItem {

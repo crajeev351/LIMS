@@ -23,6 +23,7 @@ from app.modules.catalogues.lab_test_schemas import (
     UpdatePricingRuleRequest,
 )
 from app.modules.catalogues.lab_test_service import LabTestService
+from app.modules.catalogues.master_test_schemas import SyncMasterTestsToLabsResponse
 from app.modules.users.dependencies import (
     AuthenticatedContext,
     get_current_authenticated_context,
@@ -45,7 +46,7 @@ async def list_enabled_tests(
     is_enabled: bool | None = Query(default=True),
     search: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=100),
+    page_size: int = Query(default=50, ge=1, le=500),
     context: AuthenticatedContext = Depends(get_current_authenticated_context),
     db: AsyncSession = Depends(get_db_session),
     _perm: Any = Depends(
@@ -67,6 +68,30 @@ async def list_enabled_tests(
         page=page,
         page_size=page_size,
     )
+
+
+@lab_tests_router.post(
+    "/sync-platform",
+    response_model=SyncMasterTestsToLabsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Sync Curated Platform Master Tests into Laboratory Catalogue",
+)
+async def sync_platform_tests_for_current_lab(
+    context: AuthenticatedContext = Depends(get_current_authenticated_context),
+    db: AsyncSession = Depends(get_db_session),
+    _perm: Any = Depends(
+        require_permission(
+            PermissionModule.SETTINGS.value,
+            PermissionAction.CREATE.value,
+        )
+    ),
+) -> SyncMasterTestsToLabsResponse:
+    summary = await LabTestService.sync_platform_tests_for_lab(
+        db=db,
+        tenant_id=context.tenant_id,
+    )
+    await db.commit()
+    return SyncMasterTestsToLabsResponse(**summary)
 
 
 @lab_tests_router.get(

@@ -29,6 +29,7 @@ export default function LabTestCataloguePage() {
   // Activation & Pricing Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSyncingPlatform, setIsSyncingPlatform] = useState(false);
   const [activeTestForm, setActiveTestForm] = useState({
     master_test_id: "",
     section_id: "",
@@ -159,6 +160,22 @@ export default function LabTestCataloguePage() {
       toastError("Update Failed", err?.message || "Could not activate test.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSyncPlatformTests = async () => {
+    try {
+      setIsSyncingPlatform(true);
+      const summary = await api.syncLabPlatformTests();
+      toastSuccess(
+        "Platform Tests Synced",
+        `Synced ${summary.master_tests_synced} platform tests (${summary.enabled_tests_created} newly enabled).`
+      );
+      refetch();
+    } catch (err: any) {
+      toastError("Sync Failed", err?.message || "Could not sync platform tests.");
+    } finally {
+      setIsSyncingPlatform(false);
     }
   };
 
@@ -325,6 +342,17 @@ export default function LabTestCataloguePage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSyncPlatformTests}
+                disabled={isSyncingPlatform}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition shadow-sm disabled:opacity-50"
+              >
+                <FlaskConical
+                  className={`w-3.5 h-3.5 ${isSyncingPlatform ? "animate-pulse" : ""}`}
+                />
+                {isSyncingPlatform ? "Syncing..." : "Sync Platform Tests"}
+              </button>
               <button
                 type="button"
                 onClick={() => refetch()}

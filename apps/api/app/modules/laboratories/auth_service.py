@@ -820,12 +820,20 @@ class LabAuthService:
         )
 
 
-def get_lab_auth_service(request: Request) -> LabAuthService:
-    """Returns LabAuthService instance scoped to the app instance.
+_default_lab_auth_service: LabAuthService | None = None
 
-    Uses the app's state settings (set by create_app) so that each app instance
-    (production, test) gets its own service with the correct configuration.
+
+def get_lab_auth_service(request: Request | None = None) -> LabAuthService:
+    """Returns LabAuthService instance scoped to the app instance or default singleton.
+
+    Uses the app's state settings when called within a FastAPI request, and falls back
+    to a default instance when called from service/background layers without a request.
     """
-    if not hasattr(request.app.state, "lab_auth_service"):
-        request.app.state.lab_auth_service = LabAuthService(settings=request.app.state.settings)
-    return request.app.state.lab_auth_service
+    global _default_lab_auth_service
+    if request is not None:
+        if not hasattr(request.app.state, "lab_auth_service"):
+            request.app.state.lab_auth_service = LabAuthService(settings=request.app.state.settings)
+        return request.app.state.lab_auth_service
+    if _default_lab_auth_service is None:
+        _default_lab_auth_service = LabAuthService()
+    return _default_lab_auth_service

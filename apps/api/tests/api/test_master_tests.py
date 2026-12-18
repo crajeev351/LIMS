@@ -464,3 +464,144 @@ async def test_master_test_filters_and_validation(client: AsyncClient, db_sessio
         headers=headers,
     )
     assert res_bad_unit.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_master_test_formula_auto_template_and_lab_sync(
+    client: AsyncClient, db_session: AsyncSession
+):
+    """Linking a formula auto-provisions an AUTO_DS template and distributes to active labs cleanly."""
+    from app.modules.catalogues.models import LaboratoryEnabledTest
+    from app.modules.common.enums import LaboratoryStatus
+    from app.modules.configuration.models import DatasheetTemplate
+    from app.modules.formulas.models import CalculationFormula, FormulaVersion
+    from app.modules.formulas.parser import serialize_ast, validate_and_parse_ast
+    from app.modules.users.models import LaboratorySection
+
+    _, sa_token = await setup_super_admin(db_session)
+    sa_headers = {"Authorization": f"Bearer {sa_token}"}
+
+    lab, tenant, lab_token = await setup_test_lab(db_session, f"Sync{uuid.uuid4().hex[:4]}")
+    lab.official_email = f"sync_{uuid.uuid4().hex[:6]}@lims-verified.in"
+    lab.status = LaboratoryStatus.ACTIVE.value
+    tenant.is_active = True
+    sec = LaboratorySection(
+        tenant_id=tenant.id,
+        laboratory_id=lab.id,
+        code="CHEMICAL",
+        name="Chemical Testing",
+        is_active=True,
+    )
+    db_session.add(sec)
+
+    # Create a published platform formula
+    f_code = f"FORM_PH_{uuid.uuid4().hex[:6].upper()}"
+    formula = CalculationFormula(
+        tenant_id=None,
+        code=f_code,
+        name="Duplicate pH Average",
+        is_active=True,
+    )
+    db_session.add(formula)
+    await db_session.flush()
+    fv = FormulaVersion(
+        tenant_id=None,
+        formula_id=formula.id,
+        version_number=1,
+        expression="(r1 + r2) / 2",
+        ast_representation=serialize_ast(validate_and_parse_ast("(r1 + r2) / 2")),
+        input_parameters=[
+            {
+                "name": "r1",
+                "label": "Reading 1",
+                "symbol": "pH1",
+                "unit_symbol": "pH",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "r2",
+                "label": "Reading 2",
+                "symbol": "pH2",
+                "unit_symbol": "pH",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+        rounding_places=2,
+        status="PUBLISHED",
+        is_locked=True,
+    )
+    db_session.add(fv)
+    await db_session.flush()
+    formula.current_version_id = fv.id
+    await db_session.commit()
+
+    # 1. Create platform master test with formula_id & assign_to_all_labs=True
+    mt_code = f"MT-SYNC-{uuid.uuid4().hex[:5].upper()}"
+    res_create = await client.post(
+        "/api/v1/super-admin/master-tests",
+        json={
+            "code": mt_code,
+            "name": "Auto Linked pH Verification Test",
+            "discipline": "CHEMICAL",
+            "department": "Water Chemical",
+            "formula_id": str(formula.id),
+            "assign_to_all_labs": True,
+        },
+        headers=sa_headers,
+    )
+    assert res_create.status_code == 201, res_create.text
+    created = res_create.json()
+    assert created["formula_id"] == str(formula.id)
+
+    await set_super_admin_context(db_session, True)
+    mt_obj = (
+        await db_session.execute(
+            select(MasterTest).where(MasterTest.id == uuid.UUID(created["id"]))
+        )
+    ).scalar_one()
+    assert mt_obj.datasheet_template_id is not None
+
+    tmpl = (
+        await db_session.execute(
+            select(DatasheetTemplate).where(DatasheetTemplate.id == mt_obj.datasheet_template_id)
+        )
+    ).scalar_one()
+    assert tmpl.code == f"AUTO_DS_{mt_code}"
+    param_keys = {p.get("id") or p.get("key") for p in (tmpl.parameters or [])}
+    assert {"r1", "r2"}.issubset(param_keys)
+    assert any(p.get("source") == "FORMULA_OUTPUT" for p in (tmpl.parameters or []))
+
+    # Active non-ephemeral lab received LaboratoryEnabledTest matched to CHEMICAL section
+    enabled = (
+        await db_session.execute(
+            select(LaboratoryEnabledTest).where(
+                LaboratoryEnabledTest.tenant_id == tenant.id,
+                LaboratoryEnabledTest.master_test_id == mt_obj.id,
+            )
+        )
+    ).scalar_one_or_none()
+    assert enabled is not None
+    assert enabled.section_id == sec.id
+    assert enabled.is_enabled is True
+
+    # 2. Lab sync-platform endpoint runs cleanly and does not duplicate or overwrite enabled rows
+    res_sync_lab = await client.post(
+        "/api/v1/lab/catalogue/tests/sync-platform",
+        headers={"Authorization": f"Bearer {lab_token}"},
+    )
+    assert res_sync_lab.status_code == 200, res_sync_lab.text
+
+    # Clean up test-created global test/template/enabled rows so shared DB stays clean
+    await set_super_admin_context(db_session, True)
+    from sqlalchemy import delete as sql_delete
+
+    await db_session.execute(
+        sql_delete(LaboratoryEnabledTest).where(LaboratoryEnabledTest.master_test_id == mt_obj.id)
+    )
+    mt_obj.datasheet_template_id = None
+    await db_session.flush()
+    await db_session.execute(sql_delete(DatasheetTemplate).where(DatasheetTemplate.id == tmpl.id))
+    await db_session.execute(sql_delete(MasterTest).where(MasterTest.id == mt_obj.id))
+    await db_session.commit()

@@ -22,7 +22,7 @@ import {
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { getLabPortalHome, getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
+import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
 import { api } from "@/services/api";
@@ -409,8 +409,13 @@ export default function DynamicDatasheetEditorPage() {
 
   const statusMeta = getStateMeta(datasheet?.status || "DRAFT", "DATASHEET");
   const dsMeta = datasheet as any;
-  const backHref = getLabPortalHome(user?.role, user?.roleName);
   const roleCategory = getLabRoleCategory(user?.role, user?.roleName);
+  const backHref =
+    roleCategory === "MANAGER"
+      ? "/lab/testing/review-queue"
+      : id
+        ? `/lab/testing/executions/${id}`
+        : "/lab/testing";
   const isManagerViewOnly = roleCategory === "MANAGER";
   const isReadOnly = Boolean(datasheet?.is_locked) || isManagerViewOnly;
 
@@ -435,7 +440,7 @@ export default function DynamicDatasheetEditorPage() {
                 title={
                   roleCategory === "MANAGER"
                     ? "Back to Datasheet Review Portal"
-                    : "Back to Testing Workbench"
+                    : "Back to Test Execution"
                 }
               >
                 <ArrowLeft className="w-5 h-5 text-[#4A5568]" />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -53,7 +53,6 @@ interface TestExecutionDetail {
 
 export default function TestExecutionDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const { user, logout } = useLabAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const { getStateMeta, getReasonsByCategory } = useTestingMetadata();
@@ -198,14 +197,17 @@ export default function TestExecutionDetailPage() {
           {/* Header & Back Action */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => router.back()}
+              <Link
+                href={isManagerViewOnly ? "/lab/testing/review-queue" : "/lab/testing"}
                 className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
-                title="Go Back"
+                title={
+                  isManagerViewOnly
+                    ? "Back to Datasheet Review Portal"
+                    : "Back to Testing Execution Workbench"
+                }
               >
                 <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
-              </button>
+              </Link>
               <div>
                 <div className="flex items-center gap-3">
                   <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">

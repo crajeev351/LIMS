@@ -19,7 +19,12 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from app.infrastructure.db.rls import set_tenant_context
+from app.infrastructure.db.rls import (
+    get_current_tenant_setting,
+    reset_super_admin_context,
+    set_super_admin_context,
+    set_tenant_context,
+)
 from app.modules.catalogues.models import LaboratoryEnabledTest, MasterTest, MeasurementUnit
 from app.modules.configuration.models import DatasheetTemplate, LaboratoryOperationalSettings
 from app.modules.formulas.models import CalculationFormula, FormulaVersion
@@ -265,9 +270,15 @@ class DatasheetService:
         params: list[dict[str, Any]] = []
         seen_lower: set[str] = set()
 
+        is_auto_template = bool(template and (template.code or "").startswith("AUTO_DS_"))
         if template and template.parameters:
             for p in template.parameters:
                 if not isinstance(p, dict):
+                    continue
+                if (formula_version is not None or is_auto_template) and p.get("source") in (
+                    "FORMULA_INPUT",
+                    "FORMULA_OUTPUT",
+                ):
                     continue
                 norm = cls._normalize_param(p)
                 if norm["id"]:
@@ -371,6 +382,131 @@ class DatasheetService:
         return await ExecutionService.is_user_supervisor_or_admin(db, tenant_id, user_id)
 
     @classmethod
+    async def ensure_template_for_master_test(
+        cls,
+        db: AsyncSession,
+        master_test: MasterTest,
+        formula_id: uuid.UUID | None,
+    ) -> DatasheetTemplate | None:
+        """Creates or updates an auto-linked DatasheetTemplate for a MasterTest's active formula."""
+        if not formula_id:
+            return None
+
+        formula = (
+            (
+                await db.execute(
+                    select(CalculationFormula).where(CalculationFormula.id == formula_id)
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if not formula:
+            return None
+
+        fv: FormulaVersion | None = None
+        if formula.current_version_id:
+            fv = (
+                (
+                    await db.execute(
+                        select(FormulaVersion).where(
+                            FormulaVersion.id == formula.current_version_id
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+        if fv is None:
+            fv = (
+                (
+                    await db.execute(
+                        select(FormulaVersion)
+                        .where(FormulaVersion.formula_id == formula.id)
+                        .order_by(FormulaVersion.version_number.desc())
+                        .limit(1)
+                    )
+                )
+                .scalars()
+                .first()
+            )
+        if fv is None:
+            return None
+
+        output_unit_symbol: str | None = None
+        unit_id = fv.output_unit_id or master_test.default_unit_id
+        if unit_id:
+            output_unit_symbol = (
+                await db.execute(
+                    select(MeasurementUnit.symbol).where(MeasurementUnit.id == unit_id)
+                )
+            ).scalar_one_or_none()
+
+        params = cls.build_effective_parameters(None, formula, fv, output_unit_symbol)
+        auto_code = f"AUTO_DS_{master_test.code}"[:90]
+
+        switched_to_super_admin = False
+        prev_tenant: str | None = None
+        if master_test.tenant_id is None:
+            from sqlalchemy import text
+
+            is_sa_row = (
+                await db.execute(
+                    text("SELECT NULLIF(current_setting('app.is_super_admin', true), '')")
+                )
+            ).scalar_one_or_none()
+            if is_sa_row != "true":
+                prev_tenant = await get_current_tenant_setting(db)
+                await set_super_admin_context(db, True)
+                switched_to_super_admin = True
+
+        try:
+            existing_stmt = select(DatasheetTemplate).where(
+                DatasheetTemplate.code == auto_code,
+                DatasheetTemplate.version == 1,
+            )
+            if master_test.tenant_id is None:
+                existing_stmt = existing_stmt.where(DatasheetTemplate.tenant_id.is_(None))
+            else:
+                existing_stmt = existing_stmt.where(
+                    DatasheetTemplate.tenant_id == master_test.tenant_id
+                )
+
+            tmpl = (await db.execute(existing_stmt)).scalars().first()
+            if tmpl is None:
+                tmpl = DatasheetTemplate(
+                    id=uuid.uuid4(),
+                    tenant_id=master_test.tenant_id,
+                    master_test_id=master_test.id,
+                    code=auto_code,
+                    name=f"{master_test.name[:200]} Datasheet",
+                    version=1,
+                    is_active=True,
+                    is_published=True,
+                    parameters=params,
+                    calculation_bindings={"formula_id": str(formula.id)},
+                )
+                db.add(tmpl)
+                await db.flush()
+            else:
+                tmpl.master_test_id = master_test.id
+                tmpl.name = f"{master_test.name[:200]} Datasheet"
+                tmpl.is_active = True
+                tmpl.is_published = True
+                tmpl.parameters = params
+                tmpl.calculation_bindings = {"formula_id": str(formula.id)}
+                await db.flush()
+
+            master_test.datasheet_template_id = tmpl.id
+            await db.flush()
+            return tmpl
+        finally:
+            if switched_to_super_admin:
+                await reset_super_admin_context(db)
+                if prev_tenant:
+                    await set_tenant_context(db, prev_tenant)
+
+    @classmethod
     async def ensure_datasheet_record_for_execution(
         cls,
         db: AsyncSession,
@@ -417,13 +553,31 @@ class DatasheetService:
         # 5. Resolve Template ID & Version
         template_id = tr.pinned_datasheet_template_id
         template_version = tr.pinned_datasheet_template_version or 1
+        resolved_mt: MasterTest | None = None
+        resolved_let: LaboratoryEnabledTest | None = None
 
-        if not template_id and tr.lab_test_id:
-            let = await db.get(LaboratoryEnabledTest, tr.lab_test_id)
-            if let and let.master_test_id:
-                mt = await db.get(MasterTest, let.master_test_id)
-                if mt and mt.datasheet_template_id:
-                    template_id = mt.datasheet_template_id
+        if tr.lab_test_id:
+            resolved_let = await db.get(LaboratoryEnabledTest, tr.lab_test_id)
+            if resolved_let and resolved_let.master_test_id:
+                resolved_mt = await db.get(MasterTest, resolved_let.master_test_id)
+                if not template_id and resolved_mt and resolved_mt.datasheet_template_id:
+                    template_id = resolved_mt.datasheet_template_id
+
+        if not template_id and resolved_mt:
+            eff_fid = (
+                tr.pinned_formula_id
+                or (resolved_let.custom_formula_id if resolved_let else None)
+                or resolved_mt.formula_id
+            )
+            if eff_fid:
+                auto_tmpl = await cls.ensure_template_for_master_test(
+                    db=db,
+                    master_test=resolved_mt,
+                    formula_id=eff_fid,
+                )
+                if auto_tmpl:
+                    template_id = auto_tmpl.id
+                    template_version = auto_tmpl.version or 1
 
         if not template_id:
             # Query active template in tenant or global master

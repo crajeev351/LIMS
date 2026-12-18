@@ -256,7 +256,7 @@ export function CounterIntakeConsole() {
       let rawList: any[] = [];
       try {
         // Primary: fetch laboratory enabled tests catalogue (tests active for this tenant)
-        const res: any = await api.get("/api/v1/lab/catalogue/tests?page_size=100&is_enabled=true");
+        const res: any = await api.get("/api/v1/lab/catalogue/tests?page_size=500&is_enabled=true");
         rawList = res?.items || (Array.isArray(res) ? res : []);
       } catch {
         try {

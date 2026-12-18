@@ -138,6 +138,7 @@ async def check_conflicts(
         db=db,
         tenant_id=tenant_id,
         payload=payload,
+        exclude_schedule_id=payload.exclude_schedule_id,
     )
 
 

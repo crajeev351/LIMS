@@ -46,6 +46,7 @@ export default function MasterTestsPage() {
   const pageSize = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSyncingLabs, setIsSyncingLabs] = useState(false);
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -62,6 +63,7 @@ export default function MasterTestsPage() {
     description: "",
     formula_id: "",
     is_active: true,
+    assign_to_all_labs: true,
   });
 
   // Edit Searchable Formula Dropdown state
@@ -128,6 +130,7 @@ export default function MasterTestsPage() {
     nabl_accredited: true,
     description: "",
     formula_id: "",
+    assign_to_all_labs: true,
   });
 
   const allFormulas: FormulaItem[] = formulasData?.items || (formulasData as any)?.formulas || [];
@@ -256,6 +259,7 @@ export default function MasterTestsPage() {
         nabl_accredited: formData.nabl_accredited,
         description: formData.description.trim() || undefined,
         formula_id: formData.formula_id || undefined,
+        assign_to_all_labs: formData.assign_to_all_labs,
       });
 
       toastSuccess("Master Test Created", `${formData.name} added to central catalogue.`);
@@ -271,6 +275,7 @@ export default function MasterTestsPage() {
         nabl_accredited: true,
         description: "",
         formula_id: "",
+        assign_to_all_labs: true,
       });
       setIsFormulaDropdownOpen(false);
       setFormulaSearchQuery("");
@@ -298,6 +303,7 @@ export default function MasterTestsPage() {
       description: test.description || "",
       formula_id: test.formula_id || "",
       is_active: test.is_active,
+      assign_to_all_labs: true,
     });
     setEditFormulaSearchQuery("");
     setIsEditFormulaDropdownOpen(false);
@@ -328,6 +334,7 @@ export default function MasterTestsPage() {
         description: editFormData.description.trim() || undefined,
         formula_id: editFormData.formula_id || null,
         is_active: editFormData.is_active,
+        assign_to_all_labs: editFormData.assign_to_all_labs,
       });
 
       toastSuccess("Master Test Updated", `${editFormData.name} updated successfully.`);
@@ -338,6 +345,22 @@ export default function MasterTestsPage() {
       toastError("Failed to Update Test", err?.message || "An error occurred.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSyncToAllLabs = async () => {
+    try {
+      setIsSyncingLabs(true);
+      const summary = await api.syncSuperAdminMasterTestsToLabs();
+      toastSuccess(
+        "Synced Master Tests to Labs",
+        `Processed ${summary.master_tests_synced} tests; enabled ${summary.enabled_tests_created} across ${summary.laboratories_updated} lab(s).`
+      );
+      refetch();
+    } catch (err: any) {
+      toastError("Sync Failed", err?.message || "Could not distribute master tests.");
+    } finally {
+      setIsSyncingLabs(false);
     }
   };
 
@@ -520,6 +543,15 @@ export default function MasterTestsPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSyncToAllLabs}
+                disabled={isSyncingLabs}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition shadow-sm disabled:opacity-50"
+              >
+                <Building2 className={`w-3.5 h-3.5 ${isSyncingLabs ? "animate-pulse" : ""}`} />
+                {isSyncingLabs ? "Syncing..." : "Sync All to Labs"}
+              </button>
               <button
                 type="button"
                 onClick={() => refetch()}
@@ -1139,6 +1171,24 @@ export default function MasterTestsPage() {
                       Eligible for NABL ISO/IEC 17025 Accredited Scope
                     </label>
                   </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      id="assign_to_all_labs"
+                      checked={formData.assign_to_all_labs}
+                      onChange={(e) =>
+                        setFormData({ ...formData, assign_to_all_labs: e.target.checked })
+                      }
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                    />
+                    <label
+                      htmlFor="assign_to_all_labs"
+                      className="text-xs text-slate-700 select-none"
+                    >
+                      Assign & enable automatically in all active labs
+                    </label>
+                  </div>
                 </div>
 
                 {/* Fixed Footer: Always visible and never cut off */}
@@ -1683,6 +1733,27 @@ export default function MasterTestsPage() {
                         className="text-xs text-slate-700 select-none"
                       >
                         Active Operational Status
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="edit_assign_to_all_labs"
+                        checked={editFormData.assign_to_all_labs}
+                        onChange={(e) =>
+                          setEditFormData({
+                            ...editFormData,
+                            assign_to_all_labs: e.target.checked,
+                          })
+                        }
+                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      />
+                      <label
+                        htmlFor="edit_assign_to_all_labs"
+                        className="text-xs text-slate-700 select-none"
+                      >
+                        Assign & enable automatically in all active labs
                       </label>
                     </div>
                   </div>

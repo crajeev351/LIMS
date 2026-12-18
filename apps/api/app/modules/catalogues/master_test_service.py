@@ -1,6 +1,7 @@
 """Service layer for Central Master Test Catalogue Management."""
 
 import uuid
+from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -108,8 +109,12 @@ class MasterTestService:
         count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
         total_count = (await db.execute(count_stmt)).scalar_one()
 
-        # Apply ordering and pagination
-        stmt = stmt.order_by(MasterTest.discipline.asc(), MasterTest.code.asc())
+        # Apply ordering and pagination (newest first so newly registered tests appear on page 1)
+        stmt = stmt.order_by(
+            MasterTest.created_at.desc(),
+            MasterTest.discipline.asc(),
+            MasterTest.code.asc(),
+        )
         offset = (page - 1) * page_size
         stmt = stmt.offset(offset).limit(page_size)
 
@@ -281,6 +286,16 @@ class MasterTestService:
 
         db.add(test)
         await db.flush()
+
+        if test.formula_id:
+            from app.modules.testing_execution.datasheet_service import DatasheetService
+
+            await DatasheetService.ensure_template_for_master_test(
+                db, test, formula_id=test.formula_id
+            )
+
+        if tenant_id is None and getattr(payload, "assign_to_all_labs", False):
+            await cls.sync_master_tests_to_labs(db, master_test_ids=[test.id])
 
         await ConfigurationAuditService.log_change(
             db=db,
@@ -470,6 +485,20 @@ class MasterTestService:
         test.version = (test.version or 1) + 1
         await db.flush()
 
+        if "formula_id" in payload.model_fields_set:
+            if test.formula_id is not None:
+                from app.modules.testing_execution.datasheet_service import DatasheetService
+
+                await DatasheetService.ensure_template_for_master_test(
+                    db, test, formula_id=test.formula_id
+                )
+            else:
+                await cls._unlink_auto_datasheet_template(db, test)
+            await cls._sync_unlocked_test_records_for_master_test(db, test)
+
+        if tenant_id is None and getattr(payload, "assign_to_all_labs", False):
+            await cls.sync_master_tests_to_labs(db, master_test_ids=[test.id])
+
         after_state = {
             "name": test.name,
             "discipline": test.discipline,
@@ -541,5 +570,391 @@ class MasterTestService:
             after_state=None,
         )
 
+        await cls._detach_auto_datasheet_templates_before_delete(db, test)
         await db.delete(test)
         await db.flush()
+
+    @classmethod
+    async def _unlink_auto_datasheet_template(
+        cls,
+        db: AsyncSession,
+        master_test: MasterTest,
+    ) -> None:
+        """Detaches an auto-generated DatasheetTemplate when a MasterTest formula is removed."""
+        if not master_test.datasheet_template_id:
+            return
+        from app.modules.configuration.models import DatasheetTemplate
+
+        tmpl = (
+            await db.execute(
+                select(DatasheetTemplate).where(
+                    DatasheetTemplate.id == master_test.datasheet_template_id
+                )
+            )
+        ).scalar_one_or_none()
+        if tmpl and (tmpl.code or "").startswith("AUTO_DS_"):
+            master_test.datasheet_template_id = None
+            await db.flush()
+
+    @classmethod
+    async def _detach_auto_datasheet_templates_before_delete(
+        cls,
+        db: AsyncSession,
+        master_test: MasterTest,
+    ) -> None:
+        """Clears foreign keys to auto-generated DatasheetTemplates before deleting a MasterTest."""
+        from app.modules.configuration.models import DatasheetTemplate
+
+        master_test.datasheet_template_id = None
+        await db.flush()
+        templates = (
+            (
+                await db.execute(
+                    select(DatasheetTemplate).where(
+                        DatasheetTemplate.master_test_id == master_test.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for tmpl in templates:
+            tmpl.master_test_id = None
+        if templates:
+            await db.flush()
+
+    @classmethod
+    async def _sync_unlocked_test_records_for_master_test(
+        cls,
+        db: AsyncSession,
+        master_test: MasterTest,
+    ) -> None:
+        """Syncs formula/datasheet pins onto active unlocked TestRecords for a MasterTest."""
+        from app.infrastructure.db.rls import set_super_admin_context
+        from app.modules.catalogues.models import LaboratoryEnabledTest
+        from app.modules.configuration.models import DatasheetTemplate
+        from app.modules.formulas.models import CalculationFormula, FormulaVersion
+        from app.modules.scheduling.models import TestRecord
+        from app.modules.testing_execution.models import DatasheetRecord
+
+        if master_test.tenant_id is None:
+            await set_super_admin_context(db, True)
+
+        lab_test_ids = list(
+            (
+                await db.execute(
+                    select(LaboratoryEnabledTest.id).where(
+                        LaboratoryEnabledTest.master_test_id == master_test.id,
+                        LaboratoryEnabledTest.custom_formula_id.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not lab_test_ids:
+            return
+
+        formula_version: int | None = None
+        if master_test.formula_id is not None:
+            formula = (
+                await db.execute(
+                    select(CalculationFormula).where(
+                        CalculationFormula.id == master_test.formula_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if formula is not None and formula.current_version_id is not None:
+                formula_version = (
+                    await db.execute(
+                        select(FormulaVersion.version_number).where(
+                            FormulaVersion.id == formula.current_version_id
+                        )
+                    )
+                ).scalar_one_or_none() or 1
+            elif formula is not None:
+                formula_version = 1
+
+        template_version: int | None = None
+        if master_test.datasheet_template_id is not None:
+            tmpl = (
+                await db.execute(
+                    select(DatasheetTemplate).where(
+                        DatasheetTemplate.id == master_test.datasheet_template_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if tmpl is not None:
+                template_version = tmpl.version or 1
+
+        records = (
+            (
+                await db.execute(
+                    select(TestRecord).where(
+                        TestRecord.lab_test_id.in_(lab_test_ids),
+                        TestRecord.status.notin_(["COMPLETED", "CANCELLED"]),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not records:
+            return
+
+        record_ids = [r.id for r in records]
+        datasheets = (
+            (
+                await db.execute(
+                    select(DatasheetRecord).where(DatasheetRecord.test_record_id.in_(record_ids))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        ds_by_tr = {ds.test_record_id: ds for ds in datasheets}
+
+        std_obs_ids = set(
+            (
+                await db.execute(
+                    select(DatasheetTemplate.id).where(DatasheetTemplate.code == "STD_OBS_001")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        auto_ds_ids = set(
+            (
+                await db.execute(
+                    select(DatasheetTemplate.id).where(DatasheetTemplate.code.like("AUTO_DS_%"))
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        for rec in records:
+            ds = ds_by_tr.get(rec.id)
+            if ds is not None and ds.is_locked:
+                continue
+            rec.pinned_formula_id = master_test.formula_id
+            rec.pinned_formula_version = formula_version
+            if master_test.datasheet_template_id is not None and (
+                rec.pinned_datasheet_template_id is None
+                or rec.pinned_datasheet_template_id in std_obs_ids
+                or rec.pinned_datasheet_template_id in auto_ds_ids
+            ):
+                rec.pinned_datasheet_template_id = master_test.datasheet_template_id
+                rec.pinned_datasheet_template_version = template_version
+                if ds is not None and (
+                    ds.template_id in std_obs_ids or ds.template_id in auto_ds_ids
+                ):
+                    ds.template_id = master_test.datasheet_template_id
+                    ds.template_version = template_version or 1
+        await db.flush()
+
+    @staticmethod
+    def _match_section_for_master_test(
+        master_test: MasterTest,
+        sections: list[Any],
+    ) -> uuid.UUID | None:
+        """Selects the best-matching LaboratorySection for a MasterTest discipline/department."""
+        if not sections:
+            return None
+
+        discipline = (master_test.discipline or "").upper()
+        department = (master_test.department or "").upper()
+        sub_discipline = (master_test.sub_discipline or "").upper()
+        combined = f"{discipline} {department} {sub_discipline}"
+
+        keyword_groups = [
+            (
+                ["CIVIL", "BUILDING", "CONCRETE", "BRICK", "CEMENT", "AGGREGATE"],
+                ["CIVIL", "BUILDING", "CONCRETE", "STRUCTURAL", "CEMENT", "BRICK"],
+            ),
+            (["SOIL", "GEOTECH"], ["SOIL", "GEOTECH", "CIVIL", "BUILDING"]),
+            (
+                ["CHEMICAL", "WATER", "EFFLUENT", "ENV", "BOD", "COD", "TDS", "PH"],
+                ["CHEMICAL", "CHEM", "WATER", "ENV"],
+            ),
+            (
+                ["MECHANICAL", "STEEL", "TMT", "METAL"],
+                ["MECHANICAL", "MECH", "CIVIL", "STRUCTURAL", "METAL"],
+            ),
+            (["NDT", "NON_DESTRUCTIVE"], ["NDT", "CIVIL", "BUILDING"]),
+        ]
+
+        for sec in sections:
+            sec_haystack = f"{sec.code or ''} {sec.name or ''}".upper()
+            if discipline and (discipline in sec_haystack):
+                return sec.id
+            if department and department in sec_haystack:
+                return sec.id
+
+        for test_keys, sec_keys in keyword_groups:
+            if any(k in combined for k in test_keys):
+                for sec in sections:
+                    sec_haystack = f"{sec.code or ''} {sec.name or ''}".upper()
+                    if any(sk in sec_haystack for sk in sec_keys):
+                        return sec.id
+
+        return sections[0].id
+
+    @staticmethod
+    def _is_curated_platform_master_test(test: MasterTest) -> bool:
+        """Excludes ephemeral automated test records from platform-wide lab sync."""
+        import re
+
+        code = test.code or ""
+        if code.startswith(("MT-REG-", "MT-SEC-", "MT-SYNC-", "TST_CMP_", "IMT-", "MT_", "TEST_")):
+            return False
+        if code.endswith("_") or re.match(r"^T\d{5,}$", code):
+            return False
+        if re.search(r"[-_][0-9a-fA-F]{6,}$", code):
+            return False
+        return True
+
+    @staticmethod
+    def _is_non_ephemeral_laboratory(lab: Any) -> bool:
+        """Excludes automated test laboratories created by test suites."""
+        import re
+
+        email = (lab.official_email or "").lower()
+        name = lab.name or ""
+        if email.endswith(("@facility.local", "@example.com", "@example.org", ".invalid")):
+            return False
+        if re.search(r" [0-9a-fA-F]{6,}$", name):
+            return False
+        return True
+
+    @classmethod
+    async def sync_master_tests_to_labs(
+        cls,
+        db: AsyncSession,
+        master_test_ids: list[uuid.UUID] | None = None,
+        tenant_ids: list[uuid.UUID] | None = None,
+    ) -> dict[str, int]:
+        """Distributes active platform MasterTests to active laboratories without overwriting custom rows."""
+        from decimal import Decimal
+
+        from app.infrastructure.db.rls import set_super_admin_context
+        from app.modules.catalogues.models import LaboratoryEnabledTest
+        from app.modules.common.enums import LaboratoryStatus
+        from app.modules.laboratories.models import Laboratory, Tenant
+        from app.modules.users.models import LaboratorySection
+
+        # Ensure cross-tenant visibility when invoked from Super Admin endpoints
+        if tenant_ids is None:
+            await set_super_admin_context(db, True)
+
+        mt_stmt = select(MasterTest).where(
+            MasterTest.tenant_id.is_(None),
+            MasterTest.is_active.is_(True),
+        )
+        if master_test_ids is not None:
+            mt_stmt = mt_stmt.where(MasterTest.id.in_(master_test_ids))
+        candidate_tests = list((await db.execute(mt_stmt)).scalars().all())
+        master_tests = (
+            [mt for mt in candidate_tests if cls._is_curated_platform_master_test(mt)]
+            if master_test_ids is None
+            else candidate_tests
+        )
+
+        if not master_tests:
+            return {
+                "master_tests_synced": 0,
+                "laboratories_updated": 0,
+                "enabled_tests_created": 0,
+            }
+
+        lab_stmt = (
+            select(Tenant, Laboratory)
+            .join(Laboratory, Laboratory.id == Tenant.laboratory_id)
+            .where(
+                Tenant.is_active.is_(True),
+                Laboratory.status == LaboratoryStatus.ACTIVE.value,
+            )
+        )
+        if tenant_ids is not None:
+            lab_stmt = lab_stmt.where(Tenant.id.in_(tenant_ids))
+        lab_rows = list((await db.execute(lab_stmt)).all())
+        if tenant_ids is None:
+            lab_rows = [
+                (tenant, lab) for tenant, lab in lab_rows if cls._is_non_ephemeral_laboratory(lab)
+            ]
+
+        if not lab_rows:
+            return {
+                "master_tests_synced": len(master_tests),
+                "laboratories_updated": 0,
+                "enabled_tests_created": 0,
+            }
+
+        target_tenant_ids = [tenant.id for tenant, _ in lab_rows]
+        sections_rows = list(
+            (
+                await db.execute(
+                    select(LaboratorySection).where(
+                        LaboratorySection.tenant_id.in_(target_tenant_ids),
+                        LaboratorySection.is_active.is_(True),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        sections_by_tenant: dict[uuid.UUID, list[LaboratorySection]] = {}
+        for sec in sections_rows:
+            sections_by_tenant.setdefault(sec.tenant_id, []).append(sec)
+
+        existing_rows = list(
+            (
+                await db.execute(
+                    select(LaboratoryEnabledTest).where(
+                        LaboratoryEnabledTest.tenant_id.in_(target_tenant_ids),
+                        LaboratoryEnabledTest.master_test_id.in_([mt.id for mt in master_tests]),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        existing_map = {(row.tenant_id, row.master_test_id): row for row in existing_rows}
+
+        labs_updated: set[uuid.UUID] = set()
+        created_count = 0
+
+        for tenant, lab in lab_rows:
+            sections = sections_by_tenant.get(tenant.id, [])
+            for mt in master_tests:
+                matched_section_id = cls._match_section_for_master_test(mt, sections)
+                existing = existing_map.get((tenant.id, mt.id))
+                if existing is not None:
+                    if existing.section_id is None and matched_section_id is not None:
+                        existing.section_id = matched_section_id
+                    continue
+                db.add(
+                    LaboratoryEnabledTest(
+                        tenant_id=tenant.id,
+                        laboratory_id=lab.id,
+                        master_test_id=mt.id,
+                        custom_formula_id=None,
+                        section_id=matched_section_id,
+                        standard_price=Decimal("1000.00"),
+                        minimum_price=Decimal("0.00"),
+                        sac_code="998346",
+                        gst_rate_percent=Decimal("18.00"),
+                        is_accredited=True,
+                        turnaround_days=max(1, int((mt.turnaround_time_hours or 24) // 24)),
+                        is_enabled=True,
+                    )
+                )
+                created_count += 1
+                labs_updated.add(lab.id)
+
+        await db.flush()
+        return {
+            "master_tests_synced": len(master_tests),
+            "laboratories_updated": len(labs_updated),
+            "enabled_tests_created": created_count,
+        }

@@ -13,6 +13,7 @@ from app.modules.catalogues.master_test_schemas import (
     CreateMasterTestRequest,
     MasterTestListResponse,
     MasterTestResponse,
+    SyncMasterTestsToLabsResponse,
     TestDiscipline,
     UpdateMasterTestRequest,
 )
@@ -205,6 +206,21 @@ async def super_admin_list_tests(
         page=page,
         page_size=page_size,
     )
+
+
+@super_admin_master_tests_router.post(
+    "/sync-to-labs",
+    response_model=SyncMasterTestsToLabsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Super Admin: Sync Curated Platform Master Tests to Active Labs",
+)
+async def sync_platform_master_tests_to_labs(
+    _admin: PlatformAdmin = Depends(get_current_super_admin),
+    db: AsyncSession = Depends(get_db_session),
+) -> SyncMasterTestsToLabsResponse:
+    summary = await MasterTestService.sync_master_tests_to_labs(db=db)
+    await db.commit()
+    return SyncMasterTestsToLabsResponse(**summary)
 
 
 @super_admin_master_tests_router.get(

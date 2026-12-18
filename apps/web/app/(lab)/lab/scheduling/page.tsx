@@ -51,7 +51,8 @@ interface ConflictCheckResult {
   has_conflicts: boolean;
   conflicts: Array<{
     conflict_type: string;
-    description: string;
+    message?: string;
+    description?: string;
     severity: string;
   }>;
 }
@@ -467,6 +468,7 @@ export default function SchedulingCalendarPage() {
         technician_id: editTechId || null,
         equipment_id: editEquipId || null,
         section_id: editEvent.section_id || null,
+        exclude_schedule_id: editEvent.schedule_id || editEvent.id,
       })) as ConflictCheckResult;
       setEditConflictResult(res);
       if (!res.has_conflicts) {
@@ -944,7 +946,7 @@ export default function SchedulingCalendarPage() {
                             </div>
                             {conflictResult.conflicts.map((c, i) => (
                               <p key={i} className="text-slate-700 dark:text-slate-300 pl-5">
-                                • {c.description} ({c.severity})
+                                • {c.message || c.description || c.conflict_type} ({c.severity})
                               </p>
                             ))}
                           </div>
@@ -1209,7 +1211,8 @@ export default function SchedulingCalendarPage() {
                             <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                               {editConflictResult.conflicts.map((c, i) => (
                                 <li key={i}>
-                                  <strong>[{c.severity}]</strong> {c.description}
+                                  <strong>[{c.severity}]</strong>{" "}
+                                  {c.message || c.description || c.conflict_type}
                                 </li>
                               ))}
                             </ul>

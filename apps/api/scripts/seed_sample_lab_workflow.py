@@ -11,13 +11,15 @@ Covers:
 """
 
 import asyncio
-from datetime import date
+import uuid
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.infrastructure.db.engine import get_session_factory
 from app.infrastructure.db.rls import set_super_admin_context
+from app.modules.catalogues.master_test_service import MasterTestService
 from app.modules.catalogues.models import (
     LaboratoryEnabledTest,
     MasterTest,
@@ -33,8 +35,638 @@ from app.modules.equipment.models import (
     Instrument,
     InstrumentCalibration,
 )
+from app.modules.formulas.models import CalculationFormula, FormulaVersion
+from app.modules.formulas.parser import serialize_ast, validate_and_parse_ast
 from app.modules.laboratories.models import Laboratory, Tenant
+from app.modules.testing_execution.datasheet_service import DatasheetService
 from app.modules.users.models import LaboratorySection
+
+CURATED_UNIT_SPECS: list[tuple[str, str, str]] = [
+    ("mg/L", "Milligrams per Liter", "CONCENTRATION"),
+    ("NTU", "Nephelometric Turbidity Unit", "TURBIDITY"),
+    ("mL", "Milliliter", "VOLUME"),
+    ("mg", "Milligram", "MASS"),
+    ("kgf", "Kilogram-force", "FORCE"),
+    ("mm²", "Square Millimeter", "AREA"),
+]
+
+
+CURATED_FORMULA_SPECS: dict[str, dict] = {
+    "TEST-CONC-CUBE": {
+        "formula_code": "FORM_CONC_CUBE",
+        "formula_name": "Compressive Strength of Concrete Cube (150mm)",
+        "description": "IS 516 compressive strength f_c = (P_kN * 1000) / (L * B) in MPa.",
+        "expression": "(failure_load_kn * 1000) / (length_mm * width_mm)",
+        "output_unit_symbol": "MPa",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "failure_load_kn",
+                "label": "Maximum Load at Failure",
+                "symbol": "P",
+                "unit_symbol": "kN",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "length_mm",
+                "label": "Specimen Length",
+                "symbol": "L",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "width_mm",
+                "label": "Specimen Width",
+                "symbol": "B",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "TEST-WATER-PH": {
+        "formula_code": "FORM_WATER_PH",
+        "formula_name": "Mean pH Value (Duplicate Meter Readings)",
+        "description": "IS 3025 Part 11 mean pH = (reading_1 + reading_2) / 2.",
+        "expression": "(reading_1 + reading_2) / 2",
+        "output_unit_symbol": "pH",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "reading_1",
+                "label": "pH Reading 1 (at 25°C)",
+                "symbol": "pH1",
+                "unit_symbol": "pH",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "reading_2",
+                "label": "pH Reading 2 (Duplicate)",
+                "symbol": "pH2",
+                "unit_symbol": "pH",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-BM-BRICK": {
+        "formula_code": "FORM_BRICK_COMP",
+        "formula_name": "Brick Compressive Strength",
+        "description": "IS 3495 Part 1 compressive strength = (P_kN * 1000) / (L * B).",
+        "expression": "(max_load_kn * 1000) / (length_mm * width_mm)",
+        "output_unit_symbol": "MPa",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "max_load_kn",
+                "label": "Maximum Load at Failure",
+                "symbol": "P",
+                "unit_symbol": "kN",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "length_mm",
+                "label": "Brick Length",
+                "symbol": "L",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "width_mm",
+                "label": "Brick Width",
+                "symbol": "B",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-BM-CEM": {
+        "formula_code": "FORM_CEM_CONSIST",
+        "formula_name": "Normal Consistency of Cement (%)",
+        "description": "IS 4031 Part 4 water percentage P = (Vw / Mc) * 100.",
+        "expression": "(water_ml / cement_mass_g) * 100",
+        "output_unit_symbol": "%",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "water_ml",
+                "label": "Volume of Water Added",
+                "symbol": "Vw",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "cement_mass_g",
+                "label": "Mass of Cement Sample",
+                "symbol": "Mc",
+                "unit_symbol": "g",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-CBM-FLEX": {
+        "formula_code": "FORM_CONC_FLEX",
+        "formula_name": "Modulus of Rupture (Flexural Strength)",
+        "description": "IS 516 flexural strength f_b = (P * L) / (b * d^2).",
+        "expression": "(load_n * span_mm) / (width_mm * (depth_mm ** 2))",
+        "output_unit_symbol": "MPa",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "load_n",
+                "label": "Maximum Applied Load",
+                "symbol": "P",
+                "unit_symbol": "N",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "span_mm",
+                "label": "Supported Span Length",
+                "symbol": "L",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "width_mm",
+                "label": "Beam Width",
+                "symbol": "b",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "depth_mm",
+                "label": "Beam Depth at Fracture",
+                "symbol": "d",
+                "unit_symbol": "mm",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-CBM-TMT": {
+        "formula_code": "FORM_STEEL_UTS",
+        "formula_name": "Ultimate Tensile Strength of Steel Rebar",
+        "description": "IS 1608 / IS 1786 UTS = (Pu_kN * 1000) / Area_mm2.",
+        "expression": "(ultimate_load_kn * 1000) / area_mm2",
+        "output_unit_symbol": "MPa",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "ultimate_load_kn",
+                "label": "Ultimate Breaking Load",
+                "symbol": "Pu",
+                "unit_symbol": "kN",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "area_mm2",
+                "label": "Nominal Cross-Sectional Area",
+                "symbol": "A",
+                "unit_symbol": "mm²",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-CH-BOD": {
+        "formula_code": "FORM_WATER_BOD",
+        "formula_name": "Biochemical Oxygen Demand (BOD 3-day)",
+        "description": "IS 3025 Part 44 BOD = ((D0 - D3) - (B0 - B3)) * DF.",
+        "expression": "((do_initial - do_final) - (blank_initial - blank_final)) * dilution_factor",
+        "output_unit_symbol": "mg/L",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "do_initial",
+                "label": "Initial Dissolved Oxygen",
+                "symbol": "D0",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "do_final",
+                "label": "Final Dissolved Oxygen (3d 27°C)",
+                "symbol": "D3",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "blank_initial",
+                "label": "Blank Initial DO",
+                "symbol": "B0",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "blank_final",
+                "label": "Blank Final DO",
+                "symbol": "B3",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "dilution_factor",
+                "label": "Dilution Factor",
+                "symbol": "DF",
+                "unit_symbol": "",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-CH-COD": {
+        "formula_code": "FORM_WATER_COD",
+        "formula_name": "Chemical Oxygen Demand (COD)",
+        "description": "IS 3025 Part 58 COD = ((Vb - Vs) * N * 8000) / V.",
+        "expression": "((blank_titration_ml - sample_titration_ml) * fas_normality * 8000) / sample_volume_ml",
+        "output_unit_symbol": "mg/L",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "blank_titration_ml",
+                "label": "Blank FAS Titre Volume",
+                "symbol": "Vb",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "sample_titration_ml",
+                "label": "Sample FAS Titre Volume",
+                "symbol": "Vs",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "fas_normality",
+                "label": "Normality of FAS Solution",
+                "symbol": "N",
+                "unit_symbol": "N",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "sample_volume_ml",
+                "label": "Sample Volume Taken",
+                "symbol": "V",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-CH-TDS": {
+        "formula_code": "FORM_WATER_TDS",
+        "formula_name": "Total Dissolved Solids (TDS)",
+        "description": "IS 3025 Part 16 TDS = ((W2 - W1) * 1000) / V_ml in mg/L (dish weights in mg).",
+        "expression": "((residue_dish_mg - empty_dish_mg) * 1000) / sample_volume_ml",
+        "output_unit_symbol": "mg/L",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "residue_dish_mg",
+                "label": "Dish + Dried Residue Weight",
+                "symbol": "W2",
+                "unit_symbol": "mg",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "empty_dish_mg",
+                "label": "Empty Evaporating Dish Weight",
+                "symbol": "W1",
+                "unit_symbol": "mg",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "sample_volume_ml",
+                "label": "Filtered Sample Volume",
+                "symbol": "V",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-SOIL-CBR": {
+        "formula_code": "FORM_SOIL_CBR",
+        "formula_name": "California Bearing Ratio (CBR %)",
+        "description": "IS 2720 Part 16 CBR (%) = (Pt / Ps) * 100.",
+        "expression": "(test_load_kgf / standard_load_kgf) * 100",
+        "output_unit_symbol": "%",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "test_load_kgf",
+                "label": "Corrected Test Plunger Load",
+                "symbol": "Pt",
+                "unit_symbol": "kgf",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "standard_load_kgf",
+                "label": "Standard Plunger Load",
+                "symbol": "Ps",
+                "unit_symbol": "kgf",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-SOIL-PROCTOR": {
+        "formula_code": "FORM_SOIL_PROCTOR",
+        "formula_name": "Dry Density (Standard Proctor)",
+        "description": "IS 2720 Part 7 dry density = bulk_density / (1 + w/100).",
+        "expression": "bulk_density_gcc / (1 + (moisture_pct / 100))",
+        "output_unit_symbol": "g/cm³",
+        "rounding_places": 3,
+        "input_parameters": [
+            {
+                "name": "bulk_density_gcc",
+                "label": "Bulk Wet Density",
+                "symbol": "gamma_b",
+                "unit_symbol": "g/cm³",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "moisture_pct",
+                "label": "Moisture Content",
+                "symbol": "w",
+                "unit_symbol": "%",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-WC-CHLOR": {
+        "formula_code": "FORM_WATER_CHLOR",
+        "formula_name": "Residual Free Chlorine",
+        "description": "IS 3025 Part 26 free residual chlorine concentration (mg/L).",
+        "expression": "((sample_titre_ml - blank_titre_ml) * titrant_factor * 1000) / sample_vol_ml",
+        "output_unit_symbol": "mg/L",
+        "rounding_places": 3,
+        "input_parameters": [
+            {
+                "name": "sample_titre_ml",
+                "label": "Sample Titre Volume",
+                "symbol": "Vs",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "blank_titre_ml",
+                "label": "Blank Titre Volume",
+                "symbol": "Vb",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "titrant_factor",
+                "label": "Equivalent Chlorine Factor",
+                "symbol": "F",
+                "unit_symbol": "mg/mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "sample_vol_ml",
+                "label": "Sample Volume",
+                "symbol": "V",
+                "unit_symbol": "mL",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-WC-TURB": {
+        "formula_code": "FORM_WATER_TURB",
+        "formula_name": "Sample Turbidity (with Dilution)",
+        "description": "IS 3025 Part 10 turbidity = reading_ntu * dilution_factor.",
+        "expression": "meter_reading_ntu * dilution_factor",
+        "output_unit_symbol": "NTU",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "meter_reading_ntu",
+                "label": "Nephelometer Reading",
+                "symbol": "T",
+                "unit_symbol": "NTU",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "dilution_factor",
+                "label": "Dilution Factor",
+                "symbol": "DF",
+                "unit_symbol": "",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+    "MT-TEST-001": {
+        "formula_code": "FORM_BENCH_RECOVERY",
+        "formula_name": "Benchmark Percentage Recovery",
+        "description": "QC recovery percentage = (measured / reference) * 100.",
+        "expression": "(measured_value / reference_value) * 100",
+        "output_unit_symbol": "%",
+        "rounding_places": 2,
+        "input_parameters": [
+            {
+                "name": "measured_value",
+                "label": "Measured QC Reading",
+                "symbol": "Xm",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+            {
+                "name": "reference_value",
+                "label": "Certified Reference Value",
+                "symbol": "Xr",
+                "unit_symbol": "mg/L",
+                "data_type": "NUMERIC",
+                "required": True,
+            },
+        ],
+    },
+}
+
+
+async def provision_curated_formulas_and_templates(session) -> dict[str, int]:
+    """Ensures platform units, published calculation formulas, and AUTO_DS templates exist for curated MasterTests."""
+    unit_by_symbol: dict[str, uuid.UUID] = {}
+    all_units = (
+        (await session.execute(select(MeasurementUnit).where(MeasurementUnit.tenant_id.is_(None))))
+        .scalars()
+        .all()
+    )
+    for u in all_units:
+        if u.symbol not in unit_by_symbol:
+            unit_by_symbol[u.symbol] = u.id
+
+    for sym, name, dim in CURATED_UNIT_SPECS:
+        if sym not in unit_by_symbol:
+            unit = MeasurementUnit(
+                tenant_id=None,
+                name=name,
+                symbol=sym,
+                dimension=dim,
+                base_unit_symbol=sym,
+                is_system=True,
+                is_active=True,
+            )
+            session.add(unit)
+            await session.flush()
+            unit_by_symbol[sym] = unit.id
+
+    updated_master_tests = 0
+    for mt_code, spec in CURATED_FORMULA_SPECS.items():
+        mt = (
+            await session.execute(
+                select(MasterTest).where(
+                    MasterTest.code == mt_code,
+                    MasterTest.tenant_id.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if mt is None:
+            continue
+
+        f_code = spec["formula_code"]
+        formula = (
+            await session.execute(
+                select(CalculationFormula).where(
+                    CalculationFormula.code == f_code,
+                    CalculationFormula.tenant_id.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if formula is None:
+            formula = CalculationFormula(
+                tenant_id=None,
+                code=f_code,
+                name=spec["formula_name"],
+                description=spec["description"],
+                is_active=True,
+            )
+            session.add(formula)
+            await session.flush()
+        else:
+            formula.name = spec["formula_name"]
+            formula.description = spec["description"]
+            formula.is_active = True
+
+        existing_fv = None
+        if formula.current_version_id is not None:
+            existing_fv = (
+                await session.execute(
+                    select(FormulaVersion).where(FormulaVersion.id == formula.current_version_id)
+                )
+            ).scalar_one_or_none()
+
+        output_unit_id = unit_by_symbol.get(spec["output_unit_symbol"])
+        if existing_fv is None or existing_fv.status != "PUBLISHED":
+            ast_tree = validate_and_parse_ast(spec["expression"])
+            ast_json = serialize_ast(ast_tree)
+            fv = FormulaVersion(
+                tenant_id=None,
+                formula_id=formula.id,
+                version_number=1 if existing_fv is None else (existing_fv.version_number + 1),
+                expression=spec["expression"],
+                ast_representation=ast_json,
+                input_parameters=spec["input_parameters"],
+                output_unit_id=output_unit_id,
+                rounding_places=spec["rounding_places"],
+                status="PUBLISHED",
+                is_locked=True,
+                approved_at=datetime.now(UTC),
+                change_summary="Curated platform standard formula",
+            )
+            session.add(fv)
+            await session.flush()
+            formula.current_version_id = fv.id
+            await session.flush()
+
+        # Repair missing or mis-linked formulas (e.g. FORM_MOIST_* on MT-CH-BOD or draft FORM_CALC_*)
+        should_relink = mt.formula_id is None
+        if mt.formula_id is not None and mt.formula_id != formula.id:
+            prev_formula = (
+                await session.execute(
+                    select(CalculationFormula).where(CalculationFormula.id == mt.formula_id)
+                )
+            ).scalar_one_or_none()
+            if (
+                prev_formula is None
+                or prev_formula.current_version_id is None
+                or (prev_formula.code or "").startswith(("FORM_MOIST_", "FORM_CALC_"))
+            ):
+                should_relink = True
+
+        if should_relink:
+            mt.formula_id = formula.id
+            updated_master_tests += 1
+
+        if mt.formula_id is not None:
+            await DatasheetService.ensure_template_for_master_test(
+                session, mt, formula_id=mt.formula_id
+            )
+            await MasterTestService._sync_unlocked_test_records_for_master_test(session, mt)
+
+    # Also ensure any tenant-scoped MasterTests (like TEST-MOIST-01) with a formula get AUTO_DS_* templates
+    extra_mts = (
+        (
+            await session.execute(
+                select(MasterTest).where(
+                    MasterTest.is_active.is_(True),
+                    MasterTest.formula_id.is_not(None),
+                    or_(
+                        MasterTest.datasheet_template_id.is_(None),
+                    ),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for mt in extra_mts:
+        if MasterTestService._is_curated_platform_master_test(mt) or mt.tenant_id is not None:
+            if (
+                mt.code
+                and mt.code.startswith(("TEST-", "MT-"))
+                and not mt.code.startswith(("MT-REG-", "MT-SEC-", "MT_", "TEST_"))
+            ):
+                await DatasheetService.ensure_template_for_master_test(
+                    session, mt, formula_id=mt.formula_id
+                )
+
+    sync_summary = await MasterTestService.sync_master_tests_to_labs(session)
+    return {
+        "updated_master_tests": updated_master_tests,
+        **sync_summary,
+    }
 
 
 async def seed_sample_lab_workflow():
@@ -408,6 +1040,9 @@ async def seed_sample_lab_workflow():
                 print(
                     f"[Seed] Created Numbering Sequence: {entity_type} (Prefix: {pfx}, Padding: {pad_len})"
                 )
+
+        provision_summary = await provision_curated_formulas_and_templates(session)
+        print(f"[Seed] Curated formulas & lab sync summary: {provision_summary}")
 
         await session.commit()
         print("\nAll sample test input and workflow data seeded successfully for Apex Lab!")

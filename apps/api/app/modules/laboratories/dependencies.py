@@ -286,7 +286,6 @@ async def get_current_lab_user(
 async def require_active_tenant(
     user: LabUser = Depends(get_current_lab_user),
     db: AsyncSession = Depends(get_db_session),
-    request: Request = Depends(),
     auth_service: LabAuthService = Depends(get_auth_service),
 ) -> LabUser:
     """FastAPI dependency enforcing the Dual-State Gatekeeper on operational endpoints.

@@ -37,6 +37,10 @@ class ScheduleConflictCheckRequest(BaseModel):
     technician_id: uuid.UUID | None = None
     equipment_id: uuid.UUID | None = None
     section_id: uuid.UUID | None = None
+    exclude_schedule_id: uuid.UUID | None = Field(
+        default=None,
+        description="Optional existing schedule ID to ignore (e.g., when rescheduling itself)",
+    )
 
 
 class ScheduleConflictCheckResponse(BaseModel):

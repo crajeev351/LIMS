@@ -334,6 +334,20 @@ class LabTestService:
         return cls._to_enabled_response(item, f_meta.get(item.id))
 
     @classmethod
+    async def sync_platform_tests_for_lab(
+        cls,
+        db: AsyncSession,
+        tenant_id: uuid.UUID,
+    ) -> dict[str, int]:
+        """Enables all curated active platform MasterTests for the current laboratory."""
+        from app.modules.catalogues.master_test_service import MasterTestService
+
+        return await MasterTestService.sync_master_tests_to_labs(
+            db=db,
+            tenant_ids=[tenant_id],
+        )
+
+    @classmethod
     async def assign_formula_to_enabled_test(
         cls,
         db: AsyncSession,
@@ -392,6 +406,12 @@ class LabTestService:
         # If MasterTest belongs to this tenant, update directly cleanly
         if item.master_test and item.master_test.tenant_id == tenant_id:
             item.master_test.formula_id = formula_id
+            if formula_id is not None:
+                from app.modules.testing_execution.datasheet_service import DatasheetService
+
+                await DatasheetService.ensure_template_for_master_test(
+                    db, item.master_test, formula_id=formula_id
+                )
 
         # Always persist tenant-level override cleanly in LaboratoryOperationalSettings.custom_settings
         # (preserves Module 3 constraint chk_custom_formula_prohibited keeping custom_formula_id NULL)

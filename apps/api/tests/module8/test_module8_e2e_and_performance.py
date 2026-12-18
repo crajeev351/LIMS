@@ -803,3 +803,32 @@ async def test_l814_50_test_report_generation_performance(db_session: AsyncSessi
     rep = await db_session.get(TestReport, version.report_id)
     assert rep is not None
     assert len(rep.ulr_number.split("-")) == 4
+
+
+def test_l814_browser_styled_pdf_rendering(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When headless Chrome/Edge is available, styled HTML renders to full PDF instead of stripped text."""
+    from app.modules.billing.document_utils import (
+        _find_headless_browser_binary,
+        generate_pdf_bytes_from_html,
+    )
+
+    if not _find_headless_browser_binary():
+        pytest.skip("No headless Chrome/Edge browser installed in environment")
+
+    monkeypatch.setenv("LIMS_FORCE_BROWSER_PDF", "1")
+    styled_html = (
+        "<!DOCTYPE html><html><head><style>"
+        "#header{position:running(header);}"
+        "#footer{position:running(footer);}"
+        ".sheet-banner{background:#f8cbad;font-weight:700;}"
+        "</style></head><body>"
+        "<div id='header'>Apex Diagnostic Central Laboratory</div>"
+        "<div id='footer'><div class='footer-center'>Page <span class='page-counter'></span></div></div>"
+        "<div class='report-sheet'><div class='sheet-banner'>Test Report</div>"
+        "<table border='1'><tr><th>Parameter</th><th>Value</th></tr>"
+        "<tr><td>BOD</td><td>40.00 mg/L</td></tr></table></div>"
+        "</body></html>"
+    )
+    pdf_bytes = generate_pdf_bytes_from_html(styled_html)
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert len(pdf_bytes) > 15000

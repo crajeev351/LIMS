@@ -529,6 +529,12 @@ class ReportPortalDeliveryService:
                 f"Report with status '{report.status}' cannot be downloaded as an active certificate."
             )
 
+        await ReportGenerationService.ensure_styled_pdf_for_version(
+            db=db,
+            version=version,
+            tenant_id=ctx.tenant_id,
+            report=report,
+        )
         ttl_seconds = int(cfg.get("presigned_url_ttl_seconds", 900))
         download_url: str | None = None
         storage_mode = "API_STREAM_FALLBACK"
@@ -622,8 +628,13 @@ class ReportPortalDeliveryService:
                 f"Report with status '{report.status}' cannot be streamed for download."
             )
 
-        pdf_bytes: bytes | None = None
-        if version.pdf_file_key:
+        pdf_bytes: bytes | None = await ReportGenerationService.ensure_styled_pdf_for_version(
+            db=db,
+            version=version,
+            tenant_id=ctx.tenant_id,
+            report=report,
+        )
+        if pdf_bytes is None and version.pdf_file_key:
             try:
                 storage = get_storage_service()
                 pdf_bytes, _ = storage.download_file(

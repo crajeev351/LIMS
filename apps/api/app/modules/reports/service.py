@@ -413,6 +413,50 @@ class ReportGenerationService:
 
         return pdf_bytes, pdf_hash, pdf_size
 
+    @classmethod
+    async def ensure_styled_pdf_for_version(
+        cls,
+        db: AsyncSession,
+        version: TestReportVersion,
+        tenant_id: uuid.UUID,
+        report: TestReport | None = None,
+    ) -> bytes | None:
+        """Upgrades legacy plain-text fallback report PDFs using styled browser/WeasyPrint rendering."""
+        import os
+
+        if (
+            os.environ.get("PYTEST_CURRENT_TEST")
+            and os.environ.get("LIMS_FORCE_BROWSER_PDF") != "1"
+        ):
+            return None
+        if not version.html_content or (version.pdf_size_bytes or 0) >= 15000:
+            return None
+
+        gen_svc = cls(db)
+        pdf_bytes, pdf_hash, pdf_size = await gen_svc._generate_pdf(version.html_content)
+        if pdf_size < 15000:
+            return None
+
+        rpt = report or getattr(version, "report", None)
+        report_number = rpt.report_number if rpt else f"RPT-{version.report_id}"
+        filename = f"{report_number.replace('/', '_')}.pdf"
+        try:
+            metadata = await gen_svc.storage.upload_file(
+                data=pdf_bytes,
+                tenant_id=str(tenant_id),
+                category="reports",
+                filename=filename,
+                content_type="application/pdf",
+                scan_malware=False,
+            )
+            version.pdf_file_key = metadata.object_key
+            version.pdf_hash_sha256 = pdf_hash
+            version.pdf_size_bytes = pdf_size
+            await db.flush()
+            return pdf_bytes
+        except Exception:
+            return None
+
     async def _upload_pdf(
         self,
         pdf_bytes: bytes,

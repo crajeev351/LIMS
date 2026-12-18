@@ -690,6 +690,15 @@ async def download_report_pdf(
             status_code=status.HTTP_404_NOT_FOUND, detail="PDF not generated for this version"
         )
 
+    upgraded = await ReportGenerationService.ensure_styled_pdf_for_version(
+        db=db,
+        version=version,
+        tenant_id=tenant_id,
+        report=version.report,
+    )
+    if upgraded is not None:
+        await db.commit()
+
     storage = get_storage_service()
     presigned_url = storage.generate_presigned_download_url(
         tenant_id=str(tenant_id),

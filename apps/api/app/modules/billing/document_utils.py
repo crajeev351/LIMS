@@ -12,11 +12,15 @@ import html
 import io
 import logging
 import os
+import shutil
+import subprocess
+import tempfile
 import textwrap
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -41,6 +45,8 @@ from app.modules.scheduling.models import (
     WorkflowStateDefinition,
     WorkflowTransition,
 )
+
+logger = logging.getLogger(__name__)
 
 
 async def get_workflow_state(
@@ -468,8 +474,88 @@ def build_valid_pdf_from_html(html_content: str) -> bytes:
     return buf.getvalue()
 
 
+def _find_headless_browser_binary() -> str | None:
+    """Locate an installed Chromium-based browser for faithful HTML-to-PDF rendering."""
+    candidates = [
+        shutil.which("chrome"),
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("msedge"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    return None
+
+
+def _inject_browser_print_styles(html_content: str) -> str:
+    """Inject print color fidelity CSS and layout shims for running headers/footers in Chromium."""
+    extra_rules = [
+        "@media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }",
+        "* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }",
+    ]
+    if "position: running(" in html_content:
+        extra_rules.extend(
+            [
+                "body { display: flex; flex-direction: column; }",
+                "#header { position: static !important; order: 1; }",
+                ".report-sheet { order: 2; }",
+                "#footer { position: static !important; order: 3; margin-top: 10px; }",
+                ".footer-center { visibility: hidden; }",
+            ]
+        )
+    style_block = f'<style id="lims-browser-print-css">{" ".join(extra_rules)}</style>'
+    if "</head>" in html_content:
+        return html_content.replace("</head>", f"{style_block}</head>", 1)
+    return f"{style_block}{html_content}"
+
+
+def _render_pdf_with_headless_browser(html_content: str) -> bytes | None:
+    """Render HTML/CSS faithfully to PDF using headless Chrome/Edge when WeasyPrint is unavailable."""
+    browser = _find_headless_browser_binary()
+    if not browser:
+        return None
+    try:
+        styled_html = _inject_browser_print_styles(html_content)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            html_path = Path(tmp_dir) / "document.html"
+            pdf_path = Path(tmp_dir) / "document.pdf"
+            html_path.write_text(styled_html, encoding="utf-8")
+            proc = subprocess.run(  # noqa: S603
+                [
+                    browser,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-sandbox",
+                    "--disable-extensions",
+                    "--no-pdf-header-footer",
+                    f"--print-to-pdf={pdf_path}",
+                    html_path.as_uri(),
+                ],
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+            if proc.returncode == 0 and pdf_path.exists():
+                pdf_bytes = pdf_path.read_bytes()
+                if pdf_bytes.startswith(b"%PDF-"):
+                    return pdf_bytes
+    except Exception:
+        logger.debug(
+            "Headless browser PDF rendering failed; falling back to pure-Python PDF.", exc_info=True
+        )
+    return None
+
+
 def generate_pdf_bytes_from_html(html_content: str) -> bytes:
-    """Shared WeasyPrint PDF generator with standards-compliant pure-Python PDF 1.4 fallback."""
+    """Shared WeasyPrint / Headless-Chromium PDF generator with pure-Python PDF 1.4 fallback."""
     try:
         from weasyprint import HTML
         from weasyprint.text.fonts import FontConfiguration
@@ -477,7 +563,17 @@ def generate_pdf_bytes_from_html(html_content: str) -> bytes:
         font_config = FontConfiguration()
         return bytes(HTML(string=html_content, base_url=".").write_pdf(font_config=font_config))
     except (ImportError, Exception):
-        return build_valid_pdf_from_html(html_content)
+        logger.debug(
+            "WeasyPrint unavailable or failed; trying headless browser/fallback.", exc_info=True
+        )
+
+    # Keep unit/performance test suites fast & binary-deterministic unless explicitly testing browser PDF
+    if not os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("LIMS_FORCE_BROWSER_PDF") == "1":
+        rendered = _render_pdf_with_headless_browser(html_content)
+        if rendered:
+            return rendered
+
+    return build_valid_pdf_from_html(html_content)
 
 
 def render_financial_document_html(

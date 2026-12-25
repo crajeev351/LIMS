@@ -200,6 +200,39 @@
   }
 }
 
+@keyframes glowShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes glowSheen {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-20deg);
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-20deg);
+  }
+}
+
 /* KAVRON Surface & Container Classes (Flat, crisp 1px borders — anti-AI aesthetic) */
 @layer components {
   .animate-page-flow {
@@ -323,6 +356,36 @@
     @apply bg-surface-muted border border-line px-2.5 py-0.5 rounded-md text-xs font-medium text-ink;
   }
 
+  /* Glow effect animated utilities (GPU-composited) */
+  .glow-sheen-white::after,
+  .glow-sheen-blue::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    animation: glowSheen 3.2s var(--ease-butter) infinite;
+    will-change: transform;
+  }
+
+  .glow-sheen-white::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+  }
+
+  .glow-sheen-blue::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 62, 237, 0.16) 50%,
+      transparent 100%
+    );
+  }
+
   /* KAVRON Component Button Classes */
   .btn-kavron-primary {
     @apply bg-primary hover:bg-primary-700 text-white font-medium rounded-lg disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed;
@@ -345,7 +408,9 @@
   .animate-toast-slide,
   .animate-drawer-slide,
   .animate-in,
-  .skeleton-bar::after {
+  .skeleton-bar::after,
+  .glow-sheen-white::after,
+  .glow-sheen-blue::after {
     animation: none !important;
   }
 

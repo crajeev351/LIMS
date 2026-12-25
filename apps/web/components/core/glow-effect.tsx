@@ -1,67 +1,60 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 
-interface GlowEffectProps {
+export interface GlowEffectProps {
   colors?: string[];
   mode?: "colorShift" | "static" | "pulse";
-  blur?: "soft" | "medium" | "strong";
+  blur?: "none" | "subtle" | "soft" | "medium" | "strong";
   duration?: number;
   scale?: number;
   className?: string;
 }
 
+const BLUR_CLASS_MAP: Record<NonNullable<GlowEffectProps["blur"]>, string> = {
+  none: "blur-none",
+  subtle: "blur-[2px]",
+  soft: "blur-sm",
+  medium: "blur-md",
+  strong: "blur-xl",
+};
+
 export function GlowEffect({
-  colors = ["#3B82F6", "#60A5FA", "#93C5FD", "#2563EB"],
+  colors = ["#003EED", "#3B82F6", "#60A5FA", "#003EED"],
   mode = "colorShift",
   blur = "soft",
   duration = 3,
-  scale = 0.9,
+  scale = 1,
   className = "",
 }: GlowEffectProps) {
-  const [hue, setHue] = useState(0);
+  const safeColors = colors.length >= 2 ? colors : [colors[0] || "#003EED", colors[0] || "#003EED"];
+  const gradient = `linear-gradient(120deg, ${safeColors.join(", ")}, ${safeColors[0]})`;
 
-  useEffect(() => {
-    if (mode !== "colorShift") return;
-
-    const interval = setInterval(
-      () => {
-        setHue((prev) => (prev + 1) % 360);
-      },
-      (duration * 1000) / 360
-    );
-
-    return () => clearInterval(interval);
-  }, [mode, duration]);
-
-  const blurValue = blur === "soft" ? "blur-md" : blur === "strong" ? "blur-xl" : "blur-lg";
-
-  const gradientColors = colors.map((color) => color);
+  const animationStyle: React.CSSProperties =
+    mode === "colorShift"
+      ? {
+          backgroundImage: gradient,
+          backgroundSize: "240% 240%",
+          animation: `glowShift ${duration}s ease-in-out infinite`,
+        }
+      : mode === "pulse"
+        ? {
+            backgroundImage: gradient,
+            backgroundSize: "200% 200%",
+            animation: `glowPulse ${duration}s ease-in-out infinite`,
+          }
+        : {
+            backgroundImage: gradient,
+          };
 
   return (
     <div
-      className={`absolute -inset-0.5 rounded-lg ${blurValue} opacity-75 z-0 pointer-events-none ${className}`}
-    >
-      <div
-        className="absolute inset-0 rounded-lg"
-        style={{
-          background: `linear-gradient(90deg, ${gradientColors.join(", ")}, ${gradientColors[0]})`,
-          filter: blur === "soft" ? "blur(8px)" : blur === "strong" ? "blur(12px)" : "blur(10px)",
-          scale: mode === "pulse" ? `${scale * 1.1}` : "1",
-          opacity: mode === "pulse" ? 0.5 : 0.75,
-        }}
-      />
-      {mode === "colorShift" && (
-        <div
-          className="absolute inset-0 rounded-lg transition-all duration-100"
-          style={{
-            background: `linear-gradient(90deg, hsl(${hue}, 100%, 60%), hsl(${
-              (hue + 60) % 360
-            }, 100%, 60%), hsl(${(hue + 120) % 360}, 100%, 60%))`,
-            scale: scale,
-          }}
-        />
-      )}
-    </div>
+      aria-hidden="true"
+      style={{
+        transform: `scale(${scale})`,
+        ...animationStyle,
+      }}
+      className={`pointer-events-none absolute -inset-[2px] z-0 rounded-xl opacity-90 will-change-transform ${BLUR_CLASS_MAP[blur]} ${className}`}
+    />
   );
 }

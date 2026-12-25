@@ -1,0 +1,738 @@
+/* Exact Imperium LIMS Sign-In Design System (scoped to /login) */
+.imperium-login-shell {
+  --imperium-blue: #2858d8;
+  --imperium-blue-dark: #1944b7;
+  display: grid;
+  grid-template-columns: minmax(390px, 0.92fr) minmax(500px, 1.08fr);
+  min-height: 100vh;
+  min-height: 100svh;
+  color: #1e293b;
+  background: #fff;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+.imperium-login-shell .brand-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: clamp(32px, 4.2vw, 68px) clamp(34px, 5.3vw, 86px);
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 80% 72%, rgba(35, 86, 152, 0.34), transparent 42%),
+    linear-gradient(146deg, #10233e 0%, #142b49 55%, #172f50 100%);
+  isolation: isolate;
+}
+
+.imperium-login-shell .panel-grid {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0.17;
+  background-image:
+    linear-gradient(rgba(195, 216, 246, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(195, 216, 246, 0.13) 1px, transparent 1px);
+  background-size: 58px 58px;
+  mask-image: linear-gradient(150deg, black 0%, transparent 82%);
+  -webkit-mask-image: linear-gradient(150deg, black 0%, transparent 82%);
+}
+
+.imperium-login-shell .panel-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(194, 218, 252, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.imperium-login-shell .panel-orbit-one {
+  width: 470px;
+  height: 470px;
+  right: -220px;
+  bottom: 13%;
+  box-shadow:
+    0 0 0 42px rgba(194, 218, 252, 0.025),
+    0 0 0 86px rgba(194, 218, 252, 0.02);
+}
+
+.imperium-login-shell .panel-orbit-two {
+  width: 260px;
+  height: 260px;
+  right: -116px;
+  bottom: calc(13% + 105px);
+  border-color: rgba(194, 218, 252, 0.18);
+}
+
+.imperium-login-shell .brand-lockup {
+  display: inline-flex;
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  gap: 13px;
+  width: fit-content;
+  text-decoration: none;
+  color: inherit;
+}
+
+.imperium-login-shell .brand-mark {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, #3473f1, #2450d1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 13px;
+  box-shadow: 0 6px 18px rgba(3, 16, 43, 0.24);
+}
+
+.imperium-login-shell .brand-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.imperium-login-shell .brand-wordmark {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.imperium-login-shell .brand-wordmark span {
+  color: #b8c8df;
+  font-weight: 450;
+}
+
+.imperium-login-shell .brand-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: auto 0;
+  padding: 76px 0 70px;
+  animation: imperium-rise-in 0.55s ease both;
+}
+
+.imperium-login-shell .eyebrow,
+.imperium-login-shell .form-kicker,
+.imperium-login-shell .topbar-label,
+.imperium-login-shell .environment-badge,
+.imperium-login-shell .art-caption {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.imperium-login-shell .brand-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  color: #b2c1d5;
+}
+
+.imperium-login-shell .eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #92e0c3;
+  box-shadow: 0 0 0 4px rgba(146, 224, 195, 0.12);
+}
+
+.imperium-login-shell .brand-copy h2 {
+  max-width: 450px;
+  margin: 0;
+  font-size: clamp(42px, 5.1vw, 70px);
+  line-height: 1.05;
+  font-weight: 520;
+  letter-spacing: -0.058em;
+}
+
+.imperium-login-shell .brand-copy h2 em {
+  color: #a8c7ff;
+  font-style: normal;
+}
+
+.imperium-login-shell .brand-copy > p {
+  max-width: 390px;
+  margin: 23px 0 0;
+  color: #b5c2d4;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.imperium-login-shell .assurance-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  max-width: 390px;
+  margin-top: 48px;
+  padding: 16px 17px;
+  border: 1px solid rgba(200, 220, 246, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.imperium-login-shell .assurance-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: #c4d7ff;
+  border: 1px solid rgba(190, 212, 248, 0.15);
+  border-radius: 11px;
+  background: rgba(86, 130, 210, 0.15);
+}
+
+.imperium-login-shell .assurance-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.imperium-login-shell .assurance-title {
+  color: #f2f6fc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.imperium-login-shell .assurance-subtitle {
+  color: #aabbd0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.imperium-login-shell .assurance-check {
+  margin-left: auto;
+  color: #93e0bd;
+  flex-shrink: 0;
+}
+
+.imperium-login-shell .panel-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #8fa3bd;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+.imperium-login-shell .panel-footer-line {
+  display: block;
+  width: 25px;
+  height: 1px;
+  background: #6884a8;
+}
+
+.imperium-login-shell .art-caption {
+  position: absolute;
+  right: 42px;
+  bottom: 42px;
+  color: rgba(196, 214, 239, 0.48);
+  font-size: 9px;
+  letter-spacing: 0.11em;
+}
+
+.imperium-login-shell .art-caption span {
+  margin-right: 8px;
+  color: #a9c4ed;
+}
+
+.imperium-login-shell .login-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0 clamp(30px, 5.5vw, 90px);
+  background: linear-gradient(115deg, #fff 0%, #fff 55%, #fcfdff 100%);
+}
+
+.imperium-login-shell .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 80px;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.imperium-login-shell .topbar-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #8090a5;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+.imperium-login-shell .topbar-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #71c7a6;
+  box-shadow: 0 0 0 4px rgba(113, 199, 166, 0.12);
+}
+
+.imperium-login-shell .environment-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  color: #738198;
+  border: 1px solid #e8edf2;
+  border-radius: 7px;
+  background: #fafbfd;
+  font-size: 8px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.imperium-login-shell .environment-badge span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e6ae43;
+}
+
+.imperium-login-shell .login-content {
+  width: 100%;
+  max-width: 438px;
+  margin: auto;
+  padding: 56px 0 38px;
+  animation: imperium-rise-in 0.55s ease 0.06s both;
+}
+
+.imperium-login-shell .form-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+  color: var(--imperium-blue);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+.imperium-login-shell .kicker-rule {
+  width: 20px;
+  height: 1px;
+  background: #6e91e8;
+}
+
+.imperium-login-shell .login-content h1 {
+  margin: 0;
+  color: #172337;
+  font-size: clamp(29px, 3vw, 36px);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.imperium-login-shell .form-intro {
+  max-width: 385px;
+  margin: 12px 0 32px;
+  color: #748196;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.imperium-login-shell .login-form {
+  display: grid;
+  gap: 21px;
+}
+
+.imperium-login-shell .form-field {
+  display: grid;
+  gap: 9px;
+}
+
+.imperium-login-shell .field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.imperium-login-shell .field-label {
+  color: #28364a;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.imperium-login-shell .input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border: 1px solid #dfe5ed;
+  border-radius: 9px;
+  background: #fff;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.imperium-login-shell .input-wrap:focus-within {
+  border-color: #7394ea;
+  box-shadow: 0 0 0 4px rgba(40, 88, 216, 0.1);
+}
+
+.imperium-login-shell .input-wrap.has-error {
+  border-color: #dc2626;
+}
+
+.imperium-login-shell .input-icon {
+  position: absolute;
+  left: 15px;
+  flex: none;
+  color: #8b98aa;
+  pointer-events: none;
+}
+
+.imperium-login-shell .field-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 15px 0 45px;
+  color: #1d2a3d;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  background: transparent;
+  font-size: 13px;
+}
+
+.imperium-login-shell .field-input::placeholder {
+  color: #a1abba;
+  opacity: 1;
+}
+
+.imperium-login-shell .field-input:focus-visible {
+  outline: 0;
+}
+
+.imperium-login-shell .password-input {
+  padding-right: 50px;
+}
+
+.imperium-login-shell .password-toggle {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: #8592a5;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease;
+}
+
+.imperium-login-shell .password-toggle:hover {
+  color: var(--imperium-blue);
+  background: #f2f6ff;
+}
+
+.imperium-login-shell .text-action {
+  padding: 2px 0;
+  color: var(--imperium-blue);
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 580;
+  text-decoration: none;
+}
+
+.imperium-login-shell .text-action:hover,
+.imperium-login-shell .license-action:hover {
+  color: var(--imperium-blue-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.imperium-login-shell .sign-in-button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 3px;
+  padding: 0 18px;
+  color: #fff;
+  border: 1px solid #2858d8;
+  border-radius: 9px;
+  background: linear-gradient(105deg, #2858d8, #2451ca);
+  box-shadow: 0 7px 16px rgba(40, 88, 216, 0.17);
+  font-size: 13px;
+  font-weight: 630;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.imperium-login-shell .sign-in-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(105deg, #214fc9, #1e45b5);
+  box-shadow: 0 10px 22px rgba(40, 88, 216, 0.23);
+}
+
+.imperium-login-shell .sign-in-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.imperium-login-shell .sign-in-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.imperium-login-shell .audit-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 27px;
+  padding: 18px 0 0;
+  border-top: 1px solid #edf0f4;
+}
+
+.imperium-login-shell .audit-icon {
+  display: grid;
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  color: #627caa;
+  border: 1px solid #e6ebf2;
+  border-radius: 9px;
+  background: #f9fbfe;
+}
+
+.imperium-login-shell .audit-note p {
+  display: grid;
+  gap: 4px;
+  margin: 1px 0 0;
+}
+
+.imperium-login-shell .audit-note strong {
+  color: #35445b;
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.imperium-login-shell .audit-note p span {
+  color: #8490a1;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.imperium-login-shell .license-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 19px;
+  border-top: 1px solid #f0f2f5;
+  color: #8893a2;
+  font-size: 11px;
+}
+
+.imperium-login-shell .license-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  color: #40536f;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.imperium-login-shell .license-action > svg:first-child {
+  color: #7187aa;
+}
+
+.imperium-login-shell .license-arrow {
+  margin-left: 1px;
+  color: #9aa6b5;
+  transition: transform 0.18s ease;
+}
+
+.imperium-login-shell .license-action:hover .license-arrow {
+  transform: translateX(2px);
+}
+
+.imperium-login-shell .page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  color: #9aa4b2;
+  border-top: 1px solid #f2f4f7;
+  font-size: 10px;
+}
+
+.imperium-login-shell .footer-separator {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #b6bfca;
+}
+
+.imperium-login-shell .footer-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #5877ba;
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.imperium-login-shell .footer-back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes imperium-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 940px) {
+  .imperium-login-shell {
+    grid-template-columns: minmax(320px, 0.8fr) minmax(420px, 1.2fr);
+  }
+  .imperium-login-shell .brand-panel {
+    padding-inline: 34px;
+  }
+  .imperium-login-shell .login-main {
+    padding-inline: clamp(28px, 5vw, 54px);
+  }
+  .imperium-login-shell .brand-copy h2 {
+    font-size: clamp(40px, 5.6vw, 57px);
+  }
+}
+
+@media (max-width: 760px) {
+  .imperium-login-shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .imperium-login-shell .brand-panel {
+    min-height: auto;
+    padding: 22px clamp(22px, 6vw, 48px) 27px;
+  }
+  .imperium-login-shell .brand-mark {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .imperium-login-shell .brand-copy {
+    padding: 31px 0 0;
+  }
+  .imperium-login-shell .brand-eyebrow {
+    margin-bottom: 11px;
+    font-size: 8px;
+  }
+  .imperium-login-shell .brand-copy h2 {
+    max-width: 510px;
+    font-size: clamp(31px, 8vw, 42px);
+  }
+  .imperium-login-shell .brand-copy > p {
+    max-width: 470px;
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .imperium-login-shell .assurance-card,
+  .imperium-login-shell .panel-footer,
+  .imperium-login-shell .art-caption {
+    display: none;
+  }
+  .imperium-login-shell .panel-orbit-one {
+    width: 260px;
+    height: 260px;
+    right: -120px;
+    bottom: -145px;
+  }
+  .imperium-login-shell .panel-orbit-two {
+    width: 170px;
+    height: 170px;
+    right: -75px;
+    bottom: -98px;
+  }
+  .imperium-login-shell .login-main {
+    flex: 1;
+    min-height: auto;
+    padding: 0 clamp(22px, 6vw, 48px);
+  }
+  .imperium-login-shell .topbar {
+    min-height: 61px;
+  }
+  .imperium-login-shell .login-content {
+    max-width: 500px;
+    padding: 39px 0 32px;
+  }
+  .imperium-login-shell .login-content h1 {
+    font-size: clamp(27px, 7vw, 34px);
+  }
+  .imperium-login-shell .form-intro {
+    margin-bottom: 25px;
+    font-size: 13px;
+  }
+  .imperium-login-shell .page-footer {
+    min-height: 56px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .imperium-login-shell .environment-badge {
+    padding: 7px 8px;
+    font-size: 7px;
+    letter-spacing: 0.06em;
+  }
+  .imperium-login-shell .topbar-label {
+    font-size: 8px;
+  }
+  .imperium-login-shell .brand-copy h2 {
+    max-width: 340px;
+  }
+  .imperium-login-shell .license-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+}

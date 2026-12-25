@@ -455,7 +455,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-ink-subtle hover:text-ink hover:bg-surface-muted"
+                className="p-1.5 rounded-lg text-ink-subtle hover:text-ink hover:bg-surface-muted transition-all duration-180 ease-butter"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -475,7 +475,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={effectiveOnLogout}
-                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-status-error bg-status-error/10 hover:bg-status-error/20"
+                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-status-error bg-status-error/10 hover:bg-status-error/20 transition-all duration-180 ease-butter"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Log Out</span>
@@ -494,7 +494,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-lg text-ink-subtle hover:bg-surface-muted"
+              className="md:hidden p-2 rounded-lg text-ink-subtle hover:bg-surface-muted transition-all duration-180 ease-butter"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -518,20 +518,20 @@ export function DashboardShell({
             </nav>
           </div>
 
-          {/* Topbar Right Badges (Matches Stitch) */}
+          {/* Topbar Right Badges (Smooth transitions) */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline-flex text-[10.5px] font-semibold uppercase tracking-[0.04em] px-2 py-1 rounded-md bg-surface-muted text-ink-muted">
+            <span className="hidden sm:inline-flex text-[10.5px] font-semibold uppercase tracking-[0.04em] px-2 py-1 rounded-md bg-surface-muted text-ink-muted transition-all duration-180 ease-butter">
               {env.NEXT_PUBLIC_APP_ENV}
             </span>
 
-            <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.02em] text-ink bg-surface border border-line-strong px-2 py-1 rounded-md">
+            <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.02em] text-ink bg-surface border border-line-strong px-2 py-1 rounded-md transition-all duration-180 ease-butter">
               <span>ISO/IEC 17025</span>
             </div>
 
             {portalType === "lab" && (
               <Link
                 href="/lab/notifications"
-                className="relative inline-flex items-center justify-center w-8 h-8 text-ink-muted bg-surface border border-line-strong hover:border-primary hover:text-primary rounded-lg transition-colors duration-100"
+                className="relative inline-flex items-center justify-center w-8 h-8 text-ink-muted bg-surface border border-line-strong hover:border-primary hover:text-primary rounded-lg transition-all duration-180 ease-butter"
                 title="Notifications & SLA Escalations"
                 aria-label="Notifications"
               >

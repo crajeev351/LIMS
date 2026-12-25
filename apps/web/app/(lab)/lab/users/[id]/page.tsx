@@ -264,13 +264,13 @@ export default function LabUserDetailPage() {
           onLogout={logout}
         >
           <div className="p-8 text-center space-y-4">
-            <h3 className="text-base font-bold text-[#0E0E0F]">Employee Not Found</h3>
-            <p className="text-xs text-[#8794A2]">
+            <h3 className="text-base font-bold text-ink">Employee Not Found</h3>
+            <p className="text-xs text-ink-subtle">
               The requested employee record does not exist or has been removed.
             </p>
             <Link
               href="/lab/users"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Directory</span>
@@ -298,18 +298,18 @@ export default function LabUserDetailPage() {
             <div className="flex items-center gap-3">
               <Link
                 href="/lab/users"
-                className="p-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] hover:bg-[#EDF0F3]/50 transition"
+                className="p-2 rounded-xl border border-line bg-white text-ink hover:bg-surface-muted/50 transition"
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
+                  <h2 className="text-xl font-bold tracking-tight text-ink">
                     {employee.full_name}
                   </h2>
                   <StatusBadge status={employee.status} size="sm" />
                 </div>
-                <div className="flex items-center gap-2 text-2xs text-[#8794A2] mt-0.5">
+                <div className="flex items-center gap-2 text-2xs text-ink-subtle mt-0.5">
                   <span className="font-mono">{employee.employee_id}</span>
                   <span>•</span>
                   <span>{employee.email}</span>
@@ -323,7 +323,7 @@ export default function LabUserDetailPage() {
               <button
                 type="button"
                 onClick={handleRevokeAllSessions}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EDF0F3] bg-white text-xs font-semibold text-rose-700 hover:bg-rose-50 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-line bg-white text-xs font-semibold text-status-error-ink hover:bg-status-error-tint transition"
               >
                 <Shield className="w-3.5 h-3.5" />
                 <span>Revoke All Sessions</span>
@@ -331,7 +331,7 @@ export default function LabUserDetailPage() {
               <button
                 type="button"
                 onClick={handleDeleteEmployee}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-status-error/25 bg-status-error-tint text-xs font-semibold text-status-error-ink hover:bg-status-error-tint transition"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete Employee</span>
@@ -343,15 +343,15 @@ export default function LabUserDetailPage() {
             {/* Top Grid: Personal & Organizational Details */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left Column: Core Identity */}
-              <div className="glass-card p-6 rounded-2xl space-y-4 lg:col-span-2">
-                <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2 border-b border-[#EDF0F3] pb-3">
-                  <User className="w-4 h-4 text-[#003EED]" />
+              <div className="bg-surface border border-line rounded-xl p-6 rounded-2xl space-y-4 lg:col-span-2">
+                <h3 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-line pb-3">
+                  <User className="w-4 h-4 text-primary" />
                   <span>Employee Identity & Contact Details</span>
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Full Name *
                     </label>
                     <input
@@ -359,24 +359,24 @@ export default function LabUserDetailPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Official Email Address (Locked)
                     </label>
                     <input
                       type="email"
                       value={employee.email}
                       disabled
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 text-[#8794A2] cursor-not-allowed"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-surface-muted/30 text-ink-subtle cursor-not-allowed"
                     />
                   </div>
 
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Mobile Number *
                     </label>
                     <input
@@ -384,12 +384,12 @@ export default function LabUserDetailPage() {
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Designation / Title
                     </label>
                     <input
@@ -397,12 +397,12 @@ export default function LabUserDetailPage() {
                       value={designation}
                       onChange={(e) => setDesignation(e.target.value)}
                       placeholder="e.g. Senior Pathologist"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Department Name
                     </label>
                     <input
@@ -411,7 +411,7 @@ export default function LabUserDetailPage() {
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
                       placeholder="e.g. Building Materials, Test"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                     <datalist id="dept-options">
                       {sections.map((s) => (
@@ -421,13 +421,13 @@ export default function LabUserDetailPage() {
                   </div>
 
                   <div>
-                    <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                    <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                       Reports To (Manager)
                     </label>
                     <select
                       value={managerId}
                       onChange={(e) => setManagerId(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="">No Manager (Self / Facility Head)</option>
                       {(potentialManagers || []).map((m: any) => (
@@ -440,7 +440,7 @@ export default function LabUserDetailPage() {
                 </div>
 
                 <div>
-                  <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                  <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                     Professional Qualifications & Licensure
                   </label>
                   <textarea
@@ -448,12 +448,12 @@ export default function LabUserDetailPage() {
                     value={qualifications}
                     onChange={(e) => setQualifications(e.target.value)}
                     placeholder="e.g. MD Pathology, NABL Certified Signatory, ISO 15189 Internal Auditor"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block mb-1">
+                  <label className="text-2xs font-bold uppercase tracking-wider text-ink-subtle block mb-1">
                     Professional Biography
                   </label>
                   <textarea
@@ -461,19 +461,19 @@ export default function LabUserDetailPage() {
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder="Brief background or notes on specializations..."
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
 
               {/* Right Column: Roles & Privileges Selection */}
-              <div className="glass-card p-6 rounded-2xl space-y-4">
-                <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2 border-b border-[#EDF0F3] pb-3">
-                  <KeyRound className="w-4 h-4 text-[#003EED]" />
+              <div className="bg-surface border border-line rounded-xl p-6 rounded-2xl space-y-4">
+                <h3 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-line pb-3">
+                  <KeyRound className="w-4 h-4 text-primary" />
                   <span>Assigned Laboratory Roles</span>
                 </h3>
 
-                <p className="text-2xs text-[#8794A2]">
+                <p className="text-2xs text-ink-subtle">
                   Select one or more functional roles. Privileges are aggregated additively.
                 </p>
 
@@ -485,27 +485,27 @@ export default function LabUserDetailPage() {
                         key={r.id}
                         className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
                           isChecked
-                            ? "bg-blue-50/50 border-blue-200 text-[#003EED]"
-                            : "bg-white border-[#EDF0F3] text-[#0E0E0F] hover:bg-[#EDF0F3]/30"
+                            ? "bg-status-info-tint/60 border-primary/20 text-primary"
+                            : "bg-white border-line text-ink hover:bg-surface-muted/30"
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleRoleToggle(r.id)}
-                          className="mt-0.5 rounded text-[#003EED] focus:ring-[#003EED]"
+                          className="mt-0.5 rounded text-primary focus:ring-primary"
                         />
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
                             <span className="font-bold">{r.name}</span>
                             {r.is_system_template && (
-                              <span className="text-3xs uppercase tracking-wider px-1.5 py-0.2 rounded bg-slate-100 text-[#8794A2]">
+                              <span className="text-3xs uppercase tracking-wider px-1.5 py-0.2 rounded bg-surface-muted text-ink-subtle">
                                 System
                               </span>
                             )}
                           </div>
                           {r.description && (
-                            <p className="text-2xs text-[#8794A2] mt-0.5">{r.description}</p>
+                            <p className="text-2xs text-ink-subtle mt-0.5">{r.description}</p>
                           )}
                         </div>
                       </label>
@@ -516,12 +516,12 @@ export default function LabUserDetailPage() {
             </div>
 
             {/* Bottom Row: Section Assignments */}
-            <div className="glass-card p-6 rounded-2xl space-y-4">
-              <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2 border-b border-[#EDF0F3] pb-3">
-                <FolderTree className="w-4 h-4 text-[#003EED]" />
+            <div className="bg-surface border border-line rounded-xl p-6 rounded-2xl space-y-4">
+              <h3 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-line pb-3">
+                <FolderTree className="w-4 h-4 text-primary" />
                 <span>Testing Department & Section Assignments</span>
               </h3>
-              <p className="text-2xs text-[#8794A2]">
+              <p className="text-2xs text-ink-subtle">
                 Configure which diagnostic sections this employee can access, and designate one
                 primary section for standard reporting.
               </p>
@@ -537,8 +537,8 @@ export default function LabUserDetailPage() {
                       key={sec.id}
                       className={`p-3 rounded-xl border transition ${
                         isAssigned
-                          ? "bg-blue-50/30 border-blue-200"
-                          : "bg-white border-[#EDF0F3] opacity-70"
+                          ? "bg-status-info-tint/30 border-primary/20"
+                          : "bg-white border-line opacity-70"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -547,22 +547,22 @@ export default function LabUserDetailPage() {
                             type="checkbox"
                             checked={isAssigned}
                             onChange={() => handleSectionToggle(sec.id)}
-                            className="rounded text-[#003EED] focus:ring-[#003EED]"
+                            className="rounded text-primary focus:ring-primary"
                           />
-                          <span className="text-xs font-bold text-[#0E0E0F]">{sec.name}</span>
+                          <span className="text-xs font-bold text-ink">{sec.name}</span>
                         </label>
-                        <span className="text-2xs font-mono text-[#8794A2]">{sec.code}</span>
+                        <span className="text-2xs font-mono text-ink-subtle">{sec.code}</span>
                       </div>
 
                       {isAssigned && (
-                        <div className="mt-2 pt-2 border-t border-blue-100 flex items-center justify-between">
+                        <div className="mt-2 pt-2 border-t border-primary/15 flex items-center justify-between">
                           <button
                             type="button"
                             onClick={() => handleSetPrimarySection(sec.id)}
                             className={`text-2xs font-semibold px-2 py-0.5 rounded transition ${
                               isPrimary
-                                ? "bg-[#003EED] text-white"
-                                : "text-[#8794A2] hover:text-[#003EED] bg-white border border-[#EDF0F3]"
+                                ? "bg-primary text-white"
+                                : "text-ink-subtle hover:text-primary bg-white border border-line"
                             }`}
                           >
                             {isPrimary ? "Primary Section" : "Make Primary"}
@@ -576,17 +576,17 @@ export default function LabUserDetailPage() {
             </div>
 
             {/* Save Button Bar */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#EDF0F3]">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
               <Link
                 href="/lab/users"
-                className="px-4 py-2 rounded-xl border border-[#EDF0F3] bg-white text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]/40 transition"
+                className="px-4 py-2 rounded-xl border border-line bg-white text-xs font-semibold text-ink hover:bg-surface-muted/40 transition"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm shadow-[#003EED]/20 transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700 shadow-[#003EED]/20 transition disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSaving ? "Saving..." : "Save Profile & Privileges"}</span>
@@ -595,39 +595,37 @@ export default function LabUserDetailPage() {
           </form>
 
           {/* Active Sessions Section */}
-          <div className="glass-card p-6 rounded-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#EDF0F3] pb-3">
+          <div className="bg-surface border border-line rounded-xl p-6 rounded-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
-                  <Laptop className="w-4 h-4 text-[#003EED]" />
+                <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                  <Laptop className="w-4 h-4 text-primary" />
                   <span>Logged In Browser & Device Sessions</span>
                 </h3>
-                <p className="text-xs text-[#8794A2]">
+                <p className="text-xs text-ink-subtle">
                   Active credentials and device tokens registered to this user account.
                 </p>
               </div>
             </div>
 
             {sessions.length > 0 ? (
-              <div className="divide-y divide-[#EDF0F3]">
+              <div className="divide-y divide-line">
                 {sessions.map((s) => (
                   <div key={s.id} className="py-3 flex items-center justify-between text-xs">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#0E0E0F]">
-                          {s.device_info || "Web Browser"}
-                        </span>
+                        <span className="font-bold text-ink">{s.device_info || "Web Browser"}</span>
                         {s.is_active ? (
-                          <span className="px-1.5 py-0.5 rounded text-3xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="px-1.5 py-0.5 rounded text-3xs font-bold bg-status-success-tint text-status-success-ink border border-status-success/25">
                             Active
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-3xs font-bold bg-slate-100 text-[#8794A2]">
+                          <span className="px-1.5 py-0.5 rounded text-3xs font-bold bg-surface-muted text-ink-subtle">
                             Revoked
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-2xs text-[#8794A2]">
+                      <div className="flex items-center gap-2 text-2xs text-ink-subtle">
                         <span>IP: {s.ip_address || "127.0.0.1"}</span>
                         <span>•</span>
                         <span>Last Activity: {new Date(s.last_activity_at).toLocaleString()}</span>
@@ -640,7 +638,7 @@ export default function LabUserDetailPage() {
                       <button
                         type="button"
                         onClick={() => handleRevokeSession(s.id)}
-                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition"
+                        className="p-1.5 rounded-lg text-status-error hover:bg-status-error-tint transition"
                         title="Kill Session"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -650,7 +648,7 @@ export default function LabUserDetailPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[#8794A2] py-4 text-center">
+              <p className="text-xs text-ink-subtle py-4 text-center">
                 No active device sessions found for this employee.
               </p>
             )}

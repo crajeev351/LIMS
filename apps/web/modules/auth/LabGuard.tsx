@@ -41,7 +41,7 @@ export function LabGuard({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
+      <div className="min-h-screen flex items-center justify-center bg-surface-muted/40">
         <LoadingSpinner size="lg" label="Validating laboratory credentials..." />
       </div>
     );
@@ -49,7 +49,7 @@ export function LabGuard({ children }: { children: ReactNode }) {
 
   if (!isAuthenticated || !isRoleAuthorized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
+      <div className="min-h-screen flex items-center justify-center bg-surface-muted/40">
         <LoadingSpinner size="lg" label="Redirecting to your workspace..." />
       </div>
     );

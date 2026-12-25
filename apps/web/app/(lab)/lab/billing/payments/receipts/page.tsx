@@ -72,7 +72,7 @@ export default function PaymentReceiptsPage() {
       key: "receipt_number",
       header: "Receipt #",
       render: (r) => (
-        <span className="font-mono font-bold text-slate-900">{r.receipt?.receipt_number}</span>
+        <span className="font-mono font-bold text-ink">{r.receipt?.receipt_number}</span>
       ),
     },
     {
@@ -80,10 +80,10 @@ export default function PaymentReceiptsPage() {
       header: "Company / Invoice",
       render: (r) => (
         <div className="text-xs">
-          <div className="font-semibold text-slate-900">
+          <div className="font-semibold text-ink">
             {r.customer_name || r.customer_id?.slice(0, 8) || "Customer"}
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-ink-muted">
             {r.primary_invoice_number ? `${r.primary_invoice_number} • ` : ""}
             Remaining Due:{" "}
             <strong>
@@ -110,7 +110,7 @@ export default function PaymentReceiptsPage() {
       header: "Unallocated Credit",
       align: "right",
       render: (r) => (
-        <span className="font-mono text-emerald-700">
+        <span className="font-mono text-status-success-ink">
           {formatCurrency(r.unallocated_amount, settings, r.currency_code)}
         </span>
       ),
@@ -123,7 +123,7 @@ export default function PaymentReceiptsPage() {
           <button
             type="button"
             onClick={() => setSelectedPayment(r)}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+            className="rounded-lg border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-muted"
           >
             Preview Receipt
           </button>
@@ -131,7 +131,7 @@ export default function PaymentReceiptsPage() {
             <button
               type="button"
               onClick={() => allocateFifoMut.mutate(r.id)}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"
+              className="rounded-lg bg-ink px-2.5 py-1 text-[11px] font-semibold text-white"
             >
               Auto-Allocate FIFO
             </button>
@@ -148,7 +148,7 @@ export default function PaymentReceiptsPage() {
       backHref="/lab/billing"
       backLabel="Accounts Dashboard"
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={receiptRows} isLoading={paymentsQ.isLoading} />
       </div>
 

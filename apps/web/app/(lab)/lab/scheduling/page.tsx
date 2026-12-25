@@ -115,62 +115,62 @@ function SearchableTestRecordPicker({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full text-left bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full text-left bg-white border border-line-strong rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2 focus:outline-none focus:ring-1 focus:ring-primary/15 disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <div className="truncate flex-1">
           {selectedRecord ? (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800">
+              <span className="font-mono font-bold bg-status-info-tint text-primary px-1.5 py-0.5 rounded border border-primary/20">
                 {selectedRecord.test_id_number}
               </span>
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="font-medium text-ink">
                 {selectedRecord.test_name || selectedRecord.test_code || "Test"}
               </span>
               {selectedRecord.section_name && (
-                <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] bg-surface-muted text-ink-muted px-1.5 py-0.5 rounded">
                   {selectedRecord.section_name}
                 </span>
               )}
             </div>
           ) : (
-            <span className="text-slate-400">-- Select or Search Test Record --</span>
+            <span className="text-ink-subtle">-- Select or Search Test Record --</span>
           )}
         </div>
-        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+        <ChevronDown className="w-4 h-4 text-ink-subtle shrink-0" />
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+        <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="p-2 border-b border-line bg-canvas">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-ink-subtle" />
               <input
                 type="text"
                 autoFocus
                 placeholder="Search by Request #, Inward #, Test ID, or Name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-line bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2 top-2 text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-400">
+            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-ink-subtle">
               <span>{filtered.length} eligible test records</span>
-              <span className="text-blue-600 font-medium">Ready for Scheduling</span>
+              <span className="text-primary font-medium">Ready for Scheduling</span>
             </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="max-h-60 overflow-y-auto p-1 divide-y divide-line">
             {filtered.length === 0 ? (
-              <div className="p-3 text-center text-xs text-slate-400">
+              <div className="p-3 text-center text-xs text-ink-subtle">
                 No matching verified test records found.
               </div>
             ) : (
@@ -187,39 +187,35 @@ function SearchableTestRecordPicker({
                     }}
                     className={`w-full text-left p-2.5 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors ${
                       isCurrent
-                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 font-medium"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        ? "bg-status-info-tint text-ink font-medium"
+                        : "hover:bg-surface-subtle text-ink"
                     }`}
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono font-bold text-[11px] bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800">
+                        <span className="font-mono font-bold text-[11px] bg-status-info-tint text-primary-800 px-1.5 py-0.5 rounded border border-primary/20">
                           {r.test_id_number}
                         </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
+                        <span className="font-semibold text-ink">
                           {r.test_name || r.test_code || "Test"}
                         </span>
                         {r.section_name && (
-                          <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                          <span className="text-[10px] bg-status-success-tint text-status-success-ink px-1.5 py-0.5 rounded border border-status-success/25">
                             {r.section_name}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 flex-wrap">
+                      <div className="flex items-center gap-2 text-[10px] text-ink-muted flex-wrap">
                         {r.request_number && (
                           <span>
                             Req:{" "}
-                            <strong className="font-mono text-slate-700 dark:text-slate-300">
-                              {r.request_number}
-                            </strong>
+                            <strong className="font-mono text-ink-muted">{r.request_number}</strong>
                           </span>
                         )}
                         {r.inward_number && (
                           <span>
                             Inward:{" "}
-                            <strong className="font-mono text-slate-700 dark:text-slate-300">
-                              {r.inward_number}
-                            </strong>
+                            <strong className="font-mono text-ink-muted">{r.inward_number}</strong>
                           </span>
                         )}
                         {r.samples && r.samples.length > 0 && r.samples[0].sample_number && (
@@ -229,7 +225,7 @@ function SearchableTestRecordPicker({
                         )}
                       </div>
                     </div>
-                    {isCurrent && <Check className="w-4 h-4 text-blue-600 shrink-0 mt-1" />}
+                    {isCurrent && <Check className="w-4 h-4 text-primary shrink-0 mt-1" />}
                   </button>
                 );
               })
@@ -548,17 +544,17 @@ export default function SchedulingCalendarPage() {
             <div className="flex items-start gap-3">
               <Link
                 href="/lab/test-requests"
-                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted transition-colors shrink-0"
                 title="Back to Test Requests & Dispatch Console"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
               </Link>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-ink">
                   Test Scheduling & Calendar
                 </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-sm text-ink-muted mt-1">
                   Visual slot bookings, technician workload timelines, and automated conflict
                   detection.
                 </p>
@@ -568,14 +564,14 @@ export default function SchedulingCalendarPage() {
               <button
                 onClick={loadCalendar}
                 disabled={isLoading}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
               <button
                 onClick={openNewScheduleModal}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Schedule Test</span>
@@ -584,7 +580,7 @@ export default function SchedulingCalendarPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-line">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
@@ -592,11 +588,11 @@ export default function SchedulingCalendarPage() {
                   d.setDate(d.getDate() - 7);
                   setCurrentDate(d);
                 }}
-                className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="p-2 rounded-lg border border-line-strong hover:bg-surface-subtle"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 px-3">
+              <span className="text-sm font-semibold text-ink px-3">
                 {currentDate.toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
@@ -609,13 +605,13 @@ export default function SchedulingCalendarPage() {
                   d.setDate(d.getDate() + 7);
                   setCurrentDate(d);
                 }}
-                className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="p-2 rounded-lg border border-line-strong hover:bg-surface-subtle"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setCurrentDate(new Date())}
-                className="text-xs px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="text-xs px-2.5 py-1.5 rounded border border-line text-ink-muted hover:bg-surface-subtle"
               >
                 Today
               </button>
@@ -625,7 +621,7 @@ export default function SchedulingCalendarPage() {
               <select
                 value={selectedSection}
                 onChange={(e) => setSelectedSection(e.target.value)}
-                className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="text-xs px-3 py-2 rounded-lg border border-line-strong bg-canvas text-ink"
               >
                 <option value="">All Sections</option>
                 {sections.map((s) => (
@@ -638,7 +634,7 @@ export default function SchedulingCalendarPage() {
               <select
                 value={selectedTechnician}
                 onChange={(e) => setSelectedTechnician(e.target.value)}
-                className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="text-xs px-3 py-2 rounded-lg border border-line-strong bg-canvas text-ink"
               >
                 <option value="">All Technicians</option>
                 {technicians.map((t) => (
@@ -652,14 +648,14 @@ export default function SchedulingCalendarPage() {
           </div>
 
           {/* Schedule Feed Grid */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <CalendarIcon className="w-5 h-5 text-blue-500" />
+          <div className="bg-white rounded-xl border border-line p-6 space-y-4">
+            <h2 className="text-base font-semibold text-ink flex items-center gap-2">
+              <CalendarIcon className="w-5 h-5 text-primary" />
               <span>Active Scheduled Slots ({events.length})</span>
             </h2>
 
             {events.length === 0 ? (
-              <div className="text-center py-12 text-slate-500 text-sm">
+              <div className="text-center py-12 text-ink-muted text-sm">
                 No tests scheduled for the selected time window and filter criteria.
               </div>
             ) : (
@@ -673,12 +669,10 @@ export default function SchedulingCalendarPage() {
                   return (
                     <div
                       key={ev.id}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 transition-all bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
+                      className="p-4 rounded-xl border border-line hover:border-primary/40 transition-colors bg-canvas space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="font-semibold text-sm text-slate-900 dark:text-white truncate">
-                          {ev.title}
-                        </div>
+                        <div className="font-semibold text-sm text-ink truncate">{ev.title}</div>
                         <span
                           className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0"
                           style={{
@@ -691,9 +685,9 @@ export default function SchedulingCalendarPage() {
                         </span>
                       </div>
 
-                      <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                      <div className="space-y-1.5 text-xs text-ink-muted">
                         <div className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                          <Clock className="w-3.5 h-3.5 text-ink-subtle" />
                           <span>
                             {new Date(ev.start).toLocaleDateString()} •{" "}
                             {new Date(ev.start).toLocaleTimeString([], {
@@ -709,7 +703,7 @@ export default function SchedulingCalendarPage() {
                         </div>
                         {ev.technician_id && (
                           <div className="flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-slate-400" />
+                            <User className="w-3.5 h-3.5 text-ink-subtle" />
                             <span>
                               Tech:{" "}
                               {technicians.find((t) => t.id === ev.technician_id)?.full_name ||
@@ -719,7 +713,7 @@ export default function SchedulingCalendarPage() {
                         )}
                         {ev.equipment_id && (
                           <div className="flex items-center gap-1.5">
-                            <Cpu className="w-3.5 h-3.5 text-slate-400" />
+                            <Cpu className="w-3.5 h-3.5 text-ink-subtle" />
                             <span>
                               Equip:{" "}
                               {equipmentList.find((e) => e.id === ev.equipment_id)?.name ||
@@ -729,7 +723,7 @@ export default function SchedulingCalendarPage() {
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
+                      <div className="pt-2 border-t border-line flex items-center justify-between">
                         <span
                           className="px-2 py-0.5 rounded-full text-[11px] font-medium"
                           style={{
@@ -745,7 +739,7 @@ export default function SchedulingCalendarPage() {
                             <>
                               <button
                                 onClick={() => openEditScheduleModal(ev)}
-                                className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 font-medium"
+                                className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-700 font-medium"
                               >
                                 <Edit className="w-3.5 h-3.5" />
                                 <span>Edit</span>
@@ -755,7 +749,7 @@ export default function SchedulingCalendarPage() {
                                   setActiveEvent(ev);
                                   setIsCancelModalOpen(true);
                                 }}
-                                className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 font-medium"
+                                className="inline-flex items-center gap-1 text-xs text-status-error hover:text-status-error-ink font-medium"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                                 <span>Cancel</span>
@@ -763,10 +757,10 @@ export default function SchedulingCalendarPage() {
                             </>
                           )}
                           {ev.status === "CANCELLED" && (
-                            <span className="text-[11px] text-slate-400 italic">Cancelled</span>
+                            <span className="text-[11px] text-ink-subtle italic">Cancelled</span>
                           )}
                           {ev.status === "COMPLETED" && (
-                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                            <span className="text-[11px] text-status-success font-medium flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> Done
                             </span>
                           )}
@@ -782,14 +776,12 @@ export default function SchedulingCalendarPage() {
           {/* New Schedule Modal */}
           {isScheduleModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-line space-y-4 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Schedule Test Record Slot
-                  </h3>
+                  <h3 className="text-lg font-bold text-ink">Schedule Test Record Slot</h3>
                   <button
                     onClick={() => setIsScheduleModalOpen(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-ink-subtle hover:text-ink-muted"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
@@ -797,7 +789,7 @@ export default function SchedulingCalendarPage() {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Unscheduled Test Record *
                     </label>
                     <SearchableTestRecordPicker
@@ -813,13 +805,13 @@ export default function SchedulingCalendarPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Technical Section *
                       </label>
                       <select
                         value={formSectionId}
                         onChange={(e) => setFormSectionId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         <option value="">-- Select Section --</option>
                         {sections.map((s) => (
@@ -831,13 +823,13 @@ export default function SchedulingCalendarPage() {
                     </div>
 
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Priority Level
                       </label>
                       <select
                         value={formPriority}
                         onChange={(e) => setFormPriority(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         {priorities.map((p) => (
                           <option key={p.code} value={p.code}>
@@ -850,13 +842,13 @@ export default function SchedulingCalendarPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Assigned Analyst / Technician
                       </label>
                       <select
                         value={formTechId}
                         onChange={(e) => setFormTechId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         <option value="">-- No Technician Assigned --</option>
                         {technicians.map((t) => (
@@ -869,13 +861,13 @@ export default function SchedulingCalendarPage() {
                     </div>
 
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Assigned Instrument / Equipment
                       </label>
                       <select
                         value={formEquipId}
                         onChange={(e) => setFormEquipId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         <option value="">-- No Equipment Assigned --</option>
                         {equipmentList.map((eq) => (
@@ -889,36 +881,30 @@ export default function SchedulingCalendarPage() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        Date *
-                      </label>
+                      <label className="block font-medium text-ink-muted mb-1">Date *</label>
                       <input
                         type="date"
                         value={formDate}
                         onChange={(e) => setFormDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        Start Time *
-                      </label>
+                      <label className="block font-medium text-ink-muted mb-1">Start Time *</label>
                       <input
                         type="time"
                         value={formStartTime}
                         onChange={(e) => setFormStartTime(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        End Time *
-                      </label>
+                      <label className="block font-medium text-ink-muted mb-1">End Time *</label>
                       <input
                         type="time"
                         value={formEndTime}
                         onChange={(e) => setFormEndTime(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                   </div>
@@ -929,7 +915,7 @@ export default function SchedulingCalendarPage() {
                       type="button"
                       onClick={handleCheckConflicts}
                       disabled={isCheckingConflicts}
-                      className="w-full py-2 px-3 text-xs font-semibold rounded-lg border border-blue-300 text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 transition-colors"
+                      className="w-full py-2 px-3 text-xs font-semibold rounded-lg border border-primary/30 text-primary bg-status-info-tint hover:bg-status-info-tint transition-colors"
                     >
                       {isCheckingConflicts
                         ? "Inspecting Equipment & Analyst Availability..."
@@ -937,21 +923,21 @@ export default function SchedulingCalendarPage() {
                     </button>
 
                     {conflictResult && (
-                      <div className="mt-2 p-3 rounded-lg text-xs space-y-1 bg-slate-100 dark:bg-slate-800">
+                      <div className="mt-2 p-3 rounded-lg text-xs space-y-1 bg-surface-muted">
                         {conflictResult.has_conflicts ? (
                           <div className="space-y-1">
-                            <div className="flex items-center gap-1.5 font-bold text-amber-600">
+                            <div className="flex items-center gap-1.5 font-bold text-status-warning-ink">
                               <AlertTriangle className="w-4 h-4" />
                               <span>Potential Scheduling Conflicts Detected:</span>
                             </div>
                             {conflictResult.conflicts.map((c, i) => (
-                              <p key={i} className="text-slate-700 dark:text-slate-300 pl-5">
+                              <p key={i} className="text-ink-muted pl-5">
                                 • {c.message || c.description || c.conflict_type} ({c.severity})
                               </p>
                             ))}
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5 text-emerald-600 font-semibold">
+                          <div className="flex items-center gap-1.5 text-status-success font-semibold">
                             <CheckCircle2 className="w-4 h-4" />
                             <span>
                               Slot verified: technician and calibrated equipment are fully
@@ -964,17 +950,17 @@ export default function SchedulingCalendarPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                   <button
                     onClick={() => setIsScheduleModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleCreateSchedule}
                     disabled={isSavingSchedule}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50"
                   >
                     {isSavingSchedule ? "Saving..." : "Confirm Booking"}
                   </button>
@@ -986,27 +972,23 @@ export default function SchedulingCalendarPage() {
           {/* Cancellation Modal */}
           {isCancelModalOpen && activeEvent && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Cancel Test Schedule
-                </h3>
-                <p className="text-xs text-slate-500">
+              <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-line space-y-4">
+                <h3 className="text-lg font-bold text-ink">Cancel Test Schedule</h3>
+                <p className="text-xs text-ink-muted">
                   Cancelling schedule:{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
-                    {activeEvent.title}
-                  </span>
-                  . Choose a mandatory cancellation reason from the catalogue.
+                  <span className="font-semibold text-ink-muted">{activeEvent.title}</span>. Choose
+                  a mandatory cancellation reason from the catalogue.
                 </p>
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Cancellation Reason *
                     </label>
                     <select
                       value={cancelReasonId}
                       onChange={(e) => setCancelReasonId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="">-- Select Reason --</option>
                       {cancelReasons.map((r) => (
@@ -1018,15 +1000,13 @@ export default function SchedulingCalendarPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Remarks
-                    </label>
+                    <label className="block font-medium text-ink-muted mb-1">Remarks</label>
                     <textarea
                       rows={2}
                       value={cancelRemarks}
                       onChange={(e) => setCancelRemarks(e.target.value)}
                       placeholder="Enter explanation for schedule cancellation..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     />
                   </div>
                 </div>
@@ -1034,14 +1014,14 @@ export default function SchedulingCalendarPage() {
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     onClick={() => setIsCancelModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Back
                   </button>
                   <button
                     onClick={handleCancelSchedule}
                     disabled={!cancelReasonId}
-                    className="px-4 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-status-error hover:bg-status-error-ink rounded-lg disabled:opacity-50"
                   >
                     Confirm Cancellation
                   </button>
@@ -1053,10 +1033,10 @@ export default function SchedulingCalendarPage() {
           {/* Edit / Reschedule Modal */}
           {isEditModalOpen && editEvent && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-line space-y-4 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Edit className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                    <Edit className="w-5 h-5 text-primary" />
                     <span>Edit / Reschedule Test Slot</span>
                   </h3>
                   <button
@@ -1064,67 +1044,61 @@ export default function SchedulingCalendarPage() {
                       setIsEditModalOpen(false);
                       setEditEvent(null);
                     }}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="p-1 rounded-lg text-ink-subtle hover:text-ink-muted"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs">
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    {editEvent.title}
-                  </span>
+                <div className="p-3 rounded-lg bg-canvas border border-line text-xs">
+                  <span className="font-semibold text-ink">{editEvent.title}</span>
                   {editEvent.section_name && (
-                    <span className="ml-2 text-slate-500">({editEvent.section_name})</span>
+                    <span className="ml-2 text-ink-muted">({editEvent.section_name})</span>
                   )}
                 </div>
 
                 <div className="space-y-3 text-xs">
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Scheduled Date *
                       </label>
                       <input
                         type="date"
                         value={editDate}
                         onChange={(e) => setEditDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        Start Time *
-                      </label>
+                      <label className="block font-medium text-ink-muted mb-1">Start Time *</label>
                       <input
                         type="time"
                         value={editStartTime}
                         onChange={(e) => setEditStartTime(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        End Time *
-                      </label>
+                      <label className="block font-medium text-ink-muted mb-1">End Time *</label>
                       <input
                         type="time"
                         value={editEndTime}
                         onChange={(e) => setEditEndTime(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Assigned Analyst / Technician
                       </label>
                       <select
                         value={editTechId}
                         onChange={(e) => setEditTechId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         <option value="">-- No Technician Assigned --</option>
                         {technicians.map((t) => (
@@ -1137,13 +1111,13 @@ export default function SchedulingCalendarPage() {
                     </div>
 
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Assigned Instrument / Equipment
                       </label>
                       <select
                         value={editEquipId}
                         onChange={(e) => setEditEquipId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       >
                         <option value="">-- No Equipment Assigned --</option>
                         {equipmentList.map((eq) => (
@@ -1156,13 +1130,13 @@ export default function SchedulingCalendarPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Reschedule Reason *
                     </label>
                     <select
                       value={editReasonId}
                       onChange={(e) => setEditReasonId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="">-- Select Reschedule Reason --</option>
                       {rescheduleReasons.map((r) => (
@@ -1174,7 +1148,7 @@ export default function SchedulingCalendarPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Audit Remarks / Explanation
                     </label>
                     <textarea
@@ -1182,17 +1156,17 @@ export default function SchedulingCalendarPage() {
                       value={editRemarks}
                       onChange={(e) => setEditRemarks(e.target.value)}
                       placeholder="Enter explanation for schedule update..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     />
                   </div>
 
                   {/* Conflict Check Section */}
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div className="pt-2 border-t border-line">
                     <button
                       type="button"
                       disabled={isCheckingEditConflicts}
                       onClick={handleCheckEditConflicts}
-                      className="w-full py-2 px-3 rounded-lg border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 font-medium transition-colors flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 rounded-lg border border-primary/20 text-primary bg-status-info-tint/60 hover:bg-status-info-tint/50 font-medium transition-colors flex items-center justify-center gap-1.5"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${isCheckingEditConflicts ? "animate-spin" : ""}`}
@@ -1203,7 +1177,7 @@ export default function SchedulingCalendarPage() {
                     {editConflictResult && (
                       <div className="mt-2.5">
                         {editConflictResult.has_conflicts ? (
-                          <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 space-y-1">
+                          <div className="p-3 rounded-lg bg-status-warning-tint border border-signal-yellow/40 text-status-warning-ink space-y-1">
                             <div className="font-semibold flex items-center gap-1 text-[11px]">
                               <AlertTriangle className="w-3.5 h-3.5" />
                               <span>Scheduling Conflicts Detected:</span>
@@ -1218,8 +1192,8 @@ export default function SchedulingCalendarPage() {
                             </ul>
                           </div>
                         ) : (
-                          <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5 text-[11px] font-medium">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <div className="p-2.5 rounded-lg bg-status-success-tint border border-status-success/25 text-status-success-ink flex items-center gap-1.5 text-[11px] font-medium">
+                            <CheckCircle2 className="w-4 h-4 text-status-success shrink-0" />
                             <span>
                               Slot verified: no technician, equipment, or calendar conflicts.
                             </span>
@@ -1230,20 +1204,20 @@ export default function SchedulingCalendarPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                   <button
                     onClick={() => {
                       setIsEditModalOpen(false);
                       setEditEvent(null);
                     }}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSaveEdit}
                     disabled={isSavingEdit || !editReasonId}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50"
                   >
                     {isSavingEdit ? "Updating..." : "Confirm Reschedule"}
                   </button>

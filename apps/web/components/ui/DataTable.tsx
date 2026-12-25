@@ -86,13 +86,13 @@ export function DataTable<T extends Record<string, any>>({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {onSearchChange !== undefined || !isSearchControlled ? (
           <div className="relative max-w-sm w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8794A2]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-subtle" />
             <input
               type="text"
               value={currentSearch}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full rounded-lg border border-[#EDF0F3] bg-white pl-9 pr-3 py-1.5 text-xs text-[#0E0E0F] placeholder:text-[#8794A2] focus:border-[#003EED] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 shadow-2xs"
+              className="w-full rounded-lg border border-line-strong bg-white pl-9 pr-3 py-1.5 text-[13px] text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 transition-colors duration-100"
             />
           </div>
         ) : (
@@ -102,11 +102,11 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* Main Table Container */}
-      <div className="overflow-hidden rounded-xl border border-[#EDF0F3] bg-white shadow-xs">
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left border-separate border-spacing-0 text-xs">
+          <table className="min-w-full text-left border-separate border-spacing-0 text-[13px] tabular-nums">
             <thead>
-              <tr className="bg-[#EDF0F3] text-[#0E0E0F] font-semibold uppercase tracking-wider text-2xs">
+              <tr className="bg-surface-muted text-ink-muted font-semibold uppercase tracking-[0.03em] text-[11px]">
                 {columns.map((col) => {
                   const isSorted = sortColumn === col.key;
                   const isActionsCol = col.key === "actions";
@@ -115,12 +115,13 @@ export function DataTable<T extends Record<string, any>>({
                       key={col.key}
                       onClick={() => handleHeaderClick(col)}
                       className={cn(
-                        "py-3.5 px-4 select-none border-b border-[#EDF0F3]",
-                        col.sortable && "cursor-pointer hover:bg-[#EDF0F3]/80 transition-colors",
+                        "py-3.5 px-4 select-none border-b border-line",
+                        col.sortable &&
+                          "cursor-pointer hover:bg-surface-muted/80 transition-colors",
                         col.align === "right" && "text-right",
                         col.align === "center" && "text-center",
                         isActionsCol &&
-                          "sticky right-0 bg-[#EDF0F3] z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.08)]",
+                          "sticky right-0 bg-surface-muted z-10 border-l border-line-strong/60",
                         col.className
                       )}
                     >
@@ -133,15 +134,15 @@ export function DataTable<T extends Record<string, any>>({
                       >
                         <span>{col.header}</span>
                         {col.sortable && (
-                          <span className="text-[#8794A2]">
+                          <span className="text-ink-subtle">
                             {isSorted ? (
                               sortDirection === "asc" ? (
-                                <ArrowUp className="w-3.5 h-3.5 text-[#003EED]" />
+                                <ArrowUp className="w-3.5 h-3.5 text-primary" />
                               ) : (
-                                <ArrowDown className="w-3.5 h-3.5 text-[#003EED]" />
+                                <ArrowDown className="w-3.5 h-3.5 text-primary" />
                               )
                             ) : (
-                              <ArrowUpDown className="w-3 h-3 text-[#8794A2]" />
+                              <ArrowUpDown className="w-3 h-3 text-ink-subtle" />
                             )}
                           </span>
                         )}
@@ -151,7 +152,7 @@ export function DataTable<T extends Record<string, any>>({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDF0F3] text-[#0E0E0F]">
+            <tbody className="divide-y divide-line text-ink">
               {isLoading ? (
                 Array.from({ length: pageSize > 5 ? 5 : pageSize }).map((_, idx) => (
                   <SkeletonTableRow key={idx} columns={columns.length} />
@@ -172,7 +173,7 @@ export function DataTable<T extends Record<string, any>>({
                       onRowClick?.(row);
                     }}
                     className={cn(
-                      "group hover:bg-[#003EED]/[0.03] transition-colors",
+                      "group hover:bg-canvas transition-colors duration-100",
                       onRowClick && "cursor-pointer"
                     )}
                   >
@@ -182,11 +183,11 @@ export function DataTable<T extends Record<string, any>>({
                         <td
                           key={col.key}
                           className={cn(
-                            "py-3.5 px-4 text-[#0E0E0F] border-b border-[#EDF0F3]",
+                            "py-3.5 px-4 text-ink border-b border-line",
                             col.align === "right" && "text-right",
                             col.align === "center" && "text-center",
                             isActionsCol &&
-                              "sticky right-0 bg-white group-hover:bg-[#F9FAFB] z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.08)]",
+                              "sticky right-0 bg-white group-hover:bg-canvas z-10 border-l border-line",
                             col.className
                           )}
                         >
@@ -203,24 +204,24 @@ export function DataTable<T extends Record<string, any>>({
 
         {/* Pagination Footer */}
         {totalPages > 1 && onPageChange && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#EDF0F3] bg-[#EDF0F3]/30 text-xs text-[#0E0E0F]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted/30 text-xs text-ink">
             <div>
               {totalItems !== undefined ? (
                 <span>
                   Showing{" "}
-                  <span className="font-semibold text-[#0E0E0F]">
+                  <span className="font-semibold text-ink">
                     {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}
                   </span>{" "}
                   to{" "}
-                  <span className="font-semibold text-[#0E0E0F]">
+                  <span className="font-semibold text-ink">
                     {Math.min(totalItems, currentPage * pageSize)}
                   </span>{" "}
-                  of <span className="font-semibold text-[#0E0E0F]">{totalItems}</span> entries
+                  of <span className="font-semibold text-ink">{totalItems}</span> entries
                 </span>
               ) : (
                 <span>
-                  Page <span className="font-semibold text-[#0E0E0F]">{currentPage}</span> of{" "}
-                  <span className="font-semibold text-[#0E0E0F]">{totalPages}</span>
+                  Page <span className="font-semibold text-ink">{currentPage}</span> of{" "}
+                  <span className="font-semibold text-ink">{totalPages}</span>
                 </span>
               )}
             </div>
@@ -230,7 +231,7 @@ export function DataTable<T extends Record<string, any>>({
                 <select
                   value={pageSize}
                   onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary-500 shadow-2xs"
+                  className="px-2 py-1 text-xs rounded-lg border border-line-strong bg-white font-medium text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   aria-label="Items per page"
                 >
                   <option value={10}>10 per page</option>
@@ -243,22 +244,22 @@ export function DataTable<T extends Record<string, any>>({
                   type="button"
                   disabled={currentPage <= 1 || isLoading}
                   onClick={() => onPageChange(currentPage - 1)}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
+                  className="p-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-muted/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-100"
                   aria-label="Previous Page"
                 >
-                  <ChevronLeft className="w-4 h-4 text-slate-600" />
+                  <ChevronLeft className="w-4 h-4 text-ink-muted" />
                 </button>
-                <span className="px-3 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg shadow-2xs">
+                <span className="px-3 py-1 text-xs font-semibold text-ink bg-white border border-line-strong rounded-lg tabular-nums">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={currentPage >= totalPages || isLoading}
                   onClick={() => onPageChange(currentPage + 1)}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
+                  className="p-1.5 rounded-lg border border-line-strong bg-white hover:bg-surface-muted/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-100"
                   aria-label="Next Page"
                 >
-                  <ChevronRight className="w-4 h-4 text-slate-600" />
+                  <ChevronRight className="w-4 h-4 text-ink-muted" />
                 </button>
               </div>
             </div>

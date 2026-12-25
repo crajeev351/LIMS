@@ -94,11 +94,19 @@ export default function DemoLeadsPage() {
   // Status Badge Helper
   const renderStatusBadge = (status: string) => {
     const config: Record<string, { bg: string; text: string; border: string }> = {
-      NEW: { bg: "bg-[#003EED]/10", text: "text-[#003EED]", border: "border-[#003EED]/30" },
-      SCHEDULED: { bg: "bg-[#10B981]/10", text: "text-[#10B981]", border: "border-[#10B981]/30" },
-      CONTACTED: { bg: "bg-[#EDF0F3]", text: "text-[#0E0E0F]", border: "border-[#8794A2]/30" },
-      CONVERTED: { bg: "bg-[#10B981]/20", text: "text-[#10B981]", border: "border-[#10B981]/40" },
-      ARCHIVED: { bg: "bg-[#EDF0F3]", text: "text-[#8794A2]", border: "border-[#EDF0F3]" },
+      NEW: { bg: "bg-primary/10", text: "text-primary", border: "border-primary/30" },
+      SCHEDULED: {
+        bg: "bg-status-success/10",
+        text: "text-status-success",
+        border: "border-status-success/30",
+      },
+      CONTACTED: { bg: "bg-surface-muted", text: "text-ink", border: "border-line-strong/30" },
+      CONVERTED: {
+        bg: "bg-status-success/20",
+        text: "text-status-success",
+        border: "border-status-success/40",
+      },
+      ARCHIVED: { bg: "bg-surface-muted", text: "text-ink-subtle", border: "border-line" },
     };
     const c = config[status] ?? config.NEW!;
     return (
@@ -115,31 +123,31 @@ export default function DemoLeadsPage() {
     const type = (deviceType || "PC / Desktop").toLowerCase();
     if (type.includes("phone") || type.includes("mobile")) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <Smartphone className="w-3 h-3 text-emerald-600" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-status-success-tint text-status-success-ink border border-status-success/25">
+          <Smartphone className="w-3 h-3 text-status-success" />
           Mobile Phone
         </span>
       );
     }
     if (type.includes("tablet") || type.includes("ipad")) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-          <Tablet className="w-3 h-3 text-indigo-600" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-status-info-tint text-primary border border-primary/20">
+          <Tablet className="w-3 h-3 text-primary" />
           Tablet
         </span>
       );
     }
     if (type.includes("laptop")) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-          <Laptop className="w-3 h-3 text-blue-600" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-status-info-tint text-primary border border-primary/20">
+          <Laptop className="w-3 h-3 text-primary" />
           Laptop
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-[#EDF0F3] text-[#0E0E0F] border border-[#8794A2]/30">
-        <Monitor className="w-3 h-3 text-[#003EED]" />
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-semibold bg-surface-muted text-ink border border-line-strong/30">
+        <Monitor className="w-3 h-3 text-primary" />
         PC / Desktop
       </span>
     );
@@ -169,27 +177,27 @@ export default function DemoLeadsPage() {
 
         return (
           <div className="space-y-1">
-            <div className="font-bold text-xs text-[#0E0E0F]">{lead.full_name}</div>
-            <div className="flex items-center gap-1.5 text-2xs text-[#8794A2]">
-              <Mail className="w-3 h-3 text-[#003EED]" />
+            <div className="font-bold text-xs text-ink">{lead.full_name}</div>
+            <div className="flex items-center gap-1.5 text-2xs text-ink-subtle">
+              <Mail className="w-3 h-3 text-primary" />
               <a
                 href={gmailUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Compose email in Gmail (Web)"
-                className="hover:text-[#003EED] hover:underline"
+                className="hover:text-primary hover:underline"
               >
                 {lead.email}
               </a>
             </div>
-            <div className="flex items-center gap-1.5 text-2xs text-[#8794A2]">
-              <MessageCircle className="w-3 h-3 text-[#10B981]" />
+            <div className="flex items-center gap-1.5 text-2xs text-ink-subtle">
+              <MessageCircle className="w-3 h-3 text-status-success" />
               <a
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Send WhatsApp message"
-                className="hover:text-[#10B981] hover:underline"
+                className="hover:text-status-success hover:underline"
               >
                 {lead.phone}
               </a>
@@ -203,15 +211,15 @@ export default function DemoLeadsPage() {
       header: "Laboratory / Center",
       render: (lead: DemoBookingLeadItem) => (
         <div className="space-y-0.5">
-          <div className="font-semibold text-xs text-[#0E0E0F] flex items-center gap-1.5">
-            <FlaskConical className="w-3.5 h-3.5 text-[#003EED]" />
+          <div className="font-semibold text-xs text-ink flex items-center gap-1.5">
+            <FlaskConical className="w-3.5 h-3.5 text-primary" />
             {lead.lab_name}
           </div>
-          <div className="text-2xs text-[#8794A2]">
-            Role: <span className="font-medium text-[#0E0E0F]">{lead.role_designation}</span>
+          <div className="text-2xs text-ink-subtle">
+            Role: <span className="font-medium text-ink">{lead.role_designation}</span>
           </div>
-          <div className="text-2xs text-[#8794A2]">
-            Volume: <span className="font-medium text-[#0E0E0F]">{lead.daily_test_volume}</span>
+          <div className="text-2xs text-ink-subtle">
+            Volume: <span className="font-medium text-ink">{lead.daily_test_volume}</span>
           </div>
         </div>
       ),
@@ -221,17 +229,17 @@ export default function DemoLeadsPage() {
       header: "Preferred Walkthrough",
       render: (lead: DemoBookingLeadItem) => (
         <div className="space-y-0.5 text-2xs">
-          <div className="flex items-center gap-1 text-[#0E0E0F] font-semibold">
-            <CalendarCheck className="w-3 h-3 text-[#003EED]" />
+          <div className="flex items-center gap-1 text-ink font-semibold">
+            <CalendarCheck className="w-3 h-3 text-primary" />
             {lead.preferred_date || "Flexible / Any Day"}
           </div>
-          <div className="flex items-center gap-1 text-[#8794A2]">
-            <Clock className="w-3 h-3 text-[#8794A2]" />
+          <div className="flex items-center gap-1 text-ink-subtle">
+            <Clock className="w-3 h-3 text-ink-subtle" />
             {lead.preferred_time_slot || "Any convenient time"}
           </div>
           {lead.specific_needs && (
             <div
-              className="text-2xs text-[#8794A2] italic max-w-xs truncate"
+              className="text-2xs text-ink-subtle italic max-w-xs truncate"
               title={lead.specific_needs}
             >
               &quot;{lead.specific_needs}&quot;
@@ -246,11 +254,11 @@ export default function DemoLeadsPage() {
       render: (lead: DemoBookingLeadItem) => (
         <div className="space-y-1">
           <div>{renderDeviceBadge(lead.device_type)}</div>
-          <div className="text-2xs text-[#8794A2] flex items-center gap-1 font-medium">
-            <span className="text-[#0E0E0F]">{lead.screen_resolution || "1920 × 1080"}</span>
+          <div className="text-2xs text-ink-subtle flex items-center gap-1 font-medium">
+            <span className="text-ink">{lead.screen_resolution || "1920 × 1080"}</span>
           </div>
-          <div className="text-2xs text-[#8794A2] flex items-center gap-1 font-mono">
-            <Globe className="w-3 h-3 text-[#003EED]" />
+          <div className="text-2xs text-ink-subtle flex items-center gap-1 font-mono">
+            <Globe className="w-3 h-3 text-primary" />
             <span>{lead.ip_address || "127.0.0.1"}</span>
           </div>
         </div>
@@ -265,7 +273,7 @@ export default function DemoLeadsPage() {
           <select
             value={lead.status}
             onChange={(e) => handleUpdateLeadStatus(lead.id, e.target.value)}
-            className="text-2xs px-1.5 py-0.5 rounded border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+            className="text-2xs px-1.5 py-0.5 rounded border border-line bg-white text-ink focus:outline-none focus:border-primary"
           >
             <option value="NEW">Set NEW</option>
             <option value="CONTACTED">Set CONTACTED</option>
@@ -280,7 +288,7 @@ export default function DemoLeadsPage() {
       key: "date",
       header: "Inquiry Date",
       render: (lead: DemoBookingLeadItem) => (
-        <div className="text-2xs text-[#8794A2]">
+        <div className="text-2xs text-ink-subtle">
           {new Date(lead.created_at).toLocaleDateString("en-IN", {
             day: "2-digit",
             month: "short",
@@ -301,7 +309,7 @@ export default function DemoLeadsPage() {
       render: (lead: DemoBookingLeadItem) => (
         <button
           onClick={() => setDeleteLeadTarget(lead)}
-          className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+          className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
           title="Delete Inquiry"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -326,14 +334,14 @@ export default function DemoLeadsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-muted text-primary border border-line">
                   Inbound Growth &amp; Client Inquiries
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-ink mt-1">
                 Live Demo Leads &amp; Inquiries
               </h1>
-              <p className="text-sm text-[#8794A2] mt-0.5">
+              <p className="text-sm text-ink-subtle mt-0.5">
                 Manage prospective client walkthrough requests captured directly from the platform
                 landing page.
               </p>
@@ -343,11 +351,11 @@ export default function DemoLeadsPage() {
               <button
                 onClick={() => refetchLeads()}
                 disabled={isLeadsFetching}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3] shadow-xs transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:bg-surface-muted  transition-colors disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${
-                    isLeadsFetching ? "animate-spin text-[#003EED]" : "text-[#8794A2]"
+                    isLeadsFetching ? "animate-spin text-primary" : "text-ink-subtle"
                   }`}
                 />
                 <span>Refresh</span>
@@ -357,25 +365,27 @@ export default function DemoLeadsPage() {
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl border border-[#EDF0F3] bg-white shadow-2xs">
-              <span className="text-xs font-semibold text-[#8794A2]">Total Demo Inquiries</span>
-              <p className="text-2xl font-bold text-[#0E0E0F] mt-1">{leadsData?.total || 0}</p>
+            <div className="p-4 rounded-xl border border-line bg-white ">
+              <span className="text-xs font-semibold text-ink-subtle">Total Demo Inquiries</span>
+              <p className="text-2xl font-bold text-ink mt-1">{leadsData?.total || 0}</p>
             </div>
-            <div className="p-4 rounded-xl border border-[#EDF0F3] bg-white shadow-2xs">
-              <span className="text-xs font-semibold text-[#003EED]">New Leads</span>
-              <p className="text-2xl font-bold text-[#003EED] mt-1">
+            <div className="p-4 rounded-xl border border-line bg-white ">
+              <span className="text-xs font-semibold text-primary">New Leads</span>
+              <p className="text-2xl font-bold text-primary mt-1">
                 {leadsData?.items.filter((l) => l.status === "NEW").length || 0}
               </p>
             </div>
-            <div className="p-4 rounded-xl border border-[#EDF0F3] bg-white shadow-2xs">
-              <span className="text-xs font-semibold text-[#10B981]">Scheduled Walkthroughs</span>
-              <p className="text-2xl font-bold text-[#10B981] mt-1">
+            <div className="p-4 rounded-xl border border-line bg-white ">
+              <span className="text-xs font-semibold text-status-success">
+                Scheduled Walkthroughs
+              </span>
+              <p className="text-2xl font-bold text-status-success mt-1">
                 {leadsData?.items.filter((l) => l.status === "SCHEDULED").length || 0}
               </p>
             </div>
-            <div className="p-4 rounded-xl border border-[#EDF0F3] bg-white shadow-2xs">
-              <span className="text-xs font-semibold text-[#8794A2]">Contacted / Converted</span>
-              <p className="text-2xl font-bold text-[#0E0E0F] mt-1">
+            <div className="p-4 rounded-xl border border-line bg-white ">
+              <span className="text-xs font-semibold text-ink-subtle">Contacted / Converted</span>
+              <p className="text-2xl font-bold text-ink mt-1">
                 {leadsData?.items.filter(
                   (l) => l.status === "CONTACTED" || l.status === "CONVERTED"
                 ).length || 0}
@@ -388,7 +398,7 @@ export default function DemoLeadsPage() {
             {/* Filter & Search Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-[#8794A2] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search by name, email, phone, or laboratory..."
@@ -397,19 +407,19 @@ export default function DemoLeadsPage() {
                     setLeadSearchQuery(e.target.value);
                     setLeadsPage(1);
                   }}
-                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#EDF0F3] bg-white text-xs text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:border-[#003EED]"
+                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-line bg-white text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#8794A2]">Filter Status:</span>
+                <span className="text-xs font-semibold text-ink-subtle">Filter Status:</span>
                 <select
                   value={leadStatusFilter}
                   onChange={(e) => {
                     setLeadStatusFilter(e.target.value);
                     setLeadsPage(1);
                   }}
-                  className="px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                  className="px-3 py-2 rounded-xl border border-line bg-white text-xs text-ink focus:outline-none focus:border-primary"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="NEW">NEW</option>

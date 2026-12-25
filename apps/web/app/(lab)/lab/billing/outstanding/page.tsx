@@ -120,7 +120,7 @@ export default function OutstandingManagementPage() {
       backLabel="Accounts Dashboard"
       actions={
         reconQ.data && (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-status-success/25 bg-status-success-tint px-3 py-1.5 text-xs font-semibold text-status-success-ink">
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>
               Ledger Reconciled: {reconQ.data.all_reconciled ? "100% Match" : "Mismatch Detected"} (
@@ -130,30 +130,30 @@ export default function OutstandingManagementPage() {
         )
       }
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <CustomerSelector value={customerId} onChange={setCustomerId} />
       </div>
 
       {ageing && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-bold uppercase text-slate-500">
+            <div className="rounded-xl border border-line bg-white p-4">
+              <div className="text-[11px] font-bold uppercase text-ink-muted">
                 Total Open Invoices
               </div>
               <div className="mt-1 font-mono text-xl font-bold">
                 {formatCurrency(ageing.total_outstanding_invoices, settings, ageing.currency_code)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-bold uppercase text-slate-500">Total Overdue</div>
-              <div className="mt-1 font-mono text-xl font-bold text-rose-700">
+            <div className="rounded-xl border border-line bg-white p-4">
+              <div className="text-[11px] font-bold uppercase text-ink-muted">Total Overdue</div>
+              <div className="mt-1 font-mono text-xl font-bold text-status-error-ink">
                 {formatCurrency(ageing.total_overdue, settings, ageing.currency_code)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-bold uppercase text-slate-500">Not Yet Due</div>
-              <div className="mt-1 font-mono text-xl font-bold text-emerald-700">
+            <div className="rounded-xl border border-line bg-white p-4">
+              <div className="text-[11px] font-bold uppercase text-ink-muted">Not Yet Due</div>
+              <div className="mt-1 font-mono text-xl font-bold text-status-success-ink">
                 {formatCurrency(ageing.total_not_due, settings, ageing.currency_code)}
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function OutstandingManagementPage() {
                   <div className={`mt-1 font-mono text-base font-bold ${colors.text}`}>
                     {formatCurrency(b.amount, settings, ageing.currency_code)}
                   </div>
-                  <div className="text-[10px] text-slate-500">{b.invoice_count} invoice(s)</div>
+                  <div className="text-[10px] text-ink-muted">{b.invoice_count} invoice(s)</div>
                 </div>
               );
             })}
@@ -179,8 +179,8 @@ export default function OutstandingManagementPage() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Internal Follow-Up Notes */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-bold text-slate-900">
+            <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+              <h2 className="text-sm font-bold text-ink">
                 Collection Follow-Up Notes (Internal Only)
               </h2>
               {hasPermission("Billing:edit:all") && (
@@ -195,7 +195,7 @@ export default function OutstandingManagementPage() {
                     <select
                       value={statusCode || statuses[0]?.code || ""}
                       onChange={(e) => setStatusCode(e.target.value)}
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
                     >
                       {statuses.map((s) => (
                         <option key={s.code} value={s.code}>
@@ -207,7 +207,7 @@ export default function OutstandingManagementPage() {
                       type="date"
                       value={commitmentDate}
                       onChange={(e) => setCommitmentDate(e.target.value)}
-                      className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                      className="rounded-xl border border-line-strong px-3 py-2 text-xs"
                     />
                   </div>
                   <textarea
@@ -216,11 +216,11 @@ export default function OutstandingManagementPage() {
                     onChange={(e) => setNoteText(e.target.value)}
                     required
                     placeholder="Record call / commitment notes..."
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Log Follow-Up</span>
@@ -230,25 +230,22 @@ export default function OutstandingManagementPage() {
 
               <div className="space-y-2 pt-2">
                 {(notesQ.data || []).map((n) => (
-                  <div
-                    key={n.id}
-                    className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between font-semibold text-slate-800">
+                  <div key={n.id} className="rounded-xl border border-line bg-canvas p-3 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-ink">
                       <span>{n.collection_status_label || n.collection_status_code}</span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-ink-muted">
                         {formatDate(n.created_at, settings, true)}
                       </span>
                     </div>
-                    <p className="mt-1 text-slate-600">{n.note_text}</p>
+                    <p className="mt-1 text-ink-muted">{n.note_text}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Send Overdue Reminder */}
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-bold text-slate-900">
+            <div className="space-y-4 rounded-2xl border border-line bg-white p-4">
+              <h2 className="text-sm font-bold text-ink">
                 Overdue Invoices &amp; Reminder Dispatch
               </h2>
               <form
@@ -264,12 +261,12 @@ export default function OutstandingManagementPage() {
                   onChange={(e) => setReminderEmail(e.target.value)}
                   required
                   placeholder="Customer email for reminder"
-                  className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="flex-1 rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
                 <button
                   type="submit"
                   disabled={sendReminderMut.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
                 >
                   <BellRing className="h-3.5 w-3.5" />
                   <span>Send Overdue Reminder</span>
@@ -279,11 +276,11 @@ export default function OutstandingManagementPage() {
                 {ageing.overdue_invoices.map((inv) => (
                   <div
                     key={inv.invoice_id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-xs"
                   >
                     <div>
                       <span className="font-mono font-bold">{inv.invoice_number}</span>
-                      <span className="ml-2 text-rose-600">{inv.days_overdue}d overdue</span>
+                      <span className="ml-2 text-status-error">{inv.days_overdue}d overdue</span>
                     </div>
                     <span className="font-mono font-bold">
                       {formatCurrency(inv.outstanding_amount, settings, ageing.currency_code)}

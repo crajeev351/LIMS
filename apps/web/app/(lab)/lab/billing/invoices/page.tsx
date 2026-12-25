@@ -82,7 +82,7 @@ export default function InvoiceRegisterPage() {
       render: (r) => (
         <Link
           href={`/lab/billing/invoices/${r.id}`}
-          className="font-mono font-bold text-blue-700 hover:underline"
+          className="font-mono font-bold text-primary hover:underline"
         >
           {r.invoice_number || r.draft_reference}
         </Link>
@@ -105,7 +105,7 @@ export default function InvoiceRegisterPage() {
       header: "Outstanding",
       align: "right",
       render: (r) => (
-        <span className="font-mono font-bold text-slate-900">
+        <span className="font-mono font-bold text-ink">
           {formatCurrency(r.outstanding_amount, settings, r.currency_code)}
         </span>
       ),
@@ -121,7 +121,7 @@ export default function InvoiceRegisterPage() {
       render: (r) => (
         <Link
           href={`/lab/billing/invoices/${r.id}`}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700"
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-muted"
         >
           <span>Open</span>
           <ExternalLink className="h-3 w-3" />
@@ -143,14 +143,14 @@ export default function InvoiceRegisterPage() {
               type="button"
               onClick={() => autoAssembleMut.mutate()}
               disabled={autoAssembleMut.isPending}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-surface-subtle disabled:opacity-50"
             >
-              <Zap className="h-4 w-4 text-amber-500" />
+              <Zap className="h-4 w-4 text-status-warning-ink" />
               <span>{autoAssembleMut.isPending ? "Generating..." : "Auto-Bill Pending Tests"}</span>
             </button>
             <Link
               href="/lab/billing/invoices/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white"
             >
               <Plus className="h-4 w-4" />
               <span>New Tax Invoice</span>
@@ -159,12 +159,12 @@ export default function InvoiceRegisterPage() {
         ) : undefined
       }
     >
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-3">
         <CustomerSelector value={customerId} onChange={setCustomerId} includeAllOption />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+          className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-medium"
         >
           <option value="">All Workflow States</option>
           {states.map((s) => (
@@ -178,11 +178,11 @@ export default function InvoiceRegisterPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search invoice # or PO..."
-          className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={invoicesQ.data || []} isLoading={invoicesQ.isLoading} />
       </div>
     </BillingShell>

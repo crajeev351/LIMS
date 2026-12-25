@@ -27,22 +27,22 @@ export const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-semibold text-[#0E0E0F] uppercase tracking-wider"
+            className="block text-xs font-semibold text-ink uppercase tracking-wider"
           >
-            {label} {props.required && <span className="text-[#EF4444]">*</span>}
+            {label} {props.required && <span className="text-status-error">*</span>}
           </label>
         )}
-        <div className="relative rounded-lg shadow-2xs">
+        <div className="relative rounded-lg ">
           <select
             id={selectId}
             ref={ref}
             className={cn(
-              "w-full appearance-none rounded-lg border bg-white px-3.5 py-2 pr-10 text-sm text-[#0E0E0F] transition-colors",
+              "w-full appearance-none rounded-lg border bg-white px-3.5 py-2 pr-10 text-sm text-ink transition-colors",
               "focus:outline-none focus:ring-2",
               error
-                ? "border-[#EF4444] focus:border-[#EF4444] focus:ring-[#EF4444]/20 text-[#EF4444]"
-                : "border-[#EDF0F3] focus:border-[#003EED] focus:ring-[#003EED]/20",
-              props.disabled && "bg-[#EDF0F3] text-[#8794A2] cursor-not-allowed",
+                ? "border-status-error focus:border-status-error focus:ring-status-error/20 text-status-error"
+                : "border-line focus:border-primary focus:ring-primary/20",
+              props.disabled && "bg-surface-muted text-ink-subtle cursor-not-allowed",
               className
             )}
             {...props}
@@ -58,17 +58,17 @@ export const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(
               </option>
             ))}
           </select>
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#8794A2]">
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-ink-subtle">
             <ChevronDown className="w-4 h-4" />
           </div>
         </div>
         {error ? (
-          <div className="flex items-center gap-1 text-xs text-[#EF4444] font-medium">
+          <div className="flex items-center gap-1 text-xs text-status-error font-medium">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         ) : helperText ? (
-          <p className="text-xs text-[#8794A2]">{helperText}</p>
+          <p className="text-xs text-ink-subtle">{helperText}</p>
         ) : null}
       </div>
     );

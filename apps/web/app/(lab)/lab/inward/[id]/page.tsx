@@ -254,7 +254,7 @@ export default function InwardDetailPage() {
           onLogout={logout}
         >
           <div className="flex items-center justify-center min-h-[400px]">
-            <div className="text-sm font-semibold text-slate-500 animate-pulse">
+            <div className="text-sm font-semibold text-ink-muted animate-pulse">
               Loading 10-Dimension Inward Consignment Detail...
             </div>
           </div>
@@ -276,10 +276,10 @@ export default function InwardDetailPage() {
           onLogout={logout}
         >
           <div className="text-center py-12">
-            <h2 className="text-lg font-bold text-slate-800">Inward Consignment Not Found</h2>
+            <h2 className="text-lg font-bold text-ink">Inward Consignment Not Found</h2>
             <Link
               href="/lab/inward"
-              className="text-sm text-blue-600 hover:underline mt-2 inline-block"
+              className="text-sm text-primary hover:underline mt-2 inline-block"
             >
               Return to Inward Register
             </Link>
@@ -305,7 +305,7 @@ export default function InwardDetailPage() {
           <div className="flex items-center justify-between">
             <Link
               href="/lab/inward"
-              className="flex items-center space-x-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+              className="flex items-center space-x-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Inward Register</span>
@@ -317,7 +317,7 @@ export default function InwardDetailPage() {
                 <button
                   type="button"
                   onClick={() => setIsAcceptanceModalOpen(true)}
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 min-h-[44px]"
+                  className="flex items-center space-x-1.5 px-4 py-2 bg-status-success text-white text-xs font-bold rounded-xl hover:bg-status-success-ink min-h-[44px]"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>Acceptance Review</span>
@@ -332,7 +332,7 @@ export default function InwardDetailPage() {
                     <button
                       type="button"
                       onClick={() => void openEditModal()}
-                      className="flex items-center space-x-1.5 px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 min-h-[44px]"
+                      className="flex items-center space-x-1.5 px-4 py-2 bg-ink text-white text-xs font-bold rounded-xl hover:bg-ink min-h-[44px]"
                     >
                       <Pencil className="w-4 h-4" />
                       <span>Edit Material &amp; Tests</span>
@@ -340,7 +340,7 @@ export default function InwardDetailPage() {
                     <button
                       type="button"
                       onClick={() => setIsDeleteModalOpen(true)}
-                      className="flex items-center space-x-1.5 px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold rounded-xl hover:bg-rose-100 min-h-[44px]"
+                      className="flex items-center space-x-1.5 px-4 py-2 border border-status-error/25 bg-status-error-tint text-status-error-ink text-xs font-bold rounded-xl hover:bg-status-error-tint min-h-[44px]"
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>Delete Entry</span>
@@ -353,7 +353,7 @@ export default function InwardDetailPage() {
                 <button
                   type="button"
                   onClick={() => setIsAmendmentModalOpen(true)}
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-amber-600 text-white text-xs font-bold rounded-xl hover:bg-amber-700 min-h-[44px]"
+                  className="flex items-center space-x-1.5 px-4 py-2 bg-status-warning-ink text-white text-xs font-bold rounded-xl hover:bg-status-warning-ink min-h-[44px]"
                 >
                   <FileEdit className="w-4 h-4" />
                   <span>Request Amendment</span>
@@ -363,28 +363,26 @@ export default function InwardDetailPage() {
           </div>
 
           {/* Consignment Header Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div className="bg-white border border-line rounded-2xl p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center space-x-3">
-                  <h1 className="text-2xl font-bold font-mono text-slate-900">
-                    {detail.inward_number}
-                  </h1>
+                  <h1 className="text-2xl font-bold font-mono text-ink">{detail.inward_number}</h1>
                   <StatusBadge status={detail.status} />
                   {detail.is_downstream_locked ? (
-                    <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                    <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-error-tint text-status-error-ink border border-status-error/25">
                       <Lock className="w-3 h-3" />
                       <span>Locked (Tested)</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-success-tint text-status-success-ink border border-status-success/25">
                       <span>Direct Editable</span>
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                   Received on {new Date(detail.receiving_info.received_date).toLocaleString()} by{" "}
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-ink-muted">
                     {detail.receiving_info.received_by_name}
                   </span>
                 </p>
@@ -392,10 +390,8 @@ export default function InwardDetailPage() {
 
               <div className="flex items-center space-x-2">
                 <div className="text-right">
-                  <div className="text-xs text-slate-400">Total Specimens</div>
-                  <div className="text-lg font-bold text-slate-800">
-                    {detail.total_samples_count}
-                  </div>
+                  <div className="text-xs text-ink-subtle">Total Specimens</div>
+                  <div className="text-lg font-bold text-ink">{detail.total_samples_count}</div>
                 </div>
               </div>
             </div>
@@ -404,34 +400,34 @@ export default function InwardDetailPage() {
           {/* Dimension Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Dimension 1: Commercial Customer Account */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 border-b pb-2">
-                <User className="w-4 h-4 text-blue-600" />
+            <div className="bg-white border border-line rounded-2xl p-5 space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b pb-2">
+                <User className="w-4 h-4 text-primary" />
                 Customer Account Profile
               </h2>
               <div className="space-y-1.5 text-xs">
-                <div className="text-sm font-bold text-slate-900">{detail.customer.name}</div>
-                <div className="text-slate-500">
+                <div className="text-sm font-bold text-ink">{detail.customer.name}</div>
+                <div className="text-ink-muted">
                   Code:{" "}
-                  <span className="font-mono text-slate-700">{detail.customer.customer_code}</span>{" "}
-                  • Type:{" "}
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-mono text-ink-muted">{detail.customer.customer_code}</span>
+                  {""}• Type:{" "}
+                  <span className="font-semibold text-ink-muted">
                     {detail.customer.customer_type}
                   </span>
                 </div>
                 {detail.customer.masked_gstin && (
-                  <div className="text-slate-600">
+                  <div className="text-ink-muted">
                     GSTIN:{" "}
                     <span className="font-mono font-semibold">{detail.customer.masked_gstin}</span>
                   </div>
                 )}
                 {detail.customer.masked_mobile && (
-                  <div className="text-slate-600">
+                  <div className="text-ink-muted">
                     Phone: <span className="font-mono">{detail.customer.masked_mobile}</span>
                   </div>
                 )}
                 {detail.customer.billing_address && (
-                  <div className="text-slate-500 pt-1 border-t text-[11px]">
+                  <div className="text-ink-muted pt-1 border-t text-[11px]">
                     {detail.customer.billing_address}, {detail.customer.city},{" "}
                     {detail.customer.state}
                   </div>
@@ -440,35 +436,35 @@ export default function InwardDetailPage() {
             </div>
 
             {/* Dimension 2: Receiving & Health Preservations */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 border-b pb-2">
-                <Package className="w-4 h-4 text-indigo-600" />
+            <div className="bg-white border border-line rounded-2xl p-5 space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b pb-2">
+                <Package className="w-4 h-4 text-primary" />
                 Receiving & Transit Conditions
               </h2>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Delivery Mode</span>
-                  <span className="font-semibold text-slate-800">
+                  <span className="text-ink-subtle block">Delivery Mode</span>
+                  <span className="font-semibold text-ink">
                     {detail.receiving_info.delivery_mode}
                   </span>
                 </div>
                 {detail.receiving_info.tracking_number && (
                   <div>
-                    <span className="text-slate-400 block">Courier / AWB</span>
-                    <span className="font-mono font-semibold text-slate-800">
+                    <span className="text-ink-subtle block">Courier / AWB</span>
+                    <span className="font-mono font-semibold text-ink">
                       {detail.receiving_info.courier_name}: {detail.receiving_info.tracking_number}
                     </span>
                   </div>
                 )}
                 <div>
-                  <span className="text-slate-400 block">Condition on Receipt</span>
-                  <span className="font-semibold text-slate-800">
+                  <span className="text-ink-subtle block">Condition on Receipt</span>
+                  <span className="font-semibold text-ink">
                     {detail.receiving_info.sample_condition_on_receipt || "Good"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Temperature</span>
-                  <span className="font-semibold text-slate-800">
+                  <span className="text-ink-subtle block">Temperature</span>
+                  <span className="font-semibold text-ink">
                     {detail.receiving_info.temperature_celsius
                       ? `${detail.receiving_info.temperature_celsius}°C`
                       : "Ambient"}
@@ -476,15 +472,16 @@ export default function InwardDetailPage() {
                 </div>
                 {detail.receiving_info.customer_ref_number && (
                   <div className="col-span-2">
-                    <span className="text-slate-400 block">Customer Reference #</span>
-                    <span className="font-mono font-semibold text-slate-800">
+                    <span className="text-ink-subtle block">Customer Reference #</span>
+                    <span className="font-mono font-semibold text-ink">
                       {detail.receiving_info.customer_ref_number}
                     </span>
                   </div>
                 )}
                 {detail.receiving_info.special_instructions && (
-                  <div className="col-span-2 text-slate-600 bg-slate-50 p-2 rounded-lg text-[11px]">
-                    <span className="font-bold text-slate-700">Special Instructions:</span>{" "}
+                  <div className="col-span-2 text-ink-muted bg-canvas p-2 rounded-lg text-[11px]">
+                    <span className="font-bold text-ink-muted">Special Instructions:</span>
+                    {""}
                     {detail.receiving_info.special_instructions}
                   </div>
                 )}
@@ -493,27 +490,26 @@ export default function InwardDetailPage() {
           </div>
 
           {/* Dimension 3: Consignment Line Items & Specimens */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Package className="w-5 h-5 text-blue-600" />
+          <div className="bg-white border border-line rounded-2xl p-6 space-y-4">
+            <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+              <Package className="w-5 h-5 text-primary" />
               Consignment Items & Physical Traceable Specimens ({detail.items.length} Items)
             </h2>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {detail.items.map((item: any) => (
                 <div key={item.id} className="py-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="text-sm font-bold text-slate-900">
+                      <div className="text-sm font-bold text-ink">
                         #{item.item_index}: {item.sample_name}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-ink-muted">
                         {item.grade_or_specification
                           ? `Grade: ${item.grade_or_specification} • `
                           : ""}
                         {item.batch_number ? `Batch: ${item.batch_number} • ` : ""}
-                        Quantity:{" "}
-                        <span className="font-semibold text-slate-800">{item.quantity}</span>
+                        Quantity: <span className="font-semibold text-ink">{item.quantity}</span>
                       </div>
                     </div>
                   </div>
@@ -523,19 +519,20 @@ export default function InwardDetailPage() {
                     {item.samples.map((s: any) => (
                       <div
                         key={s.id}
-                        className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-xs space-y-1 shadow-sm"
+                        className="bg-canvas border border-line p-2.5 rounded-xl text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-blue-700">
+                          <span className="font-mono font-bold text-primary">
                             {s.sample_number}
                           </span>
-                          <span className="text-[10px] uppercase font-bold text-slate-500">
+                          <span className="text-[10px] uppercase font-bold text-ink-muted">
                             {s.operational_status}
                           </span>
                         </div>
                         {s.requested_tests && s.requested_tests.length > 0 && (
-                          <div className="text-[11px] text-slate-600">
-                            <span className="text-slate-400">Tests:</span>{" "}
+                          <div className="text-[11px] text-ink-muted">
+                            <span className="text-ink-subtle">Tests:</span>
+                            {""}
                             {s.requested_tests
                               .map((t: any) => t.test_name || "Assigned Test")
                               .join(", ")}
@@ -552,9 +549,9 @@ export default function InwardDetailPage() {
           {/* Dimension 4 & 5: Acceptance Records & Controlled Amendments */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Acceptance Records */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 border-b pb-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div className="bg-white border border-line rounded-2xl p-5 space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b pb-2">
+                <ShieldCheck className="w-4 h-4 text-status-success" />
                 Acceptance Decisions
               </h2>
               {detail.acceptance_records && detail.acceptance_records.length > 0 ? (
@@ -562,33 +559,33 @@ export default function InwardDetailPage() {
                   {detail.acceptance_records.map((acc: any) => (
                     <div
                       key={acc.id}
-                      className="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200"
+                      className="text-xs bg-canvas p-3 rounded-xl border border-line"
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <StatusBadge status={acc.decision} />
-                        <span className="text-slate-400 text-[10px]">
+                        <span className="text-ink-subtle text-[10px]">
                           {new Date(acc.decision_date).toLocaleDateString()}
                         </span>
                       </div>
                       {acc.remarks && (
-                        <p className="text-slate-600 mt-2 text-[11px]">
-                          <span className="font-bold text-slate-700">Remarks:</span> {acc.remarks}
+                        <p className="text-ink-muted mt-2 text-[11px]">
+                          <span className="font-bold text-ink-muted">Remarks:</span> {acc.remarks}
                         </p>
                       )}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-slate-400 text-xs py-4 text-center">
+                <div className="text-ink-subtle text-xs py-4 text-center">
                   No formal acceptance record logged yet.
                 </div>
               )}
             </div>
 
             {/* Controlled Amendments */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 border-b pb-2">
-                <FileEdit className="w-4 h-4 text-amber-600" />
+            <div className="bg-white border border-line rounded-2xl p-5 space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b pb-2">
+                <FileEdit className="w-4 h-4 text-status-warning-ink" />
                 Controlled Amendments ({detail.amendments?.length || 0})
               </h2>
               {detail.amendments && detail.amendments.length > 0 ? (
@@ -596,26 +593,25 @@ export default function InwardDetailPage() {
                   {detail.amendments.map((amd: any) => (
                     <div
                       key={amd.id}
-                      className="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1"
+                      className="text-xs bg-canvas p-3 rounded-xl border border-line space-y-1"
                     >
                       <div className="flex items-center justify-between font-semibold">
-                        <span className="text-slate-800 font-bold">
-                          Revision #{amd.amendment_number}
-                        </span>
+                        <span className="text-ink font-bold">Revision #{amd.amendment_number}</span>
                         <StatusBadge status={amd.status} />
                       </div>
-                      <p className="text-slate-600 text-[11px]">
-                        <span className="font-bold text-slate-700">Justification:</span>{" "}
+                      <p className="text-ink-muted text-[11px]">
+                        <span className="font-bold text-ink-muted">Justification:</span>
+                        {""}
                         {amd.reason}
                       </p>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px] text-ink-subtle">
                         Requested: {new Date(amd.requested_at).toLocaleString()}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-slate-400 text-xs py-4 text-center">
+                <div className="text-ink-subtle text-xs py-4 text-center">
                   No controlled amendments requested.
                 </div>
               )}
@@ -623,23 +619,23 @@ export default function InwardDetailPage() {
           </div>
 
           {/* Dimension 6: Status Transition Audit History Timeline */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-slate-600" />
+          <div className="bg-white border border-line rounded-2xl p-6 space-y-4">
+            <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+              <Clock className="w-5 h-5 text-ink-muted" />
               Consignment Lifecycle Audit Trail
             </h2>
 
-            <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+            <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-muted">
               {detail.status_history?.map((h: any) => (
                 <div key={h.id} className="relative text-xs">
-                  <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-blue-600 border-2 border-white shadow-sm" />
-                  <div className="font-semibold text-slate-800">
+                  <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-primary border-2 border-white" />
+                  <div className="font-semibold text-ink">
                     Status transitioned:{" "}
-                    <span className="font-mono text-slate-900">{h.previous_status}</span> →{" "}
-                    <span className="font-mono text-blue-600">{h.new_status}</span>
+                    <span className="font-mono text-ink">{h.previous_status}</span> →{""}
+                    <span className="font-mono text-primary">{h.new_status}</span>
                   </div>
-                  {h.reason && <p className="text-slate-600 text-[11px] mt-0.5">{h.reason}</p>}
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                  {h.reason && <p className="text-ink-muted text-[11px] mt-0.5">{h.reason}</p>}
+                  <span className="text-[10px] text-ink-subtle block mt-0.5">
                     {new Date(h.created_at).toLocaleString()}
                   </span>
                 </div>
@@ -650,13 +646,13 @@ export default function InwardDetailPage() {
 
         {/* Modal: Direct Edit Material & Requested Tests */}
         {isEditModalOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4 overflow-y-auto">
             <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Pencil className="w-5 h-5 text-blue-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <Pencil className="w-5 h-5 text-primary" />
                 Edit Material Inward &amp; Assigned Tests
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 Update material details or attach/remove requested tests before scheduling and
                 execution begin.
               </p>
@@ -664,52 +660,52 @@ export default function InwardDetailPage() {
               <form onSubmit={handleSaveDirectEdit} className="space-y-4 pt-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Customer Ref No
                     </label>
                     <input
                       type="text"
                       value={editCustRef}
                       onChange={(e) => setEditCustRef(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Condition on Receipt
                     </label>
                     <input
                       type="text"
                       value={editCondition}
                       onChange={(e) => setEditCondition(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Special Instructions
                     </label>
                     <textarea
                       rows={2}
                       value={editInstructions}
                       onChange={(e) => setEditInstructions(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="text-xs font-bold uppercase text-slate-600">
+                  <div className="text-xs font-bold uppercase text-ink-muted">
                     Material Items &amp; Requested Tests
                   </div>
                   {editItems.map((it, idx) => (
                     <div
                       key={it.item_id}
-                      className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                      className="space-y-3 rounded-xl border border-line bg-canvas p-3.5"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
                             Material / Sample Name *
                           </label>
                           <input
@@ -723,11 +719,11 @@ export default function InwardDetailPage() {
                                 )
                               )
                             }
-                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                            className="w-full px-2.5 py-2 border border-line-strong bg-white rounded-lg text-xs"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
                             Material Category
                           </label>
                           <select
@@ -739,7 +735,7 @@ export default function InwardDetailPage() {
                                 )
                               )
                             }
-                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                            className="w-full px-2.5 py-2 border border-line-strong bg-white rounded-lg text-xs"
                           >
                             <option value="">Select category...</option>
                             {materialCategories.map((cat) => (
@@ -750,7 +746,7 @@ export default function InwardDetailPage() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1">
                             Grade / Specification
                           </label>
                           <input
@@ -763,12 +759,12 @@ export default function InwardDetailPage() {
                                 )
                               )
                             }
-                            className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                            className="w-full px-2.5 py-2 border border-line-strong bg-white rounded-lg text-xs"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            <label className="block text-[11px] font-semibold text-ink-muted mb-1">
                               Batch #
                             </label>
                             <input
@@ -781,11 +777,11 @@ export default function InwardDetailPage() {
                                   )
                                 )
                               }
-                              className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                              className="w-full px-2.5 py-2 border border-line-strong bg-white rounded-lg text-xs"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            <label className="block text-[11px] font-semibold text-ink-muted mb-1">
                               Quantity
                             </label>
                             <input
@@ -800,23 +796,23 @@ export default function InwardDetailPage() {
                                   )
                                 )
                               }
-                              className="w-full px-2.5 py-2 border border-slate-300 bg-white rounded-lg text-xs"
+                              className="w-full px-2.5 py-2 border border-line-strong bg-white rounded-lg text-xs"
                             />
                           </div>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+                        <div className="text-[11px] font-semibold text-ink-muted mb-1.5">
                           Assigned Laboratory Tests ({it.requested_test_ids.length} selected)
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto rounded-lg border border-line bg-white p-2">
                           {catalogueTests.map((t) => {
                             const checked = it.requested_test_ids.includes(t.id);
                             return (
                               <label
                                 key={t.id}
-                                className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer rounded px-1.5 py-1 hover:bg-slate-50"
+                                className="flex items-center gap-2 text-xs text-ink-muted cursor-pointer rounded px-1.5 py-1 hover:bg-surface-subtle"
                               >
                                 <input
                                   type="checkbox"
@@ -851,14 +847,14 @@ export default function InwardDetailPage() {
                     type="button"
                     onClick={() => setIsEditModalOpen(false)}
                     disabled={isSubmittingEdit}
-                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+                    className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingEdit}
-                    className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 min-h-[44px]"
+                    className="px-4 py-2 bg-ink text-white rounded-xl text-xs font-bold hover:bg-ink min-h-[44px]"
                   >
                     {isSubmittingEdit ? "Saving..." : "Save Changes"}
                   </button>
@@ -870,23 +866,23 @@ export default function InwardDetailPage() {
 
         {/* Modal: Delete Confirmation */}
         {isDeleteModalOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Trash2 className="w-5 h-5 text-rose-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-status-error" />
                 Delete Material Inward Entry
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 Are you sure you want to delete{" "}
-                <strong className="font-mono text-slate-900">{detail.inward_number}</strong>? This
-                removes accidental or empty entries that have no scheduled testing or invoices.
+                <strong className="font-mono text-ink">{detail.inward_number}</strong>? This removes
+                accidental or empty entries that have no scheduled testing or invoices.
               </p>
               <div className="flex items-center justify-end space-x-3 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => setIsDeleteModalOpen(false)}
                   disabled={isDeleting}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50"
+                  className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle"
                 >
                   Cancel
                 </button>
@@ -894,7 +890,7 @@ export default function InwardDetailPage() {
                   type="button"
                   onClick={() => void handleDeleteInward()}
                   disabled={isDeleting}
-                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                  className="px-4 py-2 bg-status-error text-white rounded-xl text-xs font-bold hover:bg-status-error-ink disabled:opacity-50"
                 >
                   {isDeleting ? "Deleting..." : "Delete Entry"}
                 </button>
@@ -905,20 +901,20 @@ export default function InwardDetailPage() {
 
         {/* Modal: Controlled Amendment Request */}
         {isAmendmentModalOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <FileEdit className="w-5 h-5 text-amber-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <FileEdit className="w-5 h-5 text-status-warning-ink" />
                 Submit Controlled Amendment Request
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 This consignment is locked downstream. Changes require formal justification and
                 Quality Head approval under NABL / ISO 17025 governance.
               </p>
 
               <form onSubmit={handleRequestAmendment} className="space-y-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                     Amendment Justification / SOP Reason *
                   </label>
                   <textarea
@@ -926,13 +922,13 @@ export default function InwardDetailPage() {
                     value={amendmentReason}
                     onChange={(e) => setAmendmentReason(e.target.value)}
                     placeholder="e.g. Revised client challan letter attached amending cube casting dates."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                     Amended Customer Ref No (Optional)
                   </label>
                   <input
@@ -940,12 +936,12 @@ export default function InwardDetailPage() {
                     value={amendedCustRef}
                     onChange={(e) => setAmendedCustRef(e.target.value)}
                     placeholder="New Reference Number"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                    className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                     Amended Special Instructions (Optional)
                   </label>
                   <textarea
@@ -953,7 +949,7 @@ export default function InwardDetailPage() {
                     value={amendedInstructions}
                     onChange={(e) => setAmendedInstructions(e.target.value)}
                     placeholder="Updated testing or curing instructions"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                   />
                 </div>
 
@@ -961,14 +957,14 @@ export default function InwardDetailPage() {
                   <button
                     type="button"
                     onClick={() => setIsAmendmentModalOpen(false)}
-                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+                    className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingAmendment}
-                    className="px-4 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 min-h-[44px]"
+                    className="px-4 py-2 bg-status-warning-ink text-white rounded-xl text-xs font-bold hover:bg-status-warning-ink min-h-[44px]"
                   >
                     {isSubmittingAmendment ? "Submitting..." : "Submit Amendment Request"}
                   </button>
@@ -980,26 +976,26 @@ export default function InwardDetailPage() {
 
         {/* Modal: Acceptance Decision Review */}
         {isAcceptanceModalOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-status-success" />
                 Material Acceptance & Quality Verification
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 Confirm physical sample suitability, packaging preservation, and quantity match
                 before routing for laboratory testing.
               </p>
 
               <form onSubmit={handleRecordAcceptance} className="space-y-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                     Acceptance Decision *
                   </label>
                   <select
                     value={decision}
                     onChange={(e) => setDecision(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                    className="w-full px-3 py-2.5 border border-line-strong rounded-xl text-sm min-h-[44px]"
                   >
                     <option value="ACCEPTED">Accepted (Suitable for Testing)</option>
                     <option value="PARTIALLY_ACCEPTED">Partially Accepted</option>
@@ -1008,7 +1004,7 @@ export default function InwardDetailPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                     Quality Remarks / Observations
                   </label>
                   <textarea
@@ -1016,7 +1012,7 @@ export default function InwardDetailPage() {
                     value={acceptanceRemarks}
                     onChange={(e) => setAcceptanceRemarks(e.target.value)}
                     placeholder="Remarks regarding specimen integrity or rejection justification"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                    className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                   />
                 </div>
 
@@ -1024,14 +1020,14 @@ export default function InwardDetailPage() {
                   <button
                     type="button"
                     onClick={() => setIsAcceptanceModalOpen(false)}
-                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+                    className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingAcceptance}
-                    className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 min-h-[44px]"
+                    className="px-4 py-2 bg-status-success text-white rounded-xl text-xs font-bold hover:bg-status-success-ink min-h-[44px]"
                   >
                     {isSubmittingAcceptance ? "Recording..." : "Confirm Decision"}
                   </button>

@@ -108,8 +108,8 @@ export default function PaymentHistoryPage() {
       header: "Transaction ID",
       render: (p) => (
         <div>
-          <div className="font-mono text-xs font-semibold text-[#0E0E0F]">#{p.id.slice(0, 8)}</div>
-          <div className="text-[11px] font-medium text-[#8794A2] uppercase tracking-wider mt-0.5">
+          <div className="font-mono text-xs font-semibold text-ink">#{p.id.slice(0, 8)}</div>
+          <div className="text-[11px] font-medium text-ink-subtle uppercase tracking-wider mt-0.5">
             {p.transaction_type.replace("_", " ")}
           </div>
         </div>
@@ -124,17 +124,17 @@ export default function PaymentHistoryPage() {
           {p.laboratory_id ? (
             <Link
               href={`/super-admin/laboratories/${p.laboratory_id}`}
-              className="font-semibold text-[#0E0E0F] hover:text-[#003EED] transition flex items-center gap-1.5 text-xs"
+              className="font-semibold text-ink hover:text-primary transition flex items-center gap-1.5 text-xs"
             >
               <span>{p.laboratory_name || "Enrolled Laboratory"}</span>
-              <ExternalLink className="w-3 h-3 text-[#8794A2]" />
+              <ExternalLink className="w-3 h-3 text-ink-subtle" />
             </Link>
           ) : (
-            <span className="font-semibold text-[#0E0E0F] text-xs">
+            <span className="font-semibold text-ink text-xs">
               {p.laboratory_name || "Platform Tenant"}
             </span>
           )}
-          <div className="text-[11px] text-[#8794A2] font-mono mt-0.5">
+          <div className="text-[11px] text-ink-subtle font-mono mt-0.5">
             Sub: {p.subscription_id?.slice(0, 8)}
           </div>
         </div>
@@ -146,13 +146,13 @@ export default function PaymentHistoryPage() {
       sortable: true,
       render: (p) => (
         <div className="space-y-0.5">
-          <div className="font-bold text-[#0E0E0F] text-sm">
+          <div className="font-bold text-ink text-sm">
             ₹
             {parseFloat(p.total_amount || "0").toLocaleString("en-IN", {
               minimumFractionDigits: 2,
             })}
           </div>
-          <div className="text-[11px] text-[#8794A2]">
+          <div className="text-[11px] text-ink-subtle">
             Base: ₹{parseFloat(p.amount || "0").toFixed(0)} • GST: ₹
             {parseFloat(p.tax_amount || "0").toFixed(0)}
           </div>
@@ -169,16 +169,16 @@ export default function PaymentHistoryPage() {
       header: "Method & Reference",
       render: (p) => (
         <div>
-          <div className="font-medium text-[#0E0E0F] text-xs flex items-center gap-1">
-            <CreditCard className="w-3 h-3 text-[#8794A2]" />
+          <div className="font-medium text-ink text-xs flex items-center gap-1">
+            <CreditCard className="w-3 h-3 text-ink-subtle" />
             <span>{p.payment_method ? p.payment_method.replace("_", " ") : "N/A"}</span>
           </div>
           {p.payment_reference ? (
-            <div className="font-mono text-[11px] text-[#8794A2] mt-0.5">
+            <div className="font-mono text-[11px] text-ink-subtle mt-0.5">
               Ref: {p.payment_reference}
             </div>
           ) : (
-            <div className="text-[11px] text-[#8794A2] italic">No UTR recorded</div>
+            <div className="text-[11px] text-ink-subtle italic">No UTR recorded</div>
           )}
         </div>
       ),
@@ -188,8 +188,8 @@ export default function PaymentHistoryPage() {
       header: "Date",
       sortable: true,
       render: (p) => (
-        <div className="text-xs text-[#8794A2] flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-[#8794A2]" />
+        <div className="text-xs text-ink-subtle flex items-center gap-1.5">
+          <Calendar className="w-3.5 h-3.5 text-ink-subtle" />
           {p.payment_date
             ? new Date(p.payment_date).toLocaleDateString("en-IN", {
                 day: "2-digit",
@@ -218,10 +218,10 @@ export default function PaymentHistoryPage() {
                 onClick={() => handleToggleVerify(p)}
                 disabled={isToggling}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition shadow-xs",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition ",
                   isVerified
-                    ? "text-white bg-[#10B981] hover:bg-[#059669] border border-[#10B981]"
-                    : "text-[#047857] bg-[#10B981]/10 hover:bg-[#10B981]/20 border border-[#10B981]/30",
+                    ? "text-white bg-status-success hover:bg-status-success border border-status-success"
+                    : "text-status-success-ink bg-status-success/10 hover:bg-status-success/20 border border-status-success/30",
                   isToggling && "opacity-70 cursor-not-allowed"
                 )}
                 title={
@@ -243,7 +243,7 @@ export default function PaymentHistoryPage() {
 
             <button
               onClick={() => setAdjustmentTarget(p)}
-              className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#92400E] hover:bg-[#FDC603]/15 transition border border-transparent hover:border-[#FDC603]/40"
+              className="p-1.5 rounded-lg text-ink-subtle hover:text-status-warning-ink hover:bg-signal-yellow/15 transition border border-transparent hover:border-signal-yellow/40"
               title="Adjust Transaction"
             >
               <Sliders className="w-3.5 h-3.5" />
@@ -270,14 +270,12 @@ export default function PaymentHistoryPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#10B981]/15 text-[#047857] border border-[#10B981]/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-success/15 text-status-success-ink border border-status-success/30">
                   Financial Records & Invoicing
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
-                Payment History
-              </h1>
-              <p className="text-sm text-[#8794A2] mt-0.5">
+              <h1 className="text-2xl font-bold tracking-tight text-ink mt-1">Payment History</h1>
+              <p className="text-sm text-ink-subtle mt-0.5">
                 Comprehensive financial ledger with 18% GST tax computations, UTR verification, and
                 audited adjustments.
               </p>
@@ -286,10 +284,10 @@ export default function PaymentHistoryPage() {
             <button
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:bg-surface-muted/40 transition self-start sm:self-auto disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
+                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-status-success" : ""}`}
               />
               Refresh Ledger
             </button>
@@ -297,29 +295,31 @@ export default function PaymentHistoryPage() {
 
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
-              <span className="text-xs font-semibold text-[#8794A2]">Total Transactions</span>
-              <p className="text-2xl font-bold text-[#0E0E0F] mt-1">{paymentData?.total || 0}</p>
+            <div className="bg-surface border border-line rounded-xl p-4 rounded-xl border border-line bg-white">
+              <span className="text-xs font-semibold text-ink-subtle">Total Transactions</span>
+              <p className="text-2xl font-bold text-ink mt-1">{paymentData?.total || 0}</p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
-              <span className="text-xs font-semibold text-[#10B981]">Verified Cleared</span>
-              <p className="text-2xl font-bold text-[#10B981] mt-1">
+            <div className="bg-surface border border-line rounded-xl p-4 rounded-xl border border-line bg-white">
+              <span className="text-xs font-semibold text-status-success">Verified Cleared</span>
+              <p className="text-2xl font-bold text-status-success mt-1">
                 {paymentData?.items.filter(
                   (p) => p.payment_status === "VERIFIED" || p.payment_status === "PAID"
                 ).length || 0}
               </p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
-              <span className="text-xs font-semibold text-[#92400E]">Pending Verification</span>
-              <p className="text-2xl font-bold text-[#92400E] mt-1">
+            <div className="bg-surface border border-line rounded-xl p-4 rounded-xl border border-line bg-white">
+              <span className="text-xs font-semibold text-status-warning-ink">
+                Pending Verification
+              </span>
+              <p className="text-2xl font-bold text-status-warning-ink mt-1">
                 {paymentData?.items.filter(
                   (p) => p.payment_status === "RECORDED" || p.payment_status === "PENDING"
                 ).length || 0}
               </p>
             </div>
-            <div className="glass-card p-4 rounded-xl border border-[#EDF0F3] bg-white">
-              <span className="text-xs font-semibold text-[#8794A2]">Refunded / Adjusted</span>
-              <p className="text-2xl font-bold text-[#0E0E0F] mt-1">
+            <div className="bg-surface border border-line rounded-xl p-4 rounded-xl border border-line bg-white">
+              <span className="text-xs font-semibold text-ink-subtle">Refunded / Adjusted</span>
+              <p className="text-2xl font-bold text-ink mt-1">
                 {paymentData?.items.filter(
                   (p) => p.payment_status === "REFUNDED" || p.payment_status === "ADJUSTED"
                 ).length || 0}
@@ -328,7 +328,7 @@ export default function PaymentHistoryPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="bg-surface-subtle border border-line rounded-xl p-4 rounded-2xl border border-line bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
               {["ALL", "VERIFIED", "RECORDED", "PENDING", "REFUNDED"].map((status) => (
                 <button
@@ -339,8 +339,8 @@ export default function PaymentHistoryPage() {
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
                     statusFilter === status
-                      ? "bg-[#003EED] text-white shadow-xs"
-                      : "text-[#8794A2] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                      ? "bg-primary text-white "
+                      : "text-ink-subtle hover:bg-surface-muted hover:text-ink"
                   }`}
                 >
                   {status === "ALL" ? "All Payments" : status}
@@ -350,7 +350,7 @@ export default function PaymentHistoryPage() {
 
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-[#8794A2]">From:</span>
+                <span className="text-xs text-ink-subtle">From:</span>
                 <input
                   type="date"
                   value={fromDate}
@@ -358,11 +358,11 @@ export default function PaymentHistoryPage() {
                     setFromDate(e.target.value);
                     setPage(1);
                   }}
-                  className="px-2.5 py-1 text-xs rounded-lg border border-[#EDF0F3] bg-white text-[#0E0E0F]"
+                  className="px-2.5 py-1 text-xs rounded-lg border border-line bg-white text-ink"
                 />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-[#8794A2]">To:</span>
+                <span className="text-xs text-ink-subtle">To:</span>
                 <input
                   type="date"
                   value={toDate}
@@ -370,14 +370,14 @@ export default function PaymentHistoryPage() {
                     setToDate(e.target.value);
                     setPage(1);
                   }}
-                  className="px-2.5 py-1 text-xs rounded-lg border border-[#EDF0F3] bg-white text-[#0E0E0F]"
+                  className="px-2.5 py-1 text-xs rounded-lg border border-line bg-white text-ink"
                 />
               </div>
             </div>
           </div>
 
           {/* Payment Data Table */}
-          <div className="glass-card rounded-2xl border border-[#EDF0F3] bg-white overflow-hidden shadow-sm">
+          <div className="bg-surface border border-line rounded-xl rounded-2xl border border-line bg-white overflow-hidden">
             <DataTable
               columns={columns}
               data={paymentData?.items || []}

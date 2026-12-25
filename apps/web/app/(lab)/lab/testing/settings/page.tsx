@@ -77,15 +77,15 @@ export default function TestingSettingsConsolePage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div>
               <div className="flex items-center gap-3">
-                <Settings className="w-6 h-6 text-[#003EED]" />
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <Settings className="w-6 h-6 text-primary" />
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   Testing Execution Quality Settings
                 </h1>
               </div>
-              <p className="text-xs text-[#718096] mt-0.5">
+              <p className="text-xs text-ink-subtle mt-0.5">
                 Configure calibration lockouts, sample verification checklists, pause limits, and
                 offline sync policies.
               </p>
@@ -96,7 +96,7 @@ export default function TestingSettingsConsolePage() {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3] flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-800 flex items-center gap-1.5"
               >
                 <Save className={`w-3.5 h-3.5 ${isSaving ? "animate-spin" : ""}`} />
                 {isSaving ? "Saving..." : "Save Configuration"}
@@ -106,15 +106,15 @@ export default function TestingSettingsConsolePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Calibration & Equipment Policy */}
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1A202C]">
-                <Cpu className="w-4 h-4 text-[#7C3AED]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                <Cpu className="w-4 h-4 text-primary" />
                 <span>Equipment & Calibration Restrictions</span>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#4A5568] mb-1">
+                  <label className="block font-semibold text-ink-muted mb-1">
                     Calibration Lockout Policy
                   </label>
                   <select
@@ -125,7 +125,7 @@ export default function TestingSettingsConsolePage() {
                         equipment_calibration_enforcement: e.target.value,
                       })
                     }
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="STRICT">
                       STRICT (Hard Lockout: Requires formal supervisor override)
@@ -137,7 +137,7 @@ export default function TestingSettingsConsolePage() {
                       ALLOW_WITH_OVERRIDE (Technician self-justification)
                     </option>
                   </select>
-                  <p className="text-3xs text-[#718096] mt-1">
+                  <p className="text-3xs text-ink-subtle mt-1">
                     Enforces ISO/IEC 17025 equipment calibration controls before initiating test
                     run.
                   </p>
@@ -146,9 +146,9 @@ export default function TestingSettingsConsolePage() {
             </div>
 
             {/* Execution Runtime & Pause Limits */}
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1A202C]">
-                <Clock className="w-4 h-4 text-[#D97706]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                <Clock className="w-4 h-4 text-status-warning-ink" />
                 <span>Execution Pause & Interruption Policy</span>
               </div>
 
@@ -163,15 +163,15 @@ export default function TestingSettingsConsolePage() {
                         allow_technician_pause: e.target.checked,
                       })
                     }
-                    className="rounded border-[#EDF0F3] text-[#003EED] focus:ring-[#003EED]"
+                    className="rounded border-line text-primary focus:ring-primary"
                   />
-                  <span className="font-semibold text-[#1A202C]">
+                  <span className="font-semibold text-ink">
                     Allow Technicians to Pause Active Tests
                   </span>
                 </label>
 
                 <div>
-                  <label className="block font-semibold text-[#4A5568] mb-1">
+                  <label className="block font-semibold text-ink-muted mb-1">
                     Maximum Pause Duration (Hours)
                   </label>
                   <input
@@ -185,9 +185,9 @@ export default function TestingSettingsConsolePage() {
                         max_pause_duration_hours: Number(e.target.value),
                       })
                     }
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2 bg-white text-ink"
                   />
-                  <p className="text-3xs text-[#718096] mt-1">
+                  <p className="text-3xs text-ink-subtle mt-1">
                     Pauses exceeding this duration automatically flag alerts to section supervisors.
                   </p>
                 </div>
@@ -195,15 +195,15 @@ export default function TestingSettingsConsolePage() {
             </div>
 
             {/* Offline Sync & Storage Policy */}
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1A202C]">
-                <Smartphone className="w-4 h-4 text-[#003EED]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                <Smartphone className="w-4 h-4 text-primary" />
                 <span>Mobile Offline Sync & Storage</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#4A5568] mb-1">
+                  <label className="block font-semibold text-ink-muted mb-1">
                     Max Attachment Size (MB)
                   </label>
                   <input
@@ -217,12 +217,12 @@ export default function TestingSettingsConsolePage() {
                         max_attachment_size_mb: Number(e.target.value),
                       })
                     }
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2 bg-white text-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#4A5568] mb-1">
+                  <label className="block font-semibold text-ink-muted mb-1">
                     Offline Cache TTL (Hours)
                   </label>
                   <input
@@ -236,16 +236,16 @@ export default function TestingSettingsConsolePage() {
                         offline_cache_ttl_hours: Number(e.target.value),
                       })
                     }
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2 bg-white text-ink"
                   />
                 </div>
               </div>
             </div>
 
             {/* Sample Verification Checklist */}
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#1A202C]">
-                <FileCheck className="w-4 h-4 text-[#059669]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                <FileCheck className="w-4 h-4 text-status-success" />
                 <span>Mandatory Sample Verification Checklist</span>
               </div>
 
@@ -280,9 +280,9 @@ export default function TestingSettingsConsolePage() {
                             required_sample_verification_checks: nextChecks,
                           });
                         }}
-                        className="rounded border-[#EDF0F3] text-[#059669] focus:ring-[#059669]"
+                        className="rounded border-line text-status-success focus:ring-status-success"
                       />
-                      <span className="text-xs text-[#1A202C]">{chk.label}</span>
+                      <span className="text-xs text-ink">{chk.label}</span>
                     </label>
                   );
                 })}

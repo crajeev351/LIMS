@@ -86,11 +86,11 @@ export default function TechnicalEquipmentPage() {
       header: "Asset Code & Instrument",
       render: (row) => (
         <div>
-          <div className="font-semibold text-slate-900 flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-blue-600 shrink-0" />
+          <div className="font-semibold text-ink flex items-center gap-2">
+            <Cpu className="w-4 h-4 text-primary shrink-0" />
             {row.name}
           </div>
-          <div className="text-xs text-slate-500 font-mono mt-0.5">
+          <div className="text-xs text-ink-muted font-mono mt-0.5">
             Asset ID: {row.instrument_id}
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function TechnicalEquipmentPage() {
       key: "section",
       header: "Department / Section",
       render: (row) => (
-        <span className="text-xs font-medium text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200">
+        <span className="text-xs font-medium text-ink-muted bg-canvas px-2 py-1 rounded border border-line">
           {row.section_name || "General"}
         </span>
       ),
@@ -112,23 +112,23 @@ export default function TechnicalEquipmentPage() {
         const isOverdue = row.current_calibration_due && row.current_calibration_due < todayStr;
         if (isOverdue) {
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-error-tint text-status-error-ink border border-status-error/25">
+              <ShieldAlert className="w-3.5 h-3.5 text-status-error" />
               Barred from Testing (Expired)
             </span>
           );
         }
         if (row.status !== "ACTIVE") {
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-              <Wrench className="w-3.5 h-3.5 text-amber-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40">
+              <Wrench className="w-3.5 h-3.5 text-status-warning-ink" />
               {row.status}
             </span>
           );
         }
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-success-tint text-status-success-ink border border-status-success/25">
+            <ShieldCheck className="w-3.5 h-3.5 text-status-success" />
             Authorized for Testing
           </span>
         );
@@ -139,13 +139,13 @@ export default function TechnicalEquipmentPage() {
       header: "Calibration Due Date",
       render: (row) => {
         if (!row.current_calibration_due) {
-          return <span className="text-xs text-slate-400 italic">No calibration record</span>;
+          return <span className="text-xs text-ink-subtle italic">No calibration record</span>;
         }
         const isOverdue = row.current_calibration_due < todayStr;
         return (
           <div
             className={`text-xs font-mono flex items-center gap-1 ${
-              isOverdue ? "text-rose-600 font-bold" : "text-slate-700"
+              isOverdue ? "text-status-error font-bold" : "text-ink-muted"
             }`}
           >
             <Clock className="w-3 h-3" />
@@ -161,14 +161,14 @@ export default function TechnicalEquipmentPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSelectedInst(row)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary bg-status-info-tint border border-primary/20 rounded-lg hover:bg-status-info-tint transition "
           >
             Specs
             <ChevronRight className="w-3 h-3" />
           </button>
           <Link
             href={`/lab/equipment/${row.id}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-ink-muted bg-canvas border border-line rounded-lg hover:bg-surface-muted/80 transition "
           >
             History
           </Link>
@@ -190,15 +190,15 @@ export default function TechnicalEquipmentPage() {
       >
         <div className="space-y-6 max-w-7xl mx-auto p-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
                 <Cpu className="w-4 h-4" /> Technical Manager Workspace
               </div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-1">
+              <h1 className="text-2xl font-bold text-ink tracking-tight mt-1">
                 Equipment Availability & Calibration Health
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Monitor testing instrument readiness, ISO 17025 clause 6.4 compliance, and prevent
                 sample testing on overdue equipment.
               </p>
@@ -206,10 +206,10 @@ export default function TechnicalEquipmentPage() {
             <button
               onClick={() => refetchInstruments()}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-2xs self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition  self-start sm:self-auto"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-blue-600" : ""}`}
+                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary" : ""}`}
               />
               Refresh Assets
             </button>
@@ -217,45 +217,45 @@ export default function TechnicalEquipmentPage() {
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <div className="bg-white p-4 rounded-xl border border-line ">
+              <div className="text-xs font-medium text-ink-muted uppercase tracking-wider">
                 Total Equipment
               </div>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{totalCount}</div>
-              <div className="text-xs text-slate-400 mt-1">Registered testing apparatus</div>
+              <div className="text-2xl font-bold text-ink mt-1">{totalCount}</div>
+              <div className="text-xs text-ink-subtle mt-1">Registered testing apparatus</div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
-              <div className="text-xs font-medium text-emerald-700 uppercase tracking-wider">
+            <div className="bg-white p-4 rounded-xl border border-status-success/25 bg-status-success-tint/20 ">
+              <div className="text-xs font-medium text-status-success-ink uppercase tracking-wider">
                 Testing Authorized
               </div>
-              <div className="text-2xl font-bold text-emerald-600 mt-1">{readyCount}</div>
-              <div className="text-xs text-emerald-600 mt-1">ISO 17025 compliant</div>
+              <div className="text-2xl font-bold text-status-success mt-1">{readyCount}</div>
+              <div className="text-xs text-status-success mt-1">ISO 17025 compliant</div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-rose-200 bg-rose-50/20 shadow-2xs">
-              <div className="text-xs font-medium text-rose-700 uppercase tracking-wider">
+            <div className="bg-white p-4 rounded-xl border border-status-error/25 bg-status-error-tint/20 ">
+              <div className="text-xs font-medium text-status-error-ink uppercase tracking-wider">
                 Barred from Testing
               </div>
-              <div className="text-2xl font-bold text-rose-600 mt-1">{overdueCount}</div>
-              <div className="text-xs text-rose-600 mt-1">Calibration overdue</div>
+              <div className="text-2xl font-bold text-status-error mt-1">{overdueCount}</div>
+              <div className="text-xs text-status-error mt-1">Calibration overdue</div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/20 shadow-2xs">
-              <div className="text-xs font-medium text-amber-700 uppercase tracking-wider">
+            <div className="bg-white p-4 rounded-xl border border-signal-yellow/40 bg-status-warning-tint/20 ">
+              <div className="text-xs font-medium text-status-warning-ink uppercase tracking-wider">
                 Expiring Soon (&lt; 30d)
               </div>
-              <div className="text-2xl font-bold text-amber-600 mt-1">{expiringCount}</div>
-              <div className="text-xs text-amber-600 mt-1">Notice issued</div>
+              <div className="text-2xl font-bold text-status-warning-ink mt-1">{expiringCount}</div>
+              <div className="text-xs text-status-warning-ink mt-1">Notice issued</div>
             </div>
           </div>
 
           {/* Overdue Warning Alert Banner if any */}
           {overdueCount > 0 && (
-            <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl flex items-start gap-3">
-              <AlertOctagon className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+            <div className="bg-status-error-tint border border-status-error/25 p-4 rounded-xl flex items-start gap-3">
+              <AlertOctagon className="w-5 h-5 text-status-error shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-bold text-rose-900">
+                <h4 className="text-xs font-bold text-status-error-ink">
                   ISO 17025 Testing Block in Effect: {overdueCount} Overdue Instrument(s)
                 </h4>
-                <p className="text-xs text-rose-700 mt-0.5">
+                <p className="text-xs text-status-error-ink mt-0.5">
                   Analytical testing and job-card assignment on expired instruments are locked.
                   Quality Head override or accredited calibration is required to clear.
                 </p>
@@ -264,23 +264,23 @@ export default function TechnicalEquipmentPage() {
           )}
 
           {/* Filters & Search */}
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-4 rounded-xl border border-line ">
             <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="Search instrument name, asset code, serial..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Filter className="w-4 h-4 text-slate-400" />
+              <Filter className="w-4 h-4 text-ink-subtle" />
               <select
                 value={sectionFilter}
                 onChange={(e) => setSectionFilter(e.target.value)}
-                className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
+                className="text-xs border border-line-strong rounded-lg px-3 py-1.5 bg-white text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/15 w-full sm:w-auto"
               >
                 <option value="ALL">All Sections ({instruments.length})</option>
                 {sections.map((s) => (
@@ -303,57 +303,57 @@ export default function TechnicalEquipmentPage() {
 
           {/* Specs Modal */}
           {selectedInst && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-2xs">
-              <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 duration-100">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+              <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-line space-y-5 animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 font-mono">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-status-info-tint text-primary border border-primary/20 font-mono">
                       {selectedInst.instrument_id}
                     </span>
-                    <h3 className="text-lg font-bold text-slate-900 mt-1">{selectedInst.name}</h3>
+                    <h3 className="text-lg font-bold text-ink mt-1">{selectedInst.name}</h3>
                   </div>
                   <button
                     onClick={() => setSelectedInst(null)}
-                    className="text-slate-400 hover:text-slate-600 transition"
+                    className="text-ink-subtle hover:text-ink-muted transition"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
-                  <div className="flex justify-between py-1 border-b border-slate-200">
-                    <span className="text-slate-500">Manufacturer & Model:</span>
-                    <span className="font-semibold text-slate-800">
+                <div className="space-y-3 bg-canvas p-4 rounded-xl border border-line text-xs">
+                  <div className="flex justify-between py-1 border-b border-line">
+                    <span className="text-ink-muted">Manufacturer & Model:</span>
+                    <span className="font-semibold text-ink">
                       {selectedInst.manufacturer || "N/A"} ({selectedInst.model_number || "N/A"})
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200">
-                    <span className="text-slate-500">Serial Number:</span>
-                    <span className="font-semibold text-slate-800 font-mono">
+                  <div className="flex justify-between py-1 border-b border-line">
+                    <span className="text-ink-muted">Serial Number:</span>
+                    <span className="font-semibold text-ink font-mono">
                       {selectedInst.serial_number || "N/A"}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200">
-                    <span className="text-slate-500">Operational Measuring Range:</span>
-                    <span className="font-semibold text-slate-800 font-mono">
+                  <div className="flex justify-between py-1 border-b border-line">
+                    <span className="text-ink-muted">Operational Measuring Range:</span>
+                    <span className="font-semibold text-ink font-mono">
                       {selectedInst.range_minimum ?? 0} to {selectedInst.range_maximum ?? "—"}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200">
-                    <span className="text-slate-500">Resolution / Least Count:</span>
-                    <span className="font-semibold text-slate-800 font-mono">
+                  <div className="flex justify-between py-1 border-b border-line">
+                    <span className="text-ink-muted">Resolution / Least Count:</span>
+                    <span className="font-semibold text-ink font-mono">
                       {selectedInst.least_count ?? "—"}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200">
-                    <span className="text-slate-500">Calibration Cycle:</span>
-                    <span className="font-semibold text-slate-800 font-mono">
+                  <div className="flex justify-between py-1 border-b border-line">
+                    <span className="text-ink-muted">Calibration Cycle:</span>
+                    <span className="font-semibold text-ink font-mono">
                       Every {selectedInst.calibration_frequency_days} Days
                     </span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-500">Current Due Date:</span>
-                    <span className="font-semibold text-slate-800 font-mono">
+                    <span className="text-ink-muted">Current Due Date:</span>
+                    <span className="font-semibold text-ink font-mono">
                       {selectedInst.current_calibration_due || "Not Calibrated"}
                     </span>
                   </div>
@@ -362,13 +362,13 @@ export default function TechnicalEquipmentPage() {
                 <div className="pt-2 flex justify-end gap-2">
                   <Link
                     href={`/lab/equipment/${selectedInst.id}`}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-2xs"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg transition "
                   >
                     View Calibration Dossier
                   </Link>
                   <button
                     onClick={() => setSelectedInst(null)}
-                    className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted bg-surface-muted hover:bg-surface-muted rounded-lg transition"
                   >
                     Close
                   </button>

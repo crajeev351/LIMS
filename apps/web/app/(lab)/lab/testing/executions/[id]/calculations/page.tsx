@@ -101,20 +101,20 @@ export default function TestCalculationsInspectorPage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-3">
               <Link
                 href={`/lab/testing/executions/${id}`}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="p-2 rounded-lg border border-line hover:bg-canvas transition-colors"
                 title="Back to Execution"
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-5 h-5 text-ink-muted" />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   AST Formula Calculation Inspector
                 </h1>
-                <p className="text-xs text-[#718096] mt-0.5">
+                <p className="text-xs text-ink-subtle mt-0.5">
                   Execution ID: {id} | Arbitrary-Precision Decimal Arithmetic | ISO 17025 Traceable
                 </p>
               </div>
@@ -122,14 +122,14 @@ export default function TestCalculationsInspectorPage() {
 
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-[#4A5568]">Rounding Places:</label>
+                <label className="text-xs font-semibold text-ink-muted">Rounding Places:</label>
                 <input
                   type="number"
                   min={0}
                   max={8}
                   value={roundingOverride}
                   onChange={(e) => setRoundingOverride(Number(e.target.value))}
-                  className="w-16 text-xs border border-[#EDF0F3] rounded-lg p-1.5 bg-white text-center"
+                  className="w-16 text-xs border border-line rounded-lg p-1.5 bg-white text-center"
                 />
               </div>
 
@@ -137,7 +137,7 @@ export default function TestCalculationsInspectorPage() {
                 type="button"
                 onClick={handleRecalculate}
                 disabled={isExecuting || isLoading || !datasheetId}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#059669] text-white rounded-lg hover:bg-[#047857] flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-status-success text-white rounded-lg hover:bg-status-success flex items-center gap-1.5"
               >
                 <Play className={`w-3.5 h-3.5 ${isExecuting ? "animate-spin" : ""}`} />
                 {isLoading ? "Loading..." : "Evaluate Formula"}
@@ -147,8 +147,8 @@ export default function TestCalculationsInspectorPage() {
 
           {/* Status Banner */}
           {calculationData?.status === "NOT_CONFIGURED" ? (
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
+            <div className="p-4 bg-status-info-tint border border-primary/20 rounded-xl text-xs text-primary-800 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-primary shrink-0" />
               <div>
                 <span className="font-bold">Formula Note: </span>
                 <span>
@@ -158,8 +158,8 @@ export default function TestCalculationsInspectorPage() {
               </div>
             </div>
           ) : calculationData?.error_message ? (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+            <div className="p-4 bg-status-warning-tint border border-signal-yellow/40 rounded-xl text-xs text-status-warning-ink flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-status-warning-ink shrink-0" />
               <div>
                 <span className="font-bold">Evaluation Note: </span>
                 <span>{calculationData.error_message}</span>
@@ -170,46 +170,42 @@ export default function TestCalculationsInspectorPage() {
           {/* Results Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Meta info */}
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+            <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+              <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
                 Formula Ledger
               </h2>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#718096]">Calculation Status:</span>
+                  <span className="text-ink-subtle">Calculation Status:</span>
                   <span
                     className={`font-bold px-2 py-0.5 rounded text-3xs ${
                       calculationData?.status === "SUCCESS"
-                        ? "bg-emerald-100 text-emerald-800"
+                        ? "bg-status-success-tint text-status-success-ink"
                         : calculationData?.status === "NOT_CONFIGURED"
-                          ? "bg-slate-100 text-slate-700"
-                          : "bg-amber-100 text-amber-800"
+                          ? "bg-surface-muted text-ink-muted"
+                          : "bg-status-warning-tint text-status-warning-ink"
                     }`}
                   >
                     {calculationData?.status || "PENDING"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#718096]">Formula ID:</span>
-                  <span className="font-mono text-[#1A202C]">
-                    {calculationData?.formula_id || "—"}
-                  </span>
+                  <span className="text-ink-subtle">Formula ID:</span>
+                  <span className="font-mono text-ink">{calculationData?.formula_id || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#718096]">Formula Version:</span>
-                  <span className="font-semibold text-[#1A202C]">
+                  <span className="text-ink-subtle">Formula Version:</span>
+                  <span className="font-semibold text-ink">
                     v{calculationData?.formula_version_number ?? 1}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#718096]">Rounding Precision:</span>
-                  <span className="text-[#1A202C]">
-                    {calculationData?.rounding_places} decimals
-                  </span>
+                  <span className="text-ink-subtle">Rounding Precision:</span>
+                  <span className="text-ink">{calculationData?.rounding_places} decimals</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#718096]">Evaluated At:</span>
-                  <span className="text-[#1A202C]">
+                  <span className="text-ink-subtle">Evaluated At:</span>
+                  <span className="text-ink">
                     {calculationData?.calculated_at
                       ? new Date(calculationData.calculated_at).toLocaleString()
                       : "—"}
@@ -219,8 +215,8 @@ export default function TestCalculationsInspectorPage() {
             </div>
 
             {/* Calculated Parameters Output */}
-            <div className="md:col-span-2 bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-              <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+            <div className="md:col-span-2 bg-white border border-line rounded-xl p-5  space-y-4">
+              <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
                 Evaluated Parameter Outputs
               </h2>
 
@@ -229,29 +225,29 @@ export default function TestCalculationsInspectorPage() {
                   {calculationData.results.map((res) => (
                     <div
                       key={res.parameter_id}
-                      className="p-3.5 rounded-xl border border-[#EDF0F3] bg-[#F8FAFC] space-y-1.5"
+                      className="p-3.5 rounded-xl border border-line bg-canvas space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#1A202C]">{res.parameter_id}</span>
+                        <span className="text-xs font-bold text-ink">{res.parameter_id}</span>
                         {res.is_out_of_range && (
-                          <span className="text-3xs font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                          <span className="text-3xs font-bold text-status-error bg-status-error-tint px-1.5 py-0.5 rounded">
                             Out of Range
                           </span>
                         )}
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-xl font-black text-[#059669]">
+                        <span className="text-xl font-black text-status-success">
                           {res.formatted_value}
                         </span>
                         {res.unit_symbol && (
-                          <span className="text-xs text-[#718096]">{res.unit_symbol}</span>
+                          <span className="text-xs text-ink-subtle">{res.unit_symbol}</span>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-[#718096]">
+                <p className="text-xs text-ink-subtle">
                   No calculated parameters returned for this datasheet template.
                 </p>
               )}
@@ -260,22 +256,22 @@ export default function TestCalculationsInspectorPage() {
 
           {/* Raw AST Inputs & Outputs JSON Payload Viewers */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#4A5568]">
-                <Code className="w-4 h-4 text-[#003EED]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink-muted">
+                <Code className="w-4 h-4 text-primary" />
                 <span>AST Evaluation Inputs</span>
               </div>
-              <pre className="p-3 bg-[#1E293B] text-emerald-400 font-mono text-3xs rounded-lg overflow-x-auto max-h-64">
+              <pre className="p-3 bg-ink text-status-success font-mono text-3xs rounded-lg overflow-x-auto max-h-64">
                 {JSON.stringify(calculationData?.inputs || {}, null, 2)}
               </pre>
             </div>
 
-            <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#4A5568]">
-                <Sigma className="w-4 h-4 text-[#059669]" />
+            <div className="bg-white border border-line rounded-xl p-5  space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink-muted">
+                <Sigma className="w-4 h-4 text-status-success" />
                 <span>Computed Outputs</span>
               </div>
-              <pre className="p-3 bg-[#1E293B] text-emerald-400 font-mono text-3xs rounded-lg overflow-x-auto max-h-64">
+              <pre className="p-3 bg-ink text-status-success font-mono text-3xs rounded-lg overflow-x-auto max-h-64">
                 {JSON.stringify(calculationData?.outputs || {}, null, 2)}
               </pre>
             </div>

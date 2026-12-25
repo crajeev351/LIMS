@@ -529,6 +529,30 @@ class FormulaLifecycleService:
 
         await db.flush()
 
+        # Real-time sync: refresh linked MasterTest datasheet templates & unlocked test records
+        from app.infrastructure.db.rls import set_super_admin_context
+        from app.modules.catalogues.master_test_service import MasterTestService
+        from app.modules.catalogues.models import MasterTest
+        from app.modules.testing_execution.datasheet_service import DatasheetService
+
+        if tenant_id is None:
+            await set_super_admin_context(db, True)
+        linked_mts = list(
+            (
+                await db.execute(
+                    select(MasterTest).where(
+                        MasterTest.formula_id == formula.id,
+                        MasterTest.is_active.is_(True),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for mt in linked_mts:
+            await DatasheetService.ensure_template_for_master_test(db, mt, formula_id=formula.id)
+            await MasterTestService._sync_unlocked_test_records_for_master_test(db, mt)
+
         return cls._to_formula_response(formula)
 
     @classmethod

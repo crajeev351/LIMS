@@ -103,7 +103,7 @@ export default function EmployeeProfilePage() {
           <div className="flex items-center justify-between">
             <Link
               href="/employee/dashboard"
-              className="inline-flex items-center text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+              className="inline-flex items-center text-sm font-medium text-ink-muted hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
               Back to Employee Dashboard
@@ -111,7 +111,7 @@ export default function EmployeeProfilePage() {
           </div>
 
           {isLoading ? (
-            <div className="py-24 text-center text-sm text-slate-500">
+            <div className="py-24 text-center text-sm text-ink-muted">
               Loading employee profile...
             </div>
           ) : (
@@ -119,15 +119,15 @@ export default function EmployeeProfilePage() {
               {/* Profile Card */}
               <form
                 onSubmit={handleSaveProfile}
-                className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6"
+                className="bg-white rounded-xl border border-line p-6 space-y-6"
               >
-                <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
+                <div className="border-b border-line pb-4 flex items-center justify-between">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                      <User className="w-5 h-5 text-indigo-600" />
+                    <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+                      <User className="w-5 h-5 text-primary" />
                       Personal Information & Professional Profile
                     </h2>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm text-ink-muted mt-1">
                       Update your contact details, designation, and laboratory qualifications.
                     </p>
                   </div>
@@ -135,35 +135,35 @@ export default function EmployeeProfilePage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Full Legal Name <span className="text-rose-500">*</span>
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
+                      Full Legal Name <span className="text-status-error">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Email Address (Identity Anchor)
                     </label>
                     <input
                       type="email"
                       disabled
                       value={profile?.email || user?.email || ""}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed font-mono"
+                      className="w-full px-3 py-2 text-sm border border-line rounded-lg bg-canvas text-ink-muted cursor-not-allowed font-mono"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[11px] text-ink-subtle mt-1">
                       Managed by Platform Identity Engine.
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Mobile Number
                     </label>
                     <input
@@ -171,12 +171,12 @@ export default function EmployeeProfilePage() {
                       placeholder="+91 98765 43210"
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Designation
                     </label>
                     <input
@@ -184,12 +184,12 @@ export default function EmployeeProfilePage() {
                       placeholder="e.g. Senior Analytical Chemist"
                       value={designation}
                       onChange={(e) => setDesignation(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Qualifications & Accreditations
                     </label>
                     <input
@@ -197,12 +197,12 @@ export default function EmployeeProfilePage() {
                       placeholder="e.g. Ph.D. Microbiology, ISO 17025 Certified Assessor"
                       value={qualifications}
                       onChange={(e) => setQualifications(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Professional Bio
                     </label>
                     <textarea
@@ -210,7 +210,7 @@ export default function EmployeeProfilePage() {
                       placeholder="Summary of experience and analytical specializations..."
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 resize-none"
                     />
                   </div>
                 </div>
@@ -219,7 +219,7 @@ export default function EmployeeProfilePage() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50"
                   >
                     <Save className="w-4 h-4" />
                     {isSaving ? "Saving..." : "Save Changes"}
@@ -228,14 +228,14 @@ export default function EmployeeProfilePage() {
               </form>
 
               {/* Active Sessions Card */}
-              <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
-                <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
+              <div className="bg-white rounded-xl border border-line p-6 space-y-4">
+                <div className="border-b border-line pb-4 flex items-center justify-between">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                      <Laptop className="w-5 h-5 text-indigo-600" />
+                    <h3 className="text-base font-semibold text-ink flex items-center gap-2">
+                      <Laptop className="w-5 h-5 text-primary" />
                       Active Device Sessions
                     </h3>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm text-ink-muted mt-1">
                       Browsers and devices currently logged into your account.
                     </p>
                   </div>
@@ -243,30 +243,30 @@ export default function EmployeeProfilePage() {
                   {sessions.length > 1 && (
                     <button
                       onClick={handleRevokeOtherSessions}
-                      className="px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors"
+                      className="px-3 py-1.5 text-xs font-medium text-status-error-ink bg-status-error-tint border border-status-error/25 rounded-lg hover:bg-status-error-tint transition-colors"
                     >
                       Sign Out of Other Devices
                     </button>
                   )}
                 </div>
 
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line">
                   {sessions.map((sess) => (
                     <div key={sess.id} className="py-3 flex items-center justify-between text-sm">
                       <div className="flex items-center gap-3">
-                        <Laptop className="w-4 h-4 text-slate-400" />
+                        <Laptop className="w-4 h-4 text-ink-subtle" />
                         <div>
-                          <p className="font-medium text-slate-900">
+                          <p className="font-medium text-ink">
                             {sess.device_info || "Browser Session"}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-ink-muted">
                             IP: {sess.ip_address || "Local"} • Last active:{" "}
                             {new Date(sess.last_activity_at).toLocaleString()}
                           </p>
                         </div>
                       </div>
 
-                      <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                      <span className="text-xs font-medium text-status-success bg-status-success-tint px-2 py-0.5 rounded">
                         Active
                       </span>
                     </div>

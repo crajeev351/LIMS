@@ -11,8 +11,8 @@ export default function SuperAdminLoginRedirect() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
-      <div className="text-xs font-semibold text-[#8794A2]">Redirecting to Unified Login...</div>
+    <div className="min-h-screen flex items-center justify-center bg-canvas">
+      <div className="text-xs font-medium text-ink-muted">Redirecting to Unified Login...</div>
     </div>
   );
 }

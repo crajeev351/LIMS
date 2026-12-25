@@ -107,7 +107,7 @@ class CreateMasterTestRequest(BaseModel):
         description="Detailed test scope, principle, and apparatus notes",
     )
     assign_to_all_labs: bool = Field(
-        default=False,
+        default=True,
         description="Automatically enable this platform test across all active laboratories",
     )
 

@@ -23,7 +23,7 @@ export default function PaymentEntryPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-slate-500">Loading payment form...</div>
+        <div className="p-8 text-center text-xs text-ink-muted">Loading payment form...</div>
       }
     >
       <PaymentEntryContent />
@@ -118,11 +118,11 @@ function PaymentEntryContent() {
           e.preventDefault();
           submitMut.mutate();
         }}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="space-y-4 rounded-2xl border border-line bg-white p-5"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
               Customer *
             </label>
             <CustomerSelector
@@ -136,14 +136,14 @@ function PaymentEntryContent() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
               Payment Method *
             </label>
             <select
               value={effMethodCode}
               onChange={(e) => setPaymentMethod(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+              className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-medium"
             >
               {methods.map((m) => (
                 <option key={m.code} value={m.code}>
@@ -153,7 +153,7 @@ function PaymentEntryContent() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
               Amount *
             </label>
             <input
@@ -163,7 +163,7 @@ function PaymentEntryContent() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs font-mono"
             />
           </div>
         </div>
@@ -171,7 +171,7 @@ function PaymentEntryContent() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {(selectedMethodObj?.requires_reference ?? true) && (
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Payment Reference {selectedMethodObj?.requires_reference ? "*" : ""}
               </label>
               <input
@@ -180,13 +180,13 @@ function PaymentEntryContent() {
                 onChange={(e) => setPaymentRef(e.target.value)}
                 required={Boolean(selectedMethodObj?.requires_reference)}
                 placeholder="UTR / Transaction Ref"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
             </div>
           )}
           {selectedMethodObj?.requires_bank_details && (
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Bank Name *
               </label>
               <input
@@ -194,14 +194,14 @@ function PaymentEntryContent() {
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
             </div>
           )}
           {selectedMethodObj?.requires_cheque_details && (
             <>
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Cheque Number *
                 </label>
                 <input
@@ -209,11 +209,11 @@ function PaymentEntryContent() {
                   value={chequeNumber}
                   onChange={(e) => setChequeNumber(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Cheque Date *
                 </label>
                 <input
@@ -221,16 +221,16 @@ function PaymentEntryContent() {
                   value={chequeDate}
                   onChange={(e) => setChequeDate(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
               </div>
             </>
           )}
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="space-y-3 rounded-xl border border-line bg-canvas p-4">
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <label className="inline-flex items-center gap-2 font-semibold text-slate-800">
+            <label className="inline-flex items-center gap-2 font-semibold text-ink">
               <input
                 type="checkbox"
                 checked={isAdvance}
@@ -239,7 +239,7 @@ function PaymentEntryContent() {
               <span>Record as Unallocated Advance Receipt</span>
             </label>
             {!isAdvance && !primaryInvoiceId && (
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-800">
+              <label className="inline-flex items-center gap-2 font-semibold text-ink">
                 <input
                   type="checkbox"
                   checked={autoFifo}
@@ -261,7 +261,7 @@ function PaymentEntryContent() {
                   setAmount(String(Number(chosenInv.outstanding_amount)));
                 }
               }}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
             >
               <option value="">Allocate via FIFO / Later after verification</option>
               {openInvoices.map((inv) => (
@@ -279,14 +279,14 @@ function PaymentEntryContent() {
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}
           placeholder="Optional payment narration / remarks"
-          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
 
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={submitMut.isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-xs font-bold text-white hover:bg-ink disabled:opacity-50"
           >
             <CreditCard className="h-4 w-4" />
             <span>Submit Payment Entry</span>

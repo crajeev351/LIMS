@@ -457,15 +457,15 @@ export default function DatasheetReviewQueuePage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#EDF0F3] shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-line ">
             <div>
-              <h1 className="text-lg font-bold text-[#1A202C] flex items-center gap-2">
-                <ClipboardCheck className="w-5 h-5 text-[#003EED]" />
+              <h1 className="text-lg font-bold text-ink flex items-center gap-2">
+                <ClipboardCheck className="w-5 h-5 text-primary" />
                 {isAdmin
                   ? "Datasheet Review, Verification & Report Hand-Off"
                   : "Technical Review & Verification Queue"}
               </h1>
-              <p className="text-xs text-[#718096] mt-0.5">
+              <p className="text-xs text-ink-subtle mt-0.5">
                 Follow the 4-step workflow: Review submitted readings, verify calculations, generate
                 official test reports, then preview and sign.
               </p>
@@ -473,7 +473,7 @@ export default function DatasheetReviewQueuePage() {
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <Link
                 href="/lab/reports/preview"
-                className="px-3 py-1.5 text-xs font-semibold text-[#003EED] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-semibold text-primary bg-status-info-tint border border-primary/20 rounded-lg hover:bg-status-info-tint inline-flex items-center gap-1.5"
               >
                 Reports Preview &amp; Sign
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -482,7 +482,7 @@ export default function DatasheetReviewQueuePage() {
                 type="button"
                 onClick={() => loadQueue(statusFilter)}
                 disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -516,8 +516,8 @@ export default function DatasheetReviewQueuePage() {
                 onClick={() => setStatusFilter(s.filter)}
                 className={`text-left p-3 rounded-xl border transition ${
                   statusFilter === s.filter
-                    ? "bg-blue-50/70 border-[#003EED] text-[#003EED]"
-                    : "bg-white border-[#EDF0F3] text-slate-700 hover:bg-slate-50"
+                    ? "bg-status-info-tint/70 border-primary text-primary"
+                    : "bg-white border-line text-ink-muted hover:bg-surface-subtle"
                 }`}
               >
                 <div className="font-bold">{s.step}</div>
@@ -527,7 +527,7 @@ export default function DatasheetReviewQueuePage() {
           </div>
 
           {/* Workflow Status Tabs + Search */}
-          <div className="bg-white p-3.5 rounded-xl border border-[#EDF0F3] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="bg-white p-3.5 rounded-xl border border-line  flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: "SUBMITTED", label: "Pending Review" },
@@ -542,8 +542,8 @@ export default function DatasheetReviewQueuePage() {
                   onClick={() => setStatusFilter(tab.key)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                     statusFilter === tab.key
-                      ? "bg-[#003EED] text-white shadow-2xs"
-                      : "bg-[#F8FAFC] text-[#4A5568] hover:bg-[#EDF0F3]"
+                      ? "bg-primary text-white "
+                      : "bg-canvas text-ink-muted hover:bg-surface-muted"
                   }`}
                 >
                   {tab.label}
@@ -552,29 +552,29 @@ export default function DatasheetReviewQueuePage() {
             </div>
 
             <div className="relative w-full md:w-72">
-              <Search className="w-3.5 h-3.5 text-[#A0AEC0] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder="Search Test ID, sample, client, tech..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#EDF0F3] rounded-lg bg-[#F8FAFC]"
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-line rounded-lg bg-canvas"
               />
             </div>
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-xl border border-[#EDF0F3] shadow-2xs overflow-x-auto">
+          <div className="bg-white rounded-xl border border-line  overflow-x-auto">
             {isLoading ? (
-              <div className="p-8 text-center text-xs text-[#718096]">Loading datasheets...</div>
+              <div className="p-8 text-center text-xs text-ink-subtle">Loading datasheets...</div>
             ) : filteredItems.length === 0 ? (
-              <div className="p-10 text-center text-xs text-[#718096]">
+              <div className="p-10 text-center text-xs text-ink-subtle">
                 No datasheets found under the selected filter.
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EDF0F3] bg-[#F8FAFC] text-2xs text-[#718096] uppercase">
+                  <tr className="border-b border-line bg-canvas text-2xs text-ink-subtle uppercase">
                     <th className="p-3 font-semibold">Test & Sample</th>
                     <th className="p-3 font-semibold">Formula & Result</th>
                     <th className="p-3 font-semibold">Technician</th>
@@ -582,19 +582,19 @@ export default function DatasheetReviewQueuePage() {
                     <th className="p-3 font-semibold text-right">Manager / Admin Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EDF0F3]">
+                <tbody className="divide-y divide-line">
                   {filteredItems.map((item) => {
                     const statusMeta = getStateMeta(item.status, "DATASHEET");
                     return (
-                      <tr key={item.datasheet_id} className="hover:bg-[#F8FAFC]/60">
+                      <tr key={item.datasheet_id} className="hover:bg-canvas/60">
                         <td className="p-3">
-                          <div className="font-mono font-bold text-xs text-[#1A202C]">
+                          <div className="font-mono font-bold text-xs text-ink">
                             {item.test_id_number}
                           </div>
-                          <div className="text-xs font-semibold text-[#2D3748]">
+                          <div className="text-xs font-semibold text-ink-muted">
                             {item.test_name || item.template_name}
                           </div>
-                          <div className="text-3xs text-[#718096] mt-0.5">
+                          <div className="text-3xs text-ink-subtle mt-0.5">
                             {item.sample_reference ? `Sample: ${item.sample_reference}` : ""}
                             {item.customer_name ? ` • ${item.customer_name}` : ""}
                           </div>
@@ -602,27 +602,27 @@ export default function DatasheetReviewQueuePage() {
 
                         <td className="p-3">
                           {item.calculated_result ? (
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
-                              <span className="font-mono text-xs font-bold text-emerald-800">
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-status-success-tint border border-status-success/25">
+                              <span className="font-mono text-xs font-bold text-status-success-ink">
                                 {item.calculated_result}
                                 {item.calculated_unit ? ` ${item.calculated_unit}` : ""}
                               </span>
                             </div>
                           ) : (
-                            <span className="text-xs text-[#718096]">Manual / Pending Calc</span>
+                            <span className="text-xs text-ink-subtle">Manual / Pending Calc</span>
                           )}
                           {item.formula_name && (
-                            <div className="text-3xs text-[#718096] mt-1 font-mono">
+                            <div className="text-3xs text-ink-subtle mt-1 font-mono">
                               {item.formula_name}
                             </div>
                           )}
                         </td>
 
-                        <td className="p-3 text-xs text-[#4A5568]">
+                        <td className="p-3 text-xs text-ink-muted">
                           <div className="font-medium">
                             {item.technician_name || item.submitted_by_email || "Technician"}
                           </div>
-                          <div className="text-3xs text-[#718096]">
+                          <div className="text-3xs text-ink-subtle">
                             v{item.version_number} •{" "}
                             {item.submitted_at ? new Date(item.submitted_at).toLocaleString() : "-"}
                           </div>
@@ -641,7 +641,7 @@ export default function DatasheetReviewQueuePage() {
                               : statusMeta.displayName}
                           </span>
                           {item.return_remarks && item.status === "RETURNED_FOR_CORRECTION" && (
-                            <div className="text-3xs text-amber-700 mt-1 max-w-[200px] truncate">
+                            <div className="text-3xs text-status-warning-ink mt-1 max-w-[200px] truncate">
                               Note: {item.return_remarks}
                             </div>
                           )}
@@ -652,7 +652,7 @@ export default function DatasheetReviewQueuePage() {
                             <button
                               type="button"
                               onClick={() => openInspector(item.datasheet_id)}
-                              className="px-2.5 py-1.5 text-2xs font-semibold bg-slate-100 text-slate-800 rounded-lg hover:bg-slate-200 inline-flex items-center gap-1"
+                              className="px-2.5 py-1.5 text-2xs font-semibold bg-surface-muted text-ink rounded-lg hover:bg-surface-muted inline-flex items-center gap-1"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               Inspect
@@ -666,7 +666,7 @@ export default function DatasheetReviewQueuePage() {
                                     setApproveTargetId(item.datasheet_id);
                                     setApproveRemarks("");
                                   }}
-                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-status-success text-white rounded-lg hover:bg-status-success-ink inline-flex items-center gap-1"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   Approve & Send to Admin
@@ -680,7 +680,7 @@ export default function DatasheetReviewQueuePage() {
                                     setReturnRemarks("");
                                     setShowReturnModal(true);
                                   }}
-                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 text-2xs font-semibold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40 rounded-lg hover:bg-status-warning-tint inline-flex items-center gap-1"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" />
                                   Return
@@ -693,7 +693,7 @@ export default function DatasheetReviewQueuePage() {
                                 type="button"
                                 onClick={() => handleVerifyDatasheet(item.datasheet_id)}
                                 disabled={verifyingId === item.datasheet_id}
-                                className="px-2.5 py-1.5 text-2xs font-bold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4] inline-flex items-center gap-1 disabled:opacity-50"
+                                className="px-2.5 py-1.5 text-2xs font-bold bg-primary text-white rounded-lg hover:bg-primary-700 inline-flex items-center gap-1 disabled:opacity-50"
                               >
                                 <ShieldCheck className="w-3.5 h-3.5" />
                                 {verifyingId === item.datasheet_id
@@ -706,7 +706,7 @@ export default function DatasheetReviewQueuePage() {
                               (item.existing_report_id ? (
                                 <Link
                                   href={`/lab/reports/preview?reportId=${item.existing_report_id}`}
-                                  className="px-2.5 py-1.5 text-2xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 text-2xs font-bold text-status-success-ink bg-status-success-tint border border-status-success/25 rounded-lg hover:bg-status-success-tint inline-flex items-center gap-1"
                                 >
                                   <FileCheck2 className="w-3.5 h-3.5" />
                                   {item.existing_report_number || "Open Report"} →
@@ -715,7 +715,7 @@ export default function DatasheetReviewQueuePage() {
                                 <button
                                   type="button"
                                   onClick={() => openGenerateReportModal(item)}
-                                  className="px-2.5 py-1.5 text-2xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 text-2xs font-bold bg-status-success text-white rounded-lg hover:bg-status-success-ink inline-flex items-center gap-1"
                                 >
                                   <FileCheck2 className="w-3.5 h-3.5" />
                                   Generate Report
@@ -729,7 +729,7 @@ export default function DatasheetReviewQueuePage() {
                                   setActiveDatasheetId(item.datasheet_id);
                                   setShowReopenModal(true);
                                 }}
-                                className="px-2 py-1.5 text-2xs font-medium text-blue-700 hover:bg-blue-50 rounded-lg inline-flex items-center gap-1"
+                                className="px-2 py-1.5 text-2xs font-medium text-primary hover:bg-status-info-tint rounded-lg inline-flex items-center gap-1"
                                 title="Reopen for revision"
                               >
                                 <Unlock className="w-3.5 h-3.5" />
@@ -748,16 +748,16 @@ export default function DatasheetReviewQueuePage() {
 
         {/* Datasheet Inspector Modal */}
         {(inspectDetail || isLoadingDetail) && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div className="fixed inset-0 z-50 bg-black/40  flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-line overflow-hidden">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between shrink-0">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <FlaskConical className="w-5 h-5 text-[#003EED]" />
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <FlaskConical className="w-5 h-5 text-primary" />
                     Datasheet Inspection {inspectDetail ? `• ${inspectDetail.test_id_number}` : ""}
                   </h3>
                   {inspectDetail && (
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-ink-muted mt-0.5">
                       {inspectDetail.test_name || inspectDetail.template_name} • Sample{" "}
                       {inspectDetail.sample_reference || "-"} • Client{" "}
                       {inspectDetail.customer_name || "-"}
@@ -766,7 +766,7 @@ export default function DatasheetReviewQueuePage() {
                 </div>
                 <div className="flex items-center gap-2">
                   {isLoadingVersions && (
-                    <RefreshCw className="w-4 h-4 animate-spin text-slate-400" />
+                    <RefreshCw className="w-4 h-4 animate-spin text-ink-subtle" />
                   )}
                   {datasheetVersions.length > 1 && (
                     <button
@@ -779,7 +779,7 @@ export default function DatasheetReviewQueuePage() {
                           openVersionCompare(sorted[1].version_number, sorted[0].version_number);
                         }
                       }}
-                      className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                      className="p-1.5 text-ink-subtle hover:text-ink-muted rounded-lg"
                       title="Compare versions (side-by-side diff)"
                     >
                       <History className="w-5 h-5" />
@@ -788,7 +788,7 @@ export default function DatasheetReviewQueuePage() {
                   <button
                     type="button"
                     onClick={() => setInspectDetail(null)}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                    className="p-1.5 text-ink-subtle hover:text-ink-muted rounded-lg"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -797,32 +797,32 @@ export default function DatasheetReviewQueuePage() {
 
               <div className="p-6 overflow-y-auto space-y-5 flex-1">
                 {isLoadingDetail || !inspectDetail ? (
-                  <div className="py-12 text-center text-xs text-slate-500">
+                  <div className="py-12 text-center text-xs text-ink-muted">
                     Loading full datasheet parameters & calculation trail...
                   </div>
                 ) : (
                   <>
                     {/* Formula & Computed Outcome Banner */}
                     {(inspectDetail.formula_expression || inspectDetail.calculated_result) && (
-                      <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="p-4 rounded-xl bg-status-success-tint border border-status-success/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <div className="text-xs font-bold text-emerald-900">
+                          <div className="text-xs font-bold text-status-success-ink">
                             Formula:{" "}
                             {inspectDetail.formula_name ||
                               inspectDetail.formula_code ||
                               "Linked Formula"}
                           </div>
                           {inspectDetail.formula_expression && (
-                            <div className="font-mono text-xs text-emerald-700 mt-1">
+                            <div className="font-mono text-xs text-status-success-ink mt-1">
                               {inspectDetail.formula_expression}
                             </div>
                           )}
                         </div>
                         <div className="text-right">
-                          <div className="text-2xs font-bold uppercase text-emerald-700">
+                          <div className="text-2xs font-bold uppercase text-status-success-ink">
                             Computed Result
                           </div>
-                          <div className="text-xl font-black font-mono text-emerald-900">
+                          <div className="text-xl font-black font-mono text-status-success-ink">
                             {inspectDetail.calculated_result || "Not Evaluated"}{" "}
                             {inspectDetail.output_unit_symbol || ""}
                           </div>
@@ -832,12 +832,12 @@ export default function DatasheetReviewQueuePage() {
 
                     {/* Parameters Grid */}
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted mb-2.5">
                         Recorded Parameter Measurements
                       </h4>
-                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                      <div className="border border-line rounded-xl divide-y divide-line">
                         {inspectDetail.parameters.length === 0 ? (
-                          <div className="p-4 text-xs text-slate-400">
+                          <div className="p-4 text-xs text-ink-subtle">
                             No parameter schema recorded.
                           </div>
                         ) : (
@@ -861,16 +861,16 @@ export default function DatasheetReviewQueuePage() {
                                 className="px-4 py-2.5 flex items-center justify-between text-xs"
                               >
                                 <div>
-                                  <span className="font-semibold text-slate-800">
+                                  <span className="font-semibold text-ink">
                                     {param.label || param.name || pId}
                                   </span>
-                                  <span className="ml-2 font-mono text-2xs text-slate-400">
+                                  <span className="ml-2 font-mono text-2xs text-ink-subtle">
                                     ({pId})
                                   </span>
                                 </div>
-                                <div className="font-mono font-bold text-slate-900">
+                                <div className="font-mono font-bold text-ink">
                                   {displayVal}{" "}
-                                  <span className="text-slate-500 font-normal">
+                                  <span className="text-ink-muted font-normal">
                                     {fv?.unit_symbol || param.unit_symbol || param.unit || ""}
                                   </span>
                                 </div>
@@ -884,25 +884,25 @@ export default function DatasheetReviewQueuePage() {
                     {/* Submission & Audit Trail */}
                     {inspectDetail.submission_history.length > 0 && (
                       <div>
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted mb-2.5">
                           Review & Audit Timeline
                         </h4>
                         <div className="space-y-2">
                           {inspectDetail.submission_history.map((h) => (
                             <div
                               key={h.id}
-                              className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start justify-between gap-3"
+                              className="p-3 rounded-lg bg-canvas border border-line text-xs flex items-start justify-between gap-3"
                             >
                               <div>
-                                <div className="font-bold text-slate-800">
+                                <div className="font-bold text-ink">
                                   {h.action} ({h.from_status || "NONE"} → {h.to_status})
                                 </div>
-                                {h.remarks && <p className="text-slate-600 mt-0.5">{h.remarks}</p>}
-                                <div className="text-2xs text-slate-400 mt-1">
+                                {h.remarks && <p className="text-ink-muted mt-0.5">{h.remarks}</p>}
+                                <div className="text-2xs text-ink-subtle mt-1">
                                   By {h.action_by_email || "System"}
                                 </div>
                               </div>
-                              <div className="text-2xs text-slate-400 shrink-0">
+                              <div className="text-2xs text-ink-subtle shrink-0">
                                 {new Date(h.action_timestamp).toLocaleString()}
                               </div>
                             </div>
@@ -915,7 +915,7 @@ export default function DatasheetReviewQueuePage() {
               </div>
 
               {inspectDetail && inspectDetail.status === "SUBMITTED" && (
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <div className="px-6 py-4 bg-canvas border-t border-line flex items-center justify-end gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -924,7 +924,7 @@ export default function DatasheetReviewQueuePage() {
                       setReturnRemarks("");
                       setShowReturnModal(true);
                     }}
-                    className="px-4 py-2 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-100 inline-flex items-center gap-1.5"
+                    className="px-4 py-2 text-xs font-semibold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/50 rounded-lg hover:bg-status-warning-tint inline-flex items-center gap-1.5"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Return to Technician
@@ -935,7 +935,7 @@ export default function DatasheetReviewQueuePage() {
                       setApproveTargetId(inspectDetail.datasheet_id);
                       setApproveRemarks("");
                     }}
-                    className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1.5 shadow-sm"
+                    className="px-4 py-2 text-xs font-bold bg-status-success text-white rounded-lg hover:bg-status-success-ink inline-flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Approve & Forward to Lab Admin
@@ -943,12 +943,12 @@ export default function DatasheetReviewQueuePage() {
                 </div>
               )}
               {inspectDetail && inspectDetail.status === "APPROVED" && (
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <div className="px-6 py-4 bg-canvas border-t border-line flex items-center justify-end gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleVerifyDatasheet(inspectDetail.datasheet_id)}
                     disabled={verifyingId === inspectDetail.datasheet_id}
-                    className="px-4 py-2 text-xs font-bold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4] inline-flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-bold bg-primary text-white rounded-lg hover:bg-primary-700 inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     {verifyingId === inspectDetail.datasheet_id
@@ -965,43 +965,42 @@ export default function DatasheetReviewQueuePage() {
         {generateModalItem && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#003EED]">
+              <div className="flex items-center gap-2 text-primary">
                 <FileCheck2 className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">
-                  Generate Official Test Report
-                </h3>
+                <h3 className="text-base font-bold text-ink">Generate Official Test Report</h3>
               </div>
-              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+              <div className="rounded-lg bg-canvas border border-line p-3 text-xs space-y-1">
                 <div>
-                  <span className="text-slate-500">Job Card:</span>{" "}
-                  <span className="font-mono font-bold text-slate-900">
+                  <span className="text-ink-muted">Job Card:</span>
+                  {""}
+                  <span className="font-mono font-bold text-ink">
                     {generateModalItem.job_card_number || generateModalItem.job_card_id}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Test:</span>{" "}
-                  <span className="font-semibold text-slate-800">
+                  <span className="text-ink-muted">Test:</span>
+                  {""}
+                  <span className="font-semibold text-ink">
                     {generateModalItem.test_name || generateModalItem.template_name}
                   </span>
                 </div>
                 {generateModalItem.customer_name && (
                   <div>
-                    <span className="text-slate-500">Customer:</span>{" "}
-                    <span className="font-medium text-slate-800">
-                      {generateModalItem.customer_name}
-                    </span>
+                    <span className="text-ink-muted">Customer:</span>
+                    {""}
+                    <span className="font-medium text-ink">{generateModalItem.customer_name}</span>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Report Template
                 </label>
                 <select
                   value={selectedTemplateId}
                   onChange={(e) => setSelectedTemplateId(e.target.value)}
-                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                  className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                 >
                   {reportTemplates.map((tpl) => (
                     <option key={tpl.id} value={tpl.id}>
@@ -1015,7 +1014,7 @@ export default function DatasheetReviewQueuePage() {
                 <button
                   type="button"
                   onClick={() => setGenerateModalItem(null)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -1023,7 +1022,7 @@ export default function DatasheetReviewQueuePage() {
                   type="button"
                   onClick={handleGenerateReport}
                   disabled={isGeneratingReport || !selectedTemplateId}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold bg-status-success text-white rounded-lg hover:bg-status-success-ink disabled:opacity-50"
                 >
                   {isGeneratingReport ? "Generating PDF..." : "Generate Report PDF"}
                 </button>
@@ -1036,26 +1035,26 @@ export default function DatasheetReviewQueuePage() {
         {approveTargetId && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-emerald-700">
+              <div className="flex items-center gap-2 text-status-success-ink">
                 <CheckCircle2 className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">Approve & Send to Lab Admin</h3>
+                <h3 className="text-base font-bold text-ink">Approve & Send to Lab Admin</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Confirm technical verification of observations and calculated result. This marks the
                 test completed and makes it visible to Lab Admin for Report Generation.
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Manager Verification Remarks{" "}
-                  <span className="text-slate-400 font-normal">(Optional)</span>
+                  <span className="text-ink-subtle font-normal">(Optional)</span>
                 </label>
                 <textarea
                   rows={2}
                   value={approveRemarks}
                   onChange={(e) => setApproveRemarks(e.target.value)}
                   placeholder="Optional technical review sign-off remarks..."
-                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                  className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                 />
               </div>
 
@@ -1063,7 +1062,7 @@ export default function DatasheetReviewQueuePage() {
                 <button
                   type="button"
                   onClick={() => setApproveTargetId(null)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -1071,7 +1070,7 @@ export default function DatasheetReviewQueuePage() {
                   type="button"
                   onClick={handleApprove}
                   disabled={isApproving}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold bg-status-success text-white rounded-lg hover:bg-status-success-ink disabled:opacity-50"
                 >
                   {isApproving ? "Approving..." : "Confirm & Forward"}
                 </button>
@@ -1084,26 +1083,24 @@ export default function DatasheetReviewQueuePage() {
         {showReturnModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#D97706]">
+              <div className="flex items-center gap-2 text-status-warning-ink">
                 <RotateCcw className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">
-                  Return Datasheet to Technician
-                </h3>
+                <h3 className="text-base font-bold text-ink">Return Datasheet to Technician</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Unlock this datasheet and send it back to the technician workbench so they can
                 re-enter parameter values and resubmit.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Return Reason <span className="text-slate-400 font-normal">(Optional)</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Return Reason <span className="text-ink-subtle font-normal">(Optional)</span>
                   </label>
                   <select
                     value={returnReasonId}
                     onChange={(e) => setReturnReasonId(e.target.value)}
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="">Auto-select default return reason...</option>
                     {returnReasons.map((r) => (
@@ -1115,15 +1112,15 @@ export default function DatasheetReviewQueuePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Specific Correction Instructions <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Specific Correction Instructions <span className="text-status-error">*</span>
                   </label>
                   <textarea
                     rows={3}
                     value={returnRemarks}
                     onChange={(e) => setReturnRemarks(e.target.value)}
                     placeholder="Provide clear instructions on which parameter readings need re-testing..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   />
                 </div>
               </div>
@@ -1132,7 +1129,7 @@ export default function DatasheetReviewQueuePage() {
                 <button
                   type="button"
                   onClick={() => setShowReturnModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -1140,7 +1137,7 @@ export default function DatasheetReviewQueuePage() {
                   type="button"
                   onClick={handleReturn}
                   disabled={isSubmittingReturn}
-                  className="px-4 py-2 text-xs font-semibold bg-[#D97706] text-white rounded-lg hover:bg-[#B45309]"
+                  className="px-4 py-2 text-xs font-semibold bg-signal-yellow text-white rounded-lg hover:bg-status-warning-ink"
                 >
                   {isSubmittingReturn ? "Returning..." : "Return to Technician"}
                 </button>
@@ -1153,26 +1150,26 @@ export default function DatasheetReviewQueuePage() {
         {showReopenModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#003EED]">
+              <div className="flex items-center gap-2 text-primary">
                 <Unlock className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">
+                <h3 className="text-base font-bold text-ink">
                   Reopen Approved/Submitted Datasheet
                 </h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Supervisor authorization to reopen unlocks the datasheet for formal revision and
                 appends an audit event.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Reopening Reason <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Reopening Reason <span className="text-status-error">*</span>
                   </label>
                   <select
                     value={reopenReasonId}
                     onChange={(e) => setReopenReasonId(e.target.value)}
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="">Select reopening reason...</option>
                     {reopenReasons.map((r) => (
@@ -1184,15 +1181,15 @@ export default function DatasheetReviewQueuePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Supervisor Justification <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Supervisor Justification <span className="text-status-error">*</span>
                   </label>
                   <textarea
                     rows={3}
                     value={reopenRemarks}
                     onChange={(e) => setReopenRemarks(e.target.value)}
                     placeholder="Document audit finding, customer request, or calculation error..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   />
                 </div>
               </div>
@@ -1201,7 +1198,7 @@ export default function DatasheetReviewQueuePage() {
                 <button
                   type="button"
                   onClick={() => setShowReopenModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -1209,7 +1206,7 @@ export default function DatasheetReviewQueuePage() {
                   type="button"
                   onClick={handleReopen}
                   disabled={isSubmittingReopen}
-                  className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4]"
+                  className="px-4 py-2 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700"
                 >
                   {isSubmittingReopen ? "Reopening..." : "Reopen Datasheet"}
                 </button>
@@ -1220,16 +1217,16 @@ export default function DatasheetReviewQueuePage() {
 
         {/* Version Comparison Modal (L8.4) */}
         {versionCompareModal.open && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="fixed inset-0 z-50 bg-black/40  flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-line overflow-hidden">
               {/* Modal Header */}
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between shrink-0">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <History className="w-5 h-5 text-[#003EED]" />
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <History className="w-5 h-5 text-primary" />
                     Version Comparison
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     {versionCompareModal.versionLabelA} → {versionCompareModal.versionLabelB}
                   </p>
                 </div>
@@ -1242,7 +1239,7 @@ export default function DatasheetReviewQueuePage() {
                       diffData: null,
                     }))
                   }
-                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                  className="p-1.5 text-ink-subtle hover:text-ink-muted rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1251,26 +1248,26 @@ export default function DatasheetReviewQueuePage() {
               {/* Modal Body */}
               <div className="p-6 overflow-y-auto space-y-5 flex-1">
                 {versionCompareModal.loading ? (
-                  <div className="py-12 text-center text-xs text-slate-500">
-                    <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#003EED]" />
+                  <div className="py-12 text-center text-xs text-ink-muted">
+                    <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-primary" />
                     Computing version differences...
                   </div>
                 ) : !versionCompareModal.diffData ? (
-                  <div className="py-12 text-center text-xs text-slate-500">
+                  <div className="py-12 text-center text-xs text-ink-muted">
                     No comparison data available.
                   </div>
                 ) : (
                   <>
                     {/* Version Info Header */}
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                    <div className="bg-status-success-tint border border-status-success/25 rounded-xl p-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="text-xs font-medium text-emerald-700">
+                          <span className="text-xs font-medium text-status-success-ink">
                             Version A (Original)
                           </span>
-                          <div className="font-bold text-emerald-900">
+                          <div className="font-bold text-status-success-ink">
                             v{versionCompareModal.versionA}
-                            <div className="text-xs text-emerald-700">
+                            <div className="text-xs text-status-success-ink">
                               {new Date(
                                 versionCompareModal.diffData.version_a_timestamp
                               ).toLocaleString()}
@@ -1278,12 +1275,12 @@ export default function DatasheetReviewQueuePage() {
                           </div>
                         </div>
                         <div>
-                          <span className="text-xs font-medium text-emerald-700">
+                          <span className="text-xs font-medium text-status-success-ink">
                             Version B (Updated)
                           </span>
-                          <div className="font-bold text-emerald-900">
+                          <div className="font-bold text-status-success-ink">
                             v{versionCompareModal.versionB}
-                            <div className="text-xs text-emerald-700">
+                            <div className="text-xs text-status-success-ink">
                               {new Date(
                                 versionCompareModal.diffData.version_b_timestamp
                               ).toLocaleString()}
@@ -1294,35 +1291,35 @@ export default function DatasheetReviewQueuePage() {
                     </div>
 
                     {/* Summary Stats */}
-                    <div className="bg-[#EDF0F3]/30 rounded-lg p-3">
+                    <div className="bg-surface-muted/30 rounded-lg p-3">
                       <div className="flex flex-wrap gap-4 text-xs">
                         <div>
-                          <span className="font-semibold text-[#1A202C]">Total Changes: </span>
-                          <span className="text-[#003EED]">
+                          <span className="font-semibold text-ink">Total Changes: </span>
+                          <span className="text-primary">
                             {versionCompareModal.diffData.summary?.total_changes || 0}
                           </span>
                         </div>
                         <div>
-                          <span className="font-semibold text-[#1A202C]">Field Values: </span>
-                          <span className="text-[#003EED]">
+                          <span className="font-semibold text-ink">Field Values: </span>
+                          <span className="text-primary">
                             {versionCompareModal.diffData.summary?.field_values_changes || 0}
                           </span>
                         </div>
                         <div>
-                          <span className="font-semibold text-[#1A202C]">Observations: </span>
-                          <span className="text-[#003EED]">
+                          <span className="font-semibold text-ink">Observations: </span>
+                          <span className="text-primary">
                             {versionCompareModal.diffData.summary?.observations_changes || 0}
                           </span>
                         </div>
                         <div>
-                          <span className="font-semibold text-[#1A202C]">Calculations: </span>
-                          <span className="text-[#003EED]">
+                          <span className="font-semibold text-ink">Calculations: </span>
+                          <span className="text-primary">
                             {versionCompareModal.diffData.summary?.calculations_changes || 0}
                           </span>
                         </div>
                         <div>
-                          <span className="font-semibold text-[#1A202C]">Validation: </span>
-                          <span className="text-[#003EED]">
+                          <span className="font-semibold text-ink">Validation: </span>
+                          <span className="text-primary">
                             {versionCompareModal.diffData.summary?.validation_changes || 0}
                           </span>
                         </div>
@@ -1395,11 +1392,11 @@ function renderDiffSectionContent(
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case "INFO":
-        return "bg-blue-50 border-blue-200 text-blue-700";
+        return "bg-status-info-tint border-primary/20 text-primary";
       case "WARNING":
-        return "bg-amber-50 border-amber-200 text-amber-700";
+        return "bg-status-warning-tint border-signal-yellow/40 text-status-warning-ink";
       case "CRITICAL":
-        return "bg-red-50 border-red-200 text-red-700";
+        return "bg-status-error-tint border-status-error/25 text-status-error-ink";
       default:
         return "bg-gray-50 border-gray-200 text-gray-700";
     }
@@ -1420,9 +1417,9 @@ function renderDiffSectionContent(
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
-      <div className="p-4 sm:p-6 border-b border-slate-200">
-        <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+    <div className="bg-white rounded-xl border border-line">
+      <div className="p-4 sm:p-6 border-b border-line">
+        <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
           {getSectionIcon(key)}
           {sectionTitle}
         </h3>
@@ -1440,23 +1437,23 @@ function renderDiffSectionContent(
                     <span
                       className={
                         item.severity === "INFO"
-                          ? "text-blue-700"
+                          ? "text-primary"
                           : item.severity === "WARNING"
-                            ? "text-amber-700"
-                            : "text-red-700"
+                            ? "text-status-warning-ink"
+                            : "text-status-error-ink"
                       }
                     >
                       [{item.severity}] {changeTypeLabel(item._changeType, item.diff_type)}
                     </span>
                   </div>
                   {item.field_path && (
-                    <div className="font-mono text-2xs text-slate-600 mb-2">{item.field_path}</div>
+                    <div className="font-mono text-2xs text-ink-muted mb-2">{item.field_path}</div>
                   )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                     {item.version_a_value !== undefined && (
                       <div>
                         <span className="opacity-70">Version A:</span>
-                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-slate-50 p-2 rounded">
+                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-canvas p-2 rounded">
                           {formatValue(item.version_a_value)}
                         </pre>
                       </div>
@@ -1464,7 +1461,7 @@ function renderDiffSectionContent(
                     {item.version_b_value !== undefined && (
                       <div>
                         <span className="opacity-70">Version B:</span>
-                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-slate-50 p-2 rounded">
+                        <pre className="mt-0.5 whitespace-pre-wrap break-all bg-canvas p-2 rounded">
                           {formatValue(item.version_b_value)}
                         </pre>
                       </div>

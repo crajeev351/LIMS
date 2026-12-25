@@ -253,7 +253,7 @@ export default function ProformaInvoicesPage() {
               <button
                 type="button"
                 onClick={() => issueMut.mutate(r.id)}
-                className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Issue Proforma
               </button>
@@ -261,7 +261,7 @@ export default function ProformaInvoicesPage() {
                 type="button"
                 onClick={() => deleteMut.mutate(r.id)}
                 disabled={deleteMut.isPending}
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
+                className="inline-flex items-center gap-1 rounded-lg border border-status-error/25 bg-status-error-tint px-2 py-1 text-[11px] font-semibold text-status-error-ink"
               >
                 <Trash2 className="h-3 w-3" />
                 <span>Delete</span>
@@ -272,7 +272,7 @@ export default function ProformaInvoicesPage() {
             <button
               type="button"
               onClick={() => convertMut.mutate(r.id)}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 text-[11px] font-semibold text-white"
             >
               <ArrowRightLeft className="h-3 w-3" />
               <span>To Tax Invoice</span>
@@ -281,7 +281,7 @@ export default function ProformaInvoicesPage() {
           <button
             type="button"
             onClick={() => setSelectedProforma(r)}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+            className="rounded-lg border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-muted"
           >
             Preview PDF
           </button>
@@ -298,7 +298,7 @@ export default function ProformaInvoicesPage() {
       backLabel="Accounts Dashboard"
     >
       {mandatoryBanner && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
+        <div className="rounded-xl border border-signal-yellow/40 bg-status-warning-tint px-4 py-2.5 text-xs font-bold text-status-warning-ink">
           {mandatoryBanner}
         </div>
       )}
@@ -309,7 +309,7 @@ export default function ProformaInvoicesPage() {
             e.preventDefault();
             createMut.mutate();
           }}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="space-y-3 rounded-2xl border border-line bg-white p-4"
         >
           <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
             <div className="md:col-span-2">
@@ -319,7 +319,7 @@ export default function ProformaInvoicesPage() {
               <select
                 value={selectedTestId}
                 onChange={(e) => setSelectedTestId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
               >
                 <option value="">Select catalogue test (auto-fetch customer rate)...</option>
                 {(testsQ.data || []).map((t) => (
@@ -337,7 +337,7 @@ export default function ProformaInvoicesPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 required
                 placeholder="Testing service description"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
             </div>
           </div>
@@ -351,7 +351,7 @@ export default function ProformaInvoicesPage() {
                 onChange={(e) => setQuantity(e.target.value)}
                 required
                 placeholder="Qty"
-                className="w-1/3 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                className="w-1/3 rounded-xl border border-line-strong px-2 py-2 text-xs"
               />
               <input
                 type="number"
@@ -360,7 +360,7 @@ export default function ProformaInvoicesPage() {
                 onChange={(e) => setUnitRate(e.target.value)}
                 required
                 placeholder="Unit Rate"
-                className="w-2/3 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                className="w-2/3 rounded-xl border border-line-strong px-2.5 py-2 text-xs"
               />
             </div>
             <input
@@ -369,14 +369,14 @@ export default function ProformaInvoicesPage() {
               value={discountPct}
               onChange={(e) => setDiscountPct(e.target.value)}
               placeholder="Discount %"
-              className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="rounded-xl border border-line-strong px-3 py-2 text-xs"
             />
-            <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold">
+            <div className="flex overflow-hidden rounded-xl border border-line-strong bg-canvas text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setGstApplicable(true)}
                 className={`flex-1 px-2.5 py-2 ${
-                  gstApplicable ? "bg-slate-900 text-white" : "text-slate-700"
+                  gstApplicable ? "bg-ink text-white" : "text-ink-muted"
                 }`}
               >
                 With GST
@@ -385,7 +385,7 @@ export default function ProformaInvoicesPage() {
                 type="button"
                 onClick={() => setGstApplicable(false)}
                 className={`flex-1 px-2.5 py-2 ${
-                  !gstApplicable ? "bg-slate-900 text-white" : "text-slate-700"
+                  !gstApplicable ? "bg-ink text-white" : "text-ink-muted"
                 }`}
               >
                 Without GST
@@ -395,7 +395,7 @@ export default function ProformaInvoicesPage() {
               value={taxConfigId}
               disabled={!gstApplicable}
               onChange={(e) => setTaxConfigId(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs disabled:opacity-50"
+              className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs disabled:opacity-50"
             >
               <option value="">Auto Active GST</option>
               {(taxConfigsQ.data || [])
@@ -410,7 +410,7 @@ export default function ProformaInvoicesPage() {
               value={supplyCategory}
               disabled={!gstApplicable}
               onChange={(e) => setSupplyCategory(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs disabled:opacity-50"
+              className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs disabled:opacity-50"
             >
               <option value="">Auto Supply Type</option>
               <option value="INTRA_STATE">Intra-State (CGST+SGST)</option>
@@ -422,21 +422,21 @@ export default function ProformaInvoicesPage() {
             <button
               type="submit"
               disabled={createMut.isPending}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Proforma</span>
             </button>
           </div>
           {pricingHint && (
-            <div className="rounded-xl bg-slate-50 px-3 py-1.5 text-xs font-medium text-blue-700">
+            <div className="rounded-xl bg-canvas px-3 py-1.5 text-xs font-medium text-primary">
               {pricingHint}
             </div>
           )}
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable
           columns={columns}
           data={proformasQ.data || []}

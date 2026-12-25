@@ -118,15 +118,17 @@ export default function PaymentVerificationPage() {
       header: "Company / Customer",
       render: (r) => (
         <div>
-          <div className="font-semibold text-slate-900">
+          <div className="font-semibold text-ink">
             {r.customer_name || r.customer_id.slice(0, 8)}
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-ink-muted">
             {r.customer_code ? `${r.customer_code} • ` : ""}
             Remaining Account Due:{" "}
             <strong
               className={
-                Number(r.customer_net_outstanding || 0) > 0 ? "text-amber-700" : "text-emerald-700"
+                Number(r.customer_net_outstanding || 0) > 0
+                  ? "text-status-warning-ink"
+                  : "text-status-success-ink"
               }
             >
               {formatCurrency(r.customer_net_outstanding || 0, settings, r.currency_code)}
@@ -141,17 +143,17 @@ export default function PaymentVerificationPage() {
       render: (r) =>
         r.primary_invoice_number ? (
           <div className="text-xs">
-            <div className="font-mono font-semibold text-slate-800">{r.primary_invoice_number}</div>
-            <div className="text-[11px] text-slate-500">
+            <div className="font-mono font-semibold text-ink">{r.primary_invoice_number}</div>
+            <div className="text-[11px] text-ink-muted">
               Inv Remaining:{" "}
-              <strong className="text-blue-700">
+              <strong className="text-primary">
                 {formatCurrency(r.primary_invoice_outstanding || 0, settings, r.currency_code)}
               </strong>{" "}
               / {formatCurrency(r.primary_invoice_total || 0, settings, r.currency_code)}
             </div>
           </div>
         ) : (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-ink-muted">
             {r.is_advance ? "Advance Deposit" : "Unlinked / FIFO"}
           </span>
         ),
@@ -162,7 +164,7 @@ export default function PaymentVerificationPage() {
       render: (r) => (
         <div>
           <span className="font-semibold">{r.payment_method_code}</span>
-          <div className="font-mono text-[11px] text-slate-500">{r.payment_reference || "—"}</div>
+          <div className="font-mono text-[11px] text-ink-muted">{r.payment_reference || "—"}</div>
         </div>
       ),
     },
@@ -175,7 +177,7 @@ export default function PaymentVerificationPage() {
           <div className="font-mono font-bold">
             {formatCurrency(r.amount, settings, r.currency_code)}
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[10px] text-ink-muted">
             Alloc: {formatCurrency(r.allocated_amount || 0, settings, r.currency_code)} | Unalloc:{" "}
             {formatCurrency(r.unallocated_amount || 0, settings, r.currency_code)}
           </div>
@@ -204,14 +206,14 @@ export default function PaymentVerificationPage() {
                   <button
                     type="button"
                     onClick={() => setModalAction({ payment: r, mode: "VERIFIED" })}
-                    className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                    className="rounded-lg bg-status-success px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-status-success-ink"
                   >
                     Verify &amp; Receipt
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalAction({ payment: r, mode: "FAILED" })}
-                    className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                    className="rounded-lg bg-status-error px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-status-error-ink"
                   >
                     Mark Failed
                   </button>
@@ -221,14 +223,14 @@ export default function PaymentVerificationPage() {
                 <button
                   type="button"
                   onClick={() => setModalAction({ payment: r, mode: "BOUNCED" })}
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
+                  className="rounded-lg border border-status-error/25 bg-status-error-tint px-2.5 py-1 text-[11px] font-semibold text-status-error-ink"
                 >
                   Cheque Bounce / Reverse
                 </button>
               )}
             </div>
             {isPending && isSelfRecorded && (
-              <span className="text-[10px] text-amber-700">
+              <span className="text-[10px] text-status-warning-ink">
                 Recorded by you (2nd-person rule requires another verifier unless disabled)
               </span>
             )}
@@ -251,7 +253,7 @@ export default function PaymentVerificationPage() {
               type="button"
               disabled={allowSelfVerifyMut.isPending}
               onClick={() => allowSelfVerifyMut.mutate()}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-subtle disabled:opacity-50"
             >
               {allowSelfVerifyMut.isPending
                 ? "Updating Policy..."
@@ -261,7 +263,7 @@ export default function PaymentVerificationPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold"
           >
             <option value="">All Payment States</option>
             {states.map((s) => (
@@ -273,7 +275,7 @@ export default function PaymentVerificationPage() {
         </div>
       }
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={paymentsQ.data || []} isLoading={paymentsQ.isLoading} />
       </div>
 

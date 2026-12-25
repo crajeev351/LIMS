@@ -289,7 +289,7 @@ export default function LabUsersDirectoryPage() {
       header: "Employee",
       render: (u) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#003EED] to-[#0033C7] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+          <div className="w-8 h-8 rounded-full bg-surface-muted border border-line text-ink flex items-center justify-center font-semibold text-xs shrink-0">
             {(u.full_name || "U")
               .split(" ")
               .map((n) => n[0])
@@ -300,14 +300,14 @@ export default function LabUsersDirectoryPage() {
           <div>
             <Link
               href={`/lab/users/${u.membership_id}`}
-              className="text-xs font-bold text-[#0E0E0F] hover:text-[#003EED] transition"
+              className="text-xs font-bold text-ink hover:text-primary transition"
             >
               {u.full_name}
             </Link>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-2xs font-mono text-[#8794A2]">{u.employee_id}</span>
-              <span className="text-2xs text-[#8794A2]">•</span>
-              <span className="text-2xs text-[#8794A2]">{u.email}</span>
+              <span className="text-2xs font-mono text-ink-subtle">{u.employee_id}</span>
+              <span className="text-2xs text-ink-subtle">•</span>
+              <span className="text-2xs text-ink-subtle">{u.email}</span>
             </div>
           </div>
         </div>
@@ -328,8 +328,8 @@ export default function LabUsersDirectoryPage() {
                   key={r.role_id || r.id || code}
                   className={`inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold ${
                     code === "LAB_ADMIN"
-                      ? "bg-purple-50 text-purple-700 border border-purple-200"
-                      : "bg-blue-50 text-[#003EED] border border-blue-200"
+                      ? "bg-surface-muted text-ink border border-line-strong"
+                      : "bg-status-info-tint text-primary border border-primary/20"
                   }`}
                 >
                   {name}
@@ -337,7 +337,7 @@ export default function LabUsersDirectoryPage() {
               );
             })}
             {u.is_initial_admin && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-bold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40">
                 Initial Admin
               </span>
             )}
@@ -359,8 +359,8 @@ export default function LabUsersDirectoryPage() {
             "General Lab";
         return (
           <div className="space-y-0.5">
-            <span className="text-xs font-semibold text-[#0E0E0F] block">{sectionName}</span>
-            <span className="text-2xs text-[#8794A2]">
+            <span className="text-xs font-semibold text-ink block">{sectionName}</span>
+            <span className="text-2xs text-ink-subtle">
               {u.designation || "Diagnostic Specialist"}
             </span>
           </div>
@@ -373,8 +373,8 @@ export default function LabUsersDirectoryPage() {
       render: (u) => {
         const managerName = u.manager_name || (u as any).reporting_manager?.full_name;
         return (
-          <span className="text-xs text-[#0E0E0F] font-medium">
-            {managerName || <span className="text-[#8794A2] italic">Self / Laboratory Head</span>}
+          <span className="text-xs text-ink font-medium">
+            {managerName || <span className="text-ink-subtle italic">Self / Laboratory Head</span>}
           </span>
         );
       },
@@ -392,7 +392,7 @@ export default function LabUsersDirectoryPage() {
         <div className="flex items-center justify-end gap-1.5">
           <Link
             href={`/lab/users/${u.membership_id}`}
-            className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+            className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
             title="View Details"
           >
             <ChevronRight className="w-4 h-4" />
@@ -402,7 +402,7 @@ export default function LabUsersDirectoryPage() {
             <button
               type="button"
               onClick={() => handleSuspendUser(u)}
-              className="p-1.5 rounded-lg text-[#8794A2] hover:text-amber-600 hover:bg-amber-50 transition"
+              className="p-1.5 rounded-lg text-ink-subtle hover:text-status-warning-ink hover:bg-status-warning-tint transition"
               title="Suspend Access"
             >
               <ShieldAlert className="w-4 h-4" />
@@ -413,7 +413,7 @@ export default function LabUsersDirectoryPage() {
             <button
               type="button"
               onClick={() => handleActivateUser(u)}
-              className="p-1.5 rounded-lg text-[#8794A2] hover:text-emerald-600 hover:bg-emerald-50 transition"
+              className="p-1.5 rounded-lg text-ink-subtle hover:text-status-success hover:bg-status-success-tint transition"
               title="Reactivate Access"
             >
               <UserCheck className="w-4 h-4" />
@@ -424,7 +424,7 @@ export default function LabUsersDirectoryPage() {
             <button
               type="button"
               onClick={() => handleDeactivateUser(u)}
-              className="p-1.5 rounded-lg text-[#8794A2] hover:text-rose-600 hover:bg-rose-50 transition"
+              className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error-tint transition"
               title="Deactivate Account"
             >
               <UserMinus className="w-4 h-4" />
@@ -434,7 +434,7 @@ export default function LabUsersDirectoryPage() {
           <button
             type="button"
             onClick={() => handleDeleteUser(u)}
-            className="p-1.5 rounded-lg text-[#8794A2] hover:text-red-600 hover:bg-red-50 transition"
+            className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error-tint transition"
             title="Delete Employee"
           >
             <Trash2 className="w-4 h-4" />
@@ -451,10 +451,10 @@ export default function LabUsersDirectoryPage() {
       header: "Invitee",
       render: (inv) => (
         <div className="space-y-0.5">
-          <span className="text-xs font-bold text-[#0E0E0F] block">
+          <span className="text-xs font-bold text-ink block">
             {inv.full_name || "Prospective Employee"}
           </span>
-          <span className="text-2xs text-[#8794A2] font-mono">{inv.email}</span>
+          <span className="text-2xs text-ink-subtle font-mono">{inv.email}</span>
         </div>
       ),
     },
@@ -462,7 +462,7 @@ export default function LabUsersDirectoryPage() {
       key: "role",
       header: "Designated Role",
       render: (inv) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold bg-blue-50 text-[#003EED] border border-blue-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold bg-status-info-tint text-primary border border-primary/20">
           {inv.role_name || "Technician"}
         </span>
       ),
@@ -476,7 +476,7 @@ export default function LabUsersDirectoryPage() {
       key: "dates",
       header: "Sent / Cutoff",
       render: (inv) => (
-        <div className="text-2xs text-[#8794A2] space-y-0.5">
+        <div className="text-2xs text-ink-subtle space-y-0.5">
           <div>Sent: {new Date(inv.created_at).toLocaleDateString()}</div>
           <div>Expires: {new Date(inv.expires_at).toLocaleString()}</div>
         </div>
@@ -493,15 +493,15 @@ export default function LabUsersDirectoryPage() {
               <button
                 type="button"
                 onClick={() => handleResendInvitation(inv)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#EDF0F3] bg-white text-2xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]/50 transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line bg-white text-2xs font-semibold text-ink hover:bg-surface-muted/50 transition"
               >
-                <RefreshCw className="w-3 h-3 text-[#003EED]" />
+                <RefreshCw className="w-3 h-3 text-primary" />
                 <span>Resend</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleRevokeInvitation(inv)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50/50 text-2xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-status-error/25 bg-status-error-tint/50 text-2xs font-semibold text-status-error-ink hover:bg-status-error-tint transition"
               >
                 <XCircle className="w-3 h-3" />
                 <span>Revoke</span>
@@ -528,11 +528,11 @@ export default function LabUsersDirectoryPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#003EED]" />
+              <h2 className="text-xl font-bold tracking-tight text-ink flex items-center gap-2">
+                <Users className="w-5 h-5 text-primary" />
                 <span>Employee & User Directory</span>
               </h2>
-              <p className="text-xs text-[#8794A2] mt-0.5">
+              <p className="text-xs text-ink-subtle mt-0.5">
                 Manage laboratory staff, assign multi-role privileges, configure reporting
                 hierarchies, and track onboarding invitations.
               </p>
@@ -540,7 +540,7 @@ export default function LabUsersDirectoryPage() {
 
             <Link
               href="/lab/users/invite"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm shadow-[#003EED]/20 transition shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700 shadow-[#003EED]/20 transition shrink-0"
             >
               <UserPlus className="w-4 h-4" />
               <span>Invite New Employee</span>
@@ -548,21 +548,21 @@ export default function LabUsersDirectoryPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex border-b border-[#EDF0F3] gap-6 text-xs font-bold">
+          <div className="flex border-b border-line gap-6 text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab("users")}
               className={`pb-3 relative flex items-center gap-2 transition ${
-                activeTab === "users" ? "text-[#003EED]" : "text-[#8794A2] hover:text-[#0E0E0F]"
+                activeTab === "users" ? "text-primary" : "text-ink-subtle hover:text-ink"
               }`}
             >
               <Users className="w-4 h-4" />
               <span>Active Staff Directory</span>
-              <span className="ml-1 px-1.5 py-0.5 rounded-full text-2xs bg-[#EDF0F3] text-[#0E0E0F]">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full text-2xs bg-surface-muted text-ink">
                 {totalUsers}
               </span>
               {activeTab === "users" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#003EED] rounded-full" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
               )}
             </button>
 
@@ -570,18 +570,16 @@ export default function LabUsersDirectoryPage() {
               type="button"
               onClick={() => setActiveTab("invitations")}
               className={`pb-3 relative flex items-center gap-2 transition ${
-                activeTab === "invitations"
-                  ? "text-[#003EED]"
-                  : "text-[#8794A2] hover:text-[#0E0E0F]"
+                activeTab === "invitations" ? "text-primary" : "text-ink-subtle hover:text-ink"
               }`}
             >
               <Mail className="w-4 h-4" />
               <span>Onboarding Invitations</span>
-              <span className="ml-1 px-1.5 py-0.5 rounded-full text-2xs bg-[#EDF0F3] text-[#0E0E0F]">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full text-2xs bg-surface-muted text-ink">
                 {totalInvites}
               </span>
               {activeTab === "invitations" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#003EED] rounded-full" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
               )}
             </button>
           </div>
@@ -592,7 +590,7 @@ export default function LabUsersDirectoryPage() {
               {/* Filter Toolbar */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#8794A2] absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-2.5" />
                   <input
                     type="text"
                     placeholder="Search by name, ID, or email..."
@@ -601,7 +599,7 @@ export default function LabUsersDirectoryPage() {
                       setUserSearch(e.target.value);
                       setUserPage(1);
                     }}
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder-[#8794A2] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-line bg-white text-ink placeholder-ink-subtle focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
@@ -611,7 +609,7 @@ export default function LabUsersDirectoryPage() {
                     setStatusFilter(e.target.value);
                     setUserPage(1);
                   }}
-                  className="px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                  className="px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -626,7 +624,7 @@ export default function LabUsersDirectoryPage() {
                     setRoleFilter(e.target.value);
                     setUserPage(1);
                   }}
-                  className="px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                  className="px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">All Roles</option>
                   {(roles || []).map((r) => (
@@ -642,7 +640,7 @@ export default function LabUsersDirectoryPage() {
                     setSectionFilter(e.target.value);
                     setUserPage(1);
                   }}
-                  className="px-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                  className="px-3 py-2 text-xs rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">All Sections</option>
                   {(sections || []).map((s) => (
@@ -673,7 +671,7 @@ export default function LabUsersDirectoryPage() {
           {activeTab === "invitations" && (
             <div className="space-y-4">
               <div className="max-w-md relative">
-                <Search className="w-4 h-4 text-[#8794A2] absolute left-3 top-2.5" />
+                <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-2.5" />
                 <input
                   type="text"
                   placeholder="Search invitations by email or name..."
@@ -682,7 +680,7 @@ export default function LabUsersDirectoryPage() {
                     setInviteSearch(e.target.value);
                     setInvitePage(1);
                   }}
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder-[#8794A2] focus:outline-none focus:ring-1 focus:ring-[#003EED]"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-line bg-white text-ink placeholder-ink-subtle focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 

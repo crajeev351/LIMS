@@ -133,22 +133,22 @@ export default function TestEquipmentConsolePage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-3">
               <Link
                 href={`/lab/testing/executions/${id}`}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="p-2 rounded-lg border border-line hover:bg-canvas transition-colors"
                 title="Back to Execution"
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-5 h-5 text-ink-muted" />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   Equipment & Calibration Console
                 </h1>
-                <p className="text-xs text-[#718096] mt-0.5">
+                <p className="text-xs text-ink-subtle mt-0.5">
                   Execution ID: {id} | Calibration Policy:{" "}
-                  <span className="font-semibold text-[#003EED]">
+                  <span className="font-semibold text-primary">
                     {settings?.equipment_calibration_enforcement || "STRICT"}
                   </span>
                 </p>
@@ -160,7 +160,7 @@ export default function TestEquipmentConsolePage() {
                 type="button"
                 onClick={loadEquipment}
                 disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -169,7 +169,7 @@ export default function TestEquipmentConsolePage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#7C3AED] text-white rounded-lg hover:bg-[#6D28D9] flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700 flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Record Instrument Usage
@@ -178,16 +178,16 @@ export default function TestEquipmentConsolePage() {
           </div>
 
           {/* Active Instruments Table */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+          <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+            <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
               Instruments Bound to Test Execution
             </h2>
 
             {equipmentList.length > 0 ? (
-              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
+              <div className="overflow-x-auto border border-line rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
+                    <tr className="bg-canvas border-b border-line text-ink-subtle font-semibold">
                       <th className="p-3">Instrument</th>
                       <th className="p-3">Calibration Status</th>
                       <th className="p-3">Certificate #</th>
@@ -196,15 +196,15 @@ export default function TestEquipmentConsolePage() {
                       <th className="p-3">Recorded At</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF0F3]">
+                  <tbody className="divide-y divide-line">
                     {equipmentList.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#F8FAFC]/50">
-                        <td className="p-3 font-semibold text-[#1A202C]">
+                      <tr key={item.id} className="hover:bg-canvas/50">
+                        <td className="p-3 font-semibold text-ink">
                           <div className="flex items-center gap-2">
-                            <Cpu className="w-4 h-4 text-[#7C3AED]" />
+                            <Cpu className="w-4 h-4 text-primary" />
                             <div>
                               <span>{item.instrument_name || "Testing Instrument"}</span>
-                              <span className="block text-3xs font-mono text-[#718096]">
+                              <span className="block text-3xs font-mono text-ink-subtle">
                                 ID: {item.instrument_id}
                               </span>
                             </div>
@@ -212,21 +212,21 @@ export default function TestEquipmentConsolePage() {
                         </td>
                         <td className="p-3">
                           {item.is_calibration_valid ? (
-                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded border border-status-success/25">
+                              <ShieldCheck className="w-3 h-3 text-status-success" />
                               Valid Calibration
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
-                              <ShieldAlert className="w-3 h-3 text-red-600" />
+                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-error-ink bg-status-error-tint px-2 py-0.5 rounded border border-status-error/25">
+                              <ShieldAlert className="w-3 h-3 text-status-error" />
                               Expired / Out of Cal
                             </span>
                           )}
                         </td>
-                        <td className="p-3 font-mono text-[#4A5568]">
+                        <td className="p-3 font-mono text-ink-muted">
                           {item.calibration_certificate_number || "—"}
                         </td>
-                        <td className="p-3 text-[#4A5568]">
+                        <td className="p-3 text-ink-muted">
                           {item.calibration_expiry_date
                             ? new Date(item.calibration_expiry_date).toLocaleDateString()
                             : "—"}
@@ -234,20 +234,20 @@ export default function TestEquipmentConsolePage() {
                         <td className="p-3">
                           {item.override_applied ? (
                             <div>
-                              <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                              <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-warning-ink bg-status-warning-tint px-2 py-0.5 rounded border border-signal-yellow/40">
                                 <UserCheck className="w-3 h-3" /> Override Granted
                               </span>
                               {item.override_justification && (
-                                <p className="text-3xs text-[#718096] mt-0.5 italic">
+                                <p className="text-3xs text-ink-subtle mt-0.5 italic">
                                   &ldquo;{item.override_justification}&rdquo;
                                 </p>
                               )}
                             </div>
                           ) : (
-                            <span className="text-3xs text-[#718096]">Standard</span>
+                            <span className="text-3xs text-ink-subtle">Standard</span>
                           )}
                         </td>
-                        <td className="p-3 text-3xs text-[#718096]">
+                        <td className="p-3 text-3xs text-ink-subtle">
                           {new Date(item.created_at).toLocaleString()}
                         </td>
                       </tr>
@@ -256,9 +256,9 @@ export default function TestEquipmentConsolePage() {
                 </table>
               </div>
             ) : (
-              <div className="p-8 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl space-y-2">
-                <Cpu className="w-8 h-8 mx-auto text-[#CBD5E1]" />
-                <p className="text-xs text-[#718096]">
+              <div className="p-8 text-center border-2 border-dashed border-line rounded-xl space-y-2">
+                <Cpu className="w-8 h-8 mx-auto text-line-strong" />
+                <p className="text-xs text-ink-subtle">
                   No instruments bound to this test execution yet.
                 </p>
               </div>
@@ -270,74 +270,74 @@ export default function TestEquipmentConsolePage() {
         {showAddModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#7C3AED]">
+              <div className="flex items-center gap-2 text-primary">
                 <Cpu className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">Record Equipment Usage</h3>
+                <h3 className="text-base font-bold text-ink">Record Equipment Usage</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Equipment usage binds traceable calibration records to this test run for ISO/IEC
                 17025 compliance.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Instrument UUID or Identifier <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Instrument UUID or Identifier <span className="text-status-error">*</span>
                   </label>
                   <input
                     type="text"
                     value={instrumentId}
                     onChange={(e) => setInstrumentId(e.target.value)}
                     placeholder="Enter instrument UUID from equipment master..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C] focus:ring-1 focus:ring-[#7C3AED]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Usage Start Time
                     </label>
                     <input
                       type="datetime-local"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                      className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Usage End Time
                     </label>
                     <input
                       type="datetime-local"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                      className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                     />
                   </div>
                 </div>
 
                 {/* Supervisor Override Drawer if instrument calibration expired */}
                 {requiresOverride && (
-                  <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-800">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="p-3.5 bg-status-warning-tint border border-signal-yellow/40 rounded-xl space-y-2.5 text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-status-warning-ink">
+                      <AlertTriangle className="w-4 h-4 text-status-warning-ink shrink-0" />
                       <span>Calibration Lockout: Supervisor Override Required</span>
                     </div>
-                    <p className="text-3xs text-amber-700">
+                    <p className="text-3xs text-status-warning-ink">
                       This instrument has an expired calibration. Under strict policy, usage is
                       prohibited unless authorized with formal justification.
                     </p>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                        Override Reason Catalogue <span className="text-red-500">*</span>
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                        Override Reason Catalogue <span className="text-status-error">*</span>
                       </label>
                       <select
                         value={overrideReasonId}
                         onChange={(e) => setOverrideReasonId(e.target.value)}
-                        className="w-full text-xs border border-amber-300 rounded-lg p-2 bg-white text-[#1A202C]"
+                        className="w-full text-xs border border-signal-yellow/50 rounded-lg p-2 bg-white text-ink"
                       >
                         <option value="">Select calibration override reason...</option>
                         {calibrationReasons.map((r) => (
@@ -349,20 +349,20 @@ export default function TestEquipmentConsolePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                        Technical Justification <span className="text-red-500">*</span>
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                        Technical Justification <span className="text-status-error">*</span>
                       </label>
                       <textarea
                         rows={2}
                         value={overrideJustification}
                         onChange={(e) => setOverrideJustification(e.target.value)}
                         placeholder="Document verified reference standard, emergency authorization, or tolerance check..."
-                        className="w-full text-xs border border-amber-300 rounded-lg p-2 bg-white text-[#1A202C]"
+                        className="w-full text-xs border border-signal-yellow/50 rounded-lg p-2 bg-white text-ink"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Authorizing Supervisor UUID
                       </label>
                       <input
@@ -370,7 +370,7 @@ export default function TestEquipmentConsolePage() {
                         value={supervisorUserId}
                         onChange={(e) => setSupervisorUserId(e.target.value)}
                         placeholder="Supervisor user UUID..."
-                        className="w-full text-xs border border-amber-300 rounded-lg p-2 bg-white text-[#1A202C]"
+                        className="w-full text-xs border border-signal-yellow/50 rounded-lg p-2 bg-white text-ink"
                       />
                     </div>
                   </div>
@@ -381,7 +381,7 @@ export default function TestEquipmentConsolePage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -389,7 +389,7 @@ export default function TestEquipmentConsolePage() {
                   type="button"
                   onClick={handleRecordUsage}
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold bg-[#7C3AED] text-white rounded-lg hover:bg-[#6D28D9]"
+                  className="px-4 py-2 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700"
                 >
                   {isSubmitting ? "Recording..." : "Save Equipment Usage"}
                 </button>

@@ -99,20 +99,20 @@ export default function TestRetestHubPage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-3">
               <Link
                 href={`/lab/testing/executions/${id}`}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="p-2 rounded-lg border border-line hover:bg-canvas transition-colors"
                 title="Back to Execution"
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-5 h-5 text-ink-muted" />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   Retest Initiation & Traceable Resampling Hub
                 </h1>
-                <p className="text-xs text-[#718096] mt-0.5">
+                <p className="text-xs text-ink-subtle mt-0.5">
                   Execution ID: {id} | ISO/IEC 17025 Clause 7.7 Non-conformance Retesting
                 </p>
               </div>
@@ -123,7 +123,7 @@ export default function TestRetestHubPage() {
                 type="button"
                 onClick={loadRetestContext}
                 disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -133,7 +133,7 @@ export default function TestRetestHubPage() {
                 type="button"
                 onClick={() => setShowModal(true)}
                 disabled={!datasheetId || isLoading}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#DC2626] text-white rounded-lg hover:bg-[#B91C1C] flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-status-error text-white rounded-lg hover:bg-status-error flex items-center gap-1.5"
               >
                 <Repeat className="w-3.5 h-3.5" />
                 Initiate Test Retest
@@ -143,19 +143,19 @@ export default function TestRetestHubPage() {
 
           {/* Success Banner if Retest Created */}
           {retestOutcome && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2 text-xs text-emerald-800">
+            <div className="p-4 bg-status-success-tint border border-status-success/25 rounded-xl space-y-2 text-xs text-status-success-ink">
               <div className="flex items-center gap-2 font-bold text-sm">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                <CheckCircle2 className="w-5 h-5 text-status-success" />
                 <span>Retest Successfully Commissioned!</span>
               </div>
               <p>
                 A child TestRecord has been spawned with identifier{" "}
-                <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-300">
+                <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-status-success/35">
                   {retestOutcome.new_test_id_number}
                 </span>{" "}
                 and linked to the parent test in the retest audit ledger.
               </p>
-              <div className="flex items-center gap-4 text-3xs text-[#718096] pt-1">
+              <div className="flex items-center gap-4 text-3xs text-ink-subtle pt-1">
                 <span>Retest Type: {retestOutcome.retest_type}</span>
                 <span>Status: {retestOutcome.status}</span>
                 <span>Initiated: {new Date(retestOutcome.initiated_at).toLocaleString()}</span>
@@ -164,15 +164,15 @@ export default function TestRetestHubPage() {
           )}
 
           {/* Information & Guidelines Card */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+          <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+            <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
               ISO/IEC 17025 Retest Quality Policy
             </h2>
-            <div className="space-y-3 text-xs text-[#4A5568]">
-              <div className="flex items-start gap-3 p-3 bg-[#F8FAFC] rounded-lg border border-[#EDF0F3]">
-                <Info className="w-5 h-5 text-[#003EED] shrink-0 mt-0.5" />
+            <div className="space-y-3 text-xs text-ink-muted">
+              <div className="flex items-start gap-3 p-3 bg-canvas rounded-lg border border-line">
+                <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-[#1A202C]">
+                  <span className="font-bold text-ink">
                     Full Test Repeat vs Observation Repeat:
                   </span>
                   <p className="mt-0.5">
@@ -184,10 +184,10 @@ export default function TestRetestHubPage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 p-3 bg-[#F8FAFC] rounded-lg border border-[#EDF0F3]">
-                <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 bg-canvas rounded-lg border border-line">
+                <ShieldAlert className="w-5 h-5 text-status-warning-ink shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-[#1A202C]">
+                  <span className="font-bold text-ink">
                     Audit Trail & Non-Conformance Rationale:
                   </span>
                   <p className="mt-0.5">
@@ -204,24 +204,24 @@ export default function TestRetestHubPage() {
         {showModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#DC2626]">
+              <div className="flex items-center gap-2 text-status-error">
                 <Repeat className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">Initiate Test Retest</h3>
+                <h3 className="text-base font-bold text-ink">Initiate Test Retest</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Commission a child test run with automatic revision suffix (-R1) linked to this
                 original test.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Retest Scope
                   </label>
                   <select
                     value={retestType}
                     onChange={(e) => setRetestType(e.target.value)}
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="FULL_TEST_REPEAT">
                       Full Test Repeat (New Child Test Record)
@@ -232,13 +232,13 @@ export default function TestRetestHubPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Retest Reason from Catalogue <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Retest Reason from Catalogue <span className="text-status-error">*</span>
                   </label>
                   <select
                     value={reasonId}
                     onChange={(e) => setReasonId(e.target.value)}
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="">Select reason code...</option>
                     {retestReasons.map((r) => (
@@ -250,15 +250,15 @@ export default function TestRetestHubPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Technical Justification <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Technical Justification <span className="text-status-error">*</span>
                   </label>
                   <textarea
                     rows={3}
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
                     placeholder="Document suspected machine vibration, specimen defect, or anomalous baseline..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   />
                 </div>
               </div>
@@ -267,7 +267,7 @@ export default function TestRetestHubPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -275,7 +275,7 @@ export default function TestRetestHubPage() {
                   type="button"
                   onClick={handleInitiateRetest}
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold bg-[#DC2626] text-white rounded-lg hover:bg-[#B91C1C]"
+                  className="px-4 py-2 text-xs font-semibold bg-status-error text-white rounded-lg hover:bg-status-error"
                 >
                   {isSubmitting ? "Initiating..." : "Confirm & Spawn Retest"}
                 </button>

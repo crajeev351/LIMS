@@ -120,7 +120,7 @@ export default function MeasurementUnitsPage() {
       key: "symbol",
       header: "Unit Symbol",
       render: (u) => (
-        <span className="font-mono font-bold text-sm text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded">
+        <span className="font-mono font-bold text-sm text-primary bg-status-info-tint border border-primary/20 px-2.5 py-1 rounded">
           {u.symbol}
         </span>
       ),
@@ -128,13 +128,13 @@ export default function MeasurementUnitsPage() {
     {
       key: "name",
       header: "Descriptive Name",
-      render: (u) => <div className="font-medium text-slate-900 text-sm">{u.name}</div>,
+      render: (u) => <div className="font-medium text-ink text-sm">{u.name}</div>,
     },
     {
       key: "dimension",
       header: "Physical Dimension",
       render: (u) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-muted text-ink-muted">
           {u.dimension}
         </span>
       ),
@@ -143,14 +143,14 @@ export default function MeasurementUnitsPage() {
       key: "base_unit_symbol",
       header: "Base SI Unit",
       render: (u) => (
-        <span className="font-mono text-xs font-medium text-slate-600">{u.base_unit_symbol}</span>
+        <span className="font-mono text-xs font-medium text-ink-muted">{u.base_unit_symbol}</span>
       ),
     },
     {
       key: "conversion_factor_to_base",
       header: "Conversion Factor",
       render: (u) => (
-        <div className="font-mono text-xs text-slate-700">
+        <div className="font-mono text-xs text-ink-muted">
           &times; {u.conversion_factor_to_base}
           {u.conversion_offset ? ` + ${u.conversion_offset}` : ""}
         </div>
@@ -163,8 +163,8 @@ export default function MeasurementUnitsPage() {
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
             u.is_system
-              ? "bg-purple-50 text-purple-700 border border-purple-200"
-              : "bg-amber-50 text-amber-700 border border-amber-200"
+              ? "bg-surface-muted text-ink border border-line-strong"
+              : "bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40"
           }`}
         >
           {u.is_system ? "System SI Blueprint" : "Tenant Custom"}
@@ -186,13 +186,13 @@ export default function MeasurementUnitsPage() {
       >
         <div className="max-w-7xl mx-auto space-y-6 p-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <Scale className="w-6 h-6 text-blue-600" />
+              <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
+                <Scale className="w-6 h-6 text-primary" />
                 Measurement Units & Conversions Master
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Central SI units catalogue, dimension verification factors, and live conversion
                 sandbox.
               </p>
@@ -202,7 +202,7 @@ export default function MeasurementUnitsPage() {
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
                 Refresh
@@ -210,7 +210,7 @@ export default function MeasurementUnitsPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition"
               >
                 <Plus className="w-4 h-4" />
                 Add System Unit
@@ -219,23 +219,23 @@ export default function MeasurementUnitsPage() {
           </div>
 
           {/* Live Unit Conversion Calculator Widget */}
-          <div className="bg-gradient-to-r from-blue-50/70 via-indigo-50/50 to-white p-5 rounded-2xl border border-blue-100 shadow-sm">
+          <div className="bg-surface-subtle p-5 rounded-xl border border-line">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-blue-600 text-white rounded-lg">
+                <div className="p-2 bg-primary text-white rounded-lg">
                   <ArrowRightLeft className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-ink">
                     Live SI Dimensional Conversion Sandbox
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-muted">
                     Test linear multiplier and affine offset conversions with dimensional integrity
                     checks.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+              <span className="text-xs font-semibold px-2 py-0.5 bg-status-info-tint text-primary-800 rounded">
                 ISO 80000-1 Compliant
               </span>
             </div>
@@ -245,7 +245,7 @@ export default function MeasurementUnitsPage() {
               className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Source Value
                 </label>
                 <input
@@ -254,12 +254,12 @@ export default function MeasurementUnitsPage() {
                   required
                   value={convertValue}
                   onChange={(e) => setConvertValue(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900 font-mono"
+                  className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white text-ink font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   From Unit Symbol
                 </label>
                 <input
@@ -268,12 +268,12 @@ export default function MeasurementUnitsPage() {
                   placeholder="e.g. kN, MPa, cm"
                   value={sourceUnit}
                   onChange={(e) => setSourceUnit(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900 font-mono"
+                  className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white text-ink font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   To Unit Symbol
                 </label>
                 <input
@@ -282,7 +282,7 @@ export default function MeasurementUnitsPage() {
                   placeholder="e.g. N, psi, mm"
                   value={targetUnit}
                   onChange={(e) => setTargetUnit(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900 font-mono"
+                  className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white text-ink font-mono"
                 />
               </div>
 
@@ -290,7 +290,7 @@ export default function MeasurementUnitsPage() {
                 <button
                   type="submit"
                   disabled={isConverting}
-                  className="w-full px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg transition flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Calculator className="w-3.5 h-3.5" />
                   {isConverting ? "Evaluating..." : "Convert Unit"}
@@ -300,25 +300,23 @@ export default function MeasurementUnitsPage() {
 
             {/* Live Result Box */}
             {conversionResult && (
-              <div className="mt-4 p-4 bg-white rounded-xl border border-blue-200 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs animate-in fade-in">
+              <div className="mt-4 p-4 bg-white rounded-xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-3  animate-in fade-in">
                 <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-status-success shrink-0" />
                   <div>
-                    <div className="text-xs text-slate-500 font-medium">
+                    <div className="text-xs text-ink-muted font-medium">
                       Calculated Dimension:{" "}
-                      <span className="font-semibold text-slate-800">
-                        {conversionResult.dimension}
-                      </span>
+                      <span className="font-semibold text-ink">{conversionResult.dimension}</span>
                     </div>
-                    <div className="text-lg font-bold font-mono text-slate-900">
+                    <div className="text-lg font-bold font-mono text-ink">
                       {convertValue} {conversionResult.source_unit} ={" "}
-                      <span className="text-blue-600">
+                      <span className="text-primary">
                         {conversionResult.converted_value} {conversionResult.target_unit}
                       </span>
                     </div>
                   </div>
                 </div>
-                <div className="text-xs text-slate-500 font-mono bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                <div className="text-xs text-ink-muted font-mono bg-canvas px-3 py-1.5 rounded-lg border border-line">
                   {conversionResult.formula_used}
                 </div>
               </div>
@@ -326,8 +324,8 @@ export default function MeasurementUnitsPage() {
           </div>
 
           {/* Dimension Filter Tabs */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 mr-2 flex items-center gap-1">
+          <div className="bg-white p-4 rounded-xl border border-line flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink-muted mr-2 flex items-center gap-1">
               <Filter className="w-3.5 h-3.5" /> Filter Dimension:
             </span>
             {[
@@ -349,8 +347,8 @@ export default function MeasurementUnitsPage() {
                 onClick={() => setDimensionFilter(dim)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                   dimensionFilter === dim
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    ? "bg-primary text-white "
+                    : "bg-surface-muted text-ink-muted hover:bg-surface-muted"
                 }`}
               >
                 {dim}
@@ -359,7 +357,7 @@ export default function MeasurementUnitsPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
             <DataTable
               columns={columns}
               data={units}
@@ -372,17 +370,17 @@ export default function MeasurementUnitsPage() {
 
         {/* Add System Unit Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-blue-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-line animate-in fade-in zoom-in duration-150">
+              <div className="flex items-center justify-between pb-4 border-b border-line">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <Scale className="w-5 h-5 text-primary" />
                   Register System Measurement Unit
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1"
                 >
                   ✕
                 </button>
@@ -391,7 +389,7 @@ export default function MeasurementUnitsPage() {
               <form onSubmit={handleCreateUnit} className="space-y-4 pt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Unit Symbol *
                     </label>
                     <input
@@ -400,17 +398,17 @@ export default function MeasurementUnitsPage() {
                       placeholder="e.g. kN"
                       value={unitForm.symbol}
                       onChange={(e) => setUnitForm({ ...unitForm, symbol: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono font-bold"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Dimension *
                     </label>
                     <select
                       value={unitForm.dimension}
                       onChange={(e) => setUnitForm({ ...unitForm, dimension: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       <option value="FORCE">FORCE</option>
                       <option value="PRESSURE">PRESSURE</option>
@@ -428,7 +426,7 @@ export default function MeasurementUnitsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Full Unit Name *
                   </label>
                   <input
@@ -437,13 +435,13 @@ export default function MeasurementUnitsPage() {
                     placeholder="e.g. Kilonewton"
                     value={unitForm.name}
                     onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Base SI Symbol *
                     </label>
                     <input
@@ -454,11 +452,11 @@ export default function MeasurementUnitsPage() {
                       onChange={(e) =>
                         setUnitForm({ ...unitForm, base_unit_symbol: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Multiplier Factor *
                     </label>
                     <input
@@ -473,11 +471,11 @@ export default function MeasurementUnitsPage() {
                           conversion_factor_to_base: Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Additive Offset
                     </label>
                     <input
@@ -488,31 +486,31 @@ export default function MeasurementUnitsPage() {
                       onChange={(e) =>
                         setUnitForm({ ...unitForm, conversion_offset: Number(e.target.value) })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                     />
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                <p className="text-[11px] text-ink-muted bg-canvas p-2.5 rounded-lg border border-line">
                   Formula:{" "}
-                  <code className="font-mono text-slate-800">
+                  <code className="font-mono text-ink">
                     base_value = (val &times; factor) + offset
                   </code>
                   . System units become immediately available across all platform tenants.
                 </p>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Creating..." : "Save System Unit"}
                   </button>

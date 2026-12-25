@@ -195,7 +195,7 @@ export default function VersionComparePage() {
           onLogout={logout}
         >
           <div className="flex items-center justify-center min-h-[400px]">
-            <RefreshCw className="w-6 h-6 animate-spin text-[#003EED]" />
+            <RefreshCw className="w-6 h-6 animate-spin text-primary" />
           </div>
         </DashboardShell>
       </LabGuard>
@@ -219,21 +219,19 @@ export default function VersionComparePage() {
       >
         <div className="space-y-6">
           {/* Top Bar */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-3">
               <Link
                 href={backHref}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="p-2 rounded-lg border border-line hover:bg-canvas transition-colors"
                 title="Back to Testing Workbench"
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-5 h-5 text-ink-muted" />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
-                  Version Comparison
-                </h1>
+                <h1 className="text-xl font-bold text-ink tracking-tight">Version Comparison</h1>
                 {datasheet && (
-                  <p className="text-xs text-[#718096]">
+                  <p className="text-xs text-ink-subtle">
                     <span className="font-medium">
                       {datasheet.template_name || datasheet.test_name}
                     </span>{" "}
@@ -245,24 +243,24 @@ export default function VersionComparePage() {
           </div>
 
           {/* Version Selector */}
-          <div className="bg-white rounded-xl border border-[#EDF0F3] shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-[#1A202C] mb-4">Compare Versions</h2>
+          <div className="bg-white rounded-xl border border-line p-6">
+            <h2 className="text-lg font-semibold text-ink mb-4">Compare Versions</h2>
 
             {versions.length === 0 ? (
-              <div className="text-center py-8 text-[#8794A2]">
+              <div className="text-center py-8 text-ink-subtle">
                 <Clock className="w-8 h-8 mx-auto mb-2" />
                 <p>No versions available for comparison</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-[#8794A2] mb-2 block">
+                  <label className="text-xs font-medium text-ink-subtle mb-2 block">
                     Version A (Older)
                   </label>
                   <select
                     value={versionA}
                     onChange={(e) => setVersionA(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-[#EDF0F3] bg-white text-sm text-[#0E0E0F] focus:border-[#003EED] focus:ring-2 focus:ring-[#003EED]/10"
+                    className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value={0}>Select Version A</option>
                     {versions.map((v) => (
@@ -273,13 +271,13 @@ export default function VersionComparePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#8794A2] mb-2 block">
+                  <label className="text-xs font-medium text-ink-subtle mb-2 block">
                     Version B (Newer)
                   </label>
                   <select
                     value={versionB}
                     onChange={(e) => setVersionB(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-[#EDF0F3] bg-white text-sm text-[#0E0E0F] focus:border-[#003EED] focus:ring-2 focus:ring-[#003EED]/10"
+                    className="w-full px-3 py-2 rounded-lg border border-line bg-white text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/10"
                   >
                     <option value={0}>Select Version B</option>
                     {versions.map((v) => (
@@ -296,7 +294,7 @@ export default function VersionComparePage() {
               <button
                 onClick={handleCompare}
                 disabled={versionA === 0 || versionB === 0 || versionA === versionB}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm text-white bg-[#003EED] hover:bg-[#003EEC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm text-white bg-primary hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
                 Compare Versions
@@ -308,23 +306,23 @@ export default function VersionComparePage() {
           {diff && versionA !== versionB && (
             <>
               {/* Version Info Header */}
-              <div className="bg-white rounded-xl border border-[#EDF0F3] shadow-sm p-6">
-                <h2 className="text-lg font-semibold text-[#1A202C] mb-3">Comparison Results</h2>
+              <div className="bg-white rounded-xl border border-line p-6">
+                <h2 className="text-lg font-semibold text-ink mb-3">Comparison Results</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-[#8794A2]">Version A: </span>
-                    <span className="font-medium text-[#0E0E0F]">v{diff.version_a}</span>
+                    <span className="text-ink-subtle">Version A: </span>
+                    <span className="font-medium text-ink">v{diff.version_a}</span>
                     <br />
-                    <span className="text-xs text-[#8794A2]">
+                    <span className="text-xs text-ink-subtle">
                       Submitted: {new Date(diff.version_a_timestamp).toLocaleString()}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Version B: </span>
-                    <span className="font-medium text-[#0E0E0F]">v{diff.version_b}</span>
+                    <span className="text-ink-subtle">Version B: </span>
+                    <span className="font-medium text-ink">v{diff.version_b}</span>
                     <br />
-                    <span className="text-xs text-[#8794A2]">
+                    <span className="text-xs text-ink-subtle">
                       Submitted: {new Date(diff.version_b_timestamp).toLocaleString()}
                     </span>
                   </div>
@@ -332,35 +330,27 @@ export default function VersionComparePage() {
 
                 {/* Summary */}
                 {diff.summary && (
-                  <div className="mt-4 p-3 bg-[#EDF0F3]/30 rounded-lg">
+                  <div className="mt-4 p-3 bg-surface-muted/30 rounded-lg">
                     <div className="flex flex-wrap gap-4 text-xs">
                       <div>
-                        <span className="font-semibold text-[#0E0E0F]">Total Changes: </span>
-                        <span className="text-[#1A202C]">{diff.summary.total_changes || 0}</span>
+                        <span className="font-semibold text-ink">Total Changes: </span>
+                        <span className="text-ink">{diff.summary.total_changes || 0}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[#0E0E0F]">Field Values: </span>
-                        <span className="text-[#1A202C]">
-                          {diff.summary.field_values_changes || 0}
-                        </span>
+                        <span className="font-semibold text-ink">Field Values: </span>
+                        <span className="text-ink">{diff.summary.field_values_changes || 0}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[#0E0E0F]">Observations: </span>
-                        <span className="text-[#1A202C]">
-                          {diff.summary.observations_changes || 0}
-                        </span>
+                        <span className="font-semibold text-ink">Observations: </span>
+                        <span className="text-ink">{diff.summary.observations_changes || 0}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[#0E0E0F]">Calculations: </span>
-                        <span className="text-[#1A202C]">
-                          {diff.summary.calculations_changes || 0}
-                        </span>
+                        <span className="font-semibold text-ink">Calculations: </span>
+                        <span className="text-ink">{diff.summary.calculations_changes || 0}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[#0E0E0F]">Validation: </span>
-                        <span className="text-[#1A202C]">
-                          {diff.summary.validation_changes || 0}
-                        </span>
+                        <span className="font-semibold text-ink">Validation: </span>
+                        <span className="text-ink">{diff.summary.validation_changes || 0}</span>
                       </div>
                     </div>
                   </div>
@@ -400,20 +390,20 @@ export default function VersionComparePage() {
     }
 
     return (
-      <div key={key} className="bg-white rounded-xl border border-[#EDF0F3] shadow-sm">
-        <div className="p-4 sm:p-6 border-b border-[#EDF0F3]">
+      <div key={key} className="bg-white rounded-xl border border-line">
+        <div className="p-4 sm:p-6 border-b border-line">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-[#1A202C]">
+            <h3 className="text-lg font-semibold text-ink">
               {getSectionIcon(key)} {getDiffSectionTitle(key)}
             </h3>
             {severityCounts.CRITICAL > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 border border-red-200 text-red-700">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-error-tint border border-status-error/25 text-status-error-ink">
                 <AlertTriangle className="w-3 h-3" />
                 Critical: {severityCounts.CRITICAL}
               </span>
             )}
             {severityCounts.WARNING > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-700">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-warning-tint border border-signal-yellow/40 text-status-warning-ink">
                 <AlertCircle className="w-3 h-3" />
                 Warnings: {severityCounts.WARNING}
               </span>
@@ -421,16 +411,16 @@ export default function VersionComparePage() {
           </div>
         </div>
 
-        <div className="divide-y divide-[#EDF0F3]">
+        <div className="divide-y divide-line">
           {/* Added Items */}
           {section.added.length > 0 && (
             <>
-              <div className="bg-blue-50/50 p-3 sm:p-4">
+              <div className="bg-status-info-tint/60 p-3 sm:p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-medium text-blue-700 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-primary uppercase tracking-wide">
                     ADDED
                   </span>
-                  <span className="text-xs text-blue-500">({section.added.length} items)</span>
+                  <span className="text-xs text-primary">({section.added.length} items)</span>
                 </div>
                 <div className="space-y-2">
                   {section.added.map((item, idx) => (
@@ -438,19 +428,21 @@ export default function VersionComparePage() {
                   ))}
                 </div>
               </div>
-              <div className="divide-y divide-[#EDF0F3]" />
+              <div className="divide-y divide-line" />
             </>
           )}
 
           {/* Removed Items */}
           {section.removed.length > 0 && (
             <>
-              <div className="bg-red-50/50 p-3 sm:p-4">
+              <div className="bg-status-error-tint/50 p-3 sm:p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-medium text-red-700 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-status-error-ink uppercase tracking-wide">
                     REMOVED
                   </span>
-                  <span className="text-xs text-red-500">({section.removed.length} items)</span>
+                  <span className="text-xs text-status-error">
+                    ({section.removed.length} items)
+                  </span>
                 </div>
                 <div className="space-y-2">
                   {section.removed.map((item, idx) => (
@@ -458,7 +450,7 @@ export default function VersionComparePage() {
                   ))}
                 </div>
               </div>
-              <div className="divide-y divide-[#EDF0F3]" />
+              <div className="divide-y divide-line" />
             </>
           )}
 
@@ -467,10 +459,10 @@ export default function VersionComparePage() {
             <>
               <div className="p-3 sm:p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-medium text-[#0E0E0F] uppercase tracking-wide">
+                  <span className="text-xs font-medium text-ink uppercase tracking-wide">
                     MODIFIED
                   </span>
-                  <span className="text-xs text-[#8794A2]">({section.modified.length} items)</span>
+                  <span className="text-xs text-ink-subtle">({section.modified.length} items)</span>
                 </div>
                 <div className="space-y-2">
                   {section.modified.map((item, idx) => (
@@ -489,13 +481,13 @@ export default function VersionComparePage() {
   function getSectionIcon(key: string) {
     switch (key) {
       case "field_values_diff":
-        return <AlertCircle className="w-5 h-5 text-[#003EED]" />;
+        return <AlertCircle className="w-5 h-5 text-primary" />;
       case "observations_diff":
-        return <AlertCircle className="w-5 h-5 text-[#003EED]" />;
+        return <AlertCircle className="w-5 h-5 text-primary" />;
       case "calculations_diff":
-        return <AlertCircle className="w-5 h-5 text-[#003EED]" />;
+        return <AlertCircle className="w-5 h-5 text-primary" />;
       case "validation_diff":
-        return <AlertCircle className="w-5 h-5 text-[#003EED]" />;
+        return <AlertCircle className="w-5 h-5 text-primary" />;
       default:
         return <AlertCircle className="w-5 h-5" />;
     }
@@ -524,11 +516,11 @@ function copyToClipboard(text: string) {
 function getSeverityColor(severity: string) {
   switch (severity) {
     case "INFO":
-      return "bg-blue-50 border-blue-200 text-blue-700";
+      return "bg-status-info-tint border-primary/20 text-primary";
     case "WARNING":
-      return "bg-amber-50 border-amber-200 text-amber-700";
+      return "bg-status-warning-tint border-signal-yellow/40 text-status-warning-ink";
     case "CRITICAL":
-      return "bg-red-50 border-red-200 text-red-700";
+      return "bg-status-error-tint border-status-error/25 text-status-error-ink";
     default:
       return "bg-gray-50 border-gray-200 text-gray-700";
   }
@@ -555,10 +547,10 @@ function DiffItemRow({
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-2">
-          <span className="text-xs font-medium text-[#8794A2] mt-0.5">{item.field_path}</span>
+          <span className="text-xs font-medium text-ink-subtle mt-0.5">{item.field_path}</span>
           <button
             onClick={() => copyToClipboard(item.field_path)}
-            className="text-xs text-[#8794A2] hover:text-[#0E0E0F] opacity-0 hover:opacity-100 transition-opacity"
+            className="text-xs text-ink-subtle hover:text-ink opacity-0 hover:opacity-100 transition-opacity"
           >
             <Copy className="w-3 h-3" />
           </button>
@@ -566,13 +558,13 @@ function DiffItemRow({
         {diffType === "modified" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
             <div>
-              <span className="text-xs text-[#8794A2]">Version A:</span>
+              <span className="text-xs text-ink-subtle">Version A:</span>
               <pre className="text-xs mt-1 bg-gray-50 p-2 rounded overflow-x-auto whitespace-pre-wrap">
                 {formatValue(item.version_a_value)}
               </pre>
             </div>
             <div>
-              <span className="text-xs text-[#8794A2]">Version B:</span>
+              <span className="text-xs text-ink-subtle">Version B:</span>
               <pre className="text-xs mt-1 bg-gray-50 p-2 rounded overflow-x-auto whitespace-pre-wrap">
                 {formatValue(item.version_b_value)}
               </pre>
@@ -581,7 +573,7 @@ function DiffItemRow({
         )}
         {diffType === "added" && (
           <div className="mt-2">
-            <span className="text-xs text-[#8794A2]">Value: </span>
+            <span className="text-xs text-ink-subtle">Value: </span>
             <pre className="text-xs mt-1 bg-gray-50 p-2 rounded overflow-x-auto whitespace-pre-wrap">
               {formatValue(item.version_b_value)}
             </pre>
@@ -589,7 +581,7 @@ function DiffItemRow({
         )}
         {diffType === "removed" && (
           <div className="mt-2">
-            <span className="text-xs text-[#8794A2]">Value: </span>
+            <span className="text-xs text-ink-subtle">Value: </span>
             <pre className="text-xs mt-1 bg-gray-50 p-2 rounded overflow-x-auto whitespace-pre-wrap">
               {formatValue(item.version_a_value)}
             </pre>

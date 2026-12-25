@@ -128,9 +128,9 @@ export default function JobCardsRegisterPage() {
       render: (row: JobCardRow) => (
         <Link
           href={`/lab/job-cards/${row.id}`}
-          className="font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1.5"
+          className="font-medium text-primary hover:underline flex items-center gap-1.5"
         >
-          <FileSpreadsheet className="w-4 h-4 text-slate-400" />
+          <FileSpreadsheet className="w-4 h-4 text-ink-subtle" />
           <span>{row.job_card_number}</span>
         </Link>
       ),
@@ -139,9 +139,7 @@ export default function JobCardsRegisterPage() {
       header: "Scheduled Date",
       key: "scheduled_date",
       render: (row: JobCardRow) => (
-        <span className="text-slate-700 dark:text-slate-300 font-mono text-xs">
-          {row.scheduled_date}
-        </span>
+        <span className="text-ink-muted font-mono text-xs">{row.scheduled_date}</span>
       ),
     },
     {
@@ -158,7 +156,7 @@ export default function JobCardsRegisterPage() {
       header: "Grouping Mode",
       key: "grouping_mode",
       render: (row: JobCardRow) => (
-        <span className="text-xs font-mono text-slate-500 uppercase">{row.grouping_mode}</span>
+        <span className="text-xs font-mono text-ink-muted uppercase">{row.grouping_mode}</span>
       ),
     },
     {
@@ -189,14 +187,14 @@ export default function JobCardsRegisterPage() {
           {row.status === "GENERATED" && (
             <button
               onClick={() => handleAcknowledge(row.id)}
-              className="px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 transition-colors"
+              className="px-2.5 py-1 text-xs font-medium rounded bg-status-success-tint hover:bg-status-success-tint text-status-success-ink transition-colors"
             >
               Acknowledge
             </button>
           )}
           <Link
             href={`/lab/job-cards/${row.id}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-surface-muted hover:bg-surface-muted text-ink-muted transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Sheet</span>
@@ -223,17 +221,17 @@ export default function JobCardsRegisterPage() {
             <div className="flex items-start gap-3">
               <Link
                 href="/lab/test-requests"
-                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted transition-colors shrink-0"
                 title="Back to Test Requests & Dispatch Console"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
               </Link>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-ink">
                   Job Card Register & Work Instructions
                 </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-sm text-ink-muted mt-1">
                   Batch instruction compilation, technician assignments, printable work cards, and
                   acknowledgment records.
                 </p>
@@ -243,14 +241,14 @@ export default function JobCardsRegisterPage() {
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200"
+                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
               <button
                 onClick={() => setIsGenModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Generate Daily Batch</span>
@@ -259,16 +257,16 @@ export default function JobCardsRegisterPage() {
           </div>
 
           {/* Filters Bar */}
-          <div className="flex items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border border-line">
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-400" />
+              <Filter className="w-4 h-4 text-ink-subtle" />
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="text-xs px-3 py-2 rounded-lg border border-line-strong bg-canvas text-ink"
               >
                 <option value="">All Statuses</option>
                 {jobCardStates.map((st) => (
@@ -281,7 +279,7 @@ export default function JobCardsRegisterPage() {
           </div>
 
           {/* Job Card Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div className="bg-white rounded-xl border border-line p-4">
             <DataTable
               columns={columns}
               data={cards}
@@ -300,14 +298,12 @@ export default function JobCardsRegisterPage() {
           {/* Daily Generation Modal */}
           {isGenModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-line space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Generate Daily Job Cards
-                  </h3>
+                  <h3 className="text-lg font-bold text-ink">Generate Daily Job Cards</h3>
                   <button
                     onClick={() => setIsGenModalOpen(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-ink-subtle hover:text-ink-muted"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
@@ -315,25 +311,21 @@ export default function JobCardsRegisterPage() {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Target Date *
-                    </label>
+                    <label className="block font-medium text-ink-muted mb-1">Target Date *</label>
                     <input
                       type="date"
                       value={genDate}
                       onChange={(e) => setGenDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Grouping Mode
-                    </label>
+                    <label className="block font-medium text-ink-muted mb-1">Grouping Mode</label>
                     <select
                       value={genGrouping}
                       onChange={(e) => setGenGrouping(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="INDIVIDUAL">Individual (One Card Per Test Schedule)</option>
                       <option value="BY_SECTION">By Section</option>
@@ -349,25 +341,25 @@ export default function JobCardsRegisterPage() {
                       id="forceGen"
                       checked={genForce}
                       onChange={(e) => setGenForce(e.target.checked)}
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                     />
-                    <label htmlFor="forceGen" className="text-slate-600 dark:text-slate-300">
+                    <label htmlFor="forceGen" className="text-ink-muted">
                       Force regenerate (overwrite existing unacknowledged cards)
                     </label>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                   <button
                     onClick={() => setIsGenModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleGenerateBatch}
                     disabled={isGenerating}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg disabled:opacity-50"
                   >
                     {isGenerating ? "Compiling..." : "Generate Batch"}
                   </button>

@@ -247,178 +247,184 @@ export default function UnifiedLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#EDF0F3]/40 font-sans selection:bg-[#003EED]/10 selection:text-[#003EED]">
-      <div className="max-w-md w-full space-y-4">
-        {/* Back Link to Landing Page */}
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F] transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Home</span>
-          </Link>
-        </div>
-
-        {/* Main Card */}
-        <div className="rounded-2xl border border-[#EDF0F3] bg-white p-7 sm:p-8 shadow-xl space-y-6">
-          {/* Brand Header */}
-          <div className="text-center space-y-2">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-[#003EED] text-white flex items-center justify-center shadow-sm">
-              {step === "credentials" ? (
-                <Activity className="w-6 h-6" />
-              ) : step === "workspace" ? (
-                <Building2 className="w-6 h-6" />
-              ) : (
-                <ShieldCheck className="w-6 h-6" />
-              )}
-            </div>
-
-            {step === "mfa" && (
-              <span className="inline-block px-3 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3] uppercase tracking-wider">
-                Two-Factor Security Verification
-              </span>
-            )}
-            {step === "workspace" && (
-              <span className="inline-block px-3 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3] uppercase tracking-wider">
-                Select Laboratory Workspace
-              </span>
-            )}
-
-            <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F]">
-              {step === "credentials"
-                ? "Sign In to Imperium LIMS"
-                : step === "workspace"
-                  ? "Choose Workspace & Role"
-                  : "Verify Security Code"}
-            </h1>
-
-            <p className="text-xs text-[#8794A2] max-w-xs mx-auto">
-              {step === "credentials"
-                ? "Enter your credentials to access your administrative control center or laboratory workspace."
-                : step === "workspace"
-                  ? "This account belongs to multiple laboratories. Select which facility and assigned role to open."
-                  : `Enter the 6-digit TOTP authenticator code for ${
-                      targetAdminEmail || "your administrator account"
-                    }.`}
-            </p>
+    <div className="min-h-screen flex flex-col bg-canvas font-sans text-ink">
+      {/* Minimal Stitch 52px Topbar */}
+      <header className="h-[52px] bg-surface border-b border-line px-6 flex items-center justify-between shrink-0">
+        <Link href="/" className="inline-flex items-center gap-2.5 group">
+          <div className="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+            <Activity className="w-4 h-4" />
           </div>
+          <span className="text-[13.5px] font-bold tracking-tight text-ink">Imperium LIMS</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider bg-surface-muted text-ink-muted">
+            DEVELOPMENT
+          </span>
+          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold border border-line-strong text-ink">
+            ISO/IEC 17025
+          </span>
+        </div>
+      </header>
 
-          {/* Security Alert Banner */}
-          {genericError && (
-            <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#EF4444]">
-              <ShieldAlert className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{genericError}</span>
-            </div>
-          )}
-
-          {/* STEP 1: CREDENTIALS FORM */}
-          {step === "credentials" ? (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <FormInput
-                label="Registered Corporate or Laboratory Email"
-                type="email"
-                placeholder="name@organization.com"
-                leftIcon={<Mail className="w-4 h-4" />}
-                error={errors.email?.message}
-                {...register("email")}
-              />
-
-              <div className="space-y-1">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="text-xs font-semibold text-[#0E0E0F] tracking-wide">
-                    Security Password
-                  </span>
-                  <Link
-                    href="/lab/forgot-password"
-                    className="text-2xs text-[#003EED] hover:text-[#0033C7] font-semibold transition"
-                  >
-                    Forgot Password?
-                  </Link>
+      {/* Centered Flat Auth Card */}
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
+        <div className="max-w-[400px] w-full space-y-5">
+          <div className="rounded-xl border border-line bg-surface p-7 space-y-5">
+            {/* Brand Header */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+                  {step === "credentials" ? (
+                    <Activity className="w-4 h-4" />
+                  ) : step === "workspace" ? (
+                    <Building2 className="w-4 h-4" />
+                  ) : (
+                    <ShieldCheck className="w-4 h-4" />
+                  )}
                 </div>
-
-                <div className="relative">
-                  <FormInput
-                    label="Password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••••••"
-                    leftIcon={<Lock className="w-4 h-4" />}
-                    error={errors.password?.message}
-                    {...register("password")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-7 text-[#8794A2] hover:text-[#0E0E0F] transition"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-muted text-ink-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-signal-yellow" />
+                  {step === "credentials"
+                    ? "Unified Portal Access"
+                    : step === "workspace"
+                      ? "Workspace Selection"
+                      : "MFA Verification"}
+                </span>
               </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm hover:shadow transition disabled:opacity-50"
-              >
-                {isSubmitting ? "Authenticating Identity..." : "Sign In to Portal →"}
-              </button>
-            </form>
-          ) : step === "workspace" ? (
-            /* STEP 2B: WORKSPACE & ROLE PICKER FOR MULTI-LAB ACCOUNTS */
-            <div className="space-y-3">
-              {workspaceChoices.map((choice) => {
-                const roleDisplay = getLabRoleDisplayName(choice.role_code, choice.role_name);
-                const isChoosing = selectingMembershipId === choice.membership_id;
-                return (
-                  <button
-                    key={choice.membership_id}
-                    type="button"
-                    disabled={selectingMembershipId !== null}
-                    onClick={() => handleSelectWorkspace(choice)}
-                    className="w-full text-left p-4 rounded-xl border border-[#EDF0F3] hover:border-[#003EED] hover:bg-[#003EED]/[0.03] transition flex items-center justify-between gap-3 disabled:opacity-60"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="text-sm font-bold text-[#0E0E0F] truncate">
-                        {choice.laboratory_name}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-2xs">
-                        <span className="px-2 py-0.5 rounded-full font-bold bg-[#003EED]/10 text-[#003EED]">
-                          {roleDisplay}
-                        </span>
-                        <span className="text-[#8794A2]">
-                          {choice.full_name} • {choice.employee_id}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-[#003EED] shrink-0">
-                      {isChoosing ? "Opening..." : "Open →"}
-                    </span>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStep("credentials");
-                  setWorkspaceChoices([]);
-                  setWorkspaceSelectionToken("");
-                  setGenericError(null);
-                }}
-                className="w-full text-center text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F] transition pt-2"
-              >
-                ← Back to Email & Password
-              </button>
+              <div>
+                <h1 className="text-[22px] font-bold tracking-tight text-ink">
+                  {step === "credentials"
+                    ? "Sign in to Imperium"
+                    : step === "workspace"
+                      ? "Choose Workspace & Role"
+                      : "Verify Security Code"}
+                </h1>
+                <p className="text-[13px] text-ink-muted mt-1 leading-snug">
+                  {step === "credentials"
+                    ? "Enter your credentials to access your administrative control center or laboratory workspace."
+                    : step === "workspace"
+                      ? "This account belongs to multiple laboratories. Select which facility and assigned role to open."
+                      : `Enter the 6-digit TOTP authenticator code for ${
+                          targetAdminEmail || "your administrator account"
+                        }.`}
+                </p>
+              </div>
             </div>
-          ) : (
-            /* STEP 2: SUPER ADMIN MFA VERIFICATION FORM */
-            <form onSubmit={onMfaSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#0E0E0F]">
-                  6-Digit Authenticator Code
-                </label>
-                <div className="relative">
+
+            {/* Security Alert Banner */}
+            {genericError && (
+              <div className="rounded-lg border border-status-error/25 bg-status-error-tint p-3 flex items-start gap-2 text-xs text-status-error-ink">
+                <ShieldAlert className="w-4 h-4 text-status-error shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{genericError}</span>
+              </div>
+            )}
+
+            {/* STEP 1: CREDENTIALS FORM */}
+            {step === "credentials" ? (
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <FormInput
+                  label="Work Email"
+                  type="email"
+                  placeholder="name@organization.com"
+                  leftIcon={<Mail className="w-4 h-4" />}
+                  error={errors.email?.message}
+                  {...register("email")}
+                />
+
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-xs font-medium text-ink">Password</span>
+                    <Link
+                      href="/lab/forgot-password"
+                      className="text-xs text-primary hover:text-primary-700 font-medium transition-colors"
+                    >
+                      Reset password
+                    </Link>
+                  </div>
+
+                  <div className="relative">
+                    <FormInput
+                      label=""
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••••••"
+                      leftIcon={<Lock className="w-4 h-4" />}
+                      error={errors.password?.message}
+                      {...register("password")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-3 top-2.5 text-ink-subtle hover:text-ink transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-[13px] text-white bg-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? "Authenticating..." : "Sign In →"}
+                </button>
+              </form>
+            ) : step === "workspace" ? (
+              /* STEP 2B: WORKSPACE & ROLE PICKER FOR MULTI-LAB ACCOUNTS */
+              <div className="space-y-2.5">
+                {workspaceChoices.map((choice) => {
+                  const roleDisplay = getLabRoleDisplayName(choice.role_code, choice.role_name);
+                  const isChoosing = selectingMembershipId === choice.membership_id;
+                  return (
+                    <button
+                      key={choice.membership_id}
+                      type="button"
+                      disabled={selectingMembershipId !== null}
+                      onClick={() => handleSelectWorkspace(choice)}
+                      className="w-full text-left p-3.5 rounded-lg border border-line hover:border-primary hover:bg-status-info-tint/50 transition-colors flex items-center justify-between gap-3 disabled:opacity-60"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-[13px] font-semibold text-ink truncate">
+                          {choice.laboratory_name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span className="px-1.5 py-0.5 rounded-md font-semibold bg-status-info-tint text-primary">
+                            {roleDisplay}
+                          </span>
+                          <span className="text-ink-muted font-mono">
+                            {choice.full_name} • {choice.employee_id}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-xs font-semibold text-primary shrink-0">
+                        {isChoosing ? "Opening..." : "Open →"}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("credentials");
+                    setWorkspaceChoices([]);
+                    setWorkspaceSelectionToken("");
+                    setGenericError(null);
+                  }}
+                  className="w-full text-center text-xs font-medium text-ink-muted hover:text-ink transition-colors pt-2"
+                >
+                  ← Back to Email &amp; Password
+                </button>
+              </div>
+            ) : (
+              /* STEP 2: SUPER ADMIN MFA VERIFICATION FORM */
+              <form onSubmit={onMfaSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-ink">
+                    6-Digit Authenticator Code
+                  </label>
                   <input
                     type="text"
                     maxLength={6}
@@ -426,69 +432,88 @@ export default function UnifiedLoginPage() {
                     onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
                     placeholder="000000"
                     autoFocus
-                    className="w-full px-4 py-3 text-center text-2xl font-mono tracking-widest font-bold rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED] focus:border-transparent transition"
+                    className="w-full px-4 py-2.5 text-center text-2xl font-mono tracking-widest font-bold rounded-lg border border-line-strong bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition-colors tabular-nums"
                   />
                 </div>
-              </div>
 
-              {/* Dev Helper Box */}
-              <div className="rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 p-3 space-y-2">
-                <div className="flex items-center justify-between text-2xs">
-                  <span className="font-semibold text-[#0E0E0F] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-                    Development Bypass
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMfaCode("123456")}
-                    className="text-[#003EED] hover:underline font-bold"
-                  >
-                    Use Dev Code (123456)
-                  </button>
+                {/* Dev Helper Box */}
+                <div className="rounded-lg border border-line bg-surface-subtle p-3 space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-ink flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-status-success" />
+                      Development Bypass
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMfaCode("123456")}
+                      className="text-primary hover:underline font-semibold"
+                    >
+                      Use Dev Code (123456)
+                    </button>
+                  </div>
+                  <div className="text-[11px] text-ink-muted">
+                    Dev bypass code <code className="font-mono font-bold text-ink">123456</code> is
+                    active for non-production environments.
+                  </div>
                 </div>
-                <div className="text-2xs text-[#8794A2]">
-                  Dev bypass code <code className="font-bold text-[#0E0E0F]">123456</code> is active
-                  for non-production environments.
-                </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting || mfaCode.length !== 6}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm hover:shadow transition disabled:opacity-50"
-              >
-                {isSubmitting ? "Verifying Code..." : "Verify & Enter Portal →"}
-              </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || mfaCode.length !== 6}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-[13px] text-white bg-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? "Verifying Code..." : "Verify & Enter Portal →"}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setStep("credentials");
-                  setMfaCode("");
-                  setGenericError(null);
-                }}
-                className="w-full text-center text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F] transition pt-1"
-              >
-                ← Back to Email & Password
-              </button>
-            </form>
-          )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("credentials");
+                    setMfaCode("");
+                    setGenericError(null);
+                  }}
+                  className="w-full text-center text-xs font-medium text-ink-muted hover:text-ink transition-colors pt-1"
+                >
+                  ← Back to Email &amp; Password
+                </button>
+              </form>
+            )}
 
-          {/* 16-Digit License Key Activation Link */}
-          {step === "credentials" && (
-            <div className="pt-2 text-center border-t border-[#EDF0F3] space-y-2">
-              <div className="text-2xs text-[#8794A2]">First time setting up your facility?</div>
-              <Link
-                href="/lab/activate"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EDF0F3] bg-white text-xs font-semibold text-[#003EED] hover:bg-[#EDF0F3] transition shadow-2xs"
-              >
-                <KeyRound className="w-3.5 h-3.5 text-[#003EED]" />
-                <span>Activate with 16-Digit License Key</span>
-              </Link>
+            {/* Policy Footnote inside Card */}
+            <div className="pt-4 border-t border-line flex items-start gap-2.5 text-[11.5px] text-ink-muted leading-snug">
+              <ShieldCheck className="w-4 h-4 text-ink-subtle shrink-0 mt-0.5" />
+              <span>
+                All sessions are verified and logged under ISO/IEC 17025 audit trail policy.
+              </span>
             </div>
-          )}
+          </div>
+
+          {/* Secondary Links below Card */}
+          <div className="flex items-center justify-center gap-3 text-xs text-ink-muted">
+            <Link
+              href="/lab/activate"
+              className="inline-flex items-center gap-1.5 hover:text-primary font-medium transition-colors"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Activate License Key
+            </Link>
+            <span className="text-line-strong">•</span>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 hover:text-ink transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Home
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
+
+      {/* Minimal Stitch Footer */}
+      <footer className="px-6 py-4 flex items-center justify-between text-[11px] font-mono text-ink-subtle shrink-0">
+        <span>IMPERIUM-AUTH • ISO/IEC 17025</span>
+        <span>© 2026 Imperium LIMS</span>
+      </footer>
     </div>
   );
 }

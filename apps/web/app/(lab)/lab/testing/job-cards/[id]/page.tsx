@@ -148,21 +148,21 @@ export default function JobCardExecutionContextPage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-line">
             <div className="space-y-1">
               <Link
                 href="/lab/testing"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Testing Workbench
               </Link>
               <div className="flex items-center gap-2 pt-1">
-                <span className="p-2 bg-blue-50 text-blue-700 rounded-lg">
+                <span className="p-2 bg-status-info-tint text-primary rounded-lg">
                   <FileSpreadsheet className="w-6 h-6" />
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-bold text-slate-900 font-mono">
+                    <h1 className="text-xl font-bold text-ink font-mono">
                       {context?.job_card_number || "Loading..."}
                     </h1>
                     {context && (
@@ -177,7 +177,7 @@ export default function JobCardExecutionContextPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-muted">
                     Section: {context?.section_name} • Scheduled: {context?.scheduled_date}
                   </p>
                 </div>
@@ -187,26 +187,26 @@ export default function JobCardExecutionContextPage() {
               type="button"
               onClick={loadContext}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors self-start sm:self-auto"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-blue-600" : ""}`}
+                className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-primary" : ""}`}
               />
               Reload Context
             </button>
           </div>
 
           {/* Test Items Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FlaskConical className="w-4 h-4 text-blue-600" />
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+              <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+                <FlaskConical className="w-4 h-4 text-primary" />
                 Scheduled Test Records ({testItems.length})
               </h2>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {testItems.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
+                <div className="p-8 text-center text-xs text-ink-subtle">
                   {isLoading
                     ? "Loading scheduled test records..."
                     : "No scheduled test records assigned to this Job Card."}
@@ -219,11 +219,11 @@ export default function JobCardExecutionContextPage() {
                   return (
                     <div
                       key={item.test_record_id}
-                      className="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 hover:bg-slate-50/50 transition-colors"
+                      className="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 hover:bg-canvas/50 transition-colors"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-sm font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                          <span className="font-mono text-sm font-bold text-primary bg-status-info-tint px-2 py-0.5 rounded border border-primary/20">
                             {item.test_id_number}
                           </span>
                           <span
@@ -236,14 +236,14 @@ export default function JobCardExecutionContextPage() {
                             {trMeta.displayName}
                           </span>
                         </div>
-                        <div className="text-sm font-semibold text-slate-800">{item.test_name}</div>
-                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-3">
+                        <div className="text-sm font-semibold text-ink">{item.test_name}</div>
+                        <div className="text-xs text-ink-muted flex flex-wrap items-center gap-3">
                           <span className="flex items-center gap-1 font-mono">
-                            <QrCode className="w-3.5 h-3.5 text-slate-400" />
+                            <QrCode className="w-3.5 h-3.5 text-ink-subtle" />
                             Specimen: {item.specimen_number}
                           </span>
                           {item.template_version && (
-                            <span className="text-slate-400">
+                            <span className="text-ink-subtle">
                               Template v{item.template_version}
                             </span>
                           )}
@@ -255,13 +255,13 @@ export default function JobCardExecutionContextPage() {
                           <>
                             <Link
                               href={`/lab/testing/executions/${item.execution.id}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm"
+                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
                             >
                               Console
                             </Link>
                             <Link
                               href={`/lab/testing/executions/${item.execution.id}/datasheet`}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-primary rounded-lg hover:bg-primary-700 transition-colors"
                             >
                               <FlaskConical className="w-3.5 h-3.5" />
                               Open Datasheet
@@ -271,7 +271,7 @@ export default function JobCardExecutionContextPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedTestRecordId(item.test_record_id)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-status-success rounded-lg hover:bg-status-success-ink transition-colors"
                           >
                             <PlayCircle className="w-3.5 h-3.5" />
                             Verify & Start Testing
@@ -287,38 +287,38 @@ export default function JobCardExecutionContextPage() {
 
           {/* Sample Verification Modal */}
           {selectedTestRecordId && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40  p-4">
+              <div className="bg-white rounded-xl shadow-xl border border-line max-w-lg w-full overflow-hidden">
+                <div className="px-6 py-4 border-b border-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <ShieldCheck className="w-5 h-5 text-status-success" />
+                    <h3 className="text-sm font-bold text-ink">
                       Physical Sample Verification (ISO/IEC 17025)
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedTestRecordId(null)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-ink-subtle hover:text-ink-muted"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
                 </div>
                 <div className="p-6 space-y-4">
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ink-muted">
                     Mandatory sample condition and integrity checks before test execution commences.
                   </p>
-                  <div className="space-y-2.5 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                  <div className="space-y-2.5 bg-canvas p-4 rounded-lg border border-line">
                     {requiredChecks.length === 0 ? (
-                      <div className="text-xs text-slate-500 py-1 flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <div className="text-xs text-ink-muted py-1 flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-status-success shrink-0" />
                         <span>Standard sample integrity verified. Ready to proceed.</span>
                       </div>
                     ) : (
                       requiredChecks.map((code) => (
                         <label
                           key={code}
-                          className="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer"
+                          className="flex items-center justify-between text-xs font-medium text-ink-muted cursor-pointer"
                         >
                           <span className="uppercase">{code} Verification Check</span>
                           <input
@@ -327,7 +327,7 @@ export default function JobCardExecutionContextPage() {
                             onChange={(e) =>
                               setChecks((prev) => ({ ...prev, [code]: e.target.checked }))
                             }
-                            className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                            className="w-4 h-4 text-status-success rounded border-line-strong focus:ring-status-success"
                           />
                         </label>
                       ))
@@ -335,7 +335,7 @@ export default function JobCardExecutionContextPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">
+                    <label className="text-xs font-semibold text-ink-muted">
                       Sample Inspection Remarks (Optional)
                     </label>
                     <textarea
@@ -343,15 +343,15 @@ export default function JobCardExecutionContextPage() {
                       onChange={(e) => setRemarks(e.target.value)}
                       placeholder="Enter visible condition, seal status, or remarks..."
                       rows={2}
-                      className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500"
+                      className="w-full text-xs p-2.5 border border-line-strong rounded-lg focus:ring-1 focus:ring-primary/15"
                     />
                   </div>
                 </div>
-                <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <div className="px-6 py-3.5 bg-canvas border-t border-line flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedTestRecordId(null)}
-                    className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                    className="px-3.5 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle"
                   >
                     Cancel
                   </button>
@@ -359,7 +359,7 @@ export default function JobCardExecutionContextPage() {
                     type="button"
                     onClick={handleStartTesting}
                     disabled={isStarting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-status-success rounded-lg hover:bg-status-success-ink disabled:opacity-50"
                   >
                     <PlayCircle className="w-3.5 h-3.5" />
                     {isStarting ? "Initializing..." : "Confirm & Start Testing"}

@@ -250,9 +250,9 @@ export default function SampleHandoverPage() {
           onClick={() =>
             openCustodyTimeline(row.sample_id, row.sample_number || row.sample_id.slice(0, 8))
           }
-          className="font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1.5"
+          className="font-medium text-primary hover:underline flex items-center gap-1.5"
         >
-          <Boxes className="w-4 h-4 text-slate-400" />
+          <Boxes className="w-4 h-4 text-ink-subtle" />
           <span>{row.sample_number || row.sample_id.slice(0, 8)}</span>
         </button>
       ),
@@ -263,7 +263,7 @@ export default function SampleHandoverPage() {
       render: (row: SampleHandoverRow) => (
         <Link
           href={`/lab/job-cards/${row.job_card_id}`}
-          className="text-xs font-mono text-slate-700 dark:text-slate-300 hover:underline"
+          className="text-xs font-mono text-ink-muted hover:underline"
         >
           {row.job_card_number || row.job_card_id.slice(0, 8)}
         </Link>
@@ -284,8 +284,8 @@ export default function SampleHandoverPage() {
           <span
             className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
               cond.toUpperCase().includes("SUSPECT") || cond.toUpperCase().includes("DAMAGED")
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                ? "bg-status-warning-tint text-status-warning-ink"
+                : "bg-surface-muted text-ink-muted"
             }`}
           >
             {cond}
@@ -326,7 +326,7 @@ export default function SampleHandoverPage() {
             {status === "HANDED_OVER" && (
               <button
                 onClick={() => handleAcknowledgeCustody(row.id)}
-                className="px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+                className="px-2.5 py-1 text-xs font-medium rounded bg-status-success-tint hover:bg-status-success-tint text-status-success-ink"
               >
                 Accept Custody
               </button>
@@ -338,7 +338,7 @@ export default function SampleHandoverPage() {
                   setActiveHandover(row);
                   setIsReturnModalOpen(true);
                 }}
-                className="px-2.5 py-1 text-xs font-medium rounded bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+                className="px-2.5 py-1 text-xs font-medium rounded bg-status-info-tint hover:bg-status-info-tint text-primary"
               >
                 Return / Dispose
               </button>
@@ -348,7 +348,7 @@ export default function SampleHandoverPage() {
               onClick={() =>
                 openCustodyTimeline(row.sample_id, row.sample_number || row.sample_id.slice(0, 8))
               }
-              className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-1 rounded text-ink-subtle hover:text-ink-muted hover:bg-surface-muted/80"
               title="View Audit Chain of Custody"
             >
               <History className="w-4 h-4" />
@@ -374,10 +374,10 @@ export default function SampleHandoverPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-ink">
                 Sample Handover & Chain of Custody
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Storekeeper handover, analyst physical receipt, post-test returns, and immutable
                 ISO/IEC 17025 custody logs.
               </p>
@@ -386,14 +386,14 @@ export default function SampleHandoverPage() {
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200"
+                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
               <button
                 onClick={openNewHandoverModal}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Handover Sample</span>
@@ -402,7 +402,7 @@ export default function SampleHandoverPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div className="bg-white rounded-xl border border-line p-4">
             <DataTable
               columns={columns}
               data={handovers}
@@ -421,14 +421,12 @@ export default function SampleHandoverPage() {
           {/* New Handover Modal */}
           {isNewModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-line space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Storekeeper Sample Handover
-                  </h3>
+                  <h3 className="text-lg font-bold text-ink">Storekeeper Sample Handover</h3>
                   <button
                     onClick={() => setIsNewModalOpen(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-ink-subtle hover:text-ink-muted"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
@@ -436,13 +434,13 @@ export default function SampleHandoverPage() {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Active Job Card *
                     </label>
                     <select
                       value={selectedJobCardId}
                       onChange={(e) => handleJobCardSelect(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="">-- Select Job Card --</option>
                       {jobCards.map((jc) => (
@@ -454,14 +452,14 @@ export default function SampleHandoverPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Sample Specimen on Card *
                     </label>
                     <select
                       value={selectedSampleId}
                       onChange={(e) => setSelectedSampleId(e.target.value)}
                       disabled={!selectedJobCardId || cardSamples.length === 0}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:opacity-50"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink disabled:opacity-50"
                     >
                       <option value="">-- Select Sample --</option>
                       {cardSamples.map((s) => (
@@ -473,13 +471,13 @@ export default function SampleHandoverPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Recipient Analyst *
                     </label>
                     <select
                       value={selectedTechId}
                       onChange={(e) => setSelectedTechId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="">-- Select Analyst --</option>
                       {technicians.map((t) => (
@@ -490,19 +488,16 @@ export default function SampleHandoverPage() {
                     </select>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="pt-2 border-t border-line space-y-2">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         id="hasDisc"
                         checked={hasDiscrepancy}
                         onChange={(e) => setHasDiscrepancy(e.target.checked)}
-                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 h-4 w-4"
+                        className="rounded border-line-strong text-status-warning-ink focus:ring-signal-yellow h-4 w-4"
                       />
-                      <label
-                        htmlFor="hasDisc"
-                        className="font-medium text-slate-700 dark:text-slate-300"
-                      >
+                      <label htmlFor="hasDisc" className="font-medium text-ink-muted">
                         Discrepancy / Damaged condition at handover
                       </label>
                     </div>
@@ -510,13 +505,13 @@ export default function SampleHandoverPage() {
                     {hasDiscrepancy && (
                       <div className="space-y-2 pl-6 pt-1">
                         <div>
-                          <label className="block font-medium text-slate-600 dark:text-slate-400 mb-1">
+                          <label className="block font-medium text-ink-muted mb-1">
                             Discrepancy Reason *
                           </label>
                           <select
                             value={discrepancyReasonId}
                             onChange={(e) => setDiscrepancyReasonId(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                            className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                           >
                             <option value="">-- Select Discrepancy Reason --</option>
                             {discrepancyReasons.map((r) => (
@@ -528,7 +523,7 @@ export default function SampleHandoverPage() {
                         </div>
 
                         <div>
-                          <label className="block font-medium text-slate-600 dark:text-slate-400 mb-1">
+                          <label className="block font-medium text-ink-muted mb-1">
                             Discrepancy Notes
                           </label>
                           <input
@@ -536,7 +531,7 @@ export default function SampleHandoverPage() {
                             value={discrepancyNotes}
                             onChange={(e) => setDiscrepancyNotes(e.target.value)}
                             placeholder="Detail package breach, leak, or seal issues..."
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                            className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                           />
                         </div>
                       </div>
@@ -544,17 +539,17 @@ export default function SampleHandoverPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                   <button
                     onClick={() => setIsNewModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleCreateHandover}
                     disabled={isSubmittingHandover}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg disabled:opacity-50"
                   >
                     {isSubmittingHandover ? "Dispatching..." : "Dispatch Handover"}
                   </button>
@@ -566,13 +561,11 @@ export default function SampleHandoverPage() {
           {/* Return / Disposition Modal */}
           {isReturnModalOpen && activeHandover && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Sample Return & Custody Disposition
-                </h3>
-                <p className="text-xs text-slate-500">
+              <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-line space-y-4">
+                <h3 className="text-lg font-bold text-ink">Sample Return & Custody Disposition</h3>
+                <p className="text-xs text-ink-muted">
                   Update physical disposition for sample{" "}
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold text-ink-muted">
                     {activeHandover.sample_number}
                   </span>
                   .
@@ -580,13 +573,13 @@ export default function SampleHandoverPage() {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-ink-muted mb-1">
                       Target Disposition *
                     </label>
                     <select
                       value={dispositionType}
                       onChange={(e) => setDispositionType(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     >
                       <option value="RETURNED_TO_STORAGE">Returned to Storage</option>
                       <option value="CONSUMED">Consumed in Testing</option>
@@ -598,7 +591,7 @@ export default function SampleHandoverPage() {
 
                   {dispositionType === "RETURNED_TO_STORAGE" && (
                     <div>
-                      <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-medium text-ink-muted mb-1">
                         Storage Rack / Bin *
                       </label>
                       <input
@@ -606,21 +599,19 @@ export default function SampleHandoverPage() {
                         value={returnLocation}
                         onChange={(e) => setReturnLocation(e.target.value)}
                         placeholder="e.g. Cold Room Rack 4, Bin B-12"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Remarks
-                    </label>
+                    <label className="block font-medium text-ink-muted mb-1">Remarks</label>
                     <textarea
                       rows={2}
                       value={returnNotes}
                       onChange={(e) => setReturnNotes(e.target.value)}
                       placeholder="Enter post-test observations or condition comments..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     />
                   </div>
                 </div>
@@ -628,14 +619,14 @@ export default function SampleHandoverPage() {
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     onClick={() => setIsReturnModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleReturnSample}
                     disabled={isSubmittingReturn}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50"
+                    className="px-4 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg disabled:opacity-50"
                   >
                     {isSubmittingReturn ? "Saving..." : "Record Disposition"}
                   </button>
@@ -647,63 +638,58 @@ export default function SampleHandoverPage() {
           {/* Custody Timeline Drawer */}
           {isTimelineOpen && (
             <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-md h-full shadow-2xl p-6 overflow-y-auto space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="bg-white w-full max-w-md h-full shadow-2xl p-6 overflow-y-auto space-y-6">
+                <div className="flex items-center justify-between pb-4 border-b border-line">
                   <div className="flex items-center gap-2">
-                    <History className="w-5 h-5 text-blue-600" />
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      Chain of Custody Audit Log
-                    </h3>
+                    <History className="w-5 h-5 text-primary" />
+                    <h3 className="text-lg font-bold text-ink">Chain of Custody Audit Log</h3>
                   </div>
                   <button
                     onClick={() => setIsTimelineOpen(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-ink-subtle hover:text-ink-muted"
                   >
                     <XCircle className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-ink-muted">
                   Immutable chronological physical custody trail for sample:{" "}
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {timelineSampleNumber}
-                  </span>
-                  .
+                  <span className="font-bold text-ink">{timelineSampleNumber}</span>.
                 </div>
 
                 {isLoadingTimeline ? (
                   <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
                   </div>
                 ) : timelineItems.length === 0 ? (
-                  <div className="text-center py-12 text-slate-400 text-xs">
+                  <div className="text-center py-12 text-ink-subtle text-xs">
                     No custody transitions logged for this specimen yet.
                   </div>
                 ) : (
-                  <div className="space-y-4 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
+                  <div className="space-y-4 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-muted">
                     {timelineItems.map((item, idx) => (
                       <div key={idx} className="relative pl-8 space-y-1">
-                        <div className="absolute left-1.5 top-1.5 w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white dark:border-slate-900" />
-                        <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                        <div className="absolute left-1.5 top-1.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white" />
+                        <div className="text-xs font-semibold text-ink">
                           {item.from_status} → {item.to_status}
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                        <div className="text-[11px] text-ink-muted flex items-center gap-1.5">
                           <Clock className="w-3 h-3" />
                           <span>{new Date(item.timestamp).toLocaleString()}</span>
                         </div>
                         {item.actor_name && (
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                            <User className="w-3 h-3 text-slate-400" />
+                          <div className="text-[11px] text-ink-muted flex items-center gap-1">
+                            <User className="w-3 h-3 text-ink-subtle" />
                             <span>Actor: {item.actor_name}</span>
                           </div>
                         )}
                         {item.location && (
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                          <div className="text-[11px] text-ink-muted">
                             Location: {item.location}
                           </div>
                         )}
                         {item.notes && (
-                          <div className="text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-800/50 p-2 rounded border border-slate-200 dark:border-slate-800 mt-1">
+                          <div className="text-[11px] text-ink-muted bg-canvas p-2 rounded border border-line mt-1">
                             {item.notes}
                           </div>
                         )}

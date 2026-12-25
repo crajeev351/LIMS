@@ -116,20 +116,20 @@ export default function TestDeviationsConsolePage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-3">
               <Link
                 href={`/lab/testing/executions/${id}`}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="p-2 rounded-lg border border-line hover:bg-canvas transition-colors"
                 title="Back to Execution"
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-5 h-5 text-ink-muted" />
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   Method Deviation & Non-Conformance Log
                 </h1>
-                <p className="text-xs text-[#718096] mt-0.5">
+                <p className="text-xs text-ink-subtle mt-0.5">
                   Execution ID: {id} | ISO/IEC 17025 Clause 7.10 Control of Nonconforming Work
                 </p>
               </div>
@@ -140,7 +140,7 @@ export default function TestDeviationsConsolePage() {
                 type="button"
                 onClick={loadDeviations}
                 disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh
@@ -149,7 +149,7 @@ export default function TestDeviationsConsolePage() {
               <button
                 type="button"
                 onClick={() => setShowLogModal(true)}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#D97706] text-white rounded-lg hover:bg-[#B45309] flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-signal-yellow text-white rounded-lg hover:bg-status-warning-ink flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Log Method Deviation
@@ -158,16 +158,16 @@ export default function TestDeviationsConsolePage() {
           </div>
 
           {/* Deviations List */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+          <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+            <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
               Recorded Deviations ({deviations.length})
             </h2>
 
             {deviations.length > 0 ? (
-              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
+              <div className="overflow-x-auto border border-line rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
+                    <tr className="bg-canvas border-b border-line text-ink-subtle font-semibold">
                       <th className="p-3">Type & Severity</th>
                       <th className="p-3">Description</th>
                       <th className="p-3">Immediate Action</th>
@@ -175,50 +175,48 @@ export default function TestDeviationsConsolePage() {
                       <th className="p-3">Reported At</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF0F3]">
+                  <tbody className="divide-y divide-line">
                     {deviations.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#F8FAFC]/50">
+                      <tr key={item.id} className="hover:bg-canvas/50">
                         <td className="p-3">
                           <div className="space-y-1">
-                            <span className="font-bold text-[#1A202C] block">
-                              {item.deviation_type}
-                            </span>
+                            <span className="font-bold text-ink block">{item.deviation_type}</span>
                             <span
                               className={`inline-flex px-2 py-0.5 rounded text-3xs font-bold ${
                                 item.severity === "CRITICAL"
-                                  ? "bg-red-100 text-red-800"
+                                  ? "bg-status-error-tint text-status-error-ink"
                                   : item.severity === "MAJOR"
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-blue-100 text-blue-800"
+                                    ? "bg-status-warning-tint text-status-warning-ink"
+                                    : "bg-status-info-tint text-primary-800"
                               }`}
                             >
                               {item.severity}
                             </span>
                           </div>
                         </td>
-                        <td className="p-3 text-[#1A202C]">
+                        <td className="p-3 text-ink">
                           <p className="max-w-md">{item.description}</p>
                           {item.parameter_id && (
-                            <span className="text-3xs text-[#718096] mt-0.5 block">
+                            <span className="text-3xs text-ink-subtle mt-0.5 block">
                               Param: {item.parameter_id}
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-[#4A5568]">{item.immediate_action_taken || "—"}</td>
+                        <td className="p-3 text-ink-muted">{item.immediate_action_taken || "—"}</td>
                         <td className="p-3">
                           {item.approved_by_user_id ? (
-                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              <UserCheck className="w-3 h-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded border border-status-success/25">
+                              <UserCheck className="w-3 h-3 text-status-success" />
                               Approved
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                              <Clock className="w-3 h-3 text-amber-600" />
+                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-warning-ink bg-status-warning-tint px-2 py-0.5 rounded border border-signal-yellow/40">
+                              <Clock className="w-3 h-3 text-status-warning-ink" />
                               Pending Approval
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-3xs text-[#718096]">
+                        <td className="p-3 text-3xs text-ink-subtle">
                           {new Date(item.created_at).toLocaleString()}
                         </td>
                       </tr>
@@ -227,9 +225,9 @@ export default function TestDeviationsConsolePage() {
                 </table>
               </div>
             ) : (
-              <div className="p-8 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl space-y-2">
-                <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500" />
-                <p className="text-xs text-[#718096]">
+              <div className="p-8 text-center border-2 border-dashed border-line rounded-xl space-y-2">
+                <CheckCircle2 className="w-8 h-8 mx-auto text-status-success" />
+                <p className="text-xs text-ink-subtle">
                   No method deviations or non-conformances recorded.
                 </p>
               </div>
@@ -241,11 +239,11 @@ export default function TestDeviationsConsolePage() {
         {showLogModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#D97706]">
+              <div className="flex items-center gap-2 text-status-warning-ink">
                 <AlertTriangle className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">Log Method Deviation</h3>
+                <h3 className="text-base font-bold text-ink">Log Method Deviation</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Formally record standard test deviations, environmental anomalies, or equipment
                 substitutions for ISO 17025 compliance.
               </p>
@@ -253,13 +251,13 @@ export default function TestDeviationsConsolePage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Deviation Type
                     </label>
                     <select
                       value={deviationType}
                       onChange={(e) => setDeviationType(e.target.value)}
-                      className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                      className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                     >
                       <option value="PROCEDURAL">Procedural Deviation</option>
                       <option value="ENVIRONMENTAL">Environmental Tolerance Breach</option>
@@ -269,13 +267,13 @@ export default function TestDeviationsConsolePage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Severity
                     </label>
                     <select
                       value={severity}
                       onChange={(e) => setSeverity(e.target.value)}
-                      className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                      className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                     >
                       <option value="MINOR">Minor (No impact on validity)</option>
                       <option value="MAJOR">Major (Potential measurement impact)</option>
@@ -285,13 +283,13 @@ export default function TestDeviationsConsolePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Reason from Catalogue
                   </label>
                   <select
                     value={reasonId}
                     onChange={(e) => setReasonId(e.target.value)}
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   >
                     <option value="">Select reason from catalogue...</option>
                     {deviationReasons.map((r) => (
@@ -303,20 +301,20 @@ export default function TestDeviationsConsolePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
-                    Detailed Description <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Detailed Description <span className="text-status-error">*</span>
                   </label>
                   <textarea
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe specific standard clause violated or unexpected condition..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Immediate Action Taken
                   </label>
                   <input
@@ -324,7 +322,7 @@ export default function TestDeviationsConsolePage() {
                     value={immediateAction}
                     onChange={(e) => setImmediateAction(e.target.value)}
                     placeholder="e.g. Recalibrated baseline, paused test..."
-                    className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C]"
+                    className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink"
                   />
                 </div>
               </div>
@@ -333,7 +331,7 @@ export default function TestDeviationsConsolePage() {
                 <button
                   type="button"
                   onClick={() => setShowLogModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -341,7 +339,7 @@ export default function TestDeviationsConsolePage() {
                   type="button"
                   onClick={handleRecordDeviation}
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold bg-[#D97706] text-white rounded-lg hover:bg-[#B45309]"
+                  className="px-4 py-2 text-xs font-semibold bg-signal-yellow text-white rounded-lg hover:bg-status-warning-ink"
                 >
                   {isSubmitting ? "Logging..." : "Log Deviation"}
                 </button>

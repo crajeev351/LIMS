@@ -82,11 +82,11 @@ export default function FinancialReportsPage() {
       backHref="/lab/billing"
       backLabel="Accounts Dashboard"
     >
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-5">
         <select
           value={activeReportCode}
           onChange={(e) => setReportCode(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold md:col-span-2"
+          className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold md:col-span-2"
         >
           {reportsList.map((r) => (
             <option key={r.report_code} value={r.report_code}>
@@ -98,18 +98,18 @@ export default function FinancialReportsPage() {
           type="date"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
         <input
           type="date"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
         <button
           type="button"
           onClick={() => void reportQ.refetch()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
         >
           <Play className="h-3.5 w-3.5" />
           <span>Run Report</span>
@@ -117,14 +117,14 @@ export default function FinancialReportsPage() {
       </div>
 
       {hasPermission("Billing:export:all") && activeReportCode && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
           <div className="flex flex-wrap gap-2">
             {(["PDF", "XLSX", "CSV"] as const).map((fmt) => (
               <button
                 key={fmt}
                 type="button"
                 onClick={() => void handleDownloadExport(fmt)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-subtle"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Export {fmt}</span>
@@ -144,11 +144,11 @@ export default function FinancialReportsPage() {
               onChange={(e) => setEmailTo(e.target.value)}
               required
               placeholder="Recipient email"
-              className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+              className="rounded-xl border border-line-strong px-3 py-1.5 text-xs"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white"
             >
               <Mail className="h-3.5 w-3.5" />
               <span>Email Report</span>
@@ -158,12 +158,12 @@ export default function FinancialReportsPage() {
       )}
 
       {result && (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-900">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <div className="border-b border-line bg-canvas px-4 py-3 text-xs font-bold text-ink">
             {result.report_name} ({result.row_count} rows)
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+            <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
               <tr>
                 {result.columns.map((c) => (
                   <th key={c.key} className="px-3 py-2">
@@ -172,7 +172,7 @@ export default function FinancialReportsPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {result.rows.map((row, i) => (
                 <tr key={i}>
                   {result.columns.map((c) => {
@@ -191,7 +191,7 @@ export default function FinancialReportsPage() {
                 <tr>
                   <td
                     colSpan={result.columns.length || 1}
-                    className="px-3 py-6 text-center text-slate-400"
+                    className="px-3 py-6 text-center text-ink-subtle"
                   >
                     No matching records for the selected period.
                   </td>

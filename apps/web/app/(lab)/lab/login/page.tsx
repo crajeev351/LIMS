@@ -11,8 +11,8 @@ export default function LabLoginRedirect() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
-      <div className="text-xs font-semibold text-[#8794A2]">Redirecting to Unified Login...</div>
+    <div className="min-h-screen flex items-center justify-center bg-surface-muted/40">
+      <div className="text-xs font-semibold text-ink-subtle">Redirecting to Unified Login...</div>
     </div>
   );
 }

@@ -7,14 +7,17 @@ import {
   Building2,
   Calendar,
   CheckCircle,
+  Clock,
   Eye,
   FileEdit,
   Mail,
   MapPin,
   Phone,
+  Plus,
   PowerOff,
   RefreshCw,
   Search,
+  ShieldAlert,
 } from "lucide-react";
 import { api } from "@/services/api";
 import { useSuperAdminAuth } from "@/modules/auth/SuperAdminAuthProvider";
@@ -103,24 +106,26 @@ export default function LaboratoriesPage() {
       header: "Laboratory",
       sortable: true,
       render: (lab) => (
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#EDF0F3] text-[#003EED] flex items-center justify-center shrink-0 border border-[#EDF0F3]">
+        <div className="flex items-start gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-surface-subtle text-primary flex items-center justify-center shrink-0 border border-line">
             <Building2 className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <Link
               href={`/super-admin/laboratories/${lab.id}`}
-              className="text-xs font-bold text-[#0E0E0F] hover:text-[#003EED] transition block"
+              className="text-[13px] font-semibold text-ink hover:text-primary transition-colors block truncate"
             >
               {lab.name}
             </Link>
-            <span className="text-2xs text-[#8794A2] block">{lab.legal_name}</span>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-2xs px-1.5 py-0.2 rounded bg-[#EDF0F3] text-[#0E0E0F] font-medium border border-[#EDF0F3]">
+            <span className="text-[11px] text-ink-muted block truncate">{lab.legal_name}</span>
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-status-info-tint text-primary font-semibold uppercase tracking-wide border border-primary/15">
                 {lab.lab_type?.name || "General Lab"}
               </span>
               {lab.gst_number && (
-                <span className="text-2xs font-mono text-[#8794A2]">GST: {lab.gst_number}</span>
+                <span className="text-[10px] font-mono text-ink-subtle tabular-nums">
+                  GST: {lab.gst_number}
+                </span>
               )}
             </div>
           </div>
@@ -132,14 +137,16 @@ export default function LaboratoriesPage() {
       header: "Location",
       sortable: true,
       render: (lab) => (
-        <div className="text-xs text-[#0E0E0F] space-y-0.5">
-          <div className="flex items-center gap-1 font-semibold text-[#0E0E0F]">
-            <MapPin className="w-3.5 h-3.5 text-[#8794A2]" />
+        <div className="text-xs text-ink space-y-0.5">
+          <div className="flex items-center gap-1 font-medium text-ink">
+            <MapPin className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
             <span>
               {lab.city}, {lab.state}
             </span>
           </div>
-          <span className="text-2xs text-[#8794A2] block">PIN: {lab.pincode}</span>
+          <span className="text-[11px] font-mono text-ink-muted block tabular-nums">
+            PIN: {lab.pincode}
+          </span>
         </div>
       ),
     },
@@ -147,18 +154,20 @@ export default function LaboratoriesPage() {
       key: "official_email",
       header: "Primary Contact",
       render: (lab) => (
-        <div className="text-xs text-[#0E0E0F] space-y-0.5">
-          <div className="flex items-center gap-1 font-medium text-[#0E0E0F]">
-            <Mail className="w-3.5 h-3.5 text-[#8794A2]" />
-            <span>{lab.primary_contact?.email || lab.official_email}</span>
+        <div className="text-xs text-ink space-y-0.5">
+          <div className="flex items-center gap-1 font-medium text-ink">
+            <Mail className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
+            <span className="truncate max-w-[200px]">
+              {lab.primary_contact?.email || lab.official_email}
+            </span>
           </div>
-          <div className="flex items-center gap-1 text-2xs text-[#8794A2]">
-            <Phone className="w-3 h-3 text-[#8794A2]" />
+          <div className="flex items-center gap-1 text-[11px] text-ink-muted tabular-nums">
+            <Phone className="w-3 h-3 text-ink-subtle shrink-0" />
             <span>{lab.primary_contact?.phone || lab.contact_number}</span>
             {lab.primary_contact?.full_name && (
               <>
                 <span>•</span>
-                <span>{lab.primary_contact.full_name}</span>
+                <span className="truncate max-w-[120px]">{lab.primary_contact.full_name}</span>
               </>
             )}
           </div>
@@ -170,11 +179,11 @@ export default function LaboratoriesPage() {
       header: "Subscription Plan",
       render: (lab) => (
         <div className="text-xs space-y-1">
-          <span className="font-bold text-[#0E0E0F] block">
+          <span className="font-semibold text-ink block">
             {lab.subscription?.plan_name || "Diagnostic Standard"}
           </span>
-          <div className="flex items-center gap-1.5 text-2xs text-[#8794A2]">
-            <Calendar className="w-3 h-3 text-[#8794A2]" />
+          <div className="flex items-center gap-1 text-[11px] text-ink-muted tabular-nums">
+            <Calendar className="w-3 h-3 text-ink-subtle shrink-0" />
             <span>
               {lab.subscription?.end_date
                 ? `Expires: ${new Date(lab.subscription.end_date).toLocaleDateString()}`
@@ -198,14 +207,14 @@ export default function LaboratoriesPage() {
           <Link
             href={`/super-admin/laboratories/${lab.id}`}
             title="Inspect Laboratory Details"
-            className="p-1.5 rounded-lg border border-[#EDF0F3] bg-white text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3]/40 transition shadow-2xs"
+            className="p-1.5 rounded-lg border border-line bg-surface text-ink-muted hover:text-primary hover:bg-status-info-tint hover:border-primary/20 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
           </Link>
           <Link
             href={`/super-admin/laboratories/${lab.id}/edit`}
             title="Edit Laboratory Profile"
-            className="p-1.5 rounded-lg border border-[#EDF0F3] bg-white text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3]/40 transition shadow-2xs"
+            className="p-1.5 rounded-lg border border-line bg-surface text-ink-muted hover:text-primary hover:bg-status-info-tint hover:border-primary/20 transition-colors"
           >
             <FileEdit className="w-3.5 h-3.5" />
           </Link>
@@ -221,7 +230,7 @@ export default function LaboratoriesPage() {
                   action: "suspend",
                 })
               }
-              className="p-1.5 rounded-lg border border-[#EF4444]/30 bg-white text-[#EF4444] hover:bg-[#EF4444]/10 transition shadow-2xs"
+              className="p-1.5 rounded-lg border border-status-error/25 bg-surface text-status-error hover:bg-status-error-tint transition-colors"
             >
               <PowerOff className="w-3.5 h-3.5" />
             </button>
@@ -236,7 +245,7 @@ export default function LaboratoriesPage() {
                   action: "reactivate",
                 })
               }
-              className="p-1.5 rounded-lg border border-[#10B981]/30 bg-white text-[#10B981] hover:bg-[#10B981]/10 transition shadow-2xs"
+              className="p-1.5 rounded-lg border border-status-success/25 bg-surface text-status-success hover:bg-status-success-tint transition-colors"
             >
               <CheckCircle className="w-3.5 h-3.5" />
             </button>
@@ -245,6 +254,14 @@ export default function LaboratoriesPage() {
       ),
     },
   ];
+
+  const loadedItems = labData?.items || [];
+  const totalCount = labData?.total ?? loadedItems.length;
+  const activeOnPage = loadedItems.filter((l) => l.status === "ACTIVE").length;
+  const pendingOnPage = loadedItems.filter((l) => l.status === "PENDING_ACTIVATION").length;
+  const issueOnPage = loadedItems.filter(
+    (l) => String(l.status) === "SUSPENDED" || String(l.status) === "EXPIRED"
+  ).length;
 
   return (
     <SuperAdminGuard>
@@ -257,45 +274,103 @@ export default function LaboratoriesPage() {
         userRole={admin?.role}
         onLogout={logout}
       >
-        <div className="space-y-6">
-          {/* Header & New Action */}
+        <div className="space-y-5">
+          {/* Header & Primary Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
-                Registered Diagnostic Laboratories
-              </h2>
-              <p className="text-xs text-[#8794A2] mt-1">
-                Centralized registry of clinical laboratories, commercial licenses, tenant states,
-                and tenant administrative access.
+              <h1 className="text-[22px] font-bold tracking-tight text-ink">
+                Laboratories &amp; Subscriptions
+              </h1>
+              <p className="text-[13px] text-ink-muted mt-0.5">
+                Multi-tenant ISO/IEC 17025 laboratory provisioning, license status, and
+                administrative access.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] hover:bg-[#EDF0F3]/40 shadow-2xs transition disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-lg border border-line-strong bg-surface text-ink hover:bg-surface-muted/60 transition-colors disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
+                  className={`w-3.5 h-3.5 text-ink-muted ${
+                    isFetching ? "animate-spin text-primary" : ""
+                  }`}
                 />
                 <span>Refresh</span>
               </button>
 
               <Link
                 href="/super-admin/laboratories/new"
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-[#003EED] text-white hover:bg-[#0033C7] shadow-sm transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold rounded-lg bg-primary text-white hover:bg-primary-700 transition-colors"
               >
+                <Plus className="w-4 h-4" />
                 <span>Add Laboratory</span>
               </Link>
             </div>
           </div>
 
+          {/* Unified 4-Col Hairline KPI Strip (derived from API response) */}
+          <div className="bg-surface border border-line rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-line">
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                <span>Matching Labs</span>
+                <Building2 className="w-4 h-4 text-ink-subtle" />
+              </div>
+              <div className="mt-1.5 text-[24px] font-bold text-ink tabular-nums leading-tight">
+                {totalCount}
+              </div>
+              <div className="mt-1 text-[11.5px] text-ink-muted">
+                {statusFilter === "ALL" ? "Across all statuses" : `Filtered: ${statusFilter}`}
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                <span>Active (Page)</span>
+                <CheckCircle className="w-4 h-4 text-ink-subtle" />
+              </div>
+              <div className="mt-1.5 text-[24px] font-bold text-primary tabular-nums leading-tight">
+                {activeOnPage}
+              </div>
+              <div className="mt-1 text-[11.5px] text-status-success-ink">
+                Operational on this page
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5">
+                  Pending Activation
+                  {pendingOnPage > 0 && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-signal-yellow" />
+                  )}
+                </span>
+                <Clock className="w-4 h-4 text-ink-subtle" />
+              </div>
+              <div className="mt-1.5 text-[24px] font-bold text-ink tabular-nums leading-tight">
+                {pendingOnPage}
+              </div>
+              <div className="mt-1 text-[11.5px] text-status-warning-ink">
+                Awaiting license key setup
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                <span>Suspended / Expired</span>
+                <ShieldAlert className="w-4 h-4 text-ink-subtle" />
+              </div>
+              <div className="mt-1.5 text-[24px] font-bold text-ink tabular-nums leading-tight">
+                {issueOnPage}
+              </div>
+              <div className="mt-1 text-[11.5px] text-ink-muted">Access gated on this page</div>
+            </div>
+          </div>
+
           {/* Filtering & Live Search Controls */}
-          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="p-3 rounded-xl border border-line bg-surface flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#8794A2] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search by lab name, legal entity, city or email..."
@@ -304,12 +379,12 @@ export default function LaboratoriesPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-[#0E0E0F] placeholder-[#8794A2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED] transition"
+                className="w-full pl-9 pr-3 py-1.5 text-[13px] rounded-lg border border-line-strong bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-colors"
               />
             </div>
 
             {/* Status Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0">
               {[
                 { label: "All", value: "ALL" },
                 { label: "Active", value: "ACTIVE" },
@@ -324,10 +399,10 @@ export default function LaboratoriesPage() {
                     setStatusFilter(tab.value);
                     setPage(1);
                   }}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors shrink-0 ${
                     statusFilter === tab.value
-                      ? "bg-[#003EED] text-white shadow-xs"
-                      : "text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3]"
+                      ? "bg-status-info-tint text-primary font-semibold border border-primary/15"
+                      : "text-ink-muted hover:text-ink hover:bg-surface-muted/70 border border-transparent"
                   }`}
                 >
                   {tab.label}

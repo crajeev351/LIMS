@@ -83,19 +83,19 @@ export default function TestingAuditHistoryPage() {
       >
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-line pb-4">
             <div>
               <div className="flex items-center gap-3">
-                <History className="w-6 h-6 text-[#003EED]" />
-                <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
+                <History className="w-6 h-6 text-primary" />
+                <h1 className="text-xl font-bold text-ink tracking-tight">
                   Testing Execution Audit Trail
                 </h1>
-                <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                <span className="inline-flex items-center gap-1 text-2xs font-bold text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded border border-status-success/25">
+                  <ShieldCheck className="w-3 h-3 text-status-success" />
                   ISO/IEC 17025 Immutable
                 </span>
               </div>
-              <p className="text-xs text-[#718096] mt-0.5">
+              <p className="text-xs text-ink-subtle mt-0.5">
                 Append-only lifecycle progression, observation updates, calibrations, and submission
                 snapshots.
               </p>
@@ -106,7 +106,7 @@ export default function TestingAuditHistoryPage() {
                 type="button"
                 onClick={loadAuditHistory}
                 disabled={isLoading}
-                className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 Refresh Trail
@@ -115,28 +115,28 @@ export default function TestingAuditHistoryPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="flex items-center gap-3 bg-white border border-[#EDF0F3] p-3 rounded-xl">
-            <Search className="w-4 h-4 text-[#718096]" />
+          <div className="flex items-center gap-3 bg-white border border-line p-3 rounded-xl">
+            <Search className="w-4 h-4 text-ink-subtle" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Search by Execution ID, Action Name, or Reason text..."
-              className="w-full text-xs border-none focus:ring-0 text-[#1A202C] placeholder-[#718096]"
+              className="w-full text-xs border-none focus:ring-0 text-ink placeholder-[#718096]"
             />
           </div>
 
           {/* Audit Trail List */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+          <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+            <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
               Recorded Lifecycle Events ({filteredLogs.length})
             </h2>
 
             {filteredLogs.length > 0 ? (
-              <div className="overflow-x-auto border border-[#EDF0F3] rounded-lg">
+              <div className="overflow-x-auto border border-line rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#EDF0F3] text-[#718096] font-semibold">
+                    <tr className="bg-canvas border-b border-line text-ink-subtle font-semibold">
                       <th className="p-3">Timestamp</th>
                       <th className="p-3">Entity & ID</th>
                       <th className="p-3">Action / Transition</th>
@@ -144,25 +144,27 @@ export default function TestingAuditHistoryPage() {
                       <th className="p-3">Audit Reason / Justification</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF0F3]">
+                  <tbody className="divide-y divide-line">
                     {filteredLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-[#F8FAFC]/50">
-                        <td className="p-3 font-mono text-3xs text-[#4A5568] whitespace-nowrap">
+                      <tr key={log.id} className="hover:bg-canvas/50">
+                        <td className="p-3 font-mono text-3xs text-ink-muted whitespace-nowrap">
                           {new Date(log.timestamp).toLocaleString()}
                         </td>
                         <td className="p-3">
-                          <span className="font-bold text-[#1A202C] block">{log.entity_type}</span>
-                          <span className="text-3xs font-mono text-[#718096]">{log.entity_id}</span>
+                          <span className="font-bold text-ink block">{log.entity_type}</span>
+                          <span className="text-3xs font-mono text-ink-subtle">
+                            {log.entity_id}
+                          </span>
                         </td>
                         <td className="p-3">
-                          <span className="inline-flex px-2 py-0.5 rounded text-2xs font-bold bg-[#EDF0F3] text-[#1A202C]">
+                          <span className="inline-flex px-2 py-0.5 rounded text-2xs font-bold bg-surface-muted text-ink">
                             {log.action}
                           </span>
                         </td>
-                        <td className="p-3 font-mono text-3xs text-[#4A5568]">
+                        <td className="p-3 font-mono text-3xs text-ink-muted">
                           {log.performed_by_user_id}
                         </td>
-                        <td className="p-3 text-[#4A5568]">
+                        <td className="p-3 text-ink-muted">
                           {log.reason ? (
                             <span className="italic">&ldquo;{log.reason}&rdquo;</span>
                           ) : (
@@ -175,9 +177,9 @@ export default function TestingAuditHistoryPage() {
                 </table>
               </div>
             ) : (
-              <div className="p-8 text-center border-2 border-dashed border-[#EDF0F3] rounded-xl space-y-2">
-                <Clock className="w-8 h-8 mx-auto text-[#CBD5E1]" />
-                <p className="text-xs text-[#718096]">No testing audit logs recorded yet.</p>
+              <div className="p-8 text-center border-2 border-dashed border-line rounded-xl space-y-2">
+                <Clock className="w-8 h-8 mx-auto text-line-strong" />
+                <p className="text-xs text-ink-subtle">No testing audit logs recorded yet.</p>
               </div>
             )}
           </div>

@@ -321,13 +321,13 @@ export default function LabReportTemplatesPage() {
       >
         <div className="max-w-7xl mx-auto space-y-6 p-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="w-6 h-6 text-[#003EED]" />
+              <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                <Layers className="w-6 h-6 text-primary" />
                 Report Template Configuration
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Configure categories, layout inheritance, mandatory quality invariants, and live
                 template previews.
               </p>
@@ -337,7 +337,7 @@ export default function LabReportTemplatesPage() {
                 type="button"
                 onClick={() => refetchTemplates()}
                 disabled={isTemplatesFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-line bg-white text-ink-muted hover:bg-surface-subtle"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isTemplatesFetching ? "animate-spin" : ""}`} />
                 Refresh
@@ -345,7 +345,7 @@ export default function LabReportTemplatesPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#003EED] text-white hover:bg-[#0031C4]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-700"
               >
                 <FilePlus2 className="w-4 h-4" />
                 New Template
@@ -360,8 +360,8 @@ export default function LabReportTemplatesPage() {
               onClick={() => setCategoryFilter("")}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                 categoryFilter === ""
-                  ? "bg-[#003EED] text-white border-[#003EED]"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  ? "bg-primary text-white border-primary"
+                  : "bg-white text-ink-muted border-line hover:bg-surface-subtle"
               }`}
             >
               All Categories
@@ -373,8 +373,8 @@ export default function LabReportTemplatesPage() {
                 onClick={() => setCategoryFilter(cat.code)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                   categoryFilter === cat.code
-                    ? "bg-[#003EED] text-white border-[#003EED]"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    ? "bg-primary text-white border-primary"
+                    : "bg-white text-ink-muted border-line hover:bg-surface-subtle"
                 }`}
               >
                 {cat.display_name}
@@ -385,14 +385,14 @@ export default function LabReportTemplatesPage() {
           {/* Main Grid: Template List | Editor | Live Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Sidebar: Template Inventory */}
-            <div className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 space-y-3 h-fit">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="lg:col-span-3 bg-white border border-line rounded-xl p-4 space-y-3 h-fit">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 Templates ({templates.length})
               </h2>
               {isMetaLoading || isTemplatesLoading ? (
-                <p className="text-xs text-slate-400 py-6 text-center">Loading templates...</p>
+                <p className="text-xs text-ink-subtle py-6 text-center">Loading templates...</p>
               ) : templates.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">
+                <p className="text-xs text-ink-subtle py-6 text-center">
                   No report templates configured yet.
                 </p>
               ) : (
@@ -406,29 +406,29 @@ export default function LabReportTemplatesPage() {
                         onClick={() => setSelectedTemplateId(tpl.id)}
                         className={`p-3 rounded-lg border cursor-pointer transition ${
                           isSelected
-                            ? "border-[#003EED] bg-blue-50/40"
-                            : "border-slate-200 hover:border-slate-300 bg-white"
+                            ? "border-primary bg-status-info-tint/60"
+                            : "border-line hover:border-line-strong bg-white"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-slate-800 truncate">
+                          <span className="font-mono text-[11px] font-semibold text-ink truncate">
                             {tpl.code}
                           </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-surface-muted text-ink-muted">
                             v{tpl.version}
                           </span>
                         </div>
-                        <div className="text-xs font-medium text-slate-900 mt-1 line-clamp-1">
+                        <div className="text-xs font-medium text-ink mt-1 line-clamp-1">
                           {tpl.name}
                         </div>
-                        <div className="flex items-center justify-between mt-2 text-[10px] text-slate-500">
+                        <div className="flex items-center justify-between mt-2 text-[10px] text-ink-muted">
                           <span>{tpl.category}</span>
                           {isMaster ? (
-                            <span className="inline-flex items-center gap-0.5 text-amber-700 font-medium">
+                            <span className="inline-flex items-center gap-0.5 text-status-warning-ink font-medium">
                               <Lock className="w-2.5 h-2.5" /> Master
                             </span>
                           ) : (
-                            <span className="text-emerald-700 font-medium">Custom</span>
+                            <span className="text-status-success-ink font-medium">Custom</span>
                           )}
                         </div>
                       </div>
@@ -439,15 +439,15 @@ export default function LabReportTemplatesPage() {
             </div>
 
             {/* Center Column: Configuration & Inheritance Editor */}
-            <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4 h-fit">
+            <div className="lg:col-span-4 bg-white border border-line rounded-xl p-5 space-y-4 h-fit">
               {selectedTemplate ? (
                 <>
-                  <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
                     <div>
-                      <div className="text-xs font-mono text-slate-500">
+                      <div className="text-xs font-mono text-ink-muted">
                         {selectedTemplate.code} · v{selectedTemplate.version}
                       </div>
-                      <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                      <h2 className="text-base font-bold text-ink mt-0.5">
                         {selectedTemplate.name}
                       </h2>
                     </div>
@@ -456,7 +456,7 @@ export default function LabReportTemplatesPage() {
                         type="button"
                         onClick={() => handleForkMaster(selectedTemplate)}
                         disabled={isSaving}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-status-info-tint text-primary hover:bg-status-info-tint border border-primary/20"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         Fork
@@ -466,7 +466,7 @@ export default function LabReportTemplatesPage() {
                         type="button"
                         onClick={handleCreateNewVersion}
                         disabled={isSaving}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-surface-muted text-ink-muted hover:bg-surface-muted"
                       >
                         <GitBranch className="w-3.5 h-3.5" />
                         New Version
@@ -475,21 +475,21 @@ export default function LabReportTemplatesPage() {
                   </div>
 
                   {!isCustomTemplate && (
-                    <div className="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2.5">
+                    <div className="text-xs bg-status-warning-tint border border-signal-yellow/40 text-status-warning-ink rounded-lg p-2.5">
                       Platform master templates are read-only. Click <strong>Fork</strong> to create
                       a customized laboratory copy.
                     </div>
                   )}
 
                   {inheritanceChain.length > 1 && (
-                    <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-600">
+                    <div className="text-xs bg-canvas border border-line rounded-lg p-2.5 text-ink-muted">
                       Inheritance Depth: <strong>{inheritanceChain.length}</strong> level(s)
                     </div>
                   )}
 
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Template Name
                       </label>
                       <input
@@ -497,20 +497,20 @@ export default function LabReportTemplatesPage() {
                         disabled={!isCustomTemplate}
                         value={editForm.name}
                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:bg-slate-50"
+                        className="w-full rounded-lg border border-line px-3 py-1.5 text-xs disabled:bg-canvas"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-ink-muted mb-1">
                           Category
                         </label>
                         <select
                           disabled={!isCustomTemplate}
                           value={editForm.category}
                           onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs disabled:bg-slate-50"
+                          className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs disabled:bg-canvas"
                         >
                           {categories.map((cat) => (
                             <option key={cat.code} value={cat.code}>
@@ -521,14 +521,14 @@ export default function LabReportTemplatesPage() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-ink-muted mb-1">
                           Status
                         </label>
                         <select
                           disabled={!isCustomTemplate}
                           value={editForm.status}
                           onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs disabled:bg-slate-50"
+                          className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs disabled:bg-canvas"
                         >
                           {statuses.map((s) => (
                             <option key={s.code} value={s.code}>
@@ -541,7 +541,7 @@ export default function LabReportTemplatesPage() {
 
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-ink-muted mb-1">
                           Layout
                         </label>
                         <select
@@ -550,7 +550,7 @@ export default function LabReportTemplatesPage() {
                           onChange={(e) =>
                             setEditForm({ ...editForm, layout_type: e.target.value })
                           }
-                          className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                          className="w-full rounded-lg border border-line px-2 py-1.5 text-xs disabled:bg-canvas"
                         >
                           {layoutTypes.map((lt) => (
                             <option key={lt.code} value={lt.code}>
@@ -560,14 +560,14 @@ export default function LabReportTemplatesPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-ink-muted mb-1">
                           Paper Size
                         </label>
                         <select
                           disabled={!isCustomTemplate}
                           value={editForm.paper_size}
                           onChange={(e) => setEditForm({ ...editForm, paper_size: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                          className="w-full rounded-lg border border-line px-2 py-1.5 text-xs disabled:bg-canvas"
                         >
                           {paperSizes.map((ps) => (
                             <option key={ps.code} value={ps.code}>
@@ -577,7 +577,7 @@ export default function LabReportTemplatesPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-ink-muted mb-1">
                           Orientation
                         </label>
                         <select
@@ -586,7 +586,7 @@ export default function LabReportTemplatesPage() {
                           onChange={(e) =>
                             setEditForm({ ...editForm, orientation: e.target.value })
                           }
-                          className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                          className="w-full rounded-lg border border-line px-2 py-1.5 text-xs disabled:bg-canvas"
                         >
                           {orientations.map((o) => (
                             <option key={o.code} value={o.code}>
@@ -598,7 +598,7 @@ export default function LabReportTemplatesPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Header Laboratory Display Override
                       </label>
                       <input
@@ -608,12 +608,12 @@ export default function LabReportTemplatesPage() {
                         onChange={(e) =>
                           setEditForm({ ...editForm, lab_name_override: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:bg-slate-50"
+                        className="w-full rounded-lg border border-line px-3 py-1.5 text-xs disabled:bg-canvas"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Footer Disclaimer Text
                       </label>
                       <textarea
@@ -623,12 +623,12 @@ export default function LabReportTemplatesPage() {
                         onChange={(e) =>
                           setEditForm({ ...editForm, disclaimer_text: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs disabled:bg-slate-50"
+                        className="w-full rounded-lg border border-line px-3 py-1.5 text-xs disabled:bg-canvas"
                       />
                     </div>
 
                     <div className="flex items-center gap-3 pt-1">
-                      <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                      <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
                         <input
                           type="checkbox"
                           disabled={!isCustomTemplate}
@@ -647,13 +647,13 @@ export default function LabReportTemplatesPage() {
                           onChange={(e) =>
                             setEditForm({ ...editForm, watermark_text: e.target.value })
                           }
-                          className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs disabled:bg-slate-50"
+                          className="flex-1 rounded-lg border border-line px-2.5 py-1 text-xs disabled:bg-canvas"
                         />
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Custom CSS Overrides
                       </label>
                       <textarea
@@ -661,7 +661,7 @@ export default function LabReportTemplatesPage() {
                         disabled={!isCustomTemplate}
                         value={editForm.styles_css}
                         onChange={(e) => setEditForm({ ...editForm, styles_css: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono disabled:bg-slate-50"
+                        className="w-full rounded-lg border border-line px-3 py-1.5 text-xs font-mono disabled:bg-canvas"
                       />
                     </div>
 
@@ -670,8 +670,8 @@ export default function LabReportTemplatesPage() {
                       <div
                         className={`rounded-lg border p-2.5 text-xs ${
                           validationResult.is_valid
-                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                            : "bg-rose-50 border-rose-200 text-rose-800"
+                            ? "bg-status-success-tint border-status-success/25 text-status-success-ink"
+                            : "bg-status-error-tint border-status-error/25 text-status-error-ink"
                         }`}
                       >
                         <div className="flex items-center gap-1.5 font-semibold">
@@ -689,12 +689,12 @@ export default function LabReportTemplatesPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                       <button
                         type="button"
                         onClick={handleLivePreview}
                         disabled={isPreviewLoading}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-line bg-white text-ink-muted hover:bg-surface-subtle"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Live Preview
@@ -704,7 +704,7 @@ export default function LabReportTemplatesPage() {
                           type="button"
                           onClick={handleSaveTemplate}
                           disabled={isSaving}
-                          className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#003EED] text-white hover:bg-[#0031C4]"
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-700"
                         >
                           <Save className="w-3.5 h-3.5" />
                           Save Changes
@@ -714,24 +714,24 @@ export default function LabReportTemplatesPage() {
                   </div>
                 </>
               ) : (
-                <div className="py-12 text-center text-xs text-slate-400">
+                <div className="py-12 text-center text-xs text-ink-subtle">
                   Select a template from the left list to inspect or edit configuration.
                 </div>
               )}
             </div>
 
             {/* Right Column: Live Rendered HTML Preview */}
-            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 flex flex-col">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <FileCode className="w-4 h-4 text-[#003EED]" />
+            <div className="lg:col-span-5 bg-white border border-line rounded-xl p-4 flex flex-col">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                  <FileCode className="w-4 h-4 text-primary" />
                   Rendered Preview
                 </div>
                 {isPreviewLoading && (
-                  <span className="text-[11px] text-slate-400">Rendering...</span>
+                  <span className="text-[11px] text-ink-subtle">Rendering...</span>
                 )}
               </div>
-              <div className="mt-3 flex-1 min-h-[600px] border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
+              <div className="mt-3 flex-1 min-h-[600px] border border-line rounded-lg overflow-hidden bg-canvas">
                 {previewHtml ? (
                   <iframe
                     title="Report Template Preview"
@@ -740,7 +740,7 @@ export default function LabReportTemplatesPage() {
                     className="w-full h-[620px] bg-white"
                   />
                 ) : (
-                  <div className="h-[620px] flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-[620px] flex items-center justify-center text-xs text-ink-subtle">
                     Preview will appear here
                   </div>
                 )}
@@ -756,37 +756,37 @@ export default function LabReportTemplatesPage() {
               onSubmit={handleCreateTemplate}
               className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4"
             >
-              <h3 className="text-base font-bold text-slate-900">Create Custom Report Template</h3>
+              <h3 className="text-base font-bold text-ink">Create Custom Report Template</h3>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-ink-muted mb-1">
                     Template Code
                   </label>
                   <input
                     required
                     value={createForm.code}
                     onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono"
+                    className="w-full rounded-lg border border-line px-3 py-1.5 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-ink-muted mb-1">
                     Template Name
                   </label>
                   <input
                     required
                     value={createForm.name}
                     onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-line px-3 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                  <label className="block text-xs font-medium text-ink-muted mb-1">Category</label>
                   <select
                     required
                     value={createForm.category}
                     onChange={(e) => setCreateForm({ ...createForm, category: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-line px-3 py-1.5 text-xs"
                   >
                     {categories.map((cat) => (
                       <option key={cat.code} value={cat.code}>
@@ -796,7 +796,7 @@ export default function LabReportTemplatesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-ink-muted mb-1">
                     Inherit From Base Template (Optional)
                   </label>
                   <select
@@ -804,7 +804,7 @@ export default function LabReportTemplatesPage() {
                     onChange={(e) =>
                       setCreateForm({ ...createForm, parent_template_id: e.target.value })
                     }
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-line px-3 py-1.5 text-xs"
                   >
                     <option value="">None (Standalone)</option>
                     {templates.map((t) => (
@@ -816,13 +816,13 @@ export default function LabReportTemplatesPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Layout</label>
+                    <label className="block text-xs font-medium text-ink-muted mb-1">Layout</label>
                     <select
                       value={createForm.layout_type}
                       onChange={(e) =>
                         setCreateForm({ ...createForm, layout_type: e.target.value })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line px-2 py-1.5 text-xs"
                     >
                       {layoutTypes.map((lt) => (
                         <option key={lt.code} value={lt.code}>
@@ -832,11 +832,11 @@ export default function LabReportTemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Paper</label>
+                    <label className="block text-xs font-medium text-ink-muted mb-1">Paper</label>
                     <select
                       value={createForm.paper_size}
                       onChange={(e) => setCreateForm({ ...createForm, paper_size: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line px-2 py-1.5 text-xs"
                     >
                       {paperSizes.map((ps) => (
                         <option key={ps.code} value={ps.code}>
@@ -846,7 +846,7 @@ export default function LabReportTemplatesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label className="block text-xs font-medium text-ink-muted mb-1">
                       Orientation
                     </label>
                     <select
@@ -854,7 +854,7 @@ export default function LabReportTemplatesPage() {
                       onChange={(e) =>
                         setCreateForm({ ...createForm, orientation: e.target.value })
                       }
-                      className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line px-2 py-1.5 text-xs"
                     >
                       {orientations.map((o) => (
                         <option key={o.code} value={o.code}>
@@ -865,18 +865,18 @@ export default function LabReportTemplatesPage() {
                   </div>
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                  className="px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-1.5 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4]"
+                  className="px-4 py-1.5 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700"
                 >
                   Create Template
                 </button>

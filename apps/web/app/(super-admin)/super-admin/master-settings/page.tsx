@@ -647,7 +647,7 @@ export default function MasterSettingsPage() {
 
   // Password Strength Helper
   const calculatePasswordStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: "Empty", color: "bg-[#EDF0F3]" };
+    if (!pass) return { score: 0, label: "Empty", color: "bg-surface-muted" };
     let score = 0;
     if (pass.length >= 8) score += 1;
     if (pass.length >= 12) score += 1;
@@ -655,9 +655,9 @@ export default function MasterSettingsPage() {
     if (/[0-9]/.test(pass)) score += 1;
     if (/[^A-Za-z0-9]/.test(pass)) score += 1;
 
-    if (score <= 2) return { score, label: "Weak", color: "bg-[#EF4444]" };
-    if (score <= 4) return { score, label: "Good", color: "bg-[#003EED]" };
-    return { score, label: "Strong", color: "bg-[#10B981]" };
+    if (score <= 2) return { score, label: "Weak", color: "bg-status-error" };
+    if (score <= 4) return { score, label: "Good", color: "bg-primary" };
+    return { score, label: "Strong", color: "bg-status-success" };
   };
 
   const passwordStrength = calculatePasswordStrength(newPasswordValue);
@@ -678,17 +678,15 @@ export default function MasterSettingsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-muted text-primary border border-line">
                   Platform Master Governance
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-status-success/10 text-status-success border border-status-success/20">
                   1 Sole Super Admin
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
-                Master Settings
-              </h1>
-              <p className="text-sm text-[#8794A2] mt-0.5">
+              <h1 className="text-2xl font-bold tracking-tight text-ink mt-1">Master Settings</h1>
+              <p className="text-sm text-ink-subtle mt-0.5">
                 Govern Super Admin credentials, SaaS subscription plans, commitment durations,
                 diagnostic categories, and live demo dropdown options.
               </p>
@@ -704,7 +702,7 @@ export default function MasterSettingsPage() {
                   refetchDisciplines();
                   refetchDepartments();
                 }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3] shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:bg-surface-muted  transition-colors"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${
@@ -714,8 +712,8 @@ export default function MasterSettingsPage() {
                     isCategoriesFetching ||
                     isDisciplinesFetching ||
                     isDepartmentsFetching
-                      ? "animate-spin text-[#003EED]"
-                      : "text-[#8794A2]"
+                      ? "animate-spin text-primary"
+                      : "text-ink-subtle"
                   }`}
                 />
                 <span>Refresh Data</span>
@@ -724,13 +722,13 @@ export default function MasterSettingsPage() {
           </div>
 
           {/* Navigation Tab Bar */}
-          <div className="flex items-center gap-2 border-b border-[#EDF0F3] pb-2 overflow-x-auto">
+          <div className="flex items-center gap-2 border-b border-line pb-2 overflow-x-auto">
             <button
               onClick={() => setActiveTab("credentials")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "credentials"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -741,8 +739,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("plans")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "plans"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <CreditCard className="w-3.5 h-3.5" />
@@ -753,8 +751,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("durations")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "durations"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -765,8 +763,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("categories")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "categories"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <FlaskConical className="w-3.5 h-3.5" />
@@ -777,8 +775,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("disciplines")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "disciplines"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -789,8 +787,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("departments")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "departments"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -801,8 +799,8 @@ export default function MasterSettingsPage() {
               onClick={() => setActiveTab("demo-options")}
               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                 activeTab === "demo-options"
-                  ? "bg-[#003EED] text-white shadow-xs"
-                  : "bg-white text-[#8794A2] hover:text-[#0E0E0F] border border-[#EDF0F3]"
+                  ? "bg-primary text-white "
+                  : "bg-white text-ink-subtle hover:text-ink border border-line"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -813,11 +811,11 @@ export default function MasterSettingsPage() {
           {/* TAB 1: ADMIN CREDENTIALS */}
           {activeTab === "credentials" && (
             <div className="space-y-6">
-              <div className="rounded-xl border border-[#003EED]/20 bg-[#003EED]/5 p-4 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#003EED] shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs text-[#0E0E0F]">
-                  <div className="font-bold text-[#003EED]">Platform Master Security Policy</div>
-                  <p className="text-[#8794A2] leading-relaxed">
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs text-ink">
+                  <div className="font-bold text-primary">Platform Master Security Policy</div>
+                  <p className="text-ink-subtle leading-relaxed">
                     Imperium LIMS strictly enforces a{" "}
                     <strong>single Platform Super Administrator</strong> model for maximum
                     governance isolation. Multiple administrator accounts and invitations are
@@ -828,20 +826,20 @@ export default function MasterSettingsPage() {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Profile Card */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-5">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#003EED]/10 text-[#003EED] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                         <User className="w-4 h-4" />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-[#0E0E0F]">Super Admin Profile</h2>
-                        <p className="text-2xs text-[#8794A2]">
+                        <h2 className="text-sm font-bold text-ink">Super Admin Profile</h2>
+                        <p className="text-2xs text-ink-subtle">
                           Change your identity and login email
                         </p>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-status-success/10 text-status-success border border-status-success/30">
                       ACTIVE
                     </span>
                   </div>
@@ -865,12 +863,10 @@ export default function MasterSettingsPage() {
                     />
 
                     <div className="space-y-1">
-                      <label className="block text-xs font-semibold text-[#0E0E0F]">
-                        Assigned Role
-                      </label>
-                      <div className="px-3.5 py-2.5 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-xs font-mono text-[#0E0E0F] flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-ink">Assigned Role</label>
+                      <div className="px-3.5 py-2.5 rounded-xl border border-line bg-surface-muted/40 text-xs font-mono text-ink flex items-center justify-between">
                         <span>SUPER_ADMIN (Primary System Authority)</span>
-                        <span className="text-2xs text-[#8794A2] font-semibold">Fixed</span>
+                        <span className="text-2xs text-ink-subtle font-semibold">Fixed</span>
                       </div>
                     </div>
 
@@ -878,7 +874,7 @@ export default function MasterSettingsPage() {
                       <button
                         type="submit"
                         disabled={isUpdatingProfile}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-primary hover:bg-primary-700  transition disabled:opacity-50"
                       >
                         <Save className="w-3.5 h-3.5" />
                         <span>
@@ -890,20 +886,20 @@ export default function MasterSettingsPage() {
                 </div>
 
                 {/* Password Rotation Card */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-5">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#003EED]/10 text-[#003EED] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                         <KeyRound className="w-4 h-4" />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-[#0E0E0F]">Change Password</h2>
-                        <p className="text-2xs text-[#8794A2]">
+                        <h2 className="text-sm font-bold text-ink">Change Password</h2>
+                        <p className="text-2xs text-ink-subtle">
                           Rotate your Super Admin master password
                         </p>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3]">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-surface-muted text-primary border border-line">
                       Argon2id Hash
                     </span>
                   </div>
@@ -921,7 +917,7 @@ export default function MasterSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                        className="absolute right-3 top-7 text-[#8794A2] hover:text-[#0E0E0F]"
+                        className="absolute right-3 top-7 text-ink-subtle hover:text-ink"
                       >
                         {showCurrentPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -943,7 +939,7 @@ export default function MasterSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-7 text-[#8794A2] hover:text-[#0E0E0F]"
+                        className="absolute right-3 top-7 text-ink-subtle hover:text-ink"
                       >
                         {showNewPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -956,10 +952,10 @@ export default function MasterSettingsPage() {
                     {newPasswordValue && (
                       <div className="space-y-1">
                         <div className="flex justify-between text-2xs font-semibold">
-                          <span className="text-[#8794A2]">Password Strength:</span>
-                          <span className="text-[#0E0E0F]">{passwordStrength.label}</span>
+                          <span className="text-ink-subtle">Password Strength:</span>
+                          <span className="text-ink">{passwordStrength.label}</span>
                         </div>
-                        <div className="h-1.5 w-full bg-[#EDF0F3] rounded-full overflow-hidden">
+                        <div className="h-1.5 w-full bg-surface-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full transition-all duration-300 ${passwordStrength.color}`}
                             style={{ width: `${(passwordStrength.score / 5) * 100}%` }}
@@ -980,7 +976,7 @@ export default function MasterSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-7 text-[#8794A2] hover:text-[#0E0E0F]"
+                        className="absolute right-3 top-7 text-ink-subtle hover:text-ink"
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -994,7 +990,7 @@ export default function MasterSettingsPage() {
                       <button
                         type="submit"
                         disabled={isUpdatingPassword}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-primary hover:bg-primary-700  transition disabled:opacity-50"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                         <span>
@@ -1006,33 +1002,31 @@ export default function MasterSettingsPage() {
                 </div>
 
                 {/* MFA Card */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#10B981]/10 text-[#10B981] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-status-success/10 text-status-success flex items-center justify-center">
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-[#0E0E0F]">
-                          Two-Factor Authentication
-                        </h2>
-                        <p className="text-2xs text-[#8794A2]">
+                        <h2 className="text-sm font-bold text-ink">Two-Factor Authentication</h2>
+                        <p className="text-2xs text-ink-subtle">
                           RFC 6238 TOTP Authenticator Security
                         </p>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-status-success/10 text-status-success border border-status-success/30">
                       ENROLLED
                     </span>
                   </div>
 
-                  <div className="space-y-3 text-xs text-[#0E0E0F]">
-                    <div className="p-3.5 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 space-y-1.5">
-                      <div className="font-semibold text-xs flex items-center gap-1.5 text-[#0E0E0F]">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                  <div className="space-y-3 text-xs text-ink">
+                    <div className="p-3.5 rounded-xl border border-line bg-surface-muted/30 space-y-1.5">
+                      <div className="font-semibold text-xs flex items-center gap-1.5 text-ink">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-status-success" />
                         MFA Protection Active
                       </div>
-                      <p className="text-2xs text-[#8794A2] leading-relaxed">
+                      <p className="text-2xs text-ink-subtle leading-relaxed">
                         Every Super Admin login step is bound to a 6-digit TOTP challenge. TOTP
                         secrets are encrypted at rest with AES-256-GCM.
                       </p>
@@ -1041,40 +1035,38 @@ export default function MasterSettingsPage() {
                     <button
                       type="button"
                       onClick={() => setIsMfaResetDialogOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:border-[#EF4444] hover:text-[#EF4444] transition shadow-2xs"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:border-status-error hover:text-status-error transition "
                     >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#8794A2]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-ink-subtle" />
                       <span>Reset &amp; Re-enroll TOTP Authenticator</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Session Card */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#EDF0F3] text-[#0E0E0F] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-surface-muted text-ink flex items-center justify-center">
                         <LogOut className="w-4 h-4" />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-[#0E0E0F]">
-                          Active Session Governance
-                        </h2>
-                        <p className="text-2xs text-[#8794A2]">
+                        <h2 className="text-sm font-bold text-ink">Active Session Governance</h2>
+                        <p className="text-2xs text-ink-subtle">
                           Manage active browser tokens and sessions
                         </p>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-surface-muted text-ink border border-line">
                       Session Guard
                     </span>
                   </div>
 
-                  <div className="space-y-3 text-xs text-[#0E0E0F]">
-                    <div className="p-3.5 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 space-y-1.5 font-mono text-2xs">
+                  <div className="space-y-3 text-xs text-ink">
+                    <div className="p-3.5 rounded-xl border border-line bg-surface-muted/30 space-y-1.5 font-mono text-2xs">
                       <div>
                         Account Created:{" "}
-                        <strong className="text-[#0E0E0F]">
+                        <strong className="text-ink">
                           {masterData?.created_at
                             ? new Date(masterData.created_at).toLocaleDateString("en-IN", {
                                 day: "2-digit",
@@ -1086,7 +1078,7 @@ export default function MasterSettingsPage() {
                       </div>
                       <div>
                         Last Login:{" "}
-                        <strong className="text-[#0E0E0F]">
+                        <strong className="text-ink">
                           {masterData?.last_login_at
                             ? new Date(masterData.last_login_at).toLocaleString("en-IN")
                             : "Current Active Session"}
@@ -1097,9 +1089,9 @@ export default function MasterSettingsPage() {
                     <button
                       type="button"
                       onClick={() => setIsRevokeSessionsDialogOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20 border border-[#EF4444]/30 transition shadow-2xs"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-status-error bg-status-error/10 hover:bg-status-error/20 border border-status-error/30 transition "
                     >
-                      <LogOut className="w-3.5 h-3.5 text-[#EF4444]" />
+                      <LogOut className="w-3.5 h-3.5 text-status-error" />
                       <span>Revoke All Other Active Sessions</span>
                     </button>
                   </div>
@@ -1113,15 +1105,15 @@ export default function MasterSettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">SaaS Subscription Plans</h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <h2 className="text-base font-bold text-ink">SaaS Subscription Plans</h2>
+                  <p className="text-xs text-ink-subtle">
                     These plans populate the <strong>&quot;Subscription Plan&quot;</strong> dropdown
                     on the laboratory onboarding form.
                   </p>
                 </div>
                 <button
                   onClick={() => handleOpenPlanModal()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add New Plan</span>
@@ -1132,21 +1124,21 @@ export default function MasterSettingsPage() {
                 {(plansData || []).map((plan) => (
                   <div
                     key={plan.id}
-                    className={`rounded-2xl border p-5 bg-white space-y-3 transition shadow-xs ${
+                    className={`rounded-2xl border p-5 bg-white space-y-3 transition  ${
                       plan.is_active
-                        ? "border-[#EDF0F3]"
-                        : "border-[#EF4444]/30 bg-[#EF4444]/5 opacity-70"
+                        ? "border-line"
+                        : "border-status-error/30 bg-status-error/5 opacity-70"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-[#EDF0F3] text-[#003EED] font-bold">
+                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-surface-muted text-primary font-bold">
                         {plan.code}
                       </span>
                       <span
                         className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                           plan.is_active
-                            ? "bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30"
-                            : "bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/30"
+                            ? "bg-status-success/10 text-status-success border border-status-success/30"
+                            : "bg-status-error/10 text-status-error border border-status-error/30"
                         }`}
                       >
                         {plan.is_active ? "ACTIVE" : "INACTIVE"}
@@ -1154,16 +1146,16 @@ export default function MasterSettingsPage() {
                     </div>
 
                     <div>
-                      <h3 className="text-base font-bold text-[#0E0E0F]">{plan.name}</h3>
-                      <p className="text-xs text-[#8794A2] line-clamp-2 mt-0.5">
+                      <h3 className="text-base font-bold text-ink">{plan.name}</h3>
+                      <p className="text-xs text-ink-subtle line-clamp-2 mt-0.5">
                         {plan.description || "Enterprise diagnostic platform tier."}
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EDF0F3]">
-                      <div className="text-xl font-black text-[#003EED]">
+                    <div className="pt-2 border-t border-line">
+                      <div className="text-xl font-black text-primary">
                         ₹{Number(plan.base_price_monthly).toLocaleString("en-IN")}
-                        <span className="text-xs font-normal text-[#8794A2]"> / month</span>
+                        <span className="text-xs font-normal text-ink-subtle"> / month</span>
                       </div>
                     </div>
 
@@ -1172,23 +1164,23 @@ export default function MasterSettingsPage() {
                         {plan.features.slice(0, 3).map((f) => (
                           <span
                             key={f}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#EDF0F3] text-[#0E0E0F]"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-surface-muted text-ink"
                           >
                             {f}
                           </span>
                         ))}
                         {plan.features.length > 3 && (
-                          <span className="text-[10px] font-semibold px-1 text-[#8794A2]">
+                          <span className="text-[10px] font-semibold px-1 text-ink-subtle">
                             +{plan.features.length - 3} more
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="pt-3 border-t border-[#EDF0F3] flex items-center justify-end gap-2">
+                    <div className="pt-3 border-t border-line flex items-center justify-end gap-2">
                       <button
                         onClick={() => handleOpenPlanModal(plan)}
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
                         title="Edit Plan"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1197,7 +1189,7 @@ export default function MasterSettingsPage() {
                         onClick={() =>
                           setDeleteTarget({ type: "plan", id: plan.id, name: plan.name })
                         }
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
                         title="Delete / Deactivate Plan"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1214,17 +1206,15 @@ export default function MasterSettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">
-                    Commitment Duration Options
-                  </h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <h2 className="text-base font-bold text-ink">Commitment Duration Options</h2>
+                  <p className="text-xs text-ink-subtle">
                     These options populate the <strong>&quot;Commitment Duration&quot;</strong>{" "}
                     dropdown on the laboratory onboarding form.
                   </p>
                 </div>
                 <button
                   onClick={() => handleOpenDurationModal()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Duration Option</span>
@@ -1235,17 +1225,17 @@ export default function MasterSettingsPage() {
                 {(durationsData || []).map((dur) => (
                   <div
                     key={dur.id}
-                    className="rounded-2xl border border-[#EDF0F3] p-5 bg-white space-y-3 shadow-xs"
+                    className="rounded-2xl border border-line p-5 bg-white space-y-3 "
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-[#EDF0F3] text-[#003EED] font-bold">
+                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-surface-muted text-primary font-bold">
                         {dur.code}
                       </span>
                       <span
                         className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                           dur.is_active
-                            ? "bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30"
-                            : "bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/30"
+                            ? "bg-status-success/10 text-status-success border border-status-success/30"
+                            : "bg-status-error/10 text-status-error border border-status-error/30"
                         }`}
                       >
                         {dur.is_active ? "ACTIVE" : "INACTIVE"}
@@ -1253,27 +1243,27 @@ export default function MasterSettingsPage() {
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">{dur.name}</h3>
-                      <p className="text-xs text-[#8794A2] mt-0.5">
+                      <h3 className="text-sm font-bold text-ink">{dur.name}</h3>
+                      <p className="text-xs text-ink-subtle mt-0.5">
                         {dur.months ? `${dur.months} Months Period` : "Custom Duration"}
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EDF0F3] flex items-center justify-between text-xs">
-                      <span className="text-[#8794A2]">Discount:</span>
-                      <span className="font-bold text-[#10B981]">
+                    <div className="pt-2 border-t border-line flex items-center justify-between text-xs">
+                      <span className="text-ink-subtle">Discount:</span>
+                      <span className="font-bold text-status-success">
                         {Number(dur.discount_percentage) > 0
                           ? `${dur.discount_percentage}% OFF`
                           : "Standard Rate"}
                       </span>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EDF0F3] flex items-center justify-between text-2xs text-[#8794A2]">
+                    <div className="pt-2 border-t border-line flex items-center justify-between text-2xs text-ink-subtle">
                       <span>Sort Order: #{dur.sort_order}</span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleOpenDurationModal(dur)}
-                          className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+                          className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
                           title="Edit Duration"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -1282,7 +1272,7 @@ export default function MasterSettingsPage() {
                           onClick={() =>
                             setDeleteTarget({ type: "duration", id: dur.id, name: dur.name })
                           }
-                          className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+                          className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
                           title="Delete / Deactivate"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1300,8 +1290,8 @@ export default function MasterSettingsPage() {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">Laboratory Categories</h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <h2 className="text-base font-bold text-ink">Laboratory Categories</h2>
+                  <p className="text-xs text-ink-subtle">
                     These categories populate the <strong>&quot;Laboratory Category&quot;</strong>{" "}
                     dropdown on the new laboratory onboarding form.
                   </p>
@@ -1309,15 +1299,15 @@ export default function MasterSettingsPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleCleanDuplicates}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:border-[#003EED] hover:text-[#003EED] transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:border-primary hover:text-primary transition"
                     title="Purge random test dummy categories"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#003EED]" />
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                     <span>Clean Up Test Duplicates</span>
                   </button>
                   <button
                     onClick={() => handleOpenCategoryModal()}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Category</span>
@@ -1329,17 +1319,17 @@ export default function MasterSettingsPage() {
                 {(categoriesData || []).map((cat) => (
                   <div
                     key={cat.id}
-                    className="rounded-2xl border border-[#EDF0F3] p-4 bg-white space-y-2.5 shadow-xs"
+                    className="rounded-2xl border border-line p-4 bg-white space-y-2.5 "
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-[#EDF0F3] text-[#003EED] font-bold">
+                      <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-surface-muted text-primary font-bold">
                         {cat.code}
                       </span>
                       <span
                         className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                           cat.is_active
-                            ? "bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30"
-                            : "bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/30"
+                            ? "bg-status-success/10 text-status-success border border-status-success/30"
+                            : "bg-status-error/10 text-status-error border border-status-error/30"
                         }`}
                       >
                         {cat.is_active ? "ACTIVE" : "INACTIVE"}
@@ -1347,16 +1337,16 @@ export default function MasterSettingsPage() {
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">{cat.name}</h3>
-                      <p className="text-2xs text-[#8794A2] line-clamp-2 mt-0.5">
+                      <h3 className="text-sm font-bold text-ink">{cat.name}</h3>
+                      <p className="text-2xs text-ink-subtle line-clamp-2 mt-0.5">
                         {cat.description || "Standard clinical and diagnostic testing category."}
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-[#EDF0F3] flex items-center justify-end gap-1">
+                    <div className="pt-2 border-t border-line flex items-center justify-end gap-1">
                       <button
                         onClick={() => handleOpenCategoryModal(cat)}
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
                         title="Edit Category"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1365,7 +1355,7 @@ export default function MasterSettingsPage() {
                         onClick={() =>
                           setDeleteTarget({ type: "category", id: cat.id, name: cat.name })
                         }
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
                         title="Delete / Deactivate"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1382,10 +1372,8 @@ export default function MasterSettingsPage() {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">
-                    Testing Disciplines Governance
-                  </h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <h2 className="text-base font-bold text-ink">Testing Disciplines Governance</h2>
+                  <p className="text-xs text-ink-subtle">
                     High-level engineering disciplines governing test blueprints, pricing, and
                     master catalogs across the platform.
                   </p>
@@ -1393,7 +1381,7 @@ export default function MasterSettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenDisciplineModal()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Discipline</span>
@@ -1404,36 +1392,36 @@ export default function MasterSettingsPage() {
                 {disciplinesData.map((d) => (
                   <div
                     key={d.code}
-                    className="rounded-2xl border border-[#EDF0F3] bg-white p-5 shadow-xs flex flex-col justify-between space-y-3"
+                    className="rounded-2xl border border-line bg-white p-5  flex flex-col justify-between space-y-3"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-2xs font-bold px-2 py-0.5 rounded bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3]">
+                        <span className="font-mono text-2xs font-bold px-2 py-0.5 rounded bg-surface-muted text-primary border border-line">
                           {d.code}
                         </span>
                         <span
                           className={`text-2xs font-bold px-2 py-0.5 rounded ${
                             d.is_active
-                              ? "bg-[#10B981]/10 text-[#10B981]"
-                              : "bg-[#8794A2]/10 text-[#8794A2]"
+                              ? "bg-status-success/10 text-status-success"
+                              : "bg-ink-subtle/10 text-ink-subtle"
                           }`}
                         >
                           {d.is_active ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">{d.name}</h3>
+                      <h3 className="text-sm font-bold text-ink">{d.name}</h3>
                       {d.description && (
-                        <p className="text-xs text-[#8794A2] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-ink-subtle line-clamp-2 leading-relaxed">
                           {d.description}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EDF0F3]">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                       <button
                         type="button"
                         onClick={() => handleOpenDisciplineModal(d)}
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
                         title="Edit Discipline"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1447,7 +1435,7 @@ export default function MasterSettingsPage() {
                             name: d.name,
                           })
                         }
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
                         title="Delete Discipline"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1464,10 +1452,10 @@ export default function MasterSettingsPage() {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">
+                  <h2 className="text-base font-bold text-ink">
                     Testing Departments &amp; Sections Governance
                   </h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <p className="text-xs text-ink-subtle">
                     Platform-wide master testing departments and divisions. Configures default lab
                     testing sections and master test assignments.
                   </p>
@@ -1475,7 +1463,7 @@ export default function MasterSettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenDepartmentModal()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Department</span>
@@ -1486,36 +1474,36 @@ export default function MasterSettingsPage() {
                 {departmentsData.map((dept) => (
                   <div
                     key={dept.code}
-                    className="rounded-2xl border border-[#EDF0F3] bg-white p-5 shadow-xs flex flex-col justify-between space-y-3"
+                    className="rounded-2xl border border-line bg-white p-5  flex flex-col justify-between space-y-3"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-2xs font-bold px-2 py-0.5 rounded bg-[#EDF0F3] text-[#003EED] border border-[#EDF0F3]">
+                        <span className="font-mono text-2xs font-bold px-2 py-0.5 rounded bg-surface-muted text-primary border border-line">
                           {dept.code}
                         </span>
                         <span
                           className={`text-2xs font-bold px-2 py-0.5 rounded ${
                             dept.is_active
-                              ? "bg-[#10B981]/10 text-[#10B981]"
-                              : "bg-[#8794A2]/10 text-[#8794A2]"
+                              ? "bg-status-success/10 text-status-success"
+                              : "bg-ink-subtle/10 text-ink-subtle"
                           }`}
                         >
                           {dept.is_active ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">{dept.name}</h3>
+                      <h3 className="text-sm font-bold text-ink">{dept.name}</h3>
                       {dept.description && (
-                        <p className="text-xs text-[#8794A2] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-ink-subtle line-clamp-2 leading-relaxed">
                           {dept.description}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EDF0F3]">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                       <button
                         type="button"
                         onClick={() => handleOpenDepartmentModal(dept)}
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#003EED] hover:bg-[#EDF0F3] transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-primary hover:bg-surface-muted transition"
                         title="Edit Department"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -1529,7 +1517,7 @@ export default function MasterSettingsPage() {
                             name: dept.name,
                           })
                         }
-                        className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+                        className="p-1.5 rounded-lg text-ink-subtle hover:text-status-error hover:bg-status-error/10 transition"
                         title="Delete Department"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1546,10 +1534,8 @@ export default function MasterSettingsPage() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-[#0E0E0F]">
-                    Live Demo Walkthrough Dropdowns
-                  </h2>
-                  <p className="text-xs text-[#8794A2]">
+                  <h2 className="text-base font-bold text-ink">Live Demo Walkthrough Dropdowns</h2>
+                  <p className="text-xs text-ink-subtle">
                     These options populate the <strong>&quot;Your Role / Designation&quot;</strong>{" "}
                     and <strong>&quot;Estimated Daily Test Volume&quot;</strong> dropdowns on the
                     homepage demo modal.
@@ -1558,7 +1544,7 @@ export default function MasterSettingsPage() {
                 <button
                   onClick={handleSaveDemoOptions}
                   disabled={isSavingDemoOptions}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700  transition disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{isSavingDemoOptions ? "Saving..." : "Save Dropdown Changes"}</span>
@@ -1567,13 +1553,13 @@ export default function MasterSettingsPage() {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Column 1: Roles & Designations */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-[#003EED]" />
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">Roles &amp; Designations</h3>
+                      <User className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-ink">Roles &amp; Designations</h3>
                     </div>
-                    <span className="text-2xs font-semibold text-[#8794A2]">
+                    <span className="text-2xs font-semibold text-ink-subtle">
                       {demoRoles.length} Options
                     </span>
                   </div>
@@ -1592,7 +1578,7 @@ export default function MasterSettingsPage() {
                           setNewRoleInput("");
                         }
                       }}
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                     />
                     <button
                       type="button"
@@ -1602,7 +1588,7 @@ export default function MasterSettingsPage() {
                           setNewRoleInput("");
                         }
                       }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] transition"
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700 transition"
                     >
                       Add
                     </button>
@@ -1613,13 +1599,13 @@ export default function MasterSettingsPage() {
                     {demoRoles.map((role, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between p-2.5 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 text-xs text-[#0E0E0F]"
+                        className="flex items-center justify-between p-2.5 rounded-xl border border-line bg-surface-muted/30 text-xs text-ink"
                       >
                         <span className="font-medium">{role}</span>
                         <button
                           type="button"
                           onClick={() => setDemoRoles(demoRoles.filter((_, i) => i !== idx))}
-                          className="p-1 rounded-lg text-[#8794A2] hover:text-[#EF4444] transition"
+                          className="p-1 rounded-lg text-ink-subtle hover:text-status-error transition"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1629,15 +1615,13 @@ export default function MasterSettingsPage() {
                 </div>
 
                 {/* Column 2: Test Workload Volumes */}
-                <div className="rounded-2xl border border-[#EDF0F3] bg-white p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
+                <div className="rounded-2xl border border-line bg-white p-6 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-line">
                     <div className="flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-[#003EED]" />
-                      <h3 className="text-sm font-bold text-[#0E0E0F]">
-                        Estimated Daily Test Volumes
-                      </h3>
+                      <Tag className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-ink">Estimated Daily Test Volumes</h3>
                     </div>
-                    <span className="text-2xs font-semibold text-[#8794A2]">
+                    <span className="text-2xs font-semibold text-ink-subtle">
                       {demoVolumes.length} Options
                     </span>
                   </div>
@@ -1656,7 +1640,7 @@ export default function MasterSettingsPage() {
                           setNewVolumeInput("");
                         }
                       }}
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                     />
                     <button
                       type="button"
@@ -1666,7 +1650,7 @@ export default function MasterSettingsPage() {
                           setNewVolumeInput("");
                         }
                       }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#003EED] hover:bg-[#0033C7] transition"
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-700 transition"
                     >
                       Add
                     </button>
@@ -1677,13 +1661,13 @@ export default function MasterSettingsPage() {
                     {demoVolumes.map((vol, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between p-2.5 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/30 text-xs text-[#0E0E0F]"
+                        className="flex items-center justify-between p-2.5 rounded-xl border border-line bg-surface-muted/30 text-xs text-ink"
                       >
                         <span className="font-medium">{vol}</span>
                         <button
                           type="button"
                           onClick={() => setDemoVolumes(demoVolumes.filter((_, i) => i !== idx))}
-                          className="p-1 rounded-lg text-[#8794A2] hover:text-[#EF4444] transition"
+                          className="p-1 rounded-lg text-ink-subtle hover:text-status-error transition"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1698,15 +1682,15 @@ export default function MasterSettingsPage() {
 
         {/* MODAL: Plan Add/Edit */}
         {isPlanModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#EDF0F3] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
-                <h3 className="text-base font-bold text-[#0E0E0F]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-line space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <h3 className="text-base font-bold text-ink">
                   {editingPlan ? "Edit Subscription Plan" : "Create New Subscription Plan"}
                 </h3>
                 <button
                   onClick={() => setIsPlanModalOpen(false)}
-                  className="text-[#8794A2] hover:text-[#0E0E0F]"
+                  className="text-ink-subtle hover:text-ink"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1714,9 +1698,7 @@ export default function MasterSettingsPage() {
 
               <form onSubmit={handleSavePlan} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Plan Machine Code *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Plan Machine Code *</label>
                   <input
                     type="text"
                     required
@@ -1726,12 +1708,12 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setPlanForm({ ...planForm, code: e.target.value.toUpperCase() })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs font-mono uppercase text-[#0E0E0F] disabled:bg-[#EDF0F3]/50 focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs font-mono uppercase text-ink disabled:bg-surface-muted/50 focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
+                  <label className="block font-semibold text-ink mb-1">
                     Human-Readable Plan Name *
                   </label>
                   <input
@@ -1740,12 +1722,12 @@ export default function MasterSettingsPage() {
                     placeholder="e.g. Enterprise Diagnostic Tier"
                     value={planForm.name}
                     onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
+                  <label className="block font-semibold text-ink mb-1">
                     Monthly Baseline Price (₹) *
                   </label>
                   <input
@@ -1756,23 +1738,23 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setPlanForm({ ...planForm, base_price_monthly: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Description</label>
+                  <label className="block font-semibold text-ink mb-1">Description</label>
                   <input
                     type="text"
                     placeholder="e.g. Full analyzer interfacing & multi-tenant billing"
                     value={planForm.description}
                     onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
+                  <label className="block font-semibold text-ink mb-1">
                     Feature Tags (comma-separated)
                   </label>
                   <input
@@ -1780,7 +1762,7 @@ export default function MasterSettingsPage() {
                     placeholder="e.g. ASTM Sync, Barcode Accessioning, NABL Compliant"
                     value={planForm.features}
                     onChange={(e) => setPlanForm({ ...planForm, features: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -1790,24 +1772,24 @@ export default function MasterSettingsPage() {
                     id="planActive"
                     checked={planForm.is_active}
                     onChange={(e) => setPlanForm({ ...planForm, is_active: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#003EED] focus:ring-[#003EED]"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
-                  <label htmlFor="planActive" className="font-semibold text-xs text-[#0E0E0F]">
+                  <label htmlFor="planActive" className="font-semibold text-xs text-ink">
                     Active (Available for new laboratory onboarding &amp; renewals)
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF0F3]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsPlanModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#EDF0F3] text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F]"
+                    className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-subtle hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#003EED] hover:bg-[#0033C7] text-white text-xs font-bold shadow-xs"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold "
                   >
                     Save Plan
                   </button>
@@ -1819,15 +1801,15 @@ export default function MasterSettingsPage() {
 
         {/* MODAL: Duration Add/Edit */}
         {isDurationModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#EDF0F3] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
-                <h3 className="text-base font-bold text-[#0E0E0F]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-line space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <h3 className="text-base font-bold text-ink">
                   {editingDuration ? "Edit Commitment Duration" : "Create New Duration Option"}
                 </h3>
                 <button
                   onClick={() => setIsDurationModalOpen(false)}
-                  className="text-[#8794A2] hover:text-[#0E0E0F]"
+                  className="text-ink-subtle hover:text-ink"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1835,7 +1817,7 @@ export default function MasterSettingsPage() {
 
               <form onSubmit={handleSaveDuration} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Duration Code *</label>
+                  <label className="block font-semibold text-ink mb-1">Duration Code *</label>
                   <input
                     type="text"
                     required
@@ -1845,25 +1827,25 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDurationForm({ ...durationForm, code: e.target.value.toUpperCase() })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs font-mono uppercase text-[#0E0E0F] disabled:bg-[#EDF0F3]/50 focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs font-mono uppercase text-ink disabled:bg-surface-muted/50 focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Display Label *</label>
+                  <label className="block font-semibold text-ink mb-1">Display Label *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. 36 Months (3 Years Triennial)"
                     value={durationForm.name}
                     onChange={(e) => setDurationForm({ ...durationForm, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#0E0E0F] mb-1">Months *</label>
+                    <label className="block font-semibold text-ink mb-1">Months *</label>
                     <input
                       type="number"
                       required
@@ -1873,11 +1855,11 @@ export default function MasterSettingsPage() {
                       onChange={(e) =>
                         setDurationForm({ ...durationForm, months: Number(e.target.value) })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                      className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#0E0E0F] mb-1">Discount %</label>
+                    <label className="block font-semibold text-ink mb-1">Discount %</label>
                     <input
                       type="number"
                       min={0}
@@ -1890,13 +1872,13 @@ export default function MasterSettingsPage() {
                           discount_percentage: Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                      className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Sort Order *</label>
+                  <label className="block font-semibold text-ink mb-1">Sort Order *</label>
                   <input
                     type="number"
                     required
@@ -1905,7 +1887,7 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDurationForm({ ...durationForm, sort_order: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -1917,24 +1899,24 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDurationForm({ ...durationForm, is_active: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#003EED] focus:ring-[#003EED]"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
-                  <label htmlFor="durActive" className="font-semibold text-xs text-[#0E0E0F]">
+                  <label htmlFor="durActive" className="font-semibold text-xs text-ink">
                     Active (Shown in commitment duration dropdowns)
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF0F3]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsDurationModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#EDF0F3] text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F]"
+                    className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-subtle hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#003EED] hover:bg-[#0033C7] text-white text-xs font-bold shadow-xs"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold "
                   >
                     Save Duration
                   </button>
@@ -1946,15 +1928,15 @@ export default function MasterSettingsPage() {
 
         {/* MODAL: Category Add/Edit */}
         {isCategoryModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#EDF0F3] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
-                <h3 className="text-base font-bold text-[#0E0E0F]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-line space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <h3 className="text-base font-bold text-ink">
                   {editingCategory ? "Edit Diagnostic Category" : "Create New Category"}
                 </h3>
                 <button
                   onClick={() => setIsCategoryModalOpen(false)}
-                  className="text-[#8794A2] hover:text-[#0E0E0F]"
+                  className="text-ink-subtle hover:text-ink"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1962,7 +1944,7 @@ export default function MasterSettingsPage() {
 
               <form onSubmit={handleSaveCategory} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Category Code *</label>
+                  <label className="block font-semibold text-ink mb-1">Category Code *</label>
                   <input
                     type="text"
                     required
@@ -1975,26 +1957,24 @@ export default function MasterSettingsPage() {
                         code: e.target.value.toUpperCase().replace(/\s+/g, "_"),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs font-mono uppercase text-[#0E0E0F] disabled:bg-[#EDF0F3]/50 focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs font-mono uppercase text-ink disabled:bg-surface-muted/50 focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Category Title *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Category Title *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Genetics & Cytogenetic Diagnostics"
                     value={categoryForm.name}
                     onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">Description</label>
+                  <label className="block font-semibold text-ink mb-1">Description</label>
                   <input
                     type="text"
                     placeholder="e.g. Karyotyping, FISH, and chromosomal microarray analysis"
@@ -2002,7 +1982,7 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setCategoryForm({ ...categoryForm, description: e.target.value })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -2014,24 +1994,24 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setCategoryForm({ ...categoryForm, is_active: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#003EED] focus:ring-[#003EED]"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
-                  <label htmlFor="catActive" className="font-semibold text-xs text-[#0E0E0F]">
+                  <label htmlFor="catActive" className="font-semibold text-xs text-ink">
                     Active (Shown in laboratory category dropdown)
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF0F3]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsCategoryModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#EDF0F3] text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F]"
+                    className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-subtle hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#003EED] hover:bg-[#0033C7] text-white text-xs font-bold shadow-xs"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold "
                   >
                     Save Category
                   </button>
@@ -2043,15 +2023,15 @@ export default function MasterSettingsPage() {
 
         {/* MODAL: Discipline Add/Edit */}
         {isDisciplineModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#EDF0F3] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
-                <h3 className="text-base font-bold text-[#0E0E0F]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-line space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <h3 className="text-base font-bold text-ink">
                   {editingDiscipline ? "Edit Testing Discipline" : "Create New Testing Discipline"}
                 </h3>
                 <button
                   onClick={() => setIsDisciplineModalOpen(false)}
-                  className="text-[#8794A2] hover:text-[#0E0E0F]"
+                  className="text-ink-subtle hover:text-ink"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2059,9 +2039,7 @@ export default function MasterSettingsPage() {
 
               <form onSubmit={handleSaveDiscipline} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Discipline Code *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Discipline Code *</label>
                   <input
                     type="text"
                     required
@@ -2074,26 +2052,24 @@ export default function MasterSettingsPage() {
                         code: e.target.value.toUpperCase().replace(/\s+/g, "_"),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs font-mono uppercase text-[#0E0E0F] disabled:bg-[#EDF0F3]/50 focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs font-mono uppercase text-ink disabled:bg-surface-muted/50 focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Discipline Name *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Discipline Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Mechanical / Civil Construction"
                     value={disciplineForm.name}
                     onChange={(e) => setDisciplineForm({ ...disciplineForm, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
+                  <label className="block font-semibold text-ink mb-1">
                     Description &amp; Scope
                   </label>
                   <input
@@ -2103,7 +2079,7 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDisciplineForm({ ...disciplineForm, description: e.target.value })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -2115,24 +2091,24 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDisciplineForm({ ...disciplineForm, is_active: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#003EED] focus:ring-[#003EED]"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
-                  <label htmlFor="discActive" className="font-semibold text-xs text-[#0E0E0F]">
+                  <label htmlFor="discActive" className="font-semibold text-xs text-ink">
                     Active (Available for master tests and catalog pricing)
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF0F3]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsDisciplineModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#EDF0F3] text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F]"
+                    className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-subtle hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#003EED] hover:bg-[#0033C7] text-white text-xs font-bold shadow-xs"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold "
                   >
                     Save Discipline
                   </button>
@@ -2144,15 +2120,15 @@ export default function MasterSettingsPage() {
 
         {/* MODAL: Department Add/Edit */}
         {isDepartmentModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#EDF0F3] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#EDF0F3]">
-                <h3 className="text-base font-bold text-[#0E0E0F]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 ">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-line space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-line">
+                <h3 className="text-base font-bold text-ink">
                   {editingDepartment ? "Edit Testing Department" : "Create New Testing Department"}
                 </h3>
                 <button
                   onClick={() => setIsDepartmentModalOpen(false)}
-                  className="text-[#8794A2] hover:text-[#0E0E0F]"
+                  className="text-ink-subtle hover:text-ink"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2160,9 +2136,7 @@ export default function MasterSettingsPage() {
 
               <form onSubmit={handleSaveDepartment} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Department Code *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Department Code *</label>
                   <input
                     type="text"
                     required
@@ -2175,26 +2149,24 @@ export default function MasterSettingsPage() {
                         code: e.target.value.toUpperCase().replace(/\s+/g, "_"),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs font-mono uppercase text-[#0E0E0F] disabled:bg-[#EDF0F3]/50 focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs font-mono uppercase text-ink disabled:bg-surface-muted/50 focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
-                    Department Name *
-                  </label>
+                  <label className="block font-semibold text-ink mb-1">Department Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Building Materials Division"
                     value={departmentForm.name}
                     onChange={(e) => setDepartmentForm({ ...departmentForm, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-[#0E0E0F] mb-1">
+                  <label className="block font-semibold text-ink mb-1">
                     Description &amp; Department Details
                   </label>
                   <input
@@ -2204,7 +2176,7 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDepartmentForm({ ...departmentForm, description: e.target.value })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] text-xs text-[#0E0E0F] focus:outline-none focus:border-[#003EED]"
+                    className="w-full px-3 py-2 rounded-xl border border-line text-xs text-ink focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -2216,24 +2188,24 @@ export default function MasterSettingsPage() {
                     onChange={(e) =>
                       setDepartmentForm({ ...departmentForm, is_active: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#003EED] focus:ring-[#003EED]"
+                    className="w-4 h-4 rounded text-primary focus:ring-primary"
                   />
-                  <label htmlFor="deptActive" className="font-semibold text-xs text-[#0E0E0F]">
+                  <label htmlFor="deptActive" className="font-semibold text-xs text-ink">
                     Active (Default section seed &amp; master test department)
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF0F3]">
+                <div className="flex justify-end gap-2 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsDepartmentModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#EDF0F3] text-xs font-semibold text-[#8794A2] hover:text-[#0E0E0F]"
+                    className="px-4 py-2 rounded-xl border border-line text-xs font-semibold text-ink-subtle hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#003EED] hover:bg-[#0033C7] text-white text-xs font-bold shadow-xs"
+                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold "
                   >
                     Save Department
                   </button>

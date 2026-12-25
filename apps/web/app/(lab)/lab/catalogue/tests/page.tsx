@@ -184,7 +184,7 @@ export default function LabTestCataloguePage() {
       key: "code",
       header: "Test Code",
       render: (t) => (
-        <span className="font-mono font-bold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded">
+        <span className="font-mono font-bold text-xs text-primary bg-status-info-tint border border-primary/20 px-2.5 py-1 rounded">
           {t.master_test_code || "MT-CODE"}
         </span>
       ),
@@ -194,10 +194,10 @@ export default function LabTestCataloguePage() {
       header: "Test Name & Discipline",
       render: (t) => (
         <div>
-          <div className="font-medium text-slate-900 text-sm">
+          <div className="font-medium text-ink text-sm">
             {t.master_test_name || "Testing Procedure"}
           </div>
-          <div className="text-xs text-slate-500 capitalize mt-0.5">
+          <div className="text-xs text-ink-muted capitalize mt-0.5">
             {t.discipline ? t.discipline.replace(/_/g, " ").toLowerCase() : "General"}
           </div>
         </div>
@@ -207,7 +207,7 @@ export default function LabTestCataloguePage() {
       key: "section_name",
       header: "Testing Section",
       render: (t) => (
-        <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
+        <span className="text-xs font-medium text-ink-muted bg-surface-muted px-2.5 py-1 rounded-md">
           {t.section_name || "General Lab"}
         </span>
       ),
@@ -216,7 +216,7 @@ export default function LabTestCataloguePage() {
       key: "standard_price",
       header: "Standard Price",
       render: (t) => (
-        <div className="font-mono font-bold text-xs text-slate-900">
+        <div className="font-mono font-bold text-xs text-ink">
           ₹ {Number(t.standard_price).toLocaleString("en-IN")}
         </div>
       ),
@@ -225,8 +225,8 @@ export default function LabTestCataloguePage() {
       key: "turnaround_days",
       header: "Turnaround",
       render: (t) => (
-        <div className="flex items-center gap-1 text-xs text-slate-600 font-medium">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex items-center gap-1 text-xs text-ink-muted font-medium">
+          <Clock className="w-3.5 h-3.5 text-ink-subtle" />
           <span>{t.turnaround_days} Days</span>
         </div>
       ),
@@ -237,7 +237,9 @@ export default function LabTestCataloguePage() {
       render: (t) => (
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
-            t.is_accredited ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
+            t.is_accredited
+              ? "bg-status-success-tint text-status-success-ink"
+              : "bg-surface-muted text-ink-muted"
           }`}
         >
           {t.is_accredited ? "NABL ISO 17025" : "Standard"}
@@ -250,7 +252,9 @@ export default function LabTestCataloguePage() {
       render: (t) => (
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${
-            t.is_enabled ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600"
+            t.is_enabled
+              ? "bg-status-info-tint text-primary-800"
+              : "bg-surface-muted text-ink-muted"
           }`}
         >
           {t.is_enabled ? "OFFERED" : "DISABLED"}
@@ -264,15 +268,15 @@ export default function LabTestCataloguePage() {
         <div className="space-y-1">
           {t.formula_name ? (
             <div>
-              <div className="text-xs font-semibold text-purple-800">{t.formula_name}</div>
+              <div className="text-xs font-semibold text-ink">{t.formula_name}</div>
               {t.formula_expression && (
-                <div className="font-mono text-[10px] text-purple-600 truncate max-w-[180px]">
+                <div className="font-mono text-[10px] text-ink-muted truncate max-w-[180px]">
                   {t.formula_expression}
                 </div>
               )}
             </div>
           ) : (
-            <span className="text-[11px] text-slate-400">No formula linked</span>
+            <span className="text-[11px] text-ink-subtle">No formula linked</span>
           )}
           <button
             type="button"
@@ -280,7 +284,7 @@ export default function LabTestCataloguePage() {
               setFormulaModalTest(t);
               setSelectedFormulaId(t.formula_id || "");
             }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2 py-0.5 rounded"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:text-ink bg-surface-muted hover:bg-surface-muted border border-line-strong px-2 py-0.5 rounded"
           >
             <Sigma className="w-3 h-3" />
             {t.formula_id ? "Change Formula" : "Link Formula"}
@@ -308,7 +312,7 @@ export default function LabTestCataloguePage() {
             });
             setIsModalOpen(true);
           }}
-          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition"
+          className="p-1.5 text-ink-muted hover:text-primary hover:bg-surface-muted/80 rounded-lg transition"
           title="Edit Pricing & Settings"
         >
           <Edit3 className="w-4 h-4" />
@@ -330,13 +334,13 @@ export default function LabTestCataloguePage() {
       >
         <div className="max-w-7xl mx-auto space-y-6 p-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <FlaskConical className="w-6 h-6 text-blue-600" />
+              <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
+                <FlaskConical className="w-6 h-6 text-primary" />
                 Laboratory Test Catalogue & Pricing Engine
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Activate master test blueprints, configure standard rates, turnaround times, and
                 statutory SAC codes.
               </p>
@@ -346,7 +350,7 @@ export default function LabTestCataloguePage() {
                 type="button"
                 onClick={handleSyncPlatformTests}
                 disabled={isSyncingPlatform}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-status-success-ink bg-status-success-tint border border-status-success/25 rounded-lg hover:bg-status-success-tint transition disabled:opacity-50"
               >
                 <FlaskConical
                   className={`w-3.5 h-3.5 ${isSyncingPlatform ? "animate-pulse" : ""}`}
@@ -357,7 +361,7 @@ export default function LabTestCataloguePage() {
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
                 Refresh
@@ -378,7 +382,7 @@ export default function LabTestCataloguePage() {
                   });
                   setIsModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition"
               >
                 <Plus className="w-4 h-4" />
                 Activate Test Blueprint
@@ -387,9 +391,9 @@ export default function LabTestCataloguePage() {
           </div>
 
           {/* Filters Bar */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="bg-white p-4 rounded-xl border border-line flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
               <input
                 type="text"
                 placeholder="Search activated tests..."
@@ -398,13 +402,13 @@ export default function LabTestCataloguePage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900"
+                className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-line-strong focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white text-ink"
               />
             </div>
 
             <div className="flex items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+                <Filter className="w-3.5 h-3.5 text-ink-subtle" />
                 <span>Section:</span>
               </div>
               <select
@@ -413,7 +417,7 @@ export default function LabTestCataloguePage() {
                   setSectionFilter(e.target.value);
                   setPage(1);
                 }}
-                className="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="text-xs border border-line-strong rounded-lg px-3 py-2 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               >
                 <option value="ALL">All Sections</option>
                 {sections.map((s: LabSectionItem) => (
@@ -426,7 +430,7 @@ export default function LabTestCataloguePage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
             <DataTable
               columns={columns}
               data={enabledTestsData?.items || []}
@@ -439,17 +443,17 @@ export default function LabTestCataloguePage() {
 
         {/* Activate / Configure Test Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <FlaskConical className="w-5 h-5 text-blue-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-line animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-primary" />
                   Configure Laboratory Test Offering
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 rounded-md hover:bg-slate-100 transition"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1 rounded-md hover:bg-surface-muted/80 transition"
                 >
                   ✕
                 </button>
@@ -462,10 +466,10 @@ export default function LabTestCataloguePage() {
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">
+                      <label className="block text-xs font-semibold text-ink-muted">
                         Operating Department / Section
                       </label>
-                      <span className="text-[11px] text-slate-400">Step 1</span>
+                      <span className="text-[11px] text-ink-subtle">Step 1</span>
                     </div>
                     <select
                       value={activeTestForm.section_id}
@@ -503,7 +507,7 @@ export default function LabTestCataloguePage() {
                           master_test_id: newMasterTestId,
                         });
                       }}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       <option value="">General Laboratory (All Platform Tests)</option>
                       {sections.map((s: LabSectionItem) => (
@@ -516,16 +520,16 @@ export default function LabTestCataloguePage() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">
+                      <label className="block text-xs font-semibold text-ink-muted">
                         Master Test Blueprint *
                       </label>
                       {selectedSection &&
                       selectedSection.name.toLowerCase() !== "general laboratory" ? (
-                        <span className="text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <span className="text-[11px] font-medium text-primary bg-status-info-tint px-2 py-0.5 rounded border border-primary/20">
                           {filteredMasterTests.length} tests in {selectedSection.name}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400">Step 2</span>
+                        <span className="text-[11px] text-ink-subtle">Step 2</span>
                       )}
                     </div>
                     <select
@@ -556,7 +560,7 @@ export default function LabTestCataloguePage() {
                             selectedMt?.nabl_accredited ?? activeTestForm.is_accredited,
                         });
                       }}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       <option value="">
                         {filteredMasterTests.length > 0
@@ -592,7 +596,7 @@ export default function LabTestCataloguePage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Standard Base Price (₹) *
                       </label>
                       <input
@@ -607,11 +611,11 @@ export default function LabTestCataloguePage() {
                             standard_price: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Minimum Floor Price (₹) *
                       </label>
                       <input
@@ -626,14 +630,14 @@ export default function LabTestCataloguePage() {
                             minimum_price: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         SAC Service Code *
                       </label>
                       <input
@@ -643,11 +647,11 @@ export default function LabTestCataloguePage() {
                         onChange={(e) =>
                           setActiveTestForm({ ...activeTestForm, sac_code: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         GST Rate (%)
                       </label>
                       <input
@@ -660,11 +664,11 @@ export default function LabTestCataloguePage() {
                             gst_rate_percent: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Turnaround (Days)
                       </label>
                       <input
@@ -678,7 +682,7 @@ export default function LabTestCataloguePage() {
                             turnaround_days: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                       />
                     </div>
                   </div>
@@ -692,9 +696,9 @@ export default function LabTestCataloguePage() {
                         onChange={(e) =>
                           setActiveTestForm({ ...activeTestForm, is_accredited: e.target.checked })
                         }
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                       />
-                      <label htmlFor="is_accredited" className="text-xs text-slate-700 select-none">
+                      <label htmlFor="is_accredited" className="text-xs text-ink-muted select-none">
                         Covered under laboratory NABL ISO 17025 accredited scope
                       </label>
                     </div>
@@ -706,11 +710,11 @@ export default function LabTestCataloguePage() {
                         onChange={(e) =>
                           setActiveTestForm({ ...activeTestForm, is_enabled: e.target.checked })
                         }
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                       />
                       <label
                         htmlFor="is_enabled"
-                        className="text-xs font-semibold text-blue-700 select-none"
+                        className="text-xs font-semibold text-primary select-none"
                       >
                         Active and available for sample job booking
                       </label>
@@ -719,18 +723,18 @@ export default function LabTestCataloguePage() {
                 </div>
 
                 {/* Fixed Footer: Always visible and never cut off */}
-                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 rounded-b-2xl">
+                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-canvas border-t border-line shrink-0 rounded-b-2xl">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Saving..." : "Save Test Pricing"}
                   </button>
@@ -742,35 +746,35 @@ export default function LabTestCataloguePage() {
 
         {/* Formula Linking Modal */}
         {formulaModalTest && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-line overflow-hidden">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Sigma className="w-5 h-5 text-purple-600" />
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <Sigma className="w-5 h-5 text-ink-muted" />
                     Link Calculation Formula
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     {formulaModalTest.master_test_code} • {formulaModalTest.master_test_name}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setFormulaModalTest(null)}
-                  className="text-slate-400 hover:text-slate-600 text-sm p-1"
+                  className="text-ink-subtle hover:text-ink-muted text-sm p-1"
                 >
                   ✕
                 </button>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Select AST Calculation Formula
                   </label>
                   <select
                     value={selectedFormulaId}
                     onChange={(e) => setSelectedFormulaId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                   >
                     <option value="">-- Unlink / No Formula --</option>
                     {availableFormulas.map((f: any) => (
@@ -785,12 +789,12 @@ export default function LabTestCataloguePage() {
                   const latestVer = chosen?.current_version || chosen?.versions?.[0];
                   if (!chosen) return null;
                   return (
-                    <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 space-y-1.5 text-xs">
-                      <div className="font-bold text-purple-900">Expression Preview:</div>
-                      <div className="font-mono text-purple-800">
+                    <div className="p-3 rounded-xl bg-surface-muted border border-line-strong space-y-1.5 text-xs">
+                      <div className="font-bold text-ink">Expression Preview:</div>
+                      <div className="font-mono text-ink">
                         {latestVer?.expression || chosen.description || "Formula configured"}
                       </div>
-                      <div className="text-[11px] text-purple-700">
+                      <div className="text-[11px] text-ink">
                         Linking updates datasheet parameter fields dynamically for all unsubmitted
                         drafts of this test.
                       </div>
@@ -801,7 +805,7 @@ export default function LabTestCataloguePage() {
                   <button
                     type="button"
                     onClick={() => setFormulaModalTest(null)}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
@@ -833,7 +837,7 @@ export default function LabTestCataloguePage() {
                         setIsSavingFormula(false);
                       }
                     }}
-                    className="px-5 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-700 rounded-lg disabled:opacity-50"
                   >
                     {isSavingFormula ? "Saving..." : "Save & Sync Parameters"}
                   </button>

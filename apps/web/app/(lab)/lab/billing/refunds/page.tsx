@@ -153,14 +153,14 @@ export default function RefundManagementPage() {
               <button
                 type="button"
                 onClick={() => setActionTarget({ refund: r, kind: "APPROVE" })}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded-lg bg-status-success px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Approve &amp; Process
               </button>
               <button
                 type="button"
                 onClick={() => setActionTarget({ refund: r, kind: "REJECT" })}
-                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded-lg bg-status-error px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Reject
               </button>
@@ -170,7 +170,7 @@ export default function RefundManagementPage() {
             <button
               type="button"
               onClick={() => setActionTarget({ refund: r, kind: "PROCESS" })}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"
+              className="rounded-lg bg-ink px-2.5 py-1 text-[11px] font-semibold text-white"
             >
               Process Refund
             </button>
@@ -193,13 +193,13 @@ export default function RefundManagementPage() {
             e.preventDefault();
             createMut.mutate();
           }}
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-6"
+          className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-6"
         >
           <select
             value={paymentId}
             onChange={(e) => setPaymentId(e.target.value)}
             required
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs md:col-span-2"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs md:col-span-2"
           >
             <option value="">Select verified payment...</option>
             {(paymentsQ.data || []).map((p) => (
@@ -218,12 +218,12 @@ export default function RefundManagementPage() {
             onChange={(e) => setAmount(e.target.value)}
             required
             placeholder="Refund Amount"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <select
             value={methodCode || methods[0]?.code || ""}
             onChange={(e) => setMethodCode(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             {methods.map((m) => (
               <option key={m.code} value={m.code}>
@@ -238,7 +238,7 @@ export default function RefundManagementPage() {
               const found = reasons.find((r) => r.id === e.target.value);
               if (found && !reasonText) setReasonText(found.title);
             }}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             <option value="">Refund Reason</option>
             {reasons.map((r) => (
@@ -250,7 +250,7 @@ export default function RefundManagementPage() {
           <button
             type="submit"
             disabled={createMut.isPending}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Request Refund</span>
@@ -262,9 +262,9 @@ export default function RefundManagementPage() {
               onChange={(e) => setReasonText(e.target.value)}
               required
               placeholder="Refund explanation / customer request reference..."
-              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="flex-1 rounded-xl border border-line-strong px-3 py-2 text-xs"
             />
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted">
               <input
                 type="checkbox"
                 checked={toCredit}
@@ -276,7 +276,7 @@ export default function RefundManagementPage() {
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={refundsQ.data || []} isLoading={refundsQ.isLoading} />
       </div>
 

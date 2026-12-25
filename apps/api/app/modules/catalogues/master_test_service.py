@@ -294,7 +294,7 @@ class MasterTestService:
                 db, test, formula_id=test.formula_id
             )
 
-        if tenant_id is None and getattr(payload, "assign_to_all_labs", False):
+        if tenant_id is None and getattr(payload, "assign_to_all_labs", True):
             await cls.sync_master_tests_to_labs(db, master_test_ids=[test.id])
 
         await ConfigurationAuditService.log_change(
@@ -333,6 +333,7 @@ class MasterTestService:
             "name": test.name,
             "discipline": test.discipline,
             "sub_discipline": test.sub_discipline,
+            "turnaround_time_hours": test.turnaround_time_hours,
             "version": test.version,
             "is_active": test.is_active,
         }
@@ -496,8 +497,18 @@ class MasterTestService:
                 await cls._unlink_auto_datasheet_template(db, test)
             await cls._sync_unlocked_test_records_for_master_test(db, test)
 
-        if tenant_id is None and getattr(payload, "assign_to_all_labs", False):
-            await cls.sync_master_tests_to_labs(db, master_test_ids=[test.id])
+        if tenant_id is None:
+            is_active_changed = test.is_active != before_state["is_active"]
+            tat_changed = test.turnaround_time_hours != before_state["turnaround_time_hours"]
+            if is_active_changed or tat_changed:
+                await cls._propagate_master_test_to_labs(
+                    db,
+                    test,
+                    sync_is_active=is_active_changed,
+                    sync_tat=tat_changed,
+                )
+            if test.is_active and getattr(payload, "assign_to_all_labs", False):
+                await cls.sync_master_tests_to_labs(db, master_test_ids=[test.id])
 
         after_state = {
             "name": test.name,
@@ -543,16 +554,50 @@ class MasterTestService:
             raise NotFoundError(f"Master test with ID '{test_id}' not found.")
 
         # Check if enabled in any laboratory
+        from sqlalchemy import delete as sa_delete
+        from sqlalchemy import text as sa_text
+
+        from app.infrastructure.db.rls import set_super_admin_context
         from app.modules.catalogues.models import LaboratoryEnabledTest
 
-        enabled_stmt = select(LaboratoryEnabledTest).where(
+        if tenant_id is None:
+            await set_super_admin_context(db, True)
+
+        enabled_stmt = select(LaboratoryEnabledTest.id).where(
             LaboratoryEnabledTest.master_test_id == test_id
         )
-        enabled = (await db.execute(enabled_stmt)).first()
-        if enabled:
-            raise ConflictError(
-                "Cannot delete master test because it is currently enabled in one or more laboratory catalogues. Deactivate it instead."
+        enabled_ids = list((await db.execute(enabled_stmt)).scalars().all())
+        if enabled_ids:
+            if tenant_id is not None:
+                raise ConflictError(
+                    "Cannot delete master test because it is currently enabled in one or more laboratory catalogues. Deactivate it instead."
+                )
+            # Super Admin delete: allow real-time removal of auto-synced lab rows ONLY when
+            # no laboratory transaction, record, snapshot, pricing rule, or policy references them.
+            fk_checks = (
+                sa_text(
+                    "SELECT 1 FROM inward_requested_tests WHERE lab_test_id = ANY(:ids) LIMIT 1"
+                ),
+                sa_text(
+                    "SELECT 1 FROM service_pricing_snapshots WHERE lab_test_id = ANY(:ids) LIMIT 1"
+                ),
+                sa_text(
+                    "SELECT 1 FROM test_pricing_rules WHERE laboratory_enabled_test_id = ANY(:ids) LIMIT 1"
+                ),
+                sa_text("SELECT 1 FROM test_records WHERE lab_test_id = ANY(:ids) LIMIT 1"),
+                sa_text("SELECT 1 FROM test_request_items WHERE lab_test_id = ANY(:ids) LIMIT 1"),
+                sa_text("SELECT 1 FROM validation_policies WHERE lab_test_id = ANY(:ids) LIMIT 1"),
             )
+            for check_stmt in fk_checks:
+                ref_exists = (await db.execute(check_stmt, {"ids": enabled_ids})).first()
+                if ref_exists:
+                    raise ConflictError(
+                        "Cannot delete master test because it is referenced by existing laboratory records or pricing rules. Deactivate it instead."
+                    )
+            await db.execute(
+                sa_delete(LaboratoryEnabledTest).where(LaboratoryEnabledTest.id.in_(enabled_ids))
+            )
+            await db.flush()
 
         before_state = {
             "code": test.code,
@@ -573,6 +618,38 @@ class MasterTestService:
         await cls._detach_auto_datasheet_templates_before_delete(db, test)
         await db.delete(test)
         await db.flush()
+
+    @classmethod
+    async def _propagate_master_test_to_labs(
+        cls,
+        db: AsyncSession,
+        master_test: MasterTest,
+        *,
+        sync_is_active: bool = False,
+        sync_tat: bool = False,
+    ) -> int:
+        """Propagates platform MasterTest active/TAT edits in real time across all labs."""
+        from sqlalchemy import update as sa_update
+
+        from app.infrastructure.db.rls import set_super_admin_context
+        from app.modules.catalogues.models import LaboratoryEnabledTest
+
+        values: dict[str, Any] = {}
+        if sync_is_active:
+            values["is_enabled"] = master_test.is_active
+        if sync_tat:
+            values["turnaround_days"] = max(1, int((master_test.turnaround_time_hours or 24) // 24))
+        if not values:
+            return 0
+
+        await set_super_admin_context(db, True)
+        res = await db.execute(
+            sa_update(LaboratoryEnabledTest)
+            .where(LaboratoryEnabledTest.master_test_id == master_test.id)
+            .values(**values)
+        )
+        await db.flush()
+        return int(res.rowcount or 0)
 
     @classmethod
     async def _unlink_auto_datasheet_template(

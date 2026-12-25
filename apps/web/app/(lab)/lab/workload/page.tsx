@@ -162,17 +162,17 @@ export default function WorkloadConsolePage() {
             <div className="flex items-start gap-3">
               <Link
                 href="/lab/test-requests"
-                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+                className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted transition-colors shrink-0"
                 title="Back to Test Requests & Dispatch Console"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
               </Link>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-ink">
                   Section Workload & Capacity Management
                 </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-sm text-ink-muted mt-1">
                   Technician capacity monitoring, load-band classification, and automated workload
                   rebalancing.
                 </p>
@@ -182,7 +182,7 @@ export default function WorkloadConsolePage() {
               <select
                 value={selectedSectionId}
                 onChange={(e) => setSelectedSectionId(e.target.value)}
-                className="text-sm px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-slate-900 dark:text-white"
+                className="text-sm px-4 py-2 rounded-lg border border-line-strong bg-white font-semibold text-ink"
               >
                 {sections.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -194,7 +194,7 @@ export default function WorkloadConsolePage() {
               <button
                 onClick={() => loadSectionMetrics(selectedSectionId)}
                 disabled={isLoading}
-                className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-300 dark:border-slate-700"
+                className="p-2 text-ink-muted hover:bg-surface-muted/80 rounded-lg border border-line-strong"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               </button>
@@ -204,60 +204,60 @@ export default function WorkloadConsolePage() {
           {/* KPI Cards Grid */}
           {dashboardData && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <div className="bg-white p-5 rounded-xl border border-line space-y-2">
+                <div className="text-xs font-semibold text-ink-muted flex items-center justify-between">
                   <span>SCHEDULED TODAY</span>
-                  <Activity className="w-4 h-4 text-blue-500" />
+                  <Activity className="w-4 h-4 text-primary" />
                 </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                <div className="text-2xl font-bold text-ink">
                   {dashboardData.scheduled_today_count}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-ink-muted">
                   {dashboardData.upcoming_schedules_count} scheduled in next 7 days
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <div className="bg-white p-5 rounded-xl border border-line space-y-2">
+                <div className="text-xs font-semibold text-ink-muted flex items-center justify-between">
                   <span>IN-PROGRESS / PENDING</span>
-                  <Clock className="w-4 h-4 text-indigo-500" />
+                  <Clock className="w-4 h-4 text-primary" />
                 </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                <div className="text-2xl font-bold text-ink">
                   {dashboardData.in_progress_tests_count}{" "}
-                  <span className="text-xs font-normal text-slate-400">active</span> /{" "}
+                  <span className="text-xs font-normal text-ink-subtle">active</span> /{""}
                   {dashboardData.pending_tests_count}{" "}
-                  <span className="text-xs font-normal text-slate-400">pending</span>
+                  <span className="text-xs font-normal text-ink-subtle">pending</span>
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-ink-muted">
                   {dashboardData.completed_tests_count} completed •{" "}
                   {dashboardData.delayed_tests_count} delayed
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <div className="bg-white p-5 rounded-xl border border-line space-y-2">
+                <div className="text-xs font-semibold text-ink-muted flex items-center justify-between">
                   <span>SECTION ANALYSTS</span>
-                  <Users className="w-4 h-4 text-emerald-500" />
+                  <Users className="w-4 h-4 text-status-success" />
                 </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                <div className="text-2xl font-bold text-ink">
                   {dashboardData.available_technicians_count}{" "}
-                  <span className="text-xs font-normal text-slate-400">available</span> /{" "}
+                  <span className="text-xs font-normal text-ink-subtle">available</span> /{""}
                   {dashboardData.total_technicians_count}
                 </div>
-                <div className="text-xs text-slate-500">Section active staff count</div>
+                <div className="text-xs text-ink-muted">Section active staff count</div>
               </div>
 
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <div className="bg-white p-5 rounded-xl border border-line space-y-2">
+                <div className="text-xs font-semibold text-ink-muted flex items-center justify-between">
                   <span>EQUIPMENT HEALTH</span>
-                  <BarChart3 className="w-4 h-4 text-amber-500" />
+                  <BarChart3 className="w-4 h-4 text-status-warning-ink" />
                 </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                <div className="text-2xl font-bold text-ink">
                   {dashboardData.equipment_available_count}{" "}
-                  <span className="text-xs font-normal text-slate-400">calibrated</span> /{" "}
+                  <span className="text-xs font-normal text-ink-subtle">calibrated</span> /{""}
                   {dashboardData.equipment_total_count}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-ink-muted">
                   {dashboardData.on_hold_tests_count} on-hold tests in section
                 </div>
               </div>
@@ -265,15 +265,15 @@ export default function WorkloadConsolePage() {
           )}
 
           {/* Technician Breakdown Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-blue-500" />
+          <div className="bg-white rounded-xl border border-line p-6 space-y-4">
+            <h2 className="text-base font-semibold text-ink flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
               <span>Analyst / Technician Capacity Breakdown</span>
             </h2>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold uppercase tracking-wider">
+                <thead className="bg-canvas text-ink-muted text-xs font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Technician Name</th>
                     <th className="py-3 px-4">Active Tests</th>
@@ -282,10 +282,10 @@ export default function WorkloadConsolePage() {
                     <th className="py-3 px-4">Load Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {techniciansBreakdown.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-xs text-slate-400">
+                      <td colSpan={5} className="py-6 text-center text-xs text-ink-subtle">
                         No analysts assigned to this section yet.
                       </td>
                     </tr>
@@ -294,27 +294,22 @@ export default function WorkloadConsolePage() {
                       const util = Number(tech.capacity_utilization_percentage) || 0;
                       const isHigh = tech.workload_band === "HIGH" || util > 80;
                       return (
-                        <tr
-                          key={tech.technician_id}
-                          className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
-                        >
-                          <td className="py-3 px-4 font-medium text-slate-900 dark:text-white">
-                            {tech.technician_name}
-                          </td>
+                        <tr key={tech.technician_id} className="hover:bg-canvas/50">
+                          <td className="py-3 px-4 font-medium text-ink">{tech.technician_name}</td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 font-medium">
+                            <span className="px-2 py-0.5 rounded text-xs bg-surface-muted font-medium">
                               {tech.active_assignments_count || 0} tests
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                          <td className="py-3 px-4 text-ink-muted">
                             {((tech.total_scheduled_minutes || 0) / 60).toFixed(1)} hrs (
                             {tech.total_scheduled_minutes || 0}m)
                           </td>
                           <td className="py-3 px-4">
-                            <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden max-w-[120px]">
+                            <div className="w-full bg-surface-muted h-2 rounded-full overflow-hidden max-w-[120px]">
                               <div
                                 className={`h-full rounded-full ${
-                                  isHigh ? "bg-red-500" : "bg-blue-600"
+                                  isHigh ? "bg-status-error" : "bg-primary"
                                 }`}
                                 style={{ width: `${Math.min(util, 100)}%` }}
                               />
@@ -324,8 +319,8 @@ export default function WorkloadConsolePage() {
                             <span
                               className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                                 isHigh
-                                  ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                  ? "bg-status-error-tint text-status-error-ink"
+                                  : "bg-status-success-tint text-status-success-ink"
                               }`}
                             >
                               {tech.workload_band || "NORMAL"} ({util}%)
@@ -341,14 +336,14 @@ export default function WorkloadConsolePage() {
           </div>
 
           {/* Rebalance Suggestions Console */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-xl border border-line p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Shuffle className="w-5 h-5 text-indigo-500" />
+                <h2 className="text-base font-semibold text-ink flex items-center gap-2">
+                  <Shuffle className="w-5 h-5 text-primary" />
                   <span>Automated Load Rebalance Recommendations</span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Algorithmic redistribution to alleviate bottlenecked analysts and prevent test
                   turnaround delays.
                 </p>
@@ -358,7 +353,7 @@ export default function WorkloadConsolePage() {
                 <button
                   onClick={handleApplyRebalance}
                   disabled={isApplyingRebalance}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Shuffle className="w-4 h-4" />
                   <span>{isApplyingRebalance ? "Rebalancing..." : "Apply Rebalance"}</span>
@@ -367,7 +362,7 @@ export default function WorkloadConsolePage() {
             </div>
 
             {suggestions.length === 0 ? (
-              <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 text-xs">
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-status-success-tint border border-status-success/25 text-status-success-ink text-xs">
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <span>
                   Technician allocations are balanced within acceptable variance limits. No
@@ -379,22 +374,22 @@ export default function WorkloadConsolePage() {
                 {suggestions.map((sug, i) => (
                   <div
                     key={i}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-line bg-canvas text-xs"
                   >
                     <div className="space-y-1">
-                      <div className="font-semibold text-slate-900 dark:text-white">
+                      <div className="font-semibold text-ink">
                         {sug.test_id_number} • {sug.test_name} ({sug.estimated_duration_minutes}{" "}
                         mins)
                       </div>
-                      <div className="text-slate-500">{sug.recommendation_reason}</div>
+                      <div className="text-ink-muted">{sug.recommendation_reason}</div>
                     </div>
 
                     <div className="flex items-center gap-3 font-medium">
-                      <span className="px-2 py-1 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
+                      <span className="px-2 py-1 rounded bg-status-error-tint text-status-error-ink">
                         {sug.source_technician_name} ({sug.source_workload_band})
                       </span>
-                      <ArrowRight className="w-4 h-4 text-slate-400" />
-                      <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <ArrowRight className="w-4 h-4 text-ink-subtle" />
+                      <span className="px-2 py-1 rounded bg-status-success-tint text-status-success-ink">
                         {sug.target_technician_name} ({sug.target_workload_band})
                       </span>
                     </div>

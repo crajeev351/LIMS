@@ -7,7 +7,6 @@ import {
   Archive,
   Download,
   FileDiff,
-  FolderArchive,
   GitBranch,
   History,
   Lock,
@@ -28,7 +27,7 @@ export default function LabReportRegisterArchivePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-xs text-slate-500">
+        <div className="min-h-screen flex items-center justify-center text-xs text-ink-muted">
           Loading Report Register &amp; Archive...
         </div>
       }
@@ -265,41 +264,45 @@ function LabReportRegisterArchiveContent() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <FolderArchive className="w-6 h-6 text-[#003EED]" />
-                Report Register, Versioning &amp; Archive
+              <h1 className="text-[22px] font-bold text-ink tracking-[-0.02em]">
+                Report Register &amp; Release
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                Search controlled certificates, trace supersede revision lineage (-R1, -R2), compare
-                snapshots, and enforce ISO 17025 / sample-linked retention schedules.
+              <p className="text-[13px] text-ink-muted mt-0.5">
+                Audit released ULR certificates, issue controlled revisions, and track Customer
+                Portal &amp; Email delivery.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={refreshAll}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Refresh Register
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold bg-status-success-tint text-status-success-ink border border-status-success/20 tabular-nums">
+                {entries.length} REPORTS
+              </span>
+              <button
+                type="button"
+                onClick={refreshAll}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink bg-white border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-ink-muted" />
+                Refresh
+              </button>
+            </div>
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+          <div className="bg-white border border-line rounded-xl p-3 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[220px] relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder="Search ULR, Report #, Job Card, or Customer..."
+                placeholder="Search by Report ID, ULR number, or customer name..."
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-line-strong text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
               />
             </div>
             <select
               value={archiveFilter}
               onChange={(e) => setArchiveFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-line-strong px-2.5 py-1.5 text-xs text-ink bg-white focus:outline-none focus:border-primary"
             >
               <option value="">All Archive States</option>
               {(meta?.archive_statuses || []).map((st) => (
@@ -308,31 +311,33 @@ function LabReportRegisterArchiveContent() {
                 </option>
               ))}
             </select>
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeArchived}
                 onChange={(e) => setIncludeArchived(e.target.checked)}
-                className="rounded border-slate-300 text-[#003EED]"
+                className="rounded border-line-strong text-primary"
               />
-              Include Archived / Hold (Auditor Mode)
+              Include Archived / Hold
             </label>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Register Inventory */}
-            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 space-y-3 h-fit">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Report Register ({entries.length})
-              </h2>
+            <div className="lg:col-span-5 bg-white border border-line rounded-xl overflow-hidden h-fit">
+              <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-ink">
+                  Released Reports ({entries.length})
+                </h2>
+              </div>
               {isRegLoading ? (
-                <p className="text-xs text-slate-400 py-8 text-center">Searching register...</p>
+                <p className="text-xs text-ink-subtle py-8 text-center">Searching register...</p>
               ) : entries.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-ink-subtle py-8 text-center">
                   No reports matched your filter.
                 </p>
               ) : (
-                <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
+                <div className="divide-y divide-line max-h-[680px] overflow-y-auto">
                   {entries.map((item) => {
                     const isSelected = selectedEntry?.report_id === item.report_id;
                     return (
@@ -340,38 +345,42 @@ function LabReportRegisterArchiveContent() {
                         key={item.report_id}
                         type="button"
                         onClick={() => setSelectedReportId(item.report_id)}
-                        className={`w-full text-left p-3 rounded-xl border transition ${
+                        className={`w-full text-left px-4 py-3.5 transition-colors duration-100 ${
                           isSelected
-                            ? "border-[#003EED] bg-blue-50/40 ring-1 ring-[#003EED]/20"
-                            : "border-slate-200 hover:bg-slate-50"
+                            ? "bg-status-info-tint border-l-2 border-l-[#003EED]"
+                            : "hover:bg-canvas"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 truncate">
-                              {item.ulr_number}
+                            <p
+                              className={`font-mono text-xs font-semibold truncate ${
+                                isSelected ? "text-primary" : "text-ink"
+                              }`}
+                            >
+                              {item.current_revision_label || item.report_number}
                             </p>
-                            <p className="text-xs text-slate-600 truncate">
-                              {item.current_revision_label || item.report_number} ·{" "}
+                            <p className="text-[13px] font-semibold text-ink truncate mt-0.5">
                               {item.customer_name || "Customer"}
+                            </p>
+                            <p className="font-mono text-[11px] text-ink-muted truncate mt-0.5">
+                              {item.ulr_number}
                             </p>
                           </div>
                           <div className="flex flex-col items-end gap-1 shrink-0">
-                            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-700">
+                            <span
+                              className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border ${
+                                item.status === "RELEASED"
+                                  ? "bg-status-success-tint text-status-success-ink border-status-success/20"
+                                  : "bg-surface-muted text-ink-muted border-line"
+                              }`}
+                            >
                               {item.status}
                             </span>
-                            <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-blue-50 text-blue-700">
-                              {item.archive_status}
+                            <span className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-surface-muted text-ink-muted">
+                              v{item.current_version_number ?? 1} · {item.archive_status}
                             </span>
                           </div>
-                        </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                          <span>
-                            v{item.current_version_number ?? 1} ({item.versions_count} total)
-                          </span>
-                          {item.retention_until_date && (
-                            <span>Retain until: {item.retention_until_date}</span>
-                          )}
                         </div>
                       </button>
                     );
@@ -383,20 +392,18 @@ function LabReportRegisterArchiveContent() {
             {/* Revision Lineage & Archival Controls */}
             <div className="lg:col-span-7 space-y-6">
               {!selectedEntry ? (
-                <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500">
+                <div className="bg-white border border-line rounded-xl p-12 text-center text-sm text-ink-muted">
                   Select a report to view its revision history, compare versions, or manage archival
                   retention.
                 </div>
               ) : (
                 <>
                   {/* Controlled Revision & Archival Controls */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="bg-white border border-line rounded-xl p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                       <div>
-                        <h2 className="text-base font-bold text-slate-900">
-                          {selectedEntry.ulr_number}
-                        </h2>
-                        <p className="text-xs text-slate-500">
+                        <h2 className="text-base font-bold text-ink">{selectedEntry.ulr_number}</h2>
+                        <p className="text-xs text-ink-muted">
                           Policy: {selectedEntry.retention_policy_code} · Sample Expiry:{" "}
                           {selectedEntry.sample_retention_expiry_date || "N/A"} · Retain Until:{" "}
                           {selectedEntry.retention_until_date || "Calculated on archive"}
@@ -410,53 +417,58 @@ function LabReportRegisterArchiveContent() {
                             onClick={() =>
                               void handleDownloadPdf(selectedEntry.current_version_id!)
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#003EED] text-white text-xs font-semibold hover:bg-[#0031C4] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-700 disabled:opacity-50"
                           >
                             <Download className="w-3.5 h-3.5" /> Download PDF
                           </button>
                         )}
                         {selectedEntry.archive_status === "LEGAL_HOLD" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-status-error-tint text-status-error-ink border border-status-error/25">
                             <Lock className="w-3 h-3" /> LEGAL HOLD
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Create Controlled Revision */}
-                    <div className="border border-amber-200 bg-amber-50/40 rounded-xl p-4 space-y-2.5">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                        <GitBranch className="w-3.5 h-3.5 text-amber-700" />
-                        Create Controlled Revision ({meta?.revision_suffix_pattern || "-R{n}"})
-                      </h3>
+                    {/* Create Controlled Revision (Flat Stitch card) */}
+                    <div className="border border-line bg-canvas rounded-xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                          <GitBranch className="w-3.5 h-3.5 text-ink-muted" />
+                          Controlled Revision ({meta?.revision_suffix_pattern || "-R{n}"})
+                        </h3>
+                        <span className="font-mono text-[11px] text-ink-subtle">
+                          ISO/IEC 17025 §7.8.8
+                        </span>
+                      </div>
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           placeholder="Mandatory reason for controlled revision..."
                           value={revisionReason}
                           onChange={(e) => setRevisionReason(e.target.value)}
-                          className="flex-1 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs"
+                          className="flex-1 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary"
                         />
                         <button
                           type="button"
                           onClick={handleCreateRevision}
                           disabled={isBusy}
-                          className="px-4 py-1.5 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                          className="px-3.5 py-1.5 text-xs font-medium bg-white text-ink border border-line-strong rounded-lg hover:border-primary hover:text-primary disabled:opacity-50 transition-colors"
                         >
-                          Create Revision
+                          Issue Revision
                         </button>
                       </div>
                     </div>
 
                     {/* Customer Delivery & Notification Audit (L8.11) */}
                     {selectedEntry.status === "RELEASED" && (
-                      <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+                      <div className="border border-line bg-white rounded-xl p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                            <Send className="w-3.5 h-3.5 text-[#003EED]" />
-                            Customer Portal &amp; Email Delivery ({deliveryHistory?.total || 0})
+                          <h3 className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                            <Send className="w-3.5 h-3.5 text-ink-muted" />
+                            Delivery &amp; Dispatch Status ({deliveryHistory?.total || 0})
                           </h3>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-ink-muted">
                             Auto-published on release
                           </span>
                         </div>
@@ -466,15 +478,15 @@ function LabReportRegisterArchiveContent() {
                             placeholder="Optional override recipient email..."
                             value={deliveryEmail}
                             onChange={(e) => setDeliveryEmail(e.target.value)}
-                            className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                            className="flex-1 rounded-lg border border-line-strong px-3 py-1.5 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary"
                           />
                           <button
                             type="button"
                             onClick={handleDispatchDelivery}
                             disabled={isBusy}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white text-primary border border-primary/30 rounded-lg hover:bg-status-info-tint disabled:opacity-50 transition-colors"
                           >
-                            <Send className="w-3 h-3" /> Send / Resend to Customer
+                            <Send className="w-3 h-3" /> Send / Resend Notification
                           </button>
                         </div>
                         {(deliveryHistory?.items.length || 0) > 0 && (
@@ -482,9 +494,9 @@ function LabReportRegisterArchiveContent() {
                             {deliveryHistory!.items.map((dl) => (
                               <div
                                 key={dl.id}
-                                className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200"
+                                className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded bg-canvas border border-line"
                               >
-                                <span className="font-medium text-slate-800">
+                                <span className="font-medium text-ink">
                                   {dl.delivery_channel}
                                   {dl.recipient_address ? ` -> ${dl.recipient_address}` : ""}
                                 </span>
@@ -492,8 +504,8 @@ function LabReportRegisterArchiveContent() {
                                   className={`px-1.5 py-0.5 rounded font-semibold ${
                                     dl.delivery_status === "ACKNOWLEDGED" ||
                                     dl.delivery_status === "SENT"
-                                      ? "bg-emerald-100 text-emerald-800"
-                                      : "bg-amber-100 text-amber-800"
+                                      ? "bg-status-success-tint text-status-success-ink"
+                                      : "bg-status-warning-tint text-status-warning-ink"
                                   }`}
                                 >
                                   {dl.delivery_status}
@@ -506,16 +518,16 @@ function LabReportRegisterArchiveContent() {
                     )}
 
                     {/* Retention & Archival Management */}
-                    <div className="border border-slate-200 rounded-xl p-4 space-y-3">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                        <Archive className="w-3.5 h-3.5 text-[#003EED]" />
+                    <div className="border border-line rounded-xl p-4 space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <Archive className="w-3.5 h-3.5 text-primary" />
                         Retention Schedule &amp; Archival Status
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <select
                           value={retentionPolicyCode}
                           onChange={(e) => setRetentionPolicyCode(e.target.value)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs"
                         >
                           {(meta?.retention_policies || []).map((pol) => (
                             <option key={pol.code} value={pol.code}>
@@ -526,7 +538,7 @@ function LabReportRegisterArchiveContent() {
                         <select
                           value={archiveStatusChoice}
                           onChange={(e) => setArchiveStatusChoice(e.target.value)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                          className="rounded-lg border border-line px-2.5 py-1.5 text-xs"
                         >
                           {(meta?.archive_statuses || []).map((st) => (
                             <option key={st.code} value={st.code}>
@@ -541,13 +553,13 @@ function LabReportRegisterArchiveContent() {
                           placeholder="Archival / legal hold justification..."
                           value={archiveReason}
                           onChange={(e) => setArchiveReason(e.target.value)}
-                          className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                          className="flex-1 rounded-lg border border-line px-3 py-1.5 text-xs"
                         />
                         <button
                           type="button"
                           onClick={handleUpdateRetention}
                           disabled={isBusy}
-                          className="px-4 py-1.5 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0031C4] disabled:opacity-50"
+                          className="px-4 py-1.5 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                         >
                           Apply Archival Policy
                         </button>
@@ -556,10 +568,10 @@ function LabReportRegisterArchiveContent() {
                   </div>
 
                   {/* Version Lineage & Side-by-Side Comparison */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="bg-white border border-line rounded-xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                        <History className="w-4 h-4 text-[#003EED]" />
+                      <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
+                        <History className="w-4 h-4 text-primary" />
                         Immutable Revision Lineage ({versionHistory?.versions.length || 0})
                       </h3>
                       {(versionHistory?.versions.length || 0) >= 2 && (
@@ -567,7 +579,7 @@ function LabReportRegisterArchiveContent() {
                           <select
                             value={compareA}
                             onChange={(e) => setCompareA(e.target.value)}
-                            className="rounded border border-slate-200 px-2 py-1 text-xs"
+                            className="rounded border border-line px-2 py-1 text-xs"
                           >
                             {(versionHistory?.versions || []).map((v) => (
                               <option key={v.version_id} value={v.version_id}>
@@ -575,11 +587,11 @@ function LabReportRegisterArchiveContent() {
                               </option>
                             ))}
                           </select>
-                          <span className="text-xs text-slate-400">vs</span>
+                          <span className="text-xs text-ink-subtle">vs</span>
                           <select
                             value={compareB}
                             onChange={(e) => setCompareB(e.target.value)}
-                            className="rounded border border-slate-200 px-2 py-1 text-xs"
+                            className="rounded border border-line px-2 py-1 text-xs"
                           >
                             {(versionHistory?.versions || []).map((v) => (
                               <option key={v.version_id} value={v.version_id}>
@@ -590,7 +602,7 @@ function LabReportRegisterArchiveContent() {
                           <button
                             type="button"
                             onClick={handleCompare}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-ink text-white rounded hover:bg-ink"
                           >
                             <FileDiff className="w-3 h-3" /> Compare
                           </button>
@@ -602,29 +614,29 @@ function LabReportRegisterArchiveContent() {
                       {(versionHistory?.versions || []).map((v) => (
                         <div
                           key={v.version_id}
-                          className="p-3 rounded-lg border border-slate-200 bg-slate-50/60 text-xs flex flex-col gap-1"
+                          className="p-3 rounded-lg border border-line bg-canvas text-xs flex flex-col gap-1"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-semibold text-ink">
                               v{v.version_number} —{" "}
                               {v.revision_number_label || selectedEntry.report_number}
                             </span>
                             <div className="flex items-center gap-1.5">
                               {v.is_superseded && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                                <span className="px-1.5 py-0.5 rounded bg-status-warning-tint text-status-warning-ink text-[10px] font-semibold">
                                   SUPERSEDED
                                 </span>
                               )}
-                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-muted text-ink text-[10px] font-semibold">
                                 {v.status}
                               </span>
                             </div>
                           </div>
                           {v.amendment_reason && (
-                            <p className="text-slate-600">Reason: {v.amendment_reason}</p>
+                            <p className="text-ink-muted">Reason: {v.amendment_reason}</p>
                           )}
                           {v.pdf_hash_sha256 && (
-                            <p className="font-mono text-[10px] text-slate-400 truncate">
+                            <p className="font-mono text-[10px] text-ink-subtle truncate">
                               PDF SHA-256: {v.pdf_hash_sha256}
                             </p>
                           )}
@@ -633,14 +645,14 @@ function LabReportRegisterArchiveContent() {
                     </div>
 
                     {comparison && (
-                      <div className="border-t border-slate-200 pt-3 space-y-2 text-xs">
-                        <p className="font-semibold text-slate-800">
+                      <div className="border-t border-line pt-3 space-y-2 text-xs">
+                        <p className="font-semibold text-ink">
                           Comparison Diff (HTML Changed: {comparison.html_changed ? "Yes" : "No"} ·
                           Snapshot Changed: {comparison.snapshot_changed ? "Yes" : "No"})
                         </p>
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left border border-slate-200">
-                            <thead className="bg-slate-50 text-[11px] text-slate-600">
+                          <table className="w-full text-left border border-line">
+                            <thead className="bg-canvas text-[11px] text-ink-muted">
                               <tr>
                                 <th className="p-2 border-b">Field</th>
                                 <th className="p-2 border-b">
@@ -656,7 +668,9 @@ function LabReportRegisterArchiveContent() {
                                 (d) => (
                                   <tr
                                     key={d.field}
-                                    className={d.changed ? "bg-amber-50/50 font-medium" : ""}
+                                    className={
+                                      d.changed ? "bg-status-warning-tint/50 font-medium" : ""
+                                    }
                                   >
                                     <td className="p-2 border-b">{d.field}</td>
                                     <td className="p-2 border-b font-mono text-[11px]">
@@ -676,16 +690,16 @@ function LabReportRegisterArchiveContent() {
                   </div>
 
                   {/* ISO/IEC 17025 Audit Trail & Tamper-Evident Export (L8.13) */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="bg-white border border-line rounded-xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                          <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                        <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-status-success-ink" />
                           ISO/IEC 17025 Compliance Audit Trail ({auditTrail?.total_events || 0}{" "}
                           events)
                         </h3>
                         {auditTrail && (
-                          <p className="text-[11px] font-mono text-slate-500 mt-0.5 truncate max-w-xl">
+                          <p className="text-[11px] font-mono text-ink-muted mt-0.5 truncate max-w-xl">
                             {auditTrail.hash_chain_algorithm} Bundle Seal:{" "}
                             {auditTrail.bundle_sha256}
                           </p>
@@ -696,7 +710,7 @@ function LabReportRegisterArchiveContent() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleExportAudit("json")}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#003EED] text-white text-xs font-semibold hover:bg-[#0031C4] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-700 disabled:opacity-50"
                         >
                           <Download className="w-3.5 h-3.5" /> Export JSON
                         </button>
@@ -704,7 +718,7 @@ function LabReportRegisterArchiveContent() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleExportAudit("csv")}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line bg-white text-ink text-xs font-semibold hover:bg-surface-subtle disabled:opacity-50"
                         >
                           <Download className="w-3.5 h-3.5" /> Export CSV
                         </button>
@@ -716,17 +730,17 @@ function LabReportRegisterArchiveContent() {
                         {auditTrail!.timeline.map((ev) => (
                           <div
                             key={`${ev.sequence}-${ev.event_hash}`}
-                            className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs space-y-1"
+                            className="p-2.5 rounded-lg border border-line bg-canvas text-xs space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-slate-900">
+                              <span className="font-semibold text-ink">
                                 #{ev.sequence} [{ev.category}] {ev.summary}
                               </span>
-                              <span className="text-[11px] text-slate-500 shrink-0">
+                              <span className="text-[11px] text-ink-muted shrink-0">
                                 {new Date(ev.timestamp).toLocaleString()}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <div className="flex items-center justify-between text-[10px] text-ink-muted font-mono">
                               <span>
                                 Actor: {ev.actor_name || "System"} · Source: {ev.source_table}
                               </span>

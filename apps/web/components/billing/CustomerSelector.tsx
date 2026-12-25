@@ -50,7 +50,7 @@ export function CustomerSelector({
       onChange={(e) => onChange(e.target.value)}
       required={required}
       disabled={isLoading}
-      className={`w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 ${className}`}
+      className={`w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-medium text-ink ${className}`}
     >
       <option value="">{includeAllOption ? allLabel : "Select customer..."}</option>
       {customers.map((c) => (

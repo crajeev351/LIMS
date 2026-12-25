@@ -231,13 +231,13 @@ export default function GstConfigurationPage() {
       backLabel="Accounts Dashboard"
     >
       {/* Tax Configurations */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="space-y-4 rounded-2xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-ink">
               Tax Rate Configurations &amp; GST Rules (CGST / SGST / IGST)
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-ink-muted">
               Active GST supply rules applied to lab testing quotations, proformas, and invoices.
             </p>
           </div>
@@ -247,27 +247,27 @@ export default function GstConfigurationPage() {
           {(taxQ.data || []).map((cfg) => (
             <div
               key={cfg.id}
-              className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs"
+              className="space-y-2.5 rounded-xl border border-line bg-canvas px-3.5 py-3 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-ink">
                     {cfg.code} — {cfg.name} (v{cfg.version})
                   </span>
-                  <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                  <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
                     Regime: {cfg.tax_regime}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       cfg.is_active
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-amber-100 text-amber-800"
+                        ? "bg-status-success-tint text-status-success-ink"
+                        : "bg-status-warning-tint text-status-warning-ink"
                     }`}
                   >
                     {cfg.is_active ? "Active" : "Inactive"}
                   </span>
                   {cfg.validated_by_professional_name && (
-                    <span className="text-emerald-700">
+                    <span className="text-status-success-ink">
                       Validated: {cfg.validated_by_professional_name}
                     </span>
                   )}
@@ -277,7 +277,7 @@ export default function GstConfigurationPage() {
                     type="button"
                     onClick={() => setTaxConfirmTarget({ cfg, activate: !cfg.is_active })}
                     className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold ${
-                      cfg.is_active ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"
+                      cfg.is_active ? "bg-status-error text-white" : "bg-status-success text-white"
                     }`}
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
@@ -298,13 +298,13 @@ export default function GstConfigurationPage() {
                     return (
                       <div
                         key={rule.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2"
                       >
                         <div>
-                          <div className="font-mono text-[11px] font-bold text-slate-900">
+                          <div className="font-mono text-[11px] font-bold text-ink">
                             {rule.supply_category}
                           </div>
-                          <div className="text-[11px] text-slate-600">
+                          <div className="text-[11px] text-ink-muted">
                             {rateSummary}
                             {rule.is_reverse_charge ? " • RCM" : ""}
                           </div>
@@ -313,8 +313,8 @@ export default function GstConfigurationPage() {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               rule.is_active
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-slate-100 text-slate-500"
+                                ? "bg-status-success-tint text-status-success-ink"
+                                : "bg-surface-muted text-ink-muted"
                             }`}
                           >
                             {rule.is_active ? "Active" : "Off"}
@@ -325,7 +325,7 @@ export default function GstConfigurationPage() {
                               onClick={() =>
                                 toggleRuleMut.mutate({ id: rule.id, is_active: !rule.is_active })
                               }
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                              className="rounded border border-line bg-canvas px-2 py-0.5 text-[10px] font-semibold text-ink-muted hover:bg-surface-muted/80"
                             >
                               {rule.is_active ? "Disable" : "Enable"}
                             </button>
@@ -336,7 +336,7 @@ export default function GstConfigurationPage() {
                   })}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-[11px] text-slate-500">
+                <div className="rounded-lg border border-dashed border-line-strong bg-white px-3 py-2 text-[11px] text-ink-muted">
                   No GST supply rules defined on this regime yet. Add a rule below.
                 </div>
               )}
@@ -350,12 +350,12 @@ export default function GstConfigurationPage() {
               e.preventDefault();
               addRuleMut.mutate();
             }}
-            className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 md:grid-cols-6"
+            className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-canvas p-3 md:grid-cols-6"
           >
             <select
               value={ruleConfigId || taxQ.data?.[0]?.id || ""}
               onChange={(e) => setRuleConfigId(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs md:col-span-2"
+              className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs md:col-span-2"
             >
               {(taxQ.data || []).map((cfg) => (
                 <option key={cfg.id} value={cfg.id}>
@@ -366,7 +366,7 @@ export default function GstConfigurationPage() {
             <select
               value={ruleCategory}
               onChange={(e) => setRuleCategory(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs"
+              className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs"
             >
               <option value="INTRA_STATE">Intra-State (CGST + SGST)</option>
               <option value="INTER_STATE">Inter-State (IGST)</option>
@@ -382,7 +382,7 @@ export default function GstConfigurationPage() {
                   value={cgstRate}
                   onChange={(e) => setCgstRate(e.target.value)}
                   placeholder="CGST %"
-                  className="w-1/2 rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs"
+                  className="w-1/2 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs"
                 />
                 <input
                   type="number"
@@ -390,7 +390,7 @@ export default function GstConfigurationPage() {
                   value={sgstRate}
                   onChange={(e) => setSgstRate(e.target.value)}
                   placeholder="SGST %"
-                  className="w-1/2 rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs"
+                  className="w-1/2 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs"
                 />
               </div>
             ) : ruleCategory === "INTER_STATE" ? (
@@ -400,14 +400,14 @@ export default function GstConfigurationPage() {
                 value={igstRate}
                 onChange={(e) => setIgstRate(e.target.value)}
                 placeholder="IGST %"
-                className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs"
               />
             ) : (
-              <div className="flex items-center rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-500">
+              <div className="flex items-center rounded-xl border border-line bg-white px-2.5 py-2 text-[11px] font-semibold text-ink-muted">
                 Zero-Rated (0.00%)
               </div>
             )}
-            <label className="inline-flex items-center gap-1.5 px-2 text-xs text-slate-700">
+            <label className="inline-flex items-center gap-1.5 px-2 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={ruleActive}
@@ -418,7 +418,7 @@ export default function GstConfigurationPage() {
             <button
               type="submit"
               disabled={addRuleMut.isPending}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add GST Rule</span>
@@ -429,8 +429,8 @@ export default function GstConfigurationPage() {
 
       {/* HSN/SAC & GSTIN Checker */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">HSN / SAC Master</h2>
+        <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+          <h2 className="text-sm font-bold text-ink">HSN / SAC Master</h2>
           {hasPermission("Billing:configure:all") && (
             <form
               onSubmit={(e) => {
@@ -442,7 +442,7 @@ export default function GstConfigurationPage() {
               <select
                 value={hsnType}
                 onChange={(e) => setHsnType(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                className="rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs"
               >
                 <option value="SAC">SAC</option>
                 <option value="HSN">HSN</option>
@@ -453,7 +453,7 @@ export default function GstConfigurationPage() {
                 onChange={(e) => setHsnCode(e.target.value)}
                 required
                 placeholder="Code"
-                className="rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-mono"
+                className="rounded-xl border border-line-strong px-2.5 py-2 text-xs font-mono"
               />
               <input
                 type="text"
@@ -461,11 +461,11 @@ export default function GstConfigurationPage() {
                 onChange={(e) => setHsnDesc(e.target.value)}
                 required
                 placeholder="Description"
-                className="rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                className="rounded-xl border border-line-strong px-2.5 py-2 text-xs"
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add</span>
@@ -476,7 +476,7 @@ export default function GstConfigurationPage() {
             {(hsnQ.data || []).map((h) => (
               <div
                 key={h.id}
-                className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
               >
                 <span>
                   <strong className="font-mono">{h.code}</strong> ({h.code_type}) — {h.description}
@@ -489,7 +489,7 @@ export default function GstConfigurationPage() {
                     <button
                       type="button"
                       onClick={() => toggleHsnMut.mutate({ id: h.id, is_active: !h.is_active })}
-                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                      className="inline-flex items-center gap-1 rounded border border-line bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-muted"
                     >
                       <Power className="h-3 w-3" />
                       <span>{h.is_active ? "Disable" : "Enable"}</span>
@@ -501,28 +501,30 @@ export default function GstConfigurationPage() {
           </div>
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">GSTIN Checksum Validator</h2>
+        <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+          <h2 className="text-sm font-bold text-ink">GSTIN Checksum Validator</h2>
           <div className="flex gap-2">
             <input
               type="text"
               value={gstinInput}
               onChange={(e) => setGstinInput(e.target.value)}
               placeholder="Enter 15-character GSTIN to validate Mod-36 checksum"
-              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase"
+              className="flex-1 rounded-xl border border-line-strong px-3 py-2 text-xs font-mono uppercase"
             />
             <button
               type="button"
               onClick={() => validateGstinMut.mutate()}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
             >
               Validate
             </button>
           </div>
           {gstinResult && (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas p-3 text-xs">
               <CheckCircle2
-                className={`h-4 w-4 ${gstinResult.is_valid ? "text-emerald-600" : "text-rose-600"}`}
+                className={`h-4 w-4 ${
+                  gstinResult.is_valid ? "text-status-success" : "text-status-error"
+                }`}
               />
               <span>
                 {gstinResult.is_valid
@@ -535,14 +537,14 @@ export default function GstConfigurationPage() {
       </div>
 
       {/* Financial Periods */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Financial Periods &amp; Period Locks</h2>
+          <h2 className="text-sm font-bold text-ink">Financial Periods &amp; Period Locks</h2>
           {hasPermission("Billing:configure:all") && (
             <button
               type="button"
               onClick={() => genPeriodsMut.mutate()}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+              className="rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink"
             >
               Generate FY Monthly Periods
             </button>
@@ -552,13 +554,13 @@ export default function GstConfigurationPage() {
           {(periodsQ.data || []).map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+              className="flex items-center justify-between rounded-xl border border-line bg-canvas p-3 text-xs"
             >
               <div>
-                <div className="font-mono font-bold text-slate-900">
+                <div className="font-mono font-bold text-ink">
                   {p.period_code} ({p.financial_year_label})
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-ink-muted">
                   {formatDate(p.period_start, settings)} – {formatDate(p.period_end, settings)}
                 </div>
                 <div className="mt-1">
@@ -574,7 +576,7 @@ export default function GstConfigurationPage() {
                       action: p.status === "OPEN" ? "CLOSE" : "REOPEN",
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink"
                 >
                   {p.status === "OPEN" ? (
                     <Lock className="h-3 w-3" />

@@ -232,13 +232,13 @@ export default function LabSettingsPage() {
       >
         <div className="max-w-7xl mx-auto space-y-6 p-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <Settings className="w-6 h-6 text-blue-600" />
+              <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
+                <Settings className="w-6 h-6 text-primary" />
                 Laboratory Settings & Numbering Configuration
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Manage organization profile, NABL accreditation metadata, localization, and atomic
                 sequential numbering rules.
               </p>
@@ -250,7 +250,7 @@ export default function LabSettingsPage() {
                 refetchSequences();
               }}
               disabled={isSettingsFetching}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSettingsFetching ? "animate-spin" : ""}`} />
               Refresh
@@ -258,14 +258,14 @@ export default function LabSettingsPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center border-b border-slate-200 gap-2">
+          <div className="flex items-center border-b border-line gap-2">
             <button
               type="button"
               onClick={() => setActiveTab("profile")}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
                 activeTab === "profile"
-                  ? "border-blue-600 text-blue-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >
               <Building2 className="w-4 h-4" />
@@ -276,8 +276,8 @@ export default function LabSettingsPage() {
               onClick={() => setActiveTab("operations")}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
                 activeTab === "operations"
-                  ? "border-blue-600 text-blue-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >
               <Award className="w-4 h-4" />
@@ -288,8 +288,8 @@ export default function LabSettingsPage() {
               onClick={() => setActiveTab("numbering")}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
                 activeTab === "numbering"
-                  ? "border-blue-600 text-blue-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >
               <FileDigit className="w-4 h-4" />
@@ -300,14 +300,14 @@ export default function LabSettingsPage() {
           {/* Tab 1: Organization Profile */}
           {activeTab === "profile" && (
             <form onSubmit={handleSaveProfile} className="space-y-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
+              <div className="bg-white p-6 rounded-2xl border border-line space-y-5">
+                <h3 className="text-base font-bold text-ink border-b border-line pb-3">
                   Laboratory Business Identity
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Display / Trade Name *
                     </label>
                     <input
@@ -315,11 +315,11 @@ export default function LabSettingsPage() {
                       required
                       value={profileForm.name}
                       onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Registered Legal Entity Name *
                     </label>
                     <input
@@ -329,14 +329,14 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, legal_name: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       GSTIN (15 Digits)
                     </label>
                     <input
@@ -346,11 +346,11 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, gst_number: e.target.value.toUpperCase() })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono uppercase"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Permanent Account Number (PAN)
                     </label>
                     <input
@@ -360,14 +360,14 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, pan_number: e.target.value.toUpperCase() })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono uppercase"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono uppercase"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Official Contact Phone *
                     </label>
                     <input
@@ -377,11 +377,11 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, contact_number: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Official Email *
                     </label>
                     <input
@@ -391,11 +391,11 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, official_email: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Website URL
                     </label>
                     <input
@@ -403,18 +403,18 @@ export default function LabSettingsPage() {
                       placeholder="https://..."
                       value={profileForm.website}
                       onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                 </div>
 
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 pt-3">
+                <h3 className="text-base font-bold text-ink border-b border-line pb-3 pt-3">
                   Physical Testing Facility Address
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Address Line 1 *
                     </label>
                     <input
@@ -424,11 +424,11 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, address_line1: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Address Line 2 (Optional)
                     </label>
                     <input
@@ -437,14 +437,14 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, address_line2: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       City *
                     </label>
                     <input
@@ -452,11 +452,11 @@ export default function LabSettingsPage() {
                       required
                       value={profileForm.city}
                       onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       State *
                     </label>
                     <input
@@ -464,11 +464,11 @@ export default function LabSettingsPage() {
                       required
                       value={profileForm.state}
                       onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       PIN Code *
                     </label>
                     <input
@@ -476,11 +476,11 @@ export default function LabSettingsPage() {
                       required
                       value={profileForm.pincode}
                       onChange={(e) => setProfileForm({ ...profileForm, pincode: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Country *
                     </label>
                     <input
@@ -488,16 +488,16 @@ export default function LabSettingsPage() {
                       required
                       value={profileForm.country}
                       onChange={(e) => setProfileForm({ ...profileForm, country: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-4 border-t border-slate-200">
+                <div className="flex justify-end pt-4 border-t border-line">
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-xl transition disabled:opacity-50"
                   >
                     <Save className="w-4 h-4" />
                     {isSaving ? "Saving Changes..." : "Save Profile Details"}
@@ -511,21 +511,21 @@ export default function LabSettingsPage() {
           {activeTab === "operations" && (
             <form onSubmit={handleSaveOperations} className="space-y-6">
               {/* Regional & Localization Preferences */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-blue-600" />
+              <div className="bg-white p-6 rounded-2xl border border-line space-y-5">
+                <h3 className="text-base font-bold text-ink border-b border-line pb-3 flex items-center gap-2">
+                  <Globe className="w-5 h-5 text-primary" />
                   Regional & Localization Preferences
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Timezone
                     </label>
                     <select
                       value={opsForm.timezone}
                       onChange={(e) => setOpsForm({ ...opsForm, timezone: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.timezones || [
@@ -541,13 +541,13 @@ export default function LabSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Date Format
                     </label>
                     <select
                       value={opsForm.date_format}
                       onChange={(e) => setOpsForm({ ...opsForm, date_format: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.date_formats || [
@@ -563,13 +563,13 @@ export default function LabSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Time Format
                     </label>
                     <select
                       value={opsForm.time_format}
                       onChange={(e) => setOpsForm({ ...opsForm, time_format: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.time_formats || [
@@ -585,7 +585,7 @@ export default function LabSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Fiscal Year Start Month
                     </label>
                     <select
@@ -596,7 +596,7 @@ export default function LabSettingsPage() {
                           financial_year_start_month: Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.fiscal_year_start_months || [
@@ -614,13 +614,13 @@ export default function LabSettingsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Base Operational Currency
                     </label>
                     <select
                       value={opsForm.currency_code}
                       onChange={(e) => setOpsForm({ ...opsForm, currency_code: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.currencies || [
@@ -636,7 +636,7 @@ export default function LabSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Equipment Calibration Restriction Governance Mode
                     </label>
                     <select
@@ -644,7 +644,7 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setOpsForm({ ...opsForm, equipment_restriction_mode: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     >
                       {(
                         optionsData?.equipment_restriction_modes || [
@@ -663,15 +663,15 @@ export default function LabSettingsPage() {
               </div>
 
               {/* NABL ISO/IEC 17025 Accreditation */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                  <Award className="w-5 h-5 text-emerald-600" />
+              <div className="bg-white p-6 rounded-2xl border border-line space-y-5">
+                <h3 className="text-base font-bold text-ink border-b border-line pb-3 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-status-success" />
                   NABL ISO/IEC 17025 Accreditation & Quality Signatures
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       NABL Certificate / Accreditation Number
                     </label>
                     <input
@@ -681,18 +681,18 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setOpsForm({ ...opsForm, nabl_accreditation_number: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Accreditation Valid Until Date
                     </label>
                     <input
                       type="date"
                       value={opsForm.nabl_valid_until}
                       onChange={(e) => setOpsForm({ ...opsForm, nabl_valid_until: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                     />
                   </div>
                 </div>
@@ -706,11 +706,11 @@ export default function LabSettingsPage() {
                       onChange={(e) =>
                         setOpsForm({ ...opsForm, digital_signature_enabled: e.target.checked })
                       }
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                     />
                     <label
                       htmlFor="digital_sig"
-                      className="text-xs font-semibold text-slate-700 select-none"
+                      className="text-xs font-semibold text-ink-muted select-none"
                     >
                       Enable Cryptographic Digital Signatures on Approved Test Reports
                     </label>
@@ -727,22 +727,22 @@ export default function LabSettingsPage() {
                           qr_code_verification_enabled: e.target.checked,
                         })
                       }
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                     />
                     <label
                       htmlFor="qr_code"
-                      className="text-xs font-semibold text-slate-700 select-none"
+                      className="text-xs font-semibold text-ink-muted select-none"
                     >
                       Embed Public Anti-Tamper Verification QR Code on Issued Test Certificates
                     </label>
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-4 border-t border-slate-200">
+                <div className="flex justify-end pt-4 border-t border-line">
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-xl transition disabled:opacity-50"
                   >
                     <Save className="w-4 h-4" />
                     {isSaving ? "Saving Settings..." : "Save Operational Preferences"}
@@ -756,8 +756,8 @@ export default function LabSettingsPage() {
           {activeTab === "numbering" && (
             <div className="space-y-6">
               {/* Entity Selector Bar */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-600 mr-2 flex items-center gap-1">
+              <div className="bg-white p-4 rounded-xl border border-line flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-ink-muted mr-2 flex items-center gap-1">
                   <FileDigit className="w-3.5 h-3.5" /> Entity Sequence:
                 </span>
                 {(
@@ -778,8 +778,8 @@ export default function LabSettingsPage() {
                     onClick={() => setSelectedEntity(ent)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition ${
                       selectedEntity === ent
-                        ? "bg-blue-600 text-white shadow-xs"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-primary text-white "
+                        : "bg-surface-muted text-ink-muted hover:bg-surface-muted"
                     }`}
                   >
                     {ent}
@@ -788,31 +788,31 @@ export default function LabSettingsPage() {
               </div>
 
               {/* Live Dry-Run Preview Card */}
-              <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-white p-5 rounded-2xl border border-blue-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="bg-surface-subtle p-5 rounded-xl border border-line flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-blue-600 text-white rounded-xl shadow-xs">
+                  <div className="p-2.5 bg-primary text-white rounded-xl ">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
+                    <span className="text-[11px] font-semibold text-primary uppercase tracking-wider block">
                       Atomic Dry-Run Simulation Preview ({selectedEntity})
                     </span>
-                    <div className="text-xl font-bold font-mono text-slate-900 mt-0.5">
+                    <div className="text-xl font-bold font-mono text-ink mt-0.5">
                       {previewData ? previewData.formatted_preview : "Calculating..."}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="text-right text-xs text-slate-600 font-mono bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                  <div className="text-right text-xs text-ink-muted font-mono bg-white px-3 py-1.5 rounded-lg border border-line">
                     Next Sequence Counter:{" "}
-                    <span className="font-bold text-blue-600">{previewData?.next_number || 1}</span>
+                    <span className="font-bold text-primary">{previewData?.next_number || 1}</span>
                   </div>
                   <button
                     type="button"
                     onClick={fetchPreview}
                     disabled={isPreviewLoading}
-                    className="p-2 bg-white text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 transition"
+                    className="p-2 bg-white text-ink-muted hover:text-ink border border-line-strong rounded-lg  hover:bg-surface-subtle transition"
                     title="Refresh Preview"
                   >
                     <RefreshCw className={`w-4 h-4 ${isPreviewLoading ? "animate-spin" : ""}`} />
@@ -822,14 +822,14 @@ export default function LabSettingsPage() {
 
               {/* Sequence Configuration Form */}
               <form onSubmit={handleSaveSequence} className="space-y-4">
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                  <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
+                <div className="bg-white p-6 rounded-2xl border border-line space-y-4">
+                  <h3 className="text-base font-bold text-ink border-b border-line pb-3">
                     Configure Format Rules for {selectedEntity}
                   </h3>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Prefix Template Pattern *
                       </label>
                       <input
@@ -837,19 +837,19 @@ export default function LabSettingsPage() {
                         required
                         value={seqForm.prefix}
                         onChange={(e) => setSeqForm({ ...seqForm, prefix: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono"
                         placeholder="e.g. IMP/SMP/{FY}/"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Suffix (Optional)
                       </label>
                       <input
                         type="text"
                         value={seqForm.suffix}
                         onChange={(e) => setSeqForm({ ...seqForm, suffix: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono"
                         placeholder="e.g. -NABL"
                       />
                     </div>
@@ -857,7 +857,7 @@ export default function LabSettingsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Digit Zero-Padding Length (e.g. 5 &rarr; 00001)
                       </label>
                       <input
@@ -869,12 +869,12 @@ export default function LabSettingsPage() {
                         onChange={(e) =>
                           setSeqForm({ ...seqForm, padding_length: Number(e.target.value) })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white font-mono"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Periodic Rollover / Reset Frequency
                       </label>
                       <select
@@ -882,7 +882,7 @@ export default function LabSettingsPage() {
                         onChange={(e) =>
                           setSeqForm({ ...seqForm, reset_frequency: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                       >
                         {(
                           optionsData?.numbering_reset_frequencies || [
@@ -907,9 +907,9 @@ export default function LabSettingsPage() {
                   </div>
 
                   {/* Token Reference Pill Helper */}
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
-                      <Code2 className="w-4 h-4 text-blue-600" /> Supported Dynamic Substitution
+                  <div className="bg-canvas p-4 rounded-xl border border-line">
+                    <div className="text-xs font-bold text-ink-muted mb-2 flex items-center gap-1.5">
+                      <Code2 className="w-4 h-4 text-primary" /> Supported Dynamic Substitution
                       Tokens:
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs font-mono">
@@ -929,11 +929,12 @@ export default function LabSettingsPage() {
                           onClick={() =>
                             setSeqForm({ ...seqForm, prefix: seqForm.prefix + t.token })
                           }
-                          className="px-2.5 py-1 bg-white border border-slate-300 rounded hover:border-blue-500 hover:text-blue-600 transition shadow-2xs"
+                          className="px-2.5 py-1 bg-white border border-line-strong rounded hover:border-primary hover:text-primary transition "
                           title={t.description || t.desc}
                         >
-                          <span className="font-semibold text-blue-700">{t.token}</span>{" "}
-                          <span className="text-[10px] text-slate-500">
+                          <span className="font-semibold text-primary">{t.token}</span>
+                          {""}
+                          <span className="text-[10px] text-ink-muted">
                             ({t.description || t.desc})
                           </span>
                         </button>
@@ -941,11 +942,11 @@ export default function LabSettingsPage() {
                     </div>
                   </div>
 
-                  <div className="flex justify-end pt-4 border-t border-slate-200">
+                  <div className="flex justify-end pt-4 border-t border-line">
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-sm disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-xl transition disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
                       {isSaving ? "Saving Sequence..." : "Save Numbering Sequence"}

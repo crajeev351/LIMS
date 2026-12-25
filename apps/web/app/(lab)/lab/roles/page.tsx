@@ -193,27 +193,27 @@ export default function LabRolesPage() {
           {/* Header Action Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
               <input
                 type="text"
                 placeholder="Search roles by name or code..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full pl-9 pr-4 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
               />
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                className="p-2 text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                className="p-2 text-ink-muted hover:text-ink border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
                 title="Refresh"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               </button>
               <button
                 onClick={openCreateModal}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Create Custom Role
@@ -224,21 +224,21 @@ export default function LabRolesPage() {
           {/* Main Layout: Left Column Roles List, Right Column Role Details & Permission Matrix */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Roles List */}
-            <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[700px]">
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="lg:col-span-4 bg-white rounded-xl border border-line overflow-hidden flex flex-col h-[700px]">
+              <div className="p-4 border-b border-line bg-canvas">
+                <h3 className="text-sm font-semibold text-ink">
                   Configured Roles ({filteredRoles.length})
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Click a role to view assigned capabilities
                 </p>
               </div>
 
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+              <div className="flex-1 overflow-y-auto divide-y divide-line">
                 {isLoading ? (
-                  <div className="py-12 text-center text-sm text-slate-500">Loading roles...</div>
+                  <div className="py-12 text-center text-sm text-ink-muted">Loading roles...</div>
                 ) : filteredRoles.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-slate-500">
+                  <div className="py-12 text-center text-sm text-ink-muted">
                     No roles match your search.
                   </div>
                 ) : (
@@ -250,33 +250,31 @@ export default function LabRolesPage() {
                         onClick={() => selectRole(role)}
                         className={`p-4 cursor-pointer transition-colors ${
                           isSelected
-                            ? "bg-indigo-50/70 border-l-4 border-indigo-600"
-                            : "hover:bg-slate-50"
+                            ? "bg-status-info-tint/70 border-l-4 border-primary"
+                            : "hover:bg-surface-subtle"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-slate-900">
-                                {role.name}
-                              </span>
+                              <span className="text-sm font-medium text-ink">{role.name}</span>
                               {role.is_system_template ? (
-                                <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 flex items-center gap-1">
+                                <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded bg-surface-muted text-ink-muted flex items-center gap-1">
                                   <Lock className="w-2.5 h-2.5" /> System
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                                <span className="text-[10px] font-semibold tracking-wide uppercase px-1.5 py-0.5 rounded bg-status-info-tint text-primary">
                                   Custom
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                            <p className="text-xs text-ink-muted mt-1 line-clamp-2">
                               {role.description || "No description provided."}
                             </p>
                           </div>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
+                        <div className="mt-3 flex items-center justify-between text-xs text-ink-subtle">
                           <span>{role.permissions?.length || 0} permissions granted</span>
                           <div className="flex items-center gap-2">
                             <button
@@ -284,7 +282,7 @@ export default function LabRolesPage() {
                                 e.stopPropagation();
                                 openCloneModal(role);
                               }}
-                              className="p-1 hover:text-slate-700 transition-colors"
+                              className="p-1 hover:text-ink-muted transition-colors"
                               title="Clone Role"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -295,7 +293,7 @@ export default function LabRolesPage() {
                                   e.stopPropagation();
                                   setRoleToDelete(role);
                                 }}
-                                className="p-1 hover:text-rose-600 transition-colors"
+                                className="p-1 hover:text-status-error transition-colors"
                                 title="Delete / Retire Role"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -311,25 +309,25 @@ export default function LabRolesPage() {
             </div>
 
             {/* Role Detail & Permission Matrix */}
-            <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[700px]">
+            <div className="lg:col-span-8 bg-white rounded-xl border border-line overflow-hidden flex flex-col h-[700px]">
               {selectedRole ? (
                 <>
                   {/* Selected Role Header */}
-                  <div className="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+                  <div className="p-6 border-b border-line flex items-start justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-3">
-                        <h2 className="text-xl font-bold text-slate-900">{selectedRole.name}</h2>
+                        <h2 className="text-xl font-bold text-ink">{selectedRole.name}</h2>
                         {selectedRole.is_system_template ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-surface-muted text-ink-muted">
                             System Template (Read-Only)
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-status-success-tint text-status-success-ink">
                             Active Custom Role
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-slate-500 mt-1">
+                      <p className="text-sm text-ink-muted mt-1">
                         {selectedRole.description || "No description for this role."}
                       </p>
                     </div>
@@ -337,7 +335,7 @@ export default function LabRolesPage() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => openCloneModal(selectedRole)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         Clone as Custom Role
@@ -348,16 +346,16 @@ export default function LabRolesPage() {
                   {/* Permissions Matrix */}
                   <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+                      <h3 className="text-sm font-semibold text-ink uppercase tracking-wide">
                         Permission Grants by Module
                       </h3>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-ink-muted">
                         Total {selectedRole.permissions?.length || 0} active grants
                       </span>
                     </div>
 
                     {Object.keys(groupedCatalog).length === 0 ? (
-                      <div className="text-center py-8 text-sm text-slate-500">
+                      <div className="text-center py-8 text-sm text-ink-muted">
                         No permissions catalog loaded.
                       </div>
                     ) : (
@@ -369,52 +367,50 @@ export default function LabRolesPage() {
                         return (
                           <div
                             key={moduleName}
-                            className="border border-slate-200 rounded-lg overflow-hidden"
+                            className="border border-line rounded-lg overflow-hidden"
                           >
-                            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                            <div className="bg-canvas px-4 py-2.5 border-b border-line flex items-center justify-between">
+                              <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                                 {moduleName}
                               </span>
-                              <span className="text-xs text-slate-500">
+                              <span className="text-xs text-ink-muted">
                                 {perms.filter((p) => rolePermCodes.has(p.code)).length} /{" "}
                                 {perms.length} granted
                               </span>
                             </div>
 
-                            <div className="divide-y divide-slate-100">
+                            <div className="divide-y divide-line">
                               {perms.map((perm) => {
                                 const isGranted = rolePermCodes.has(perm.code);
                                 return (
                                   <div
                                     key={perm.id}
-                                    className="px-4 py-3 flex items-center justify-between text-sm hover:bg-slate-50/50"
+                                    className="px-4 py-3 flex items-center justify-between text-sm hover:bg-canvas/50"
                                   >
                                     <div>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-medium text-slate-900">
-                                          {perm.name}
-                                        </span>
-                                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                        <span className="font-medium text-ink">{perm.name}</span>
+                                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-muted text-ink-muted">
                                           {perm.action.toUpperCase()}
                                         </span>
                                       </div>
                                       {perm.description && (
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-xs text-ink-muted mt-0.5">
                                           {perm.description}
                                         </p>
                                       )}
                                     </div>
 
                                     <div className="flex items-center gap-3">
-                                      <span className="text-xs font-mono text-slate-500 uppercase px-2 py-0.5 rounded bg-slate-100">
+                                      <span className="text-xs font-mono text-ink-muted uppercase px-2 py-0.5 rounded bg-surface-muted">
                                         SCOPE: {perm.scope}
                                       </span>
                                       {isGranted ? (
-                                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded">
                                           <Check className="w-3.5 h-3.5" /> Allowed
                                         </span>
                                       ) : (
-                                        <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                                        <span className="text-xs font-medium text-ink-subtle bg-surface-muted px-2 py-0.5 rounded">
                                           Denied
                                         </span>
                                       )}
@@ -430,7 +426,7 @@ export default function LabRolesPage() {
                   </div>
                 </>
               ) : (
-                <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+                <div className="flex-1 flex items-center justify-center text-ink-subtle text-sm">
                   Select a role to review configuration
                 </div>
               )}
@@ -440,15 +436,13 @@ export default function LabRolesPage() {
 
         {/* Modal: Create Custom Role */}
         {isCreateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col">
-              <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="text-base font-semibold text-slate-900">
-                  Create Custom Laboratory Role
-                </h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 ">
+            <div className="bg-white rounded-xl shadow-xl border border-line max-w-2xl w-full max-h-[90vh] flex flex-col">
+              <div className="p-5 border-b border-line flex items-center justify-between">
+                <h3 className="text-base font-semibold text-ink">Create Custom Laboratory Role</h3>
                 <button
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -457,8 +451,8 @@ export default function LabRolesPage() {
               <form onSubmit={handleCreateRole} className="flex-1 flex flex-col overflow-hidden">
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Role Name <span className="text-rose-500">*</span>
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
+                      Role Name <span className="text-status-error">*</span>
                     </label>
                     <input
                       type="text"
@@ -466,12 +460,12 @@ export default function LabRolesPage() {
                       placeholder="e.g. Lead Microbiologist"
                       value={roleName}
                       onChange={(e) => setRoleName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Role Code (Optional)
                     </label>
                     <input
@@ -479,12 +473,12 @@ export default function LabRolesPage() {
                       placeholder="e.g. LEAD_MICRO"
                       value={roleCode}
                       onChange={(e) => setRoleCode(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase font-mono"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 uppercase font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-ink-muted mb-1">
                       Description
                     </label>
                     <textarea
@@ -492,22 +486,22 @@ export default function LabRolesPage() {
                       placeholder="Operational responsibilities and scope of this role..."
                       value={roleDescription}
                       onChange={(e) => setRoleDescription(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                      className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 resize-none"
                     />
                   </div>
 
                   {/* Permissions Selection Checklist */}
                   <div className="pt-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                    <label className="block text-sm font-medium text-ink-muted mb-2">
                       Assign Initial Permissions ({selectedPermissionIds.length} selected)
                     </label>
-                    <div className="border border-slate-200 rounded-lg max-h-60 overflow-y-auto divide-y divide-slate-100 p-2">
+                    <div className="border border-line rounded-lg max-h-60 overflow-y-auto divide-y divide-line p-2">
                       {catalog.map((perm) => {
                         const isChecked = selectedPermissionIds.includes(perm.id);
                         return (
                           <label
                             key={perm.id}
-                            className="flex items-center justify-between p-2 hover:bg-slate-50 cursor-pointer rounded text-xs"
+                            className="flex items-center justify-between p-2 hover:bg-surface-subtle cursor-pointer rounded text-xs"
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -520,16 +514,16 @@ export default function LabRolesPage() {
                                       : [...prev, perm.id]
                                   )
                                 }
-                                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                className="h-4 w-4 rounded border-line-strong text-primary focus:ring-primary/15"
                               />
                               <div>
-                                <span className="font-medium text-slate-900">{perm.name}</span>
-                                <span className="text-slate-500 ml-1.5 font-mono">
+                                <span className="font-medium text-ink">{perm.name}</span>
+                                <span className="text-ink-muted ml-1.5 font-mono">
                                   ({perm.module} - {perm.action})
                                 </span>
                               </div>
                             </div>
-                            <span className="font-mono text-slate-400">{perm.scope}</span>
+                            <span className="font-mono text-ink-subtle">{perm.scope}</span>
                           </label>
                         );
                       })}
@@ -537,18 +531,18 @@ export default function LabRolesPage() {
                   </div>
                 </div>
 
-                <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3">
+                <div className="p-4 border-t border-line bg-canvas flex items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => setIsCreateModalOpen(false)}
-                    className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-sm text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 disabled:opacity-50"
                   >
                     {isSaving ? "Creating Role..." : "Create Role"}
                   </button>
@@ -560,16 +554,16 @@ export default function LabRolesPage() {
 
         {/* Modal: Clone Role */}
         {isCloneModalOpen && roleToClone && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <Copy className="w-4 h-4 text-indigo-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 ">
+            <div className="bg-white rounded-xl shadow-xl border border-line max-w-md w-full p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-base font-semibold text-ink flex items-center gap-2">
+                  <Copy className="w-4 h-4 text-primary" />
                   Clone Role: {roleToClone.name}
                 </h3>
                 <button
                   onClick={() => setIsCloneModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -577,39 +571,39 @@ export default function LabRolesPage() {
 
               <form onSubmit={handleCloneRole} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    New Role Name <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
+                    New Role Name <span className="text-status-error">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={cloneName}
                     onChange={(e) => setCloneName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
                     New Role Code
                   </label>
                   <input
                     type="text"
                     value={cloneCode}
                     onChange={(e) => setCloneCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
                     Description
                   </label>
                   <textarea
                     rows={2}
                     value={cloneDescription}
                     onChange={(e) => setCloneDescription(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 resize-none"
                   />
                 </div>
 
@@ -617,14 +611,14 @@ export default function LabRolesPage() {
                   <button
                     type="button"
                     onClick={() => setIsCloneModalOpen(false)}
-                    className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-sm text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 disabled:opacity-50"
                   >
                     {isSaving ? "Cloning..." : "Clone Role"}
                   </button>

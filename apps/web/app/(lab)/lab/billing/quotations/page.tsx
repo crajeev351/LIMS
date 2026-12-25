@@ -218,7 +218,7 @@ export default function QuotationManagementPage() {
       render: (r) => (
         <Link
           href={`/lab/billing/quotations/${r.id}`}
-          className="font-mono font-bold text-blue-700 hover:underline"
+          className="font-mono font-bold text-primary hover:underline"
         >
           {r.quotation_number}
         </Link>
@@ -239,7 +239,7 @@ export default function QuotationManagementPage() {
       header: "Discount",
       align: "right",
       render: (r) => (
-        <span className="font-mono text-emerald-700">
+        <span className="font-mono text-status-success-ink">
           {formatCurrency(r.discount_amount || "0.00", settings, r.currency_code)}
         </span>
       ),
@@ -249,7 +249,7 @@ export default function QuotationManagementPage() {
       header: "Tax",
       align: "right",
       render: (r) => (
-        <span className="font-mono text-slate-600">
+        <span className="font-mono text-ink-muted">
           {formatCurrency(r.tax_amount || "0.00", settings, r.currency_code)}
         </span>
       ),
@@ -276,7 +276,7 @@ export default function QuotationManagementPage() {
         <div className="flex flex-wrap gap-1.5">
           <Link
             href={`/lab/billing/quotations/${r.id}`}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-muted hover:bg-surface-subtle"
           >
             <span>Open</span>
             <ExternalLink className="h-3 w-3" />
@@ -286,7 +286,7 @@ export default function QuotationManagementPage() {
               type="button"
               onClick={() => deleteMut.mutate(r.id)}
               disabled={deleteMut.isPending}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-status-error/25 bg-status-error-tint px-2 py-1 text-xs font-semibold text-status-error-ink"
             >
               <Trash2 className="h-3 w-3" />
               <span>Delete</span>
@@ -309,7 +309,7 @@ export default function QuotationManagementPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+          className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold"
         >
           <option value="">All Statuses</option>
           {states.map((s) => (
@@ -326,23 +326,23 @@ export default function QuotationManagementPage() {
             e.preventDefault();
             createMut.mutate();
           }}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="space-y-3 rounded-2xl border border-line bg-white p-4"
         >
           <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
             <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Customer
               </label>
               <CustomerSelector value={customerId} onChange={setCustomerId} required />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Catalogue Test (Auto-Fetches Customer Price &amp; Discount)
               </label>
               <select
                 value={selectedTestId}
                 onChange={(e) => setSelectedTestId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
               >
                 <option value="">Custom manual line...</option>
                 {(testsQ.data || []).map((t) => (
@@ -354,7 +354,7 @@ export default function QuotationManagementPage() {
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Service / Test Line Description
               </label>
               <input
@@ -363,14 +363,14 @@ export default function QuotationManagementPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 required
                 placeholder="Testing line description"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Qty &amp; Rate
               </label>
               <div className="flex gap-1.5">
@@ -380,7 +380,7 @@ export default function QuotationManagementPage() {
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   required
-                  className="w-1/3 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                  className="w-1/3 rounded-xl border border-line-strong px-2 py-2 text-xs"
                 />
                 <input
                   type="number"
@@ -389,12 +389,12 @@ export default function QuotationManagementPage() {
                   onChange={(e) => setUnitRate(e.target.value)}
                   required
                   placeholder="Rate"
-                  className="w-2/3 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                  className="w-2/3 rounded-xl border border-line-strong px-2.5 py-2 text-xs"
                 />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Discount %
               </label>
               <input
@@ -403,19 +403,19 @@ export default function QuotationManagementPage() {
                 value={discountPct}
                 onChange={(e) => setDiscountPct(e.target.value)}
                 placeholder="Disc %"
-                className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                className="w-full rounded-xl border border-line-strong px-2.5 py-2 text-xs"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 GST Mode
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold">
+              <div className="flex overflow-hidden rounded-xl border border-line-strong bg-canvas text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setGstApplicable(true)}
                   className={`flex-1 px-2.5 py-2 ${
-                    gstApplicable ? "bg-slate-900 text-white" : "text-slate-700"
+                    gstApplicable ? "bg-ink text-white" : "text-ink-muted"
                   }`}
                 >
                   With GST
@@ -424,7 +424,7 @@ export default function QuotationManagementPage() {
                   type="button"
                   onClick={() => setGstApplicable(false)}
                   className={`flex-1 px-2.5 py-2 ${
-                    !gstApplicable ? "bg-slate-900 text-white" : "text-slate-700"
+                    !gstApplicable ? "bg-ink text-white" : "text-ink-muted"
                   }`}
                 >
                   Without GST
@@ -432,14 +432,14 @@ export default function QuotationManagementPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 Tax Regime
               </label>
               <select
                 value={taxConfigId}
                 disabled={!gstApplicable}
                 onChange={(e) => setTaxConfigId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs disabled:opacity-50"
+                className="w-full rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs disabled:opacity-50"
               >
                 <option value="">Auto Active GST</option>
                 {(taxConfigsQ.data || [])
@@ -452,14 +452,14 @@ export default function QuotationManagementPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                 GST Supply Type
               </label>
               <select
                 value={supplyCategory}
                 disabled={!gstApplicable}
                 onChange={(e) => setSupplyCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs disabled:opacity-50"
+                className="w-full rounded-xl border border-line-strong bg-white px-2.5 py-2 text-xs disabled:opacity-50"
               >
                 <option value="">Auto (CGST+SGST / IGST)</option>
                 <option value="INTRA_STATE">Intra-State (CGST + SGST)</option>
@@ -473,7 +473,7 @@ export default function QuotationManagementPage() {
               <button
                 type="submit"
                 disabled={createMut.isPending}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create Quote</span>
@@ -482,8 +482,8 @@ export default function QuotationManagementPage() {
           </div>
 
           {(pricingHint || previewTotals) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
-              <span className="font-medium text-blue-700">{pricingHint}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2 text-xs text-ink-muted">
+              <span className="font-medium text-primary">{pricingHint}</span>
               {previewTotals && (
                 <span className="font-mono">
                   Discount: {formatCurrency(previewTotals.discount_amount, settings)} • Taxable:{" "}
@@ -497,7 +497,7 @@ export default function QuotationManagementPage() {
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={quotesQ.data || []} isLoading={quotesQ.isLoading} />
       </div>
     </BillingShell>

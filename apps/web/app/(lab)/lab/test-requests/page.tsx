@@ -212,7 +212,7 @@ export default function TestRequestsPage() {
       render: (row: TestRequestRow) => (
         <Link
           href={`/lab/test-requests/${row.id}`}
-          className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+          className="font-mono font-bold text-primary hover:underline flex items-center gap-1"
         >
           <span>{row.request_number}</span>
         </Link>
@@ -222,7 +222,7 @@ export default function TestRequestsPage() {
       header: "Inward Ref",
       key: "inward_number",
       render: (row: TestRequestRow) => (
-        <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
+        <span className="font-mono text-xs font-medium text-ink-muted">
           {row.inward_number || "-"}
         </span>
       ),
@@ -231,7 +231,7 @@ export default function TestRequestsPage() {
       header: "Customer",
       key: "customer_name",
       render: (row: TestRequestRow) => (
-        <span className="text-sm font-medium text-slate-900 dark:text-white">
+        <span className="text-sm font-medium text-ink">
           {row.customer_name || "Unknown Customer"}
         </span>
       ),
@@ -242,16 +242,14 @@ export default function TestRequestsPage() {
       render: (row: TestRequestRow) => (
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-bold text-slate-900 dark:text-white">
-              {row.total_items_count}
-            </span>
-            <span className="text-slate-400">/</span>
-            <span className="text-emerald-600 font-semibold">
+            <span className="font-bold text-ink">{row.total_items_count}</span>
+            <span className="text-ink-subtle">/</span>
+            <span className="text-status-success font-semibold">
               {row.confirmed_items_count} confirmed
             </span>
           </div>
           {row.job_card_numbers && row.job_card_numbers.length > 0 && (
-            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+            <div className="text-[11px] font-mono text-ink-muted">
               JC: {row.job_card_numbers.join(", ")}
             </div>
           )}
@@ -264,7 +262,7 @@ export default function TestRequestsPage() {
       render: (row: TestRequestRow) => {
         if (row.is_completed || row.execution_stage === "COMPLETED") {
           return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-success-tint text-status-success-ink border border-status-success/25">
               <CheckCircle2 className="w-3 h-3" />
               Completed
             </span>
@@ -272,21 +270,21 @@ export default function TestRequestsPage() {
         }
         if (row.execution_stage === "IN_PROGRESS") {
           return (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-info-tint text-primary border border-primary/20">
               In Testing
             </span>
           );
         }
         if (row.is_fully_scheduled || row.execution_stage === "SCHEDULED") {
           return (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-info-tint text-primary border border-primary/20">
               Scheduled
             </span>
           );
         }
         if (row.execution_stage === "PARTIALLY_SCHEDULED") {
           return (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40">
               Partially Scheduled
             </span>
           );
@@ -312,7 +310,7 @@ export default function TestRequestsPage() {
       header: "Created At",
       key: "created_at",
       render: (row: TestRequestRow) => (
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-ink-muted">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -336,7 +334,7 @@ export default function TestRequestsPage() {
               <button
                 type="button"
                 onClick={() => openDispatchModal(row)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg  transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 {row.execution_stage === "PARTIALLY_SCHEDULED"
@@ -351,8 +349,8 @@ export default function TestRequestsPage() {
                 href="/lab/job-cards"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                   row.is_completed || row.execution_stage === "COMPLETED"
-                    ? "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
-                    : "text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100"
+                    ? "text-status-success-ink bg-status-success-tint border-status-success/25 hover:bg-status-success-tint"
+                    : "text-primary bg-status-info-tint border-primary/20 hover:bg-status-info-tint"
                 }`}
               >
                 {row.is_completed || row.execution_stage === "COMPLETED" ? (
@@ -370,7 +368,7 @@ export default function TestRequestsPage() {
             )}
             <Link
               href={`/lab/test-requests/${row.id}`}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-primary-700 bg-surface-muted hover:bg-status-info-tint px-2.5 py-1.5 rounded-lg transition-colors"
             >
               <span>Details</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -396,11 +394,11 @@ export default function TestRequestsPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <ClipboardList className="w-6 h-6 text-blue-600" />
+              <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                <ClipboardList className="w-6 h-6 text-primary" />
                 Test Requests & Dispatch Console
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Accept customer test requests, schedule execution, and assign Job Cards to
                 technicians in one step.
               </p>
@@ -408,28 +406,28 @@ export default function TestRequestsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/lab/inward/new"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-700 "
               >
                 <Plus className="w-4 h-4" />
                 <span>New Material Inward</span>
               </Link>
               <Link
                 href="/lab/scheduling"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted"
               >
                 <Calendar className="w-4 h-4" />
                 <span>Schedule Calendar</span>
               </Link>
               <Link
                 href="/lab/job-cards"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>Job Cards</span>
               </Link>
               <Link
                 href="/lab/workload"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted"
               >
                 <Gauge className="w-4 h-4" />
                 <span>Section Workload</span>
@@ -437,7 +435,7 @@ export default function TestRequestsPage() {
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-ink-muted transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
@@ -446,27 +444,27 @@ export default function TestRequestsPage() {
           </div>
 
           {/* Filters Bar */}
-          <div className="flex flex-col sm:flex-row gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex flex-col sm:flex-row gap-3 bg-white p-4 rounded-xl border border-line">
             <form onSubmit={handleSearch} className="flex-1 relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-3 text-ink-subtle" />
               <input
                 type="text"
                 placeholder="Search by request number, inward reference..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-line-strong bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </form>
 
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+              <Filter className="w-4 h-4 text-ink-subtle shrink-0" />
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 text-sm rounded-lg border border-line-strong bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               >
                 <option value="">All Statuses</option>
                 {requestStates.map((st) => (
@@ -479,7 +477,7 @@ export default function TestRequestsPage() {
           </div>
 
           {/* Data Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div className="bg-white rounded-xl border border-line p-4">
             <DataTable
               columns={columns}
               data={rows}
@@ -498,22 +496,22 @@ export default function TestRequestsPage() {
 
         {/* One-Click Dispatch Modal */}
         {dispatchRow && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="fixed inset-0 z-50 bg-black/40  flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-line overflow-hidden">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-primary" />
                     Accept, Schedule & Assign Job Card
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     {dispatchRow.request_number} • {dispatchRow.customer_name || "Client"}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDispatchRow(null)}
-                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                  className="p-1 text-ink-subtle hover:text-ink-muted rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -521,14 +519,14 @@ export default function TestRequestsPage() {
 
               <form onSubmit={handleDispatchSubmit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Assign Technician <span className="text-red-500">*</span>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    Assign Technician <span className="text-status-error">*</span>
                   </label>
                   <select
                     required
                     value={technicianId}
                     onChange={(e) => setTechnicianId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
                   >
                     <option value="">Select Laboratory Technician...</option>
                     {technicians.map((tech) => {
@@ -545,8 +543,8 @@ export default function TestRequestsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Scheduled Date <span className="text-slate-400 font-normal">(Optional)</span>
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      Scheduled Date <span className="text-ink-subtle font-normal">(Optional)</span>
                     </label>
                     <input
                       type="date"
@@ -558,17 +556,17 @@ export default function TestRequestsPage() {
                         setStartTime(defaults.start);
                         setEndTime(defaults.end);
                       }}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Priority <span className="text-slate-400 font-normal">(Optional)</span>
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      Priority <span className="text-ink-subtle font-normal">(Optional)</span>
                     </label>
                     <select
                       value={priority}
                       onChange={(e) => setPriority(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                     >
                       <option value="">Default (Normal)</option>
                       {priorities
@@ -585,38 +583,38 @@ export default function TestRequestsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Slot Start Time
                     </label>
                     <input
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Slot End Time
                     </label>
                     <input
                       type="time"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Instrument / Equipment{" "}
-                    <span className="text-slate-400 font-normal">(Optional)</span>
+                    <span className="text-ink-subtle font-normal">(Optional)</span>
                   </label>
                   <select
                     value={equipmentId}
                     onChange={(e) => setEquipmentId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                   >
                     <option value="">Auto / Any calibrated instrument</option>
                     {equipmentList.map((eq) => (
@@ -629,20 +627,20 @@ export default function TestRequestsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Technician Instructions{" "}
-                    <span className="text-slate-400 font-normal">(Optional)</span>
+                    <span className="text-ink-subtle font-normal">(Optional)</span>
                   </label>
                   <textarea
                     rows={2}
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                     placeholder="Optional handling notes or target test instructions..."
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg bg-white text-ink"
                   />
                 </div>
 
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
+                <div className="bg-status-info-tint border border-primary/20 rounded-xl p-3 text-xs text-primary-800">
                   Clicking confirm will accept the test request, generate Test IDs, book the test
                   slot, issue a Job Card to the technician, and transfer sample custody
                   automatically.
@@ -652,14 +650,14 @@ export default function TestRequestsPage() {
                   <button
                     type="button"
                     onClick={() => setDispatchRow(null)}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isDispatching || !technicianId}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-700 rounded-lg disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     {isDispatching ? "Assigning..." : "Confirm & Assign Job Card"}

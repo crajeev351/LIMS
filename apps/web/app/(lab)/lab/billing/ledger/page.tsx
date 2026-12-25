@@ -49,7 +49,7 @@ interface OpeningBalanceRow {
 export default function CustomerLedgerPage() {
   return (
     <Suspense
-      fallback={<div className="p-8 text-center text-xs text-slate-500">Loading ledger...</div>}
+      fallback={<div className="p-8 text-center text-xs text-ink-muted">Loading ledger...</div>}
     >
       <CustomerLedgerContent />
     </Suspense>
@@ -168,24 +168,24 @@ function CustomerLedgerContent() {
       backHref="/lab/billing"
       backLabel="Accounts Dashboard"
     >
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-4">
         <CustomerSelector value={customerId} onChange={setCustomerId} />
         <input
           type="date"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
         <input
           type="date"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong px-3 py-2 text-xs"
         />
         <select
           value={entryType}
           onChange={(e) => setEntryType(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
         >
           <option value="">All Entry Types</option>
           {txnTypes.map((t) => (
@@ -199,37 +199,37 @@ function CustomerLedgerContent() {
       {stmt && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Brought Forward</div>
+            <div className="rounded-xl border border-line bg-white p-3">
+              <div className="text-[10px] font-bold uppercase text-ink-muted">Brought Forward</div>
               <div className="mt-1 font-mono text-base font-bold">
                 {formatCurrency(stmt.opening_balance_brought_forward, settings, stmt.currency_code)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Period Debit</div>
+            <div className="rounded-xl border border-line bg-white p-3">
+              <div className="text-[10px] font-bold uppercase text-ink-muted">Period Debit</div>
               <div className="mt-1 font-mono text-base font-bold">
                 {formatCurrency(stmt.period_total_debit, settings, stmt.currency_code)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Period Credit</div>
-              <div className="mt-1 font-mono text-base font-bold text-emerald-700">
+            <div className="rounded-xl border border-line bg-white p-3">
+              <div className="text-[10px] font-bold uppercase text-ink-muted">Period Credit</div>
+              <div className="mt-1 font-mono text-base font-bold text-status-success-ink">
                 {formatCurrency(stmt.period_total_credit, settings, stmt.currency_code)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Closing Balance</div>
-              <div className="mt-1 font-mono text-base font-bold text-blue-700">
+            <div className="rounded-xl border border-line bg-white p-3">
+              <div className="text-[10px] font-bold uppercase text-ink-muted">Closing Balance</div>
+              <div className="mt-1 font-mono text-base font-bold text-primary">
                 {formatCurrency(stmt.closing_balance, settings, stmt.currency_code)}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white p-4">
             <button
               type="button"
               onClick={() => void handleExportXlsx()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3.5 py-2 text-xs font-semibold text-ink"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export Excel Statement</span>
@@ -247,12 +247,12 @@ function CustomerLedgerContent() {
                 onChange={(e) => setEmailTo(e.target.value)}
                 required
                 placeholder="Send statement PDF to email"
-                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                className="rounded-xl border border-line-strong px-3 py-1.5 text-xs"
               />
               <button
                 type="submit"
                 disabled={emailMut.isPending}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-white"
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>Email Statement</span>
@@ -260,9 +260,9 @@ function CustomerLedgerContent() {
             </form>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+              <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
                 <tr>
                   <th className="px-4 py-2.5">Date</th>
                   <th className="px-4 py-2.5">Type</th>
@@ -273,7 +273,7 @@ function CustomerLedgerContent() {
                   <th className="px-4 py-2.5 text-right">Running Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {stmt.entries.map((row) => (
                   <tr key={row.id}>
                     <td className="px-4 py-2">{formatDate(row.transaction_date, settings)}</td>
@@ -283,7 +283,7 @@ function CustomerLedgerContent() {
                     <td className="px-4 py-2 text-right font-mono">
                       {formatCurrency(row.debit_amount, settings, stmt.currency_code)}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono text-emerald-700">
+                    <td className="px-4 py-2 text-right font-mono text-status-success-ink">
                       {formatCurrency(row.credit_amount, settings, stmt.currency_code)}
                     </td>
                     <td className="px-4 py-2 text-right font-mono font-bold">
@@ -296,10 +296,8 @@ function CustomerLedgerContent() {
           </div>
 
           {/* Maker-Checker Opening Balances */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900">
-              Opening Balance Entries (Maker-Checker)
-            </h2>
+          <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <h2 className="text-sm font-bold text-ink">Opening Balance Entries (Maker-Checker)</h2>
             {hasPermission("Billing:create:all") && (
               <form
                 onSubmit={(e) => {
@@ -313,12 +311,12 @@ function CustomerLedgerContent() {
                   value={obDate}
                   onChange={(e) => setObDate(e.target.value)}
                   required
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
                 <select
                   value={obSide}
                   onChange={(e) => setObSide(e.target.value)}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
                 >
                   <option value="DEBIT">DEBIT</option>
                   <option value="CREDIT">CREDIT</option>
@@ -330,7 +328,7 @@ function CustomerLedgerContent() {
                   onChange={(e) => setObAmount(e.target.value)}
                   required
                   placeholder="Amount"
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
                 <input
                   type="text"
@@ -338,11 +336,11 @@ function CustomerLedgerContent() {
                   onChange={(e) => setObRemarks(e.target.value)}
                   required
                   placeholder="Migration note"
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Submit OB</span>
@@ -353,7 +351,7 @@ function CustomerLedgerContent() {
               {(obQ.data || []).map((ob) => (
                 <div
                   key={ob.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-xs"
                 >
                   <span>
                     {formatDate(ob.as_of_date, settings)} • {ob.balance_side} •{" "}
@@ -365,14 +363,14 @@ function CustomerLedgerContent() {
                       <button
                         type="button"
                         onClick={() => decideObMut.mutate({ id: ob.id, decision: "APPROVE" })}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                        className="rounded-lg bg-status-success px-2.5 py-1 text-[11px] font-semibold text-white"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => decideObMut.mutate({ id: ob.id, decision: "REJECT" })}
-                        className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                        className="rounded-lg bg-status-error px-2.5 py-1 text-[11px] font-semibold text-white"
                       >
                         Reject
                       </button>

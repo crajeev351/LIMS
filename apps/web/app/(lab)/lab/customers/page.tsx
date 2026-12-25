@@ -425,7 +425,7 @@ export default function LabCustomersPage() {
       header: "Customer Code",
       key: "customer_code",
       render: (row: CustomerRow) => (
-        <span className="font-mono text-xs font-bold text-blue-600">{row.customer_code}</span>
+        <span className="font-mono text-xs font-bold text-primary">{row.customer_code}</span>
       ),
     },
     {
@@ -433,11 +433,11 @@ export default function LabCustomersPage() {
       key: "name",
       render: (row: CustomerRow) => (
         <div>
-          <div className="text-xs font-bold text-slate-900">{row.name}</div>
+          <div className="text-xs font-bold text-ink">{row.name}</div>
           {row.organization_name && (
-            <div className="text-[11px] font-medium text-slate-600">{row.organization_name}</div>
+            <div className="text-[11px] font-medium text-ink-muted">{row.organization_name}</div>
           )}
-          <div className="text-[10px] text-slate-400 capitalize">
+          <div className="text-[10px] text-ink-subtle capitalize">
             {row.customer_type?.toLowerCase()} • {row.category?.toLowerCase()}
           </div>
         </div>
@@ -447,21 +447,21 @@ export default function LabCustomersPage() {
       header: "GSTIN / Tax ID",
       key: "masked_gstin",
       render: (row: CustomerRow) => (
-        <span className="font-mono text-xs text-slate-700">{row.masked_gstin || "—"}</span>
+        <span className="font-mono text-xs text-ink-muted">{row.masked_gstin || "—"}</span>
       ),
     },
     {
       header: "Mobile / Phone",
       key: "masked_mobile",
       render: (row: CustomerRow) => (
-        <span className="font-mono text-xs text-slate-700">{row.masked_mobile || "—"}</span>
+        <span className="font-mono text-xs text-ink-muted">{row.masked_mobile || "—"}</span>
       ),
     },
     {
       header: "Location",
       key: "city",
       render: (row: CustomerRow) => (
-        <span className="text-xs text-slate-600">
+        <span className="text-xs text-ink-muted">
           {row.city ? `${row.city}, ${row.state || ""}` : "—"}
         </span>
       ),
@@ -480,7 +480,7 @@ export default function LabCustomersPage() {
               <div className="space-y-0.5">
                 <StatusBadge status={row.portal_access_status || "NOT_INVITED"} size="sm" />
                 {row.portal_account_email && (
-                  <div className="text-[10px] text-slate-500 font-medium truncate max-w-[170px]">
+                  <div className="text-[10px] text-ink-muted font-medium truncate max-w-[170px]">
                     {row.portal_account_email}
                   </div>
                 )}
@@ -497,14 +497,14 @@ export default function LabCustomersPage() {
           <button
             type="button"
             onClick={() => setBillingDrawerCustomer(row)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-status-success/25 bg-status-success-tint/70 text-status-success-ink hover:bg-status-success-tint text-xs font-semibold whitespace-nowrap"
           >
             <Wallet className="w-3.5 h-3.5" />
             <span>Billing Tabs</span>
           </button>
           <Link
             href={`/lab/customers/${row.id}`}
-            className="inline-flex items-center px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+            className="inline-flex items-center px-2 py-1.5 rounded-lg border border-line bg-white text-ink-muted hover:bg-surface-subtle text-xs font-semibold"
             title="Open Customer Profile Page"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -525,7 +525,7 @@ export default function LabCustomersPage() {
                 <button
                   type="button"
                   onClick={() => openPortalModal(row)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/20 bg-status-info-tint/70 text-primary hover:bg-status-info-tint text-xs font-semibold transition-colors whitespace-nowrap"
                 >
                   <Mail className="w-3.5 h-3.5" />
                   <span>
@@ -554,11 +554,11 @@ export default function LabCustomersPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <Building2 className="w-7 h-7 text-blue-600" />
+              <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                <Building2 className="w-7 h-7 text-primary" />
                 Customer Account Directory
               </h1>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 Commercial client organizations, builders, government bodies, and contact persons.
               </p>
             </div>
@@ -569,7 +569,7 @@ export default function LabCustomersPage() {
                 resetForm();
                 setIsModalOpen(true);
               }}
-              className="flex items-center space-x-1.5 px-4 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 shadow-sm min-h-[44px]"
+              className="flex items-center space-x-1.5 px-4 py-2.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-700 min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
               <span>Register Customer</span>
@@ -577,35 +577,35 @@ export default function LabCustomersPage() {
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-4">
+          <div className="bg-white border border-line rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-4">
             <form onSubmit={handleSearch} className="flex-1 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3 top-3 text-ink-subtle" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search customer name, code, blind index GSTIN, or mobile..."
-                  className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                  className="w-full pl-9 pr-4 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 min-h-[44px]"
+                className="px-4 py-2 bg-ink text-white text-xs font-bold rounded-xl hover:bg-ink min-h-[44px]"
               >
                 Search
               </button>
             </form>
 
             <div className="flex items-center space-x-2">
-              <Filter className="w-4 h-4 text-slate-400" />
+              <Filter className="w-4 h-4 text-ink-subtle" />
               <select
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white min-h-[44px]"
+                className="px-3 py-2 border border-line-strong rounded-xl text-xs font-semibold text-ink-muted bg-white min-h-[44px]"
               >
                 <option value="">All Customer Types</option>
                 {customerTypeOptions.map((ct) => (
@@ -618,7 +618,7 @@ export default function LabCustomersPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-line rounded-2xl p-4">
             <DataTable
               columns={columns}
               data={customers}
@@ -635,17 +635,17 @@ export default function LabCustomersPage() {
 
         {/* Modal: Register Customer */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-blue-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-primary" />
                 Register Commercial Customer Account
               </h3>
 
               {duplicateWarning && (
-                <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2.5 text-xs text-amber-900">
+                <div className="bg-status-warning-tint border border-signal-yellow/50 rounded-xl p-3 space-y-2.5 text-xs text-status-warning-ink">
                   <div className="flex items-start space-x-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-4 h-4 text-status-warning-ink flex-shrink-0 mt-0.5" />
                     <span>{duplicateWarning}</span>
                   </div>
                   <label className="flex items-center gap-2 font-semibold cursor-pointer">
@@ -653,7 +653,7 @@ export default function LabCustomersPage() {
                       type="checkbox"
                       checked={overrideDuplicate}
                       onChange={(e) => setOverrideDuplicate(e.target.checked)}
-                      className="rounded border-amber-400 text-amber-700 focus:ring-amber-500"
+                      className="rounded border-signal-yellow text-status-warning-ink focus:ring-signal-yellow"
                     />
                     <span>Create anyway (confirm not a duplicate)</span>
                   </label>
@@ -665,7 +665,7 @@ export default function LabCustomersPage() {
                       minLength={5}
                       required
                       placeholder="Reason to override (min 5 chars, e.g. Distinct subsidiary account)"
-                      className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs text-slate-900"
+                      className="w-full px-3 py-2 bg-white border border-signal-yellow/50 rounded-lg text-xs text-ink"
                     />
                   )}
                 </div>
@@ -674,7 +674,7 @@ export default function LabCustomersPage() {
               <form onSubmit={handleCreateCustomer} className="space-y-4 pt-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Customer Name *
                     </label>
                     <input
@@ -683,17 +683,17 @@ export default function LabCustomersPage() {
                       onChange={(e) => setCustomerName(e.target.value)}
                       onBlur={checkDuplicates}
                       placeholder="e.g. Rajesh Sharma"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                       required
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700 uppercase">
+                      <label className="block text-xs font-semibold text-ink-muted uppercase">
                         Organization Name
                       </label>
-                      <span className="text-[11px] text-slate-400">Optional</span>
+                      <span className="text-[11px] text-ink-subtle">Optional</span>
                     </div>
                     <input
                       type="text"
@@ -701,18 +701,18 @@ export default function LabCustomersPage() {
                       onChange={(e) => setOrganizationName(e.target.value)}
                       onBlur={checkDuplicates}
                       placeholder="e.g. Apex Infrastructure & Construction Ltd"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Customer Type
                     </label>
                     <select
                       value={customerType}
                       onChange={(e) => setCustomerType(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2.5 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     >
                       {customerTypeOptions.length === 0 ? (
                         <option value="">Loading customer types...</option>
@@ -727,13 +727,13 @@ export default function LabCustomersPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Category
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2.5 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     >
                       {customerCategoryOptions.length === 0 ? (
                         <option value="">Loading categories...</option>
@@ -748,7 +748,7 @@ export default function LabCustomersPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       GSTIN (15 Digits)
                     </label>
                     <input
@@ -757,12 +757,12 @@ export default function LabCustomersPage() {
                       onChange={(e) => setGstin(e.target.value.toUpperCase())}
                       onBlur={checkDuplicates}
                       placeholder="e.g. 27AABCU9603R1ZM"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono uppercase min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm font-mono uppercase min-h-[44px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       PAN (10 Digits)
                     </label>
                     <input
@@ -770,12 +770,12 @@ export default function LabCustomersPage() {
                       value={pan}
                       onChange={(e) => setPan(e.target.value.toUpperCase())}
                       placeholder="e.g. AABCU9603R"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono uppercase min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm font-mono uppercase min-h-[44px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Primary Mobile Number
                     </label>
                     <input
@@ -784,12 +784,12 @@ export default function LabCustomersPage() {
                       onChange={(e) => setMobile(e.target.value)}
                       onBlur={checkDuplicates}
                       placeholder="+91 9876543210"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Billing Email
                     </label>
                     <input
@@ -797,12 +797,12 @@ export default function LabCustomersPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="billing@customer.com"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       Billing Address
                     </label>
                     <textarea
@@ -810,12 +810,12 @@ export default function LabCustomersPage() {
                       value={billingAddress}
                       onChange={(e) => setBillingAddress(e.target.value)}
                       placeholder="Street address, Industrial area, Pincode"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       City
                     </label>
                     <input
@@ -823,12 +823,12 @@ export default function LabCustomersPage() {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Bengaluru"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                       State
                     </label>
                     <input
@@ -836,23 +836,23 @@ export default function LabCustomersPage() {
                       value={state}
                       onChange={(e) => setState(e.target.value)}
                       placeholder="e.g. Karnataka"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                      className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                     />
                   </div>
                 </div>
 
                 {isLabAdmin && (
-                  <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
+                  <div className="rounded-xl border border-primary/15 bg-status-info-tint/70 p-3.5">
                     <label className="flex items-start gap-2.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={sendPortalInvite}
                         disabled={!email.trim()}
                         onChange={(e) => setSendPortalInvite(e.target.checked)}
-                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="mt-0.5 rounded border-line-strong text-primary focus:ring-primary/15"
                       />
-                      <span className="text-xs leading-relaxed text-slate-700">
-                        <span className="font-semibold text-slate-900 block">
+                      <span className="text-xs leading-relaxed text-ink-muted">
+                        <span className="font-semibold text-ink block">
                           Send Customer Portal login invitation after saving
                         </span>
                         {email.trim()
@@ -867,14 +867,14 @@ export default function LabCustomersPage() {
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[44px]"
+                    className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 min-h-[44px]"
+                    className="px-5 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-700 min-h-[44px]"
                   >
                     {isSaving ? "Registering..." : "Create Customer Account"}
                   </button>
@@ -886,17 +886,17 @@ export default function LabCustomersPage() {
 
         {/* Modal: Send / Manage Customer Portal Login */}
         {isLabAdmin && portalModalCustomer && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-5 max-h-[92vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <KeyRound className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                    <KeyRound className="w-5 h-5 text-primary" />
                     Customer Portal Login Access
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     {portalModalCustomer.name} •{" "}
-                    <span className="font-mono font-semibold text-blue-600">
+                    <span className="font-mono font-semibold text-primary">
                       {portalModalCustomer.customer_code}
                     </span>
                   </p>
@@ -904,14 +904,14 @@ export default function LabCustomersPage() {
                 <button
                   type="button"
                   onClick={() => setPortalModalCustomer(null)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold text-ink-muted hover:bg-surface-muted/80 hover:text-ink-muted"
                 >
                   Close
                 </button>
               </div>
 
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-start gap-2.5 text-xs text-emerald-900">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-status-success/25 bg-status-success-tint/70 p-3.5 flex items-start gap-2.5 text-xs text-status-success-ink">
+                <ShieldCheck className="w-4 h-4 text-status-success shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold">
                     Single-Use Password-Setup Link (No Plaintext Email Passwords):
@@ -922,14 +922,14 @@ export default function LabCustomersPage() {
               </div>
 
               {isLoadingPortal ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-                  <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+                <div className="py-8 flex items-center justify-center gap-2 text-xs text-ink-muted">
+                  <RefreshCw className="w-4 h-4 animate-spin text-primary" />
                   Loading customer portal state...
                 </div>
               ) : (
                 <>
                   {portalState?.accounts && portalState.accounts.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                    <div className="rounded-xl border border-line bg-canvas/80 p-4 space-y-3">
                       {(() => {
                         const acc = portalState.accounts[0];
                         if (!acc) return null;
@@ -937,11 +937,11 @@ export default function LabCustomersPage() {
                           <>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <div className="text-xs font-bold text-slate-900">
+                                <div className="text-xs font-bold text-ink">
                                   {acc.contact_name}{" "}
-                                  <span className="font-normal text-slate-500">({acc.email})</span>
+                                  <span className="font-normal text-ink-muted">({acc.email})</span>
                                 </div>
-                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                <div className="text-[11px] text-ink-muted mt-0.5">
                                   {acc.activated_at
                                     ? `Activated: ${new Date(acc.activated_at).toLocaleString()}`
                                     : "Awaiting customer password setup"}
@@ -956,10 +956,10 @@ export default function LabCustomersPage() {
                             </div>
 
                             {acc.latest_invitation && (
-                              <div className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="text-[11px] text-ink-muted bg-white border border-line rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                                 <span>
                                   Latest Invite:{" "}
-                                  <strong className="text-slate-800">
+                                  <strong className="text-ink">
                                     {acc.latest_invitation.invitation_type}
                                   </strong>{" "}
                                   ({acc.latest_invitation.status})
@@ -977,7 +977,7 @@ export default function LabCustomersPage() {
                                   type="button"
                                   disabled={isUpdatingPortalStatus}
                                   onClick={() => handleUpdatePortalStatus("suspend")}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold disabled:opacity-60"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-signal-yellow/50 bg-status-warning-tint text-status-warning-ink hover:bg-status-warning-tint text-xs font-semibold disabled:opacity-60"
                                 >
                                   <ShieldAlert className="w-3.5 h-3.5" />
                                   Suspend Login
@@ -988,7 +988,7 @@ export default function LabCustomersPage() {
                                   type="button"
                                   disabled={isUpdatingPortalStatus}
                                   onClick={() => handleUpdatePortalStatus("reactivate")}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold disabled:opacity-60"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-status-success/35 bg-status-success-tint text-status-success-ink hover:bg-status-success-tint text-xs font-semibold disabled:opacity-60"
                                 >
                                   <ShieldCheck className="w-3.5 h-3.5" />
                                   Reactivate Login
@@ -999,7 +999,7 @@ export default function LabCustomersPage() {
                                   type="button"
                                   disabled={isUpdatingPortalStatus}
                                   onClick={() => handleUpdatePortalStatus("revoke")}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold disabled:opacity-60"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-status-error/25 bg-status-error-tint text-status-error-ink hover:bg-status-error-tint text-xs font-semibold disabled:opacity-60"
                                 >
                                   <ShieldOff className="w-3.5 h-3.5" />
                                   Revoke Access
@@ -1015,8 +1015,8 @@ export default function LabCustomersPage() {
                   <form onSubmit={handleSendPortalInvite} className="space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                          Customer Login Email <span className="text-red-500">*</span>
+                        <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                          Customer Login Email <span className="text-status-error">*</span>
                         </label>
                         <input
                           type="email"
@@ -1024,12 +1024,12 @@ export default function LabCustomersPage() {
                           value={portalEmail}
                           onChange={(e) => setPortalEmail(e.target.value)}
                           placeholder="client@company.com"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[42px]"
+                          className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[42px]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                        <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                           Contact Name
                         </label>
                         <input
@@ -1037,12 +1037,12 @@ export default function LabCustomersPage() {
                           value={portalContactName}
                           onChange={(e) => setPortalContactName(e.target.value)}
                           placeholder="Primary customer contact"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm min-h-[42px]"
+                          className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm min-h-[42px]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                        <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                           Invitation Purpose
                         </label>
                         <select
@@ -1052,7 +1052,7 @@ export default function LabCustomersPage() {
                               e.target.value as "ONBOARDING" | "PASSWORD_RESET"
                             )
                           }
-                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white min-h-[42px]"
+                          className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm bg-white min-h-[42px]"
                         >
                           <option value="ONBOARDING">Initial Login & Set Password</option>
                           <option value="PASSWORD_RESET">Password Reset Setup Link</option>
@@ -1060,13 +1060,13 @@ export default function LabCustomersPage() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                        <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                           Link Validity
                         </label>
                         <select
                           value={portalExpiresHours}
                           onChange={(e) => setPortalExpiresHours(Number(e.target.value))}
-                          className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white min-h-[42px]"
+                          className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm bg-white min-h-[42px]"
                         >
                           <option value={24}>24 Hours</option>
                           <option value={72}>72 Hours (Recommended)</option>
@@ -1076,7 +1076,7 @@ export default function LabCustomersPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
                         Optional Message to Customer
                       </label>
                       <textarea
@@ -1084,7 +1084,7 @@ export default function LabCustomersPage() {
                         value={portalPersonalMessage}
                         onChange={(e) => setPortalPersonalMessage(e.target.value)}
                         placeholder="Welcome to our Customer Portal — use this link to set up your password and track sample progress."
-                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                        className="w-full px-3 py-2 border border-line-strong rounded-xl text-sm"
                       />
                     </div>
 
@@ -1092,14 +1092,14 @@ export default function LabCustomersPage() {
                       <button
                         type="button"
                         onClick={() => setPortalModalCustomer(null)}
-                        className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 min-h-[42px]"
+                        className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle min-h-[42px]"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={isSendingInvite}
-                        className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 min-h-[42px] disabled:opacity-60"
+                        className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-700 min-h-[42px] disabled:opacity-60"
                       >
                         <Mail className="w-4 h-4" />
                         <span>
@@ -1117,23 +1117,23 @@ export default function LabCustomersPage() {
                     <div
                       className={`rounded-xl border p-4 space-y-2.5 ${
                         latestInviteResult.email_sent
-                          ? "border-emerald-200 bg-emerald-50/60"
-                          : "border-amber-200 bg-amber-50/70"
+                          ? "border-status-success/25 bg-status-success-tint/60"
+                          : "border-signal-yellow/40 bg-status-warning-tint/80"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900">
+                        <span className="text-xs font-bold text-ink">
                           {latestInviteResult.email_sent
                             ? `Setup email dispatched to ${latestInviteResult.email}`
                             : "Setup link generated (SMTP unavailable — copy & share link directly)"}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-500">
+                        <span className="text-[10px] font-mono text-ink-muted">
                           Expires {new Date(latestInviteResult.expires_at).toLocaleString()}
                         </span>
                       </div>
 
                       {!latestInviteResult.email_sent && latestInviteResult.email_error && (
-                        <p className="text-[11px] text-amber-800">
+                        <p className="text-[11px] text-status-warning-ink">
                           SMTP note: {latestInviteResult.email_error}
                         </p>
                       )}
@@ -1143,16 +1143,16 @@ export default function LabCustomersPage() {
                           type="text"
                           readOnly
                           value={latestInviteResult.activation_url}
-                          className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-700"
+                          className="flex-1 px-3 py-2 bg-white border border-line-strong rounded-lg font-mono text-xs text-ink-muted"
                         />
                         <button
                           type="button"
                           onClick={handleCopyActivationUrl}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-line-strong bg-white hover:bg-surface-subtle text-xs font-semibold text-ink-muted"
                         >
                           {copiedLink ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <Check className="w-3.5 h-3.5 text-status-success" />
                               Copied
                             </>
                           ) : (
@@ -1166,7 +1166,7 @@ export default function LabCustomersPage() {
                           href={latestInviteResult.activation_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-ink hover:bg-ink text-xs font-semibold text-white"
                         >
                           <span>Open</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -1182,21 +1182,21 @@ export default function LabCustomersPage() {
 
         {/* Modal: Customer Billing, Invoices, Payments, Ledger & Credit Tabs */}
         {billingDrawerCustomer && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center justify-between border-b border-line pb-3">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">
+                  <h3 className="text-lg font-bold text-ink">
                     {billingDrawerCustomer.customer_code} — {billingDrawerCustomer.name}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-muted">
                     Invoices, Payments, Authoritative Ledger Statement &amp; Credit Controls
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setBillingDrawerCustomer(null)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="px-3 py-1.5 rounded-lg border border-line-strong text-xs font-semibold text-ink-muted hover:bg-surface-subtle"
                 >
                   Close
                 </button>

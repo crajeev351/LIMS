@@ -431,54 +431,54 @@ export default function DynamicDatasheetEditorPage() {
         onLogout={logout}
       >
         <div className="space-y-6">
-          {/* Top Bar with Status & Quick Actions */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#EDF0F3] pb-4">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-surface rounded-xl border border-line p-5">
+            <div className="flex items-start gap-3">
               <Link
                 href={backHref}
-                className="p-2 rounded-lg border border-[#EDF0F3] hover:bg-[#F8FAFC] transition-colors"
+                className="mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line-strong bg-surface text-ink-muted hover:text-ink hover:bg-surface-muted/60 transition-colors shrink-0"
                 title={
                   roleCategory === "MANAGER"
                     ? "Back to Datasheet Review Portal"
                     : "Back to Test Execution"
                 }
               >
-                <ArrowLeft className="w-5 h-5 text-[#4A5568]" />
+                <ArrowLeft className="w-4 h-4" />
               </Link>
               <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-xl font-bold text-[#1A202C] tracking-tight">
-                    {dsMeta?.test_name || datasheet?.template_name || "Dynamic Datasheet"}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-[22px] font-bold text-ink tracking-[-0.02em]">
+                    {dsMeta?.test_name || datasheet?.template_name || "Dynamic Formula Datasheet"}
                   </h1>
                   {dsMeta?.test_id_number && (
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-md bg-status-info-tint text-primary">
                       {dsMeta.test_id_number}
                     </span>
                   )}
                   <span
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border"
                     style={{
                       backgroundColor: `${statusMeta.colorCode}15`,
                       color: statusMeta.colorCode,
-                      border: `1px solid ${statusMeta.colorCode}40`,
+                      borderColor: `${statusMeta.colorCode}35`,
                     }}
                   >
                     {statusMeta.displayName}
                   </span>
                   {datasheet?.is_locked ? (
-                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      <Lock className="w-3 h-3" /> Locked (Revision v{datasheet?.version})
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-status-warning-ink bg-status-warning-tint px-2 py-0.5 rounded-md border border-signal-yellow/40">
+                      <Lock className="w-3 h-3" /> Locked v{datasheet?.version}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      <Unlock className="w-3 h-3" /> Active Draft (v{datasheet?.version})
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded-md border border-status-success/25">
+                      <Unlock className="w-3 h-3" /> Draft v{datasheet?.version}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#718096] mt-0.5">
-                  {dsMeta?.sample_reference ? `Specimen: ${dsMeta.sample_reference} • ` : ""}
+                <p className="text-[13px] text-ink-muted mt-1">
+                  {dsMeta?.sample_reference ? `Sample: ${dsMeta.sample_reference} • ` : ""}
                   {dsMeta?.customer_name ? `Client: ${dsMeta.customer_name} • ` : ""}
-                  Template: {datasheet?.template_code} (v{datasheet?.template_version})
+                  Template: <span className="font-mono text-xs">{datasheet?.template_code}</span> (v
+                  {datasheet?.template_version})
                 </p>
               </div>
             </div>
@@ -486,29 +486,29 @@ export default function DynamicDatasheetEditorPage() {
             {/* Action Buttons */}
             <div className="flex items-center gap-2 flex-wrap">
               {/* Autosave status indicator */}
-              <div className="text-xs px-2.5 py-1 text-[#718096] flex items-center gap-1.5">
+              <div className="text-xs px-2.5 py-1 text-ink-subtle flex items-center gap-1.5">
                 {isLoading && (
                   <>
-                    <RefreshCw className="w-3 h-3 animate-spin text-[#718096]" />
+                    <RefreshCw className="w-3 h-3 animate-spin text-ink-subtle" />
                     <span>Loading...</span>
                   </>
                 )}
                 {saveStatus === "saving" && (
                   <>
-                    <RefreshCw className="w-3 h-3 animate-spin text-[#003EED]" />
+                    <RefreshCw className="w-3 h-3 animate-spin text-primary" />
                     <span>Autosaving draft...</span>
                   </>
                 )}
                 {saveStatus === "saved" && (
                   <>
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <CheckCircle2 className="w-3 h-3 text-status-success" />
                     <span>Saved</span>
                   </>
                 )}
                 {saveStatus === "conflict" && (
                   <>
-                    <AlertTriangle className="w-3 h-3 text-red-500" />
-                    <span className="text-red-600 font-semibold">Conflict: Reload</span>
+                    <AlertTriangle className="w-3 h-3 text-status-error" />
+                    <span className="text-status-error font-semibold">Conflict: Reload</span>
                   </>
                 )}
               </div>
@@ -518,7 +518,7 @@ export default function DynamicDatasheetEditorPage() {
                   <button
                     type="button"
                     onClick={() => triggerSave(fieldValues, observations, true)}
-                    className="px-3 py-1.5 text-xs font-medium border border-[#EDF0F3] rounded-lg text-[#4A5568] hover:bg-[#F8FAFC] flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-medium border border-line rounded-lg text-ink-muted hover:bg-canvas flex items-center gap-1.5"
                   >
                     <Save className="w-3.5 h-3.5" />
                     Save Draft
@@ -528,7 +528,7 @@ export default function DynamicDatasheetEditorPage() {
                     type="button"
                     onClick={handleCalculate}
                     disabled={isCalculating}
-                    className="px-3 py-1.5 text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] border border-[#7C3AED]/30 rounded-lg hover:bg-[#7C3AED]/20 flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-semibold bg-primary/10 text-primary border border-primary/30 rounded-lg hover:bg-primary/20 flex items-center gap-1.5"
                   >
                     <Sigma className={`w-3.5 h-3.5 ${isCalculating ? "animate-spin" : ""}`} />
                     Generate Formula Result
@@ -538,7 +538,7 @@ export default function DynamicDatasheetEditorPage() {
                     type="button"
                     onClick={handleValidate}
                     disabled={isValidating}
-                    className="px-3 py-1.5 text-xs font-semibold bg-[#0891B2]/10 text-[#0891B2] border border-[#0891B2]/30 rounded-lg hover:bg-[#0891B2]/20 flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-semibold bg-primary/10 text-primary border border-primary/30 rounded-lg hover:bg-primary/20 flex items-center gap-1.5"
                   >
                     <CheckCircle2 className={`w-3.5 h-3.5 ${isValidating ? "animate-spin" : ""}`} />
                     Validate
@@ -547,7 +547,7 @@ export default function DynamicDatasheetEditorPage() {
                   <button
                     type="button"
                     onClick={() => setShowSubmitModal(true)}
-                    className="px-3.5 py-1.5 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3] flex items-center gap-1.5 shadow-sm"
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-800 flex items-center gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Send to Technical Manager
@@ -559,20 +559,20 @@ export default function DynamicDatasheetEditorPage() {
 
           {/* Submitted Confirmation Banner */}
           {datasheet?.status === "SUBMITTED" && (
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-950">
+            <div className="p-4 rounded-xl bg-status-success-tint border border-status-success/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-status-success-ink">
               <div className="space-y-0.5">
                 <div className="font-bold flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 text-status-success" />
                   Datasheet Submitted &amp; Queued for Technical Manager Review
                 </div>
-                <p className="text-emerald-800">
+                <p className="text-status-success-ink">
                   Values are locked as an immutable ISO/IEC 17025 snapshot. Technical Manager can
                   now review, approve, or return this datasheet.
                 </p>
               </div>
               <Link
                 href={backHref}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold bg-status-success text-white rounded-lg hover:bg-status-success-ink shrink-0"
               >
                 {roleCategory === "MANAGER" ? "Go to Review Queue" : "Back to Workbench"}
               </Link>
@@ -581,13 +581,13 @@ export default function DynamicDatasheetEditorPage() {
 
           {/* Returned for Correction Banner */}
           {dsMeta?.return_remarks && (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
+            <div className="p-4 rounded-xl bg-status-warning-tint border border-signal-yellow/50 text-xs text-status-warning-ink space-y-1">
               <div className="font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-700" />
+                <AlertTriangle className="w-4 h-4 text-status-warning-ink" />
                 Returned by Technical Manager for Correction
               </div>
               <p className="leading-relaxed">{dsMeta.return_remarks}</p>
-              <p className="text-2xs text-amber-700">
+              <p className="text-2xs text-status-warning-ink">
                 Re-enter the parameter readings below, click Generate Formula Result, and send back
                 to manager.
               </p>
@@ -596,18 +596,18 @@ export default function DynamicDatasheetEditorPage() {
 
           {/* Linked Formula Banner */}
           {dsMeta?.formula_expression && (
-            <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-surface-muted/70 border border-line-strong flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
-                  <Sigma className="w-4 h-4 text-purple-700" />
+                <div className="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <Sigma className="w-4 h-4 text-ink" />
                   Formula Linked: {dsMeta.formula_name || dsMeta.formula_code} (v
                   {dsMeta.formula_version || 1})
                 </div>
-                <div className="font-mono text-xs text-purple-800 bg-white/90 px-2.5 py-1 rounded border border-purple-200 inline-block">
+                <div className="font-mono text-xs text-ink bg-white/90 px-2.5 py-1 rounded border border-line-strong inline-block">
                   {dsMeta.formula_expression}
                 </div>
               </div>
-              <div className="text-2xs text-purple-700">
+              <div className="text-2xs text-ink">
                 Parameter inputs below dynamically reflect this linked formula.
               </div>
             </div>
@@ -618,16 +618,16 @@ export default function DynamicDatasheetEditorPage() {
             <div
               className={`p-4 rounded-xl border text-xs space-y-2 ${
                 validationResult.is_valid
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-red-50 border-red-200 text-red-800"
+                  ? "bg-status-success-tint border-status-success/25 text-status-success-ink"
+                  : "bg-status-error-tint border-status-error/25 text-status-error-ink"
               }`}
             >
               <div className="flex items-center justify-between font-bold">
                 <div className="flex items-center gap-2">
                   {validationResult.is_valid ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-status-success" />
                   ) : (
-                    <AlertCircle className="w-4 h-4 text-red-600" />
+                    <AlertCircle className="w-4 h-4 text-status-error" />
                   )}
                   <span>
                     Validation Status: {validationResult.is_valid ? "PASSED" : "FAILED"} (Action:{" "}
@@ -645,7 +645,7 @@ export default function DynamicDatasheetEditorPage() {
 
               {validationResult.blocking_errors.length > 0 && (
                 <div className="space-y-1">
-                  <span className="font-semibold text-red-700">Blocking Errors:</span>
+                  <span className="font-semibold text-status-error-ink">Blocking Errors:</span>
                   <ul className="list-disc pl-5 space-y-0.5">
                     {validationResult.blocking_errors.map((e, idx) => (
                       <li key={idx}>
@@ -658,7 +658,7 @@ export default function DynamicDatasheetEditorPage() {
 
               {validationResult.warnings.length > 0 && (
                 <div className="space-y-1">
-                  <span className="font-semibold text-amber-700">Warnings:</span>
+                  <span className="font-semibold text-status-warning-ink">Warnings:</span>
                   <ul className="list-disc pl-5 space-y-0.5">
                     {validationResult.warnings.map((w, idx) => (
                       <li key={idx}>
@@ -672,8 +672,8 @@ export default function DynamicDatasheetEditorPage() {
           )}
 
           {/* Section 1: Template & Dynamic Formula Scalar Parameters */}
-          <div className="bg-white border border-[#EDF0F3] rounded-xl p-5 shadow-2xs space-y-4">
-            <h2 className="text-xs font-bold text-[#718096] uppercase tracking-wider">
+          <div className="bg-white border border-line rounded-xl p-5  space-y-4">
+            <h2 className="text-xs font-bold text-ink-subtle uppercase tracking-wider">
               Test Parameters & Dynamic Formula Inputs
             </h2>
 
@@ -695,24 +695,26 @@ export default function DynamicDatasheetEditorPage() {
                       key={paramId}
                       className={`p-3 rounded-lg border text-xs space-y-1.5 ${
                         isCalculated
-                          ? "bg-[#F3E8FF]/20 border-[#D8B4FE]"
-                          : "bg-white border-[#EDF0F3]"
+                          ? "bg-status-info-tint/20 border-primary/30"
+                          : "bg-white border-line"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <label className="font-semibold text-[#1A202C]">
+                        <label className="font-semibold text-ink">
                           {paramLabel}{" "}
-                          {paramUnit && <span className="text-[#718096]">({paramUnit})</span>}
-                          {isReq && !isCalculated && <span className="text-red-500 ml-0.5">*</span>}
+                          {paramUnit && <span className="text-ink-subtle">({paramUnit})</span>}
+                          {isReq && !isCalculated && (
+                            <span className="text-status-error ml-0.5">*</span>
+                          )}
                         </label>
                         {isCalculated && (
-                          <span className="text-3xs font-bold text-[#7C3AED] bg-[#F3E8FF] px-1.5 py-0.5 rounded">
+                          <span className="text-3xs font-bold text-primary bg-status-info-tint px-1.5 py-0.5 rounded">
                             Formula Result
                           </span>
                         )}
                       </div>
 
-                      {p.description && <p className="text-3xs text-[#718096]">{p.description}</p>}
+                      {p.description && <p className="text-3xs text-ink-subtle">{p.description}</p>}
 
                       {/* Render input by type */}
                       {paramType === "BOOLEAN" || paramType === "CHECKBOX" ? (
@@ -722,9 +724,9 @@ export default function DynamicDatasheetEditorPage() {
                             checked={Boolean(val)}
                             disabled={isLocked || isCalculated}
                             onChange={(e) => handleFieldChange(paramId, e.target.checked)}
-                            className="rounded border-[#EDF0F3] text-[#003EED] focus:ring-[#003EED]"
+                            className="rounded border-line text-primary focus:ring-primary"
                           />
-                          <span className="text-xs text-[#4A5568]">
+                          <span className="text-xs text-ink-muted">
                             {Boolean(val) ? "Verified / Pass" : "Unverified / Fail"}
                           </span>
                         </label>
@@ -733,7 +735,7 @@ export default function DynamicDatasheetEditorPage() {
                           value={val}
                           disabled={isLocked || isCalculated}
                           onChange={(e) => handleFieldChange(paramId, e.target.value)}
-                          className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2 bg-white text-[#1A202C]"
+                          className="w-full text-xs border border-line rounded-lg p-2 bg-white text-ink"
                         >
                           <option value="">Select option...</option>
                           {p.options.map((opt: string) => (
@@ -769,9 +771,9 @@ export default function DynamicDatasheetEditorPage() {
                           }
                           className={`w-full text-xs border rounded-lg p-2 ${
                             isCalculated
-                              ? "bg-[#FAF5FF] font-bold text-[#7C3AED] border-[#D8B4FE]"
-                              : "border-[#EDF0F3] bg-white text-[#1A202C]"
-                          } focus:ring-1 focus:ring-[#003EED]`}
+                              ? "bg-status-info-tint font-bold text-primary border-primary/30"
+                              : "border-line bg-white text-ink"
+                          } focus:ring-1 focus:ring-primary`}
                         />
                       )}
                     </div>
@@ -779,7 +781,7 @@ export default function DynamicDatasheetEditorPage() {
                 })}
               </div>
             ) : (
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 No formula or template parameters defined for this test yet. Link a formula in Test
                 Catalogue &amp; Formulas.
               </p>
@@ -790,10 +792,10 @@ export default function DynamicDatasheetEditorPage() {
               <div
                 className={`mt-4 p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   calcOutput?.status === "ERROR"
-                    ? "bg-red-50 border-red-200 text-red-900"
+                    ? "bg-status-error-tint border-status-error/25 text-status-error-ink"
                     : calcOutput?.value
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-950"
-                      : "bg-slate-50 border-slate-200 text-slate-700"
+                      ? "bg-status-success-tint border-status-success/25 text-status-success-ink"
+                      : "bg-canvas border-line text-ink-muted"
                 }`}
               >
                 <div className="space-y-0.5">
@@ -810,10 +812,10 @@ export default function DynamicDatasheetEditorPage() {
                   </div>
                 </div>
                 {calcOutput?.value && (
-                  <div className="text-2xl font-extrabold font-mono text-emerald-700 bg-white px-4 py-2 rounded-lg border border-emerald-200 shadow-2xs shrink-0">
+                  <div className="text-2xl font-extrabold font-mono text-status-success-ink bg-white px-4 py-2 rounded-lg border border-status-success/25  shrink-0">
                     {calcOutput.value}
                     {calcOutput.unit ? (
-                      <span className="text-xs font-semibold text-emerald-600 ml-1.5">
+                      <span className="text-xs font-semibold text-status-success ml-1.5">
                         {calcOutput.unit}
                       </span>
                     ) : null}
@@ -824,14 +826,14 @@ export default function DynamicDatasheetEditorPage() {
           </div>
 
           {/* Section 2: Replicate Bench Observations */}
-          <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-[#F8FAFC] to-white border-b border-[#E2E8F0] flex items-center justify-between">
+          <div className="bg-white border border-line rounded-xl  overflow-hidden">
+            <div className="px-6 py-4 bg-surface-subtle border-b border-line flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setShowObservations((prev) => !prev)}
                 className="flex items-center gap-2.5 text-left group focus:outline-none"
               >
-                <div className="w-7 h-7 rounded-lg bg-[#003EED]/10 text-[#003EED] flex items-center justify-center font-bold text-xs group-hover:bg-[#003EED]/20 transition-colors">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs group-hover:bg-primary/20 transition-colors">
                   {showObservations ? (
                     <ChevronDown className="w-4 h-4" />
                   ) : (
@@ -840,14 +842,14 @@ export default function DynamicDatasheetEditorPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+                    <h2 className="text-sm font-bold text-ink tracking-tight">
                       Replicate Bench Observations
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-slate-100 text-slate-700">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-surface-muted text-ink-muted">
                       {observations.length} {observations.length === 1 ? "specimen" : "specimens"}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     Optional multi-specimen repeat notes and sub-readings for quality control or
                     retest verification.
                   </p>
@@ -861,7 +863,7 @@ export default function DynamicDatasheetEditorPage() {
                     setShowObservations(true);
                     handleAddObservationRow();
                   }}
-                  className="px-3.5 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#0032c2] shadow-2xs flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-700  flex items-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Specimen Reading
@@ -872,10 +874,10 @@ export default function DynamicDatasheetEditorPage() {
             {showObservations && (
               <div className="p-6 space-y-4">
                 {observations.length > 0 ? (
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
+                  <div className="overflow-x-auto border border-line rounded-xl ">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold">
+                        <tr className="bg-canvas/80 border-b border-line text-ink-muted font-semibold">
                           <th className="py-3 px-4 w-16 text-center">#</th>
                           <th className="py-3 px-4 w-48">Specimen Code</th>
                           <th className="py-3 px-4">Observation Data / Key-Value Readings</th>
@@ -883,13 +885,10 @@ export default function DynamicDatasheetEditorPage() {
                           {!isReadOnly && <th className="py-3 px-4 w-20 text-center">Action</th>}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
+                      <tbody className="divide-y divide-line bg-white">
                         {observations.map((row) => (
-                          <tr
-                            key={row.row_index}
-                            className="hover:bg-slate-50/60 transition-colors"
-                          >
-                            <td className="py-3.5 px-4 font-mono text-center font-semibold text-slate-500">
+                          <tr key={row.row_index} className="hover:bg-canvas/60 transition-colors">
+                            <td className="py-3.5 px-4 font-mono text-center font-semibold text-ink-muted">
                               {row.row_index}
                             </td>
                             <td className="py-3.5 px-4">
@@ -906,7 +905,7 @@ export default function DynamicDatasheetEditorPage() {
                                   );
                                   setObservations(nextObs);
                                 }}
-                                className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono focus:border-[#003EED] focus:ring-1 focus:ring-[#003EED] outline-none transition-all shadow-2xs"
+                                className="w-full text-xs border border-line rounded-lg px-3 py-2 bg-white font-mono focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors "
                               />
                             </td>
                             <td className="py-3.5 px-4">
@@ -932,9 +931,9 @@ export default function DynamicDatasheetEditorPage() {
                                     }
                                   }}
                                   placeholder='e.g. {"reading": 45.2, "unit": "MPa"}'
-                                  className="w-full text-xs font-mono border border-slate-200 rounded-lg px-3 py-2 bg-white focus:border-[#003EED] focus:ring-1 focus:ring-[#003EED] outline-none transition-all shadow-2xs text-slate-800"
+                                  className="w-full text-xs font-mono border border-line rounded-lg px-3 py-2 bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors  text-ink"
                                 />
-                                <div className="text-3xs text-slate-400 pl-0.5">
+                                <div className="text-3xs text-ink-subtle pl-0.5">
                                   Enter raw JSON object or comma-separated bench reading values.
                                 </div>
                               </div>
@@ -955,14 +954,14 @@ export default function DynamicDatasheetEditorPage() {
                                 }}
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                                   row.is_retest
-                                    ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
-                                    : "bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
+                                    ? "bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40 hover:bg-status-warning-tint"
+                                    : "bg-surface-muted text-ink-muted border border-line hover:bg-surface-muted"
                                 }`}
                                 title="Click to toggle Retest / Original status"
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    row.is_retest ? "bg-amber-500" : "bg-slate-400"
+                                    row.is_retest ? "bg-signal-yellow" : "bg-ink-subtle"
                                   }`}
                                 />
                                 {row.is_retest ? "Retest" : "Original"}
@@ -973,7 +972,7 @@ export default function DynamicDatasheetEditorPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteObservationRow(row.row_index)}
-                                  className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  className="p-1.5 text-ink-subtle hover:text-status-error hover:bg-status-error-tint rounded-lg transition-colors"
                                   title="Delete Specimen Row"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -986,11 +985,11 @@ export default function DynamicDatasheetEditorPage() {
                     </table>
                   </div>
                 ) : (
-                  <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-                    <p className="text-xs font-medium text-slate-600">
+                  <div className="p-8 text-center border-2 border-dashed border-line rounded-xl bg-canvas">
+                    <p className="text-xs font-medium text-ink-muted">
                       No replicate observation specimens added yet.
                     </p>
-                    <p className="text-3xs text-slate-400 mt-1">
+                    <p className="text-3xs text-ink-subtle mt-1">
                       Click &ldquo;Add Specimen Reading&rdquo; above to record multiple replicate
                       sub-readings.
                     </p>
@@ -1005,17 +1004,17 @@ export default function DynamicDatasheetEditorPage() {
         {showSubmitModal && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-[#003EED]">
+              <div className="flex items-center gap-2 text-primary">
                 <Send className="w-6 h-6" />
-                <h3 className="text-base font-bold text-[#1A202C]">Submit Completed Datasheet</h3>
+                <h3 className="text-base font-bold text-ink">Submit Completed Datasheet</h3>
               </div>
-              <p className="text-xs text-[#718096]">
+              <p className="text-xs text-ink-subtle">
                 Submitting creates an immutable revision snapshot (ISO/IEC 17025 compliance) and
                 transfers the datasheet to the Section Head Review Queue. Modifications will be
                 locked.
               </p>
               <div>
-                <label className="block text-xs font-semibold text-[#4A5568] mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Submission Remarks (Optional)
                 </label>
                 <textarea
@@ -1023,14 +1022,14 @@ export default function DynamicDatasheetEditorPage() {
                   value={submissionRemarks}
                   onChange={(e) => setSubmissionRemarks(e.target.value)}
                   placeholder="Note environmental deviations, test notes, or technician remarks..."
-                  className="w-full text-xs border border-[#EDF0F3] rounded-lg p-2.5 bg-white text-[#1A202C] focus:ring-1 focus:ring-[#003EED]"
+                  className="w-full text-xs border border-line rounded-lg p-2.5 bg-white text-ink focus:ring-1 focus:ring-primary"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowSubmitModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#718096] hover:bg-[#F8FAFC] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-ink-subtle hover:bg-canvas rounded-lg"
                 >
                   Cancel
                 </button>
@@ -1038,7 +1037,7 @@ export default function DynamicDatasheetEditorPage() {
                   type="button"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold bg-[#003EED] text-white rounded-lg hover:bg-[#002DB3]"
+                  className="px-4 py-2 text-xs font-semibold bg-primary text-white rounded-lg hover:bg-primary-800"
                 >
                   {isSubmitting ? "Submitting..." : "Lock & Submit"}
                 </button>

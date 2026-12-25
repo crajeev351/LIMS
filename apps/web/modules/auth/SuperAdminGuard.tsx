@@ -17,7 +17,7 @@ export function SuperAdminGuard({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#EDF0F3]/40">
+      <div className="min-h-screen flex items-center justify-center bg-surface-muted/40">
         <LoadingSpinner size="lg" label="Authenticating Super Admin session..." />
       </div>
     );

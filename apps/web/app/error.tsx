@@ -18,15 +18,15 @@ export default function ErrorBoundary({
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
-      <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+      <div className="w-12 h-12 rounded-full bg-status-error-tint text-status-error flex items-center justify-center mb-4">
         <AlertTriangle className="w-6 h-6" />
       </div>
-      <h2 className="text-xl font-semibold text-slate-900 mb-2">Something went wrong</h2>
-      <p className="text-sm text-slate-600 max-w-md mb-4">
+      <h2 className="text-xl font-semibold text-ink mb-2">Something went wrong</h2>
+      <p className="text-sm text-ink-muted max-w-md mb-4">
         An unexpected error occurred while processing your request. Please try again.
       </p>
       {error.digest && (
-        <div className="bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-500 font-mono mb-6">
+        <div className="bg-canvas border border-line rounded px-3 py-1.5 text-xs text-ink-muted font-mono mb-6">
           Error Reference: {error.digest}
         </div>
       )}

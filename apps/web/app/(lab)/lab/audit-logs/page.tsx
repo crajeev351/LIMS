@@ -105,12 +105,12 @@ export default function LabAuditLogsPage() {
 
   const getEventBadgeColor = (type: string) => {
     if (type.includes("LOGIN") || type.includes("SUCCESS"))
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-status-success-tint text-status-success-ink border-status-success/25";
     if (type.includes("FAIL") || type.includes("DENIED") || type.includes("REVOKE"))
-      return "bg-rose-50 text-rose-700 border-rose-200";
+      return "bg-status-error-tint text-status-error-ink border-status-error/25";
     if (type.includes("UPDATE") || type.includes("CHANGE"))
-      return "bg-amber-50 text-amber-700 border-amber-200";
-    return "bg-slate-50 text-slate-700 border-slate-200";
+      return "bg-status-warning-tint text-status-warning-ink border-signal-yellow/40";
+    return "bg-canvas text-ink-muted border-line";
   };
 
   return (
@@ -126,14 +126,14 @@ export default function LabAuditLogsPage() {
       >
         <div className="space-y-6">
           {/* Tabs and Actions Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-line pb-4">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setActiveTab("access")}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
                   activeTab === "access"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    ? "bg-primary text-white "
+                    : "text-ink-muted hover:text-ink hover:bg-surface-muted/80"
                 }`}
               >
                 <Shield className="w-4 h-4" />
@@ -143,8 +143,8 @@ export default function LabAuditLogsPage() {
                 onClick={() => setActiveTab("activity")}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
                   activeTab === "activity"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    ? "bg-primary text-white "
+                    : "text-ink-muted hover:text-ink hover:bg-surface-muted/80"
                 }`}
               >
                 <History className="w-4 h-4" />
@@ -160,7 +160,7 @@ export default function LabAuditLogsPage() {
                     setAccessEventType(e.target.value);
                     setAccessPage(1);
                   }}
-                  className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                  className="px-3 py-1.5 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                 >
                   <option value="">All Security Events</option>
                   <option value="USER_LOGIN">User Logins</option>
@@ -177,7 +177,7 @@ export default function LabAuditLogsPage() {
                     setActivityEventType(e.target.value);
                     setActivityPage(1);
                   }}
-                  className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                  className="px-3 py-1.5 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                 >
                   <option value="">All Operational Activities</option>
                   <option value="PROFILE_UPDATED">Profile Updates</option>
@@ -190,7 +190,7 @@ export default function LabAuditLogsPage() {
               <button
                 onClick={activeTab === "access" ? loadAccessLogs : loadActivityLogs}
                 disabled={isLoading}
-                className="p-2 text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                className="p-2 text-ink-muted hover:text-ink border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
                 title="Refresh Logs"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -199,20 +199,20 @@ export default function LabAuditLogsPage() {
           </div>
 
           {/* Logs Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
             {isLoading ? (
-              <div className="py-24 text-center text-sm text-slate-500">
+              <div className="py-24 text-center text-sm text-ink-muted">
                 Loading compliance audit entries...
               </div>
             ) : activeTab === "access" ? (
               accessLogs.length === 0 ? (
-                <div className="py-20 text-center text-sm text-slate-500">
+                <div className="py-20 text-center text-sm text-ink-muted">
                   No access audit events recorded matching criteria.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm text-slate-600">
-                    <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+                  <table className="w-full text-left text-sm text-ink-muted">
+                    <thead className="bg-canvas text-xs uppercase font-semibold text-ink-muted border-b border-line">
                       <tr>
                         <th className="px-6 py-3">Timestamp</th>
                         <th className="px-6 py-3">Event Type</th>
@@ -222,10 +222,10 @@ export default function LabAuditLogsPage() {
                         <th className="px-6 py-3 text-right">Details</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-line">
                       {accessLogs.map((log) => (
-                        <tr key={log.id} className="hover:bg-slate-50/50">
-                          <td className="px-6 py-3.5 whitespace-nowrap text-xs text-slate-500 font-mono">
+                        <tr key={log.id} className="hover:bg-canvas/50">
+                          <td className="px-6 py-3.5 whitespace-nowrap text-xs text-ink-muted font-mono">
                             {new Date(log.created_at).toLocaleString()}
                           </td>
                           <td className="px-6 py-3.5 whitespace-nowrap">
@@ -237,13 +237,13 @@ export default function LabAuditLogsPage() {
                               {log.event_type}
                             </span>
                           </td>
-                          <td className="px-6 py-3.5 whitespace-nowrap font-medium text-slate-900">
+                          <td className="px-6 py-3.5 whitespace-nowrap font-medium text-ink">
                             {log.actor_name || "System"}
                           </td>
-                          <td className="px-6 py-3.5 whitespace-nowrap text-slate-700">
+                          <td className="px-6 py-3.5 whitespace-nowrap text-ink-muted">
                             {log.target_user_name || "—"}
                           </td>
-                          <td className="px-6 py-3.5 whitespace-nowrap text-xs font-mono text-slate-500">
+                          <td className="px-6 py-3.5 whitespace-nowrap text-xs font-mono text-ink-muted">
                             {log.ip_address || "Internal / Local"}
                           </td>
                           <td className="px-6 py-3.5 whitespace-nowrap text-right">
@@ -252,12 +252,12 @@ export default function LabAuditLogsPage() {
                                 onClick={() =>
                                   setSelectedDetails(log.details as Record<string, unknown>)
                                 }
-                                className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                                className="text-xs font-medium text-primary hover:text-primary-800"
                               >
                                 View Context
                               </button>
                             ) : (
-                              <span className="text-xs text-slate-400">—</span>
+                              <span className="text-xs text-ink-subtle">—</span>
                             )}
                           </td>
                         </tr>
@@ -267,13 +267,13 @@ export default function LabAuditLogsPage() {
                 </div>
               )
             ) : activityLogs.length === 0 ? (
-              <div className="py-20 text-center text-sm text-slate-500">
+              <div className="py-20 text-center text-sm text-ink-muted">
                 No staff activity logs recorded matching criteria.
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-600">
-                  <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+                <table className="w-full text-left text-sm text-ink-muted">
+                  <thead className="bg-canvas text-xs uppercase font-semibold text-ink-muted border-b border-line">
                     <tr>
                       <th className="px-6 py-3">Timestamp</th>
                       <th className="px-6 py-3">Staff Member</th>
@@ -283,13 +283,13 @@ export default function LabAuditLogsPage() {
                       <th className="px-6 py-3 text-right">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {activityLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50/50">
-                        <td className="px-6 py-3.5 whitespace-nowrap text-xs text-slate-500 font-mono">
+                      <tr key={log.id} className="hover:bg-canvas/50">
+                        <td className="px-6 py-3.5 whitespace-nowrap text-xs text-ink-muted font-mono">
                           {new Date(log.created_at).toLocaleString()}
                         </td>
-                        <td className="px-6 py-3.5 whitespace-nowrap font-medium text-slate-900">
+                        <td className="px-6 py-3.5 whitespace-nowrap font-medium text-ink">
                           {log.user_name}
                         </td>
                         <td className="px-6 py-3.5 whitespace-nowrap">
@@ -301,10 +301,10 @@ export default function LabAuditLogsPage() {
                             {log.event_type}
                           </span>
                         </td>
-                        <td className="px-6 py-3.5 text-slate-700 max-w-md truncate">
+                        <td className="px-6 py-3.5 text-ink-muted max-w-md truncate">
                           {log.description}
                         </td>
-                        <td className="px-6 py-3.5 whitespace-nowrap text-xs font-mono text-slate-500">
+                        <td className="px-6 py-3.5 whitespace-nowrap text-xs font-mono text-ink-muted">
                           {log.ip_address || "Internal / Local"}
                         </td>
                         <td className="px-6 py-3.5 whitespace-nowrap text-right">
@@ -313,12 +313,12 @@ export default function LabAuditLogsPage() {
                               onClick={() =>
                                 setSelectedDetails(log.details as Record<string, unknown>)
                               }
-                              className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                              className="text-xs font-medium text-primary hover:text-primary-800"
                             >
                               View Context
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-xs text-ink-subtle">—</span>
                           )}
                         </td>
                       </tr>
@@ -329,7 +329,7 @@ export default function LabAuditLogsPage() {
             )}
 
             {/* Pagination Controls */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
+            <div className="p-4 border-t border-line bg-canvas flex items-center justify-between text-xs text-ink-muted">
               <span>
                 Showing Page {currentPage} of {totalPages} (Total:{" "}
                 {activeTab === "access" ? accessTotal : activityTotal} records)
@@ -339,14 +339,14 @@ export default function LabAuditLogsPage() {
                 <button
                   onClick={handlePrevPage}
                   disabled={currentPage <= 1 || isLoading}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-line-strong rounded-md bg-white hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Previous
                 </button>
                 <button
                   onClick={handleNextPage}
                   disabled={currentPage >= totalPages || isLoading}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-line-strong rounded-md bg-white hover:bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -357,29 +357,29 @@ export default function LabAuditLogsPage() {
 
         {/* Details Viewer Modal */}
         {selectedDetails && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <Info className="w-4 h-4 text-indigo-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 ">
+            <div className="bg-white rounded-xl shadow-xl border border-line max-w-lg w-full p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-base font-semibold text-ink flex items-center gap-2">
+                  <Info className="w-4 h-4 text-primary" />
                   Audit Context & Metadata
                 </h3>
                 <button
                   onClick={() => setSelectedDetails(null)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="bg-slate-900 rounded-lg p-4 font-mono text-xs text-emerald-400 overflow-x-auto max-h-80">
+              <div className="bg-ink rounded-lg p-4 font-mono text-xs text-status-success overflow-x-auto max-h-80">
                 <pre>{JSON.stringify(selectedDetails, null, 2)}</pre>
               </div>
 
               <div className="flex justify-end pt-2">
                 <button
                   onClick={() => setSelectedDetails(null)}
-                  className="px-4 py-2 text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                  className="px-4 py-2 text-sm text-ink-muted bg-surface-muted hover:bg-surface-muted rounded-lg transition-colors"
                 >
                   Close
                 </button>

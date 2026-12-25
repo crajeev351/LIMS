@@ -128,7 +128,7 @@ export default function CreateRoleBuilderPage() {
           <div className="flex items-center justify-between">
             <Link
               href="/lab/roles"
-              className="inline-flex items-center text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+              className="inline-flex items-center text-sm font-medium text-ink-muted hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
               Back to Roles & Access Control
@@ -137,27 +137,27 @@ export default function CreateRoleBuilderPage() {
 
           <form onSubmit={handleSave} className="space-y-6">
             {/* Template Selector & Role Meta */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-indigo-600" />
+            <div className="bg-white rounded-xl border border-line p-6 space-y-6">
+              <div className="border-b border-line pb-4">
+                <h2 className="text-lg font-semibold text-ink flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-primary" />
                   Custom Role Builder & Initial Permissions
                 </h2>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-sm text-ink-muted mt-1">
                   Create a custom operational role or start by cloning an existing system template.
                 </p>
               </div>
 
               {/* Template dropdown */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-sm font-medium text-ink-muted mb-1">
                   Start from Existing Role / System Template (Optional)
                 </label>
                 <div className="relative">
                   <select
                     value={selectedTemplateId}
                     onChange={(e) => handleTemplateChange(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                   >
                     <option value="">Start with empty permissions matrix</option>
                     {roles.map((r) => (
@@ -167,15 +167,15 @@ export default function CreateRoleBuilderPage() {
                     ))}
                   </select>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                   Selecting a role pre-fills the configuration and selected capabilities.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Role Name <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
+                    Role Name <span className="text-status-error">*</span>
                   </label>
                   <input
                     type="text"
@@ -183,12 +183,12 @@ export default function CreateRoleBuilderPage() {
                     placeholder="e.g. Senior Analytical Chemist"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
                     Role Code (Identifier)
                   </label>
                   <input
@@ -196,12 +196,12 @@ export default function CreateRoleBuilderPage() {
                     placeholder="e.g. SR_CHEMIST"
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase font-mono"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 uppercase font-mono"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
                     Description
                   </label>
                   <textarea
@@ -209,22 +209,20 @@ export default function CreateRoleBuilderPage() {
                     placeholder="Operational responsibilities and scope of this role..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 resize-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Permission Matrix */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
-              <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
+            <div className="bg-white rounded-xl border border-line p-6 space-y-6">
+              <div className="border-b border-line pb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    Granular Permission Matrix
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-0.5">
+                  <h3 className="text-base font-semibold text-ink">Granular Permission Matrix</h3>
+                  <p className="text-sm text-ink-muted mt-0.5">
                     Toggle individual capabilities across functional modules. Currently{" "}
-                    <span className="font-semibold text-indigo-600">
+                    <span className="font-semibold text-primary">
                       {selectedPermissionIds.length}
                     </span>{" "}
                     permissions selected.
@@ -235,14 +233,14 @@ export default function CreateRoleBuilderPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedPermissionIds(catalog.map((c) => c.id))}
-                    className="px-3 py-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 rounded-md"
+                    className="px-3 py-1 text-xs font-medium text-primary hover:text-primary-800 bg-status-info-tint rounded-md"
                   >
                     Select All
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedPermissionIds([])}
-                    className="px-3 py-1 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-md"
+                    className="px-3 py-1 text-xs font-medium text-ink-muted hover:text-ink bg-surface-muted rounded-md"
                   >
                     Clear All
                   </button>
@@ -250,7 +248,7 @@ export default function CreateRoleBuilderPage() {
               </div>
 
               {isLoading ? (
-                <div className="py-16 text-center text-sm text-slate-500">
+                <div className="py-16 text-center text-sm text-ink-muted">
                   Loading permission catalog...
                 </div>
               ) : (
@@ -265,14 +263,14 @@ export default function CreateRoleBuilderPage() {
                     return (
                       <div
                         key={moduleName}
-                        className="border border-slate-200 rounded-lg overflow-hidden"
+                        className="border border-line rounded-lg overflow-hidden"
                       >
-                        <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                        <div className="bg-canvas px-4 py-3 border-b border-line flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                            <span className="text-xs font-bold uppercase tracking-wider text-ink">
                               {moduleName}
                             </span>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-ink-muted">
                               ({selectedCount}/{modulePermIds.length} enabled)
                             </span>
                           </div>
@@ -280,20 +278,20 @@ export default function CreateRoleBuilderPage() {
                           <button
                             type="button"
                             onClick={() => handleSelectAllForModule(perms)}
-                            className="text-xs font-medium text-indigo-600 hover:underline"
+                            className="text-xs font-medium text-primary hover:underline"
                           >
                             {isAllSelected ? "Deselect Module" : "Select Module"}
                           </button>
                         </div>
 
-                        <div className="divide-y divide-slate-100">
+                        <div className="divide-y divide-line">
                           {perms.map((perm) => {
                             const isChecked = selectedPermissionIds.includes(perm.id);
                             return (
                               <label
                                 key={perm.id}
                                 className={`px-4 py-3 flex items-center justify-between text-sm cursor-pointer transition-colors ${
-                                  isChecked ? "bg-indigo-50/30" : "hover:bg-slate-50"
+                                  isChecked ? "bg-status-info-tint/30" : "hover:bg-surface-subtle"
                                 }`}
                               >
                                 <div className="flex items-center gap-3">
@@ -301,19 +299,17 @@ export default function CreateRoleBuilderPage() {
                                     type="checkbox"
                                     checked={isChecked}
                                     onChange={() => handleTogglePermission(perm.id)}
-                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                    className="h-4 w-4 rounded border-line-strong text-primary focus:ring-primary/15"
                                   />
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <span className="font-medium text-slate-900">
-                                        {perm.name}
-                                      </span>
-                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                      <span className="font-medium text-ink">{perm.name}</span>
+                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-muted text-ink-muted">
                                         {perm.action.toUpperCase()}
                                       </span>
                                     </div>
                                     {perm.description && (
-                                      <p className="text-xs text-slate-500 mt-0.5">
+                                      <p className="text-xs text-ink-muted mt-0.5">
                                         {perm.description}
                                       </p>
                                     )}
@@ -321,15 +317,15 @@ export default function CreateRoleBuilderPage() {
                                 </div>
 
                                 <div className="flex items-center gap-3">
-                                  <span className="text-xs font-mono text-slate-500 uppercase px-2 py-0.5 rounded bg-slate-100">
+                                  <span className="text-xs font-mono text-ink-muted uppercase px-2 py-0.5 rounded bg-surface-muted">
                                     SCOPE: {perm.scope}
                                   </span>
                                   {isChecked ? (
-                                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                    <span className="text-xs font-semibold text-status-success-ink bg-status-success-tint px-2 py-0.5 rounded">
                                       Granted
                                     </span>
                                   ) : (
-                                    <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                                    <span className="text-xs text-ink-subtle bg-surface-muted px-2 py-0.5 rounded">
                                       Disabled
                                     </span>
                                   )}
@@ -349,14 +345,14 @@ export default function CreateRoleBuilderPage() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <Link
                 href="/lab/roles"
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-ink-muted bg-white border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={isSaving || isLoading}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

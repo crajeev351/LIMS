@@ -17,22 +17,22 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body className="antialiased bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+      <body className="antialiased bg-canvas text-ink font-sans min-h-screen flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-12 h-12 rounded-full bg-status-error-tint text-status-error flex items-center justify-center mb-4">
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-semibold text-slate-900 mb-2">Something went wrong</h2>
-        <p className="text-sm text-slate-600 max-w-md mb-4">
+        <h2 className="text-xl font-semibold text-ink mb-2">Something went wrong</h2>
+        <p className="text-sm text-ink-muted max-w-md mb-4">
           An unexpected application error occurred. Please try again or refresh the page.
         </p>
         {error.digest && (
-          <div className="bg-slate-100 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-500 font-mono mb-6">
+          <div className="bg-surface-muted border border-line rounded px-3 py-1.5 text-xs text-ink-muted font-mono mb-6">
             Reference: {error.digest}
           </div>
         )}
         <button
           onClick={() => reset()}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition cursor-pointer"
         >
           <RefreshCw className="w-4 h-4" />
           Reload Application

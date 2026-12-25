@@ -156,14 +156,14 @@ export default function ExpenseManagementPage() {
               <button
                 type="button"
                 onClick={() => setDecisionExp({ exp: r, decision: "APPROVE" })}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded-lg bg-status-success px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Approve
               </button>
               <button
                 type="button"
                 onClick={() => setDecisionExp({ exp: r, decision: "REJECT" })}
-                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                className="rounded-lg bg-status-error px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 Reject
               </button>
@@ -174,7 +174,7 @@ export default function ExpenseManagementPage() {
               type="button"
               onClick={() => deleteDraftMut.mutate(r.id)}
               disabled={deleteDraftMut.isPending}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-status-error/25 bg-status-error-tint px-2 py-1 text-[11px] font-semibold text-status-error-ink"
             >
               <Trash2 className="h-3 w-3" />
               <span>Delete</span>
@@ -200,8 +200,8 @@ export default function ExpenseManagementPage() {
     >
       {summaryQ.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-3">
-            <div className="text-[11px] font-bold uppercase text-slate-500">Approved Spend</div>
+          <div className="rounded-xl border border-line bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-ink-muted">Approved Spend</div>
             <div className="mt-1 font-mono text-xl font-bold">
               {formatCurrency(
                 summaryQ.data.total_approved_amount,
@@ -210,15 +210,15 @@ export default function ExpenseManagementPage() {
               )}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3">
-            <div className="text-[11px] font-bold uppercase text-slate-500">Approved Count</div>
-            <div className="mt-1 text-xl font-bold text-emerald-700">
+          <div className="rounded-xl border border-line bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-ink-muted">Approved Count</div>
+            <div className="mt-1 text-xl font-bold text-status-success-ink">
               {summaryQ.data.approved_count}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3">
-            <div className="text-[11px] font-bold uppercase text-slate-500">Pending Approval</div>
-            <div className="mt-1 text-xl font-bold text-amber-700">
+          <div className="rounded-xl border border-line bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-ink-muted">Pending Approval</div>
+            <div className="mt-1 text-xl font-bold text-status-warning-ink">
               {summaryQ.data.pending_count}
             </div>
           </div>
@@ -231,13 +231,13 @@ export default function ExpenseManagementPage() {
             e.preventDefault();
             createMut.mutate();
           }}
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-6"
+          className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-6"
         >
           <select
             value={effCatId}
             onChange={(e) => setCategoryId(e.target.value)}
             required
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -248,7 +248,7 @@ export default function ExpenseManagementPage() {
           <select
             value={vendorId}
             onChange={(e) => setVendorId(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             <option value="">Optional Vendor</option>
             {(vendorsQ.data || []).map((v) => (
@@ -263,7 +263,7 @@ export default function ExpenseManagementPage() {
             onChange={(e) => setDescription(e.target.value)}
             required
             placeholder="Expense description"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <div className="flex gap-1.5">
             <input
@@ -273,7 +273,7 @@ export default function ExpenseManagementPage() {
               onChange={(e) => setAmount(e.target.value)}
               required
               placeholder="Base"
-              className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+              className="w-1/2 rounded-xl border border-line-strong px-2 py-2 text-xs"
             />
             <input
               type="number"
@@ -281,7 +281,7 @@ export default function ExpenseManagementPage() {
               value={taxAmount}
               onChange={(e) => setTaxAmount(e.target.value)}
               placeholder="Tax"
-              className="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-xs"
+              className="w-1/2 rounded-xl border border-line-strong px-2 py-2 text-xs"
             />
           </div>
           <input
@@ -290,10 +290,10 @@ export default function ExpenseManagementPage() {
             onChange={(e) => setAttachmentKey(e.target.value)}
             required={Boolean(selectedCat?.requires_attachment)}
             placeholder={selectedCat?.requires_attachment ? "Attachment Key *" : "Attachment Key"}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
               <input
                 type="checkbox"
                 checked={submitNow}
@@ -304,7 +304,7 @@ export default function ExpenseManagementPage() {
             <button
               type="submit"
               disabled={createMut.isPending}
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{submitNow ? "Submit" : "Save Draft"}</span>
@@ -313,7 +313,7 @@ export default function ExpenseManagementPage() {
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={expensesQ.data || []} isLoading={expensesQ.isLoading} />
       </div>
 

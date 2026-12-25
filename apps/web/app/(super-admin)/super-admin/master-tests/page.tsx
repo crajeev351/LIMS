@@ -232,6 +232,7 @@ export default function MasterTestsPage() {
       api.getSuperAdminMasterTests({
         search: search.trim() || undefined,
         discipline: disciplineFilter !== "ALL" ? disciplineFilter : undefined,
+        is_active: true,
         page,
         page_size: pageSize,
       }),
@@ -395,15 +396,15 @@ export default function MasterTestsPage() {
       className: "w-32 shrink-0",
       render: (test) => (
         <div className="flex items-center gap-2">
-          <span className="font-mono font-semibold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+          <span className="font-mono font-semibold text-xs text-primary bg-status-info-tint border border-primary/20 px-2 py-0.5 rounded">
             {test.code}
           </span>
           {test.nabl_accredited && (
             <span
               title="NABL ISO 17025 Accredited"
-              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800"
+              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-status-success-tint text-status-success-ink"
             >
-              <Award className="w-3 h-3 mr-0.5 text-emerald-600" />
+              <Award className="w-3 h-3 mr-0.5 text-status-success" />
               NABL
             </span>
           )}
@@ -416,14 +417,14 @@ export default function MasterTestsPage() {
       className: "min-w-[220px]",
       render: (test) => (
         <div>
-          <div className="font-medium text-slate-900 text-sm">{test.name}</div>
-          <div className="text-xs text-slate-500 flex items-center flex-wrap gap-1.5 mt-0.5">
-            <span className="font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded text-[11px] border border-blue-100">
+          <div className="font-medium text-ink text-sm">{test.name}</div>
+          <div className="text-xs text-ink-muted flex items-center flex-wrap gap-1.5 mt-0.5">
+            <span className="font-semibold text-primary bg-status-info-tint px-1.5 py-0.5 rounded text-[11px] border border-primary/15">
               {test.discipline.replace(/_/g, " ")}
             </span>
             {test.department && (
-              <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[11px] font-medium border border-emerald-200 flex items-center gap-1">
-                <Building2 className="w-3 h-3 text-emerald-600" />
+              <span className="text-status-success-ink bg-status-success-tint px-1.5 py-0.5 rounded text-[11px] font-medium border border-status-success/25 flex items-center gap-1">
+                <Building2 className="w-3 h-3 text-status-success" />
                 {test.department}
               </span>
             )}
@@ -438,21 +439,18 @@ export default function MasterTestsPage() {
       className: "w-48 shrink-0",
       render: (test) =>
         test.formula_code || test.formula_name ? (
-          <div className="flex items-center gap-1.5">
-            <Calculator className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <div className="text-xs">
-              <span className="font-mono font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
-                {test.formula_code}
+          <div className="inline-flex flex-col px-2.5 py-1.5 rounded-lg bg-surface-muted/80 border border-line max-w-[220px]">
+            <span className="font-mono text-[11px] font-semibold text-ink truncate">
+              {test.formula_code}
+            </span>
+            {test.formula_name && (
+              <span className="font-mono text-[10.5px] text-ink-muted truncate">
+                {test.formula_name}
               </span>
-              {test.formula_name && (
-                <span className="text-slate-600 block text-[11px] truncate max-w-[160px] mt-0.5">
-                  {test.formula_name}
-                </span>
-              )}
-            </div>
+            )}
           </div>
         ) : (
-          <span className="text-xs text-slate-400 italic">No formula linked</span>
+          <span className="text-xs text-ink-subtle italic">No formula linked</span>
         ),
     },
     {
@@ -460,7 +458,7 @@ export default function MasterTestsPage() {
       header: "Default Standard",
       className: "w-32 shrink-0",
       render: (test) => (
-        <span className="text-xs font-mono text-slate-600">
+        <span className="text-xs font-mono text-ink-muted">
           {test.default_standard_code || "—"}
         </span>
       ),
@@ -470,8 +468,8 @@ export default function MasterTestsPage() {
       header: "TAT (Days)",
       className: "w-24 shrink-0",
       render: (test) => (
-        <div className="flex items-center gap-1 text-xs text-slate-600">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex items-center gap-1 text-xs text-ink-muted">
+          <Clock className="w-3.5 h-3.5 text-ink-subtle" />
           <span>{test.default_turnaround_days} days</span>
         </div>
       ),
@@ -488,18 +486,18 @@ export default function MasterTestsPage() {
       align: "right",
       className: "w-36 min-w-[140px] shrink-0 text-right",
       render: (test) => (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               openEditModal(test);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition shadow-2xs"
+            className="p-1.5 text-ink-muted hover:text-primary hover:bg-status-info-tint rounded-md transition-colors"
             title="Edit Master Test"
+            aria-label="Edit Master Test"
           >
-            <Edit className="w-3.5 h-3.5 text-blue-600" />
-            <span>Edit</span>
+            <Edit className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -507,11 +505,11 @@ export default function MasterTestsPage() {
               e.stopPropagation();
               openDeleteDialog(test);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition shadow-2xs"
+            className="p-1.5 text-ink-muted hover:text-status-error hover:bg-status-error-tint rounded-md transition-colors"
             title="Delete Master Test"
+            aria-label="Delete Master Test"
           >
-            <Trash2 className="w-3.5 h-3.5 text-red-600" />
-            <span>Delete</span>
+            <Trash2 className="w-4 h-4" />
           </button>
         </div>
       ),
@@ -529,37 +527,43 @@ export default function MasterTestsPage() {
         userRole="Central Master Admin"
         onLogout={logout}
       >
-        <div className="max-w-7xl mx-auto space-y-6 p-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="max-w-[1400px] mx-auto space-y-5">
+          {/* Header (Matches Stitch Master Tests Catalogue) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                <FlaskConical className="w-6 h-6 text-blue-600" />
-                Central Master Test Catalogue
-              </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                Maintain standard testing catalog blueprints distributed across licensed laboratory
-                tenants.
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-[22px] font-bold tracking-[-0.02em] text-ink">
+                  Master Tests Catalogue
+                </h1>
+                <span className="px-2 py-0.5 rounded-md bg-surface-muted text-ink-muted font-mono text-[11px] font-medium tabular-nums">
+                  {testsData?.total ?? 0} TESTS
+                </span>
+              </div>
+              <p className="text-[13px] text-ink-muted mt-0.5">
+                Centralized ISO/IEC 17025 test definitions, linked calculation formulas, and
+                turnaround SLAs synced across tenant labs.
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleSyncToAllLabs}
                 disabled={isSyncingLabs}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-[13px] font-medium text-ink bg-surface border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors disabled:opacity-50"
               >
-                <Building2 className={`w-3.5 h-3.5 ${isSyncingLabs ? "animate-pulse" : ""}`} />
-                {isSyncingLabs ? "Syncing..." : "Sync All to Labs"}
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-ink-muted ${isSyncingLabs ? "animate-spin" : ""}`}
+                />
+                {isSyncingLabs ? "Syncing..." : "Sync to Labs"}
               </button>
               <button
                 type="button"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-ink-muted bg-surface border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors disabled:opacity-50"
+                title="Refresh"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
-                Refresh
               </button>
               <button
                 type="button"
@@ -570,7 +574,7 @@ export default function MasterTestsPage() {
                   setFormulaSearchQuery("");
                   setIsModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition"
               >
                 <Plus className="w-4 h-4" />
                 Add Master Test
@@ -579,9 +583,9 @@ export default function MasterTestsPage() {
           </div>
 
           {/* Filters Bar */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="bg-white p-4 rounded-xl border border-line flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
               <input
                 type="text"
                 placeholder="Search by code or title..."
@@ -590,13 +594,13 @@ export default function MasterTestsPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900"
+                className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-line-strong focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white text-ink"
               />
             </div>
 
             <div className="flex items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+                <Filter className="w-3.5 h-3.5 text-ink-subtle" />
                 <span>Discipline:</span>
               </div>
               <select
@@ -605,7 +609,7 @@ export default function MasterTestsPage() {
                   setDisciplineFilter(e.target.value);
                   setPage(1);
                 }}
-                className="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="text-xs border border-line-strong rounded-lg px-3 py-2 bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               >
                 <option value="ALL">All Disciplines</option>
                 {disciplinesList.map((d) => (
@@ -618,7 +622,7 @@ export default function MasterTestsPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
             <DataTable
               columns={columns}
               data={masterTestsList}
@@ -631,7 +635,7 @@ export default function MasterTestsPage() {
 
             {/* Pagination */}
             {testsData && (testsData.total > 0 || masterTestsList.length > 0) && (
-              <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 bg-slate-50/50">
+              <div className="px-6 py-4 border-t border-line flex items-center justify-between text-xs text-ink-muted bg-canvas">
                 <span>
                   Showing{" "}
                   {Math.min((page - 1) * pageSize + 1, testsData.total || masterTestsList.length)}{" "}
@@ -643,11 +647,11 @@ export default function MasterTestsPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50"
+                    className="px-3 py-1.5 bg-white border border-line-strong rounded hover:bg-surface-subtle disabled:opacity-50"
                   >
                     Previous
                   </button>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-ink-muted">
                     {page} /{" "}
                     {testsData.total_pages || Math.ceil(masterTestsList.length / pageSize) || 1}
                   </span>
@@ -658,7 +662,7 @@ export default function MasterTestsPage() {
                       (testsData.total_pages || Math.ceil(masterTestsList.length / pageSize) || 1)
                     }
                     onClick={() => setPage((p) => p + 1)}
-                    className="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50"
+                    className="px-3 py-1.5 bg-white border border-line-strong rounded hover:bg-surface-subtle disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -670,18 +674,18 @@ export default function MasterTestsPage() {
 
         {/* Create Master Test Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-line animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
               {/* Modal Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <FlaskConical className="w-5 h-5 text-blue-600" />
+              <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-primary" />
                   Register Master Test Blueprint
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 rounded-md hover:bg-slate-100 transition"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1 rounded-md hover:bg-surface-muted/80 transition"
                 >
                   ✕
                 </button>
@@ -692,7 +696,7 @@ export default function MasterTestsPage() {
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Test Code *
                       </label>
                       <input
@@ -701,17 +705,17 @@ export default function MasterTestsPage() {
                         placeholder="e.g. MT-CUB-001"
                         value={formData.code}
                         onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 uppercase font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Discipline *
                       </label>
                       <select
                         value={formData.discipline}
                         onChange={(e) => setFormData({ ...formData, discipline: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                       >
                         {disciplinesList.map((d) => (
                           <option key={d.code} value={d.code}>
@@ -726,7 +730,7 @@ export default function MasterTestsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Test Full Name *
                     </label>
                     <input
@@ -735,19 +739,19 @@ export default function MasterTestsPage() {
                       placeholder="e.g. Compressive Strength of Concrete Specimens"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Operating Department / Section
                       </label>
                       <select
                         value={formData.department}
                         onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                       >
                         <option value="">-- No Department Assigned --</option>
                         {departmentsList.map((dept) => (
@@ -763,7 +767,7 @@ export default function MasterTestsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Sub-Discipline / Material Category
                       </label>
                       <input
@@ -773,7 +777,7 @@ export default function MasterTestsPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, sub_discipline: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                       />
                     </div>
                   </div>
@@ -782,34 +786,36 @@ export default function MasterTestsPage() {
                     {/* Searchable Default Standard Code Dropdown */}
                     <div className="relative" ref={standardDropdownRef}>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label className="block text-xs font-semibold text-ink-muted">
                           Default Standard Code
                         </label>
-                        <span className="text-[11px] text-slate-400">Optional</span>
+                        <span className="text-[11px] text-ink-subtle">Optional</span>
                       </div>
 
                       {/* Dropdown Toggle Trigger Button */}
                       <button
                         type="button"
                         onClick={() => setIsStandardDropdownOpen((prev) => !prev)}
-                        className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-all bg-white text-left ${
+                        className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-colors bg-white text-left ${
                           isStandardDropdownOpen
-                            ? "border-blue-500 ring-2 ring-blue-500/20"
-                            : "border-slate-300 hover:border-slate-400"
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-line-strong hover:border-line-strong"
                         }`}
                       >
                         <div className="flex items-center gap-2 truncate pr-2">
                           <BookOpen
                             className={`w-4 h-4 shrink-0 ${
-                              formData.default_standard_code ? "text-emerald-600" : "text-slate-400"
+                              formData.default_standard_code
+                                ? "text-status-success"
+                                : "text-ink-subtle"
                             }`}
                           />
                           {formData.default_standard_code ? (
-                            <span className="font-semibold text-slate-900 truncate font-mono">
+                            <span className="font-semibold text-ink truncate font-mono">
                               {formData.default_standard_code}
                             </span>
                           ) : (
-                            <span className="text-slate-400">
+                            <span className="text-ink-subtle">
                               Select or type code (e.g. IS 3025, ASTM C39)...
                             </span>
                           )}
@@ -823,15 +829,15 @@ export default function MasterTestsPage() {
                                 e.stopPropagation();
                                 setFormData({ ...formData, default_standard_code: "" });
                               }}
-                              className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
+                              className="p-1 hover:bg-surface-muted/80 rounded text-ink-subtle hover:text-ink-muted cursor-pointer"
                               title="Clear standard code"
                             >
                               <X className="w-3.5 h-3.5" />
                             </span>
                           )}
                           <ChevronDown
-                            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
-                              isStandardDropdownOpen ? "rotate-180 text-blue-600" : ""
+                            className={`w-4 h-4 text-ink-subtle transition-transform duration-150 ${
+                              isStandardDropdownOpen ? "rotate-180 text-primary" : ""
                             }`}
                           />
                         </div>
@@ -839,24 +845,24 @@ export default function MasterTestsPage() {
 
                       {/* Popover Dropdown with Search Field */}
                       {isStandardDropdownOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
                           {/* Search Input Field */}
-                          <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+                          <div className="p-2 border-b border-line bg-canvas">
                             <div className="relative">
-                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
                               <input
                                 type="text"
                                 autoFocus
                                 placeholder="Search standard code or description..."
                                 value={standardSearchQuery}
                                 onChange={(e) => setStandardSearchQuery(e.target.value)}
-                                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 placeholder:text-slate-400"
+                                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-line rounded-md focus:outline-none focus:ring-1 focus:ring-primary/15 text-ink placeholder:text-ink-subtle"
                               />
                               {standardSearchQuery && (
                                 <button
                                   type="button"
                                   onClick={() => setStandardSearchQuery("")}
-                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -864,13 +870,13 @@ export default function MasterTestsPage() {
                             </div>
                           </div>
 
-                          <div className="p-1.5 px-3 flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-50">
+                          <div className="p-1.5 px-3 flex items-center justify-between text-[11px] text-ink-subtle border-b border-canvas">
                             <span>{filteredStandards.length} standards available</span>
                             <span>Standards & Methods</span>
                           </div>
 
                           {/* Standards List */}
-                          <div className="max-h-56 overflow-y-auto divide-y divide-slate-50 p-1">
+                          <div className="max-h-56 overflow-y-auto divide-y divide-canvas p-1">
                             {/* Allow typing custom standard code if typed */}
                             {standardSearchQuery.trim() &&
                               !standardsList.some(
@@ -889,7 +895,7 @@ export default function MasterTestsPage() {
                                     setIsStandardDropdownOpen(false);
                                     setStandardSearchQuery("");
                                   }}
-                                  className="w-full text-left p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2 mb-1"
+                                  className="w-full text-left p-2 rounded-lg bg-status-success-tint hover:bg-status-success-tint text-status-success-ink text-xs font-semibold flex items-center justify-between gap-2 mb-1"
                                 >
                                   <span>
                                     Use custom code: &quot;
@@ -900,11 +906,11 @@ export default function MasterTestsPage() {
                               )}
 
                             {filteredStandards.length === 0 && !standardSearchQuery.trim() ? (
-                              <div className="p-4 text-center text-xs text-slate-400">
+                              <div className="p-4 text-center text-xs text-ink-subtle">
                                 No standards found in registry.
                               </div>
                             ) : filteredStandards.length === 0 ? (
-                              <div className="p-3 text-center text-xs text-slate-400">
+                              <div className="p-3 text-center text-xs text-ink-subtle">
                                 No standards match &quot;{standardSearchQuery}&quot;
                               </div>
                             ) : (
@@ -920,26 +926,28 @@ export default function MasterTestsPage() {
                                       setStandardSearchQuery("");
                                     }}
                                     className={`w-full text-left p-2 rounded-lg transition-colors flex items-start justify-between gap-2 group ${
-                                      isSelected ? "bg-blue-50/80" : "hover:bg-slate-50"
+                                      isSelected
+                                        ? "bg-status-info-tint/80"
+                                        : "hover:bg-surface-subtle"
                                     }`}
                                   >
                                     <div className="space-y-0.5 min-w-0">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-blue-600">
+                                        <span className="font-mono text-xs font-bold text-ink group-hover:text-primary">
                                           {std.code}
                                         </span>
                                         {std.organization && (
-                                          <span className="text-[10px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0.2 rounded border border-slate-200">
+                                          <span className="text-[10px] bg-surface-muted text-ink-muted font-semibold px-1.5 py-0.2 rounded border border-line">
                                             {std.organization}
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-500 line-clamp-1">
+                                      <div className="text-[11px] text-ink-muted line-clamp-1">
                                         {std.name}
                                       </div>
                                     </div>
                                     {isSelected && (
-                                      <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                                     )}
                                   </button>
                                 );
@@ -950,7 +958,7 @@ export default function MasterTestsPage() {
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Turnaround (Days)
                       </label>
                       <input
@@ -964,7 +972,7 @@ export default function MasterTestsPage() {
                             default_turnaround_days: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                       />
                     </div>
                   </div>
@@ -972,44 +980,44 @@ export default function MasterTestsPage() {
                   {/* Searchable Calculation Formula Dropdown */}
                   <div className="relative" ref={formulaDropdownRef}>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">
+                      <label className="block text-xs font-semibold text-ink-muted">
                         Calculation Formula (Formulas Sandbox)
                       </label>
-                      <span className="text-[11px] text-slate-400">Optional</span>
+                      <span className="text-[11px] text-ink-subtle">Optional</span>
                     </div>
 
                     {/* Dropdown Toggle Trigger Button */}
                     <button
                       type="button"
                       onClick={() => setIsFormulaDropdownOpen((prev) => !prev)}
-                      className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-all bg-white text-left ${
+                      className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-colors bg-white text-left ${
                         isFormulaDropdownOpen
-                          ? "border-blue-500 ring-2 ring-blue-500/20"
-                          : "border-slate-300 hover:border-slate-400"
+                          ? "border-primary ring-2 ring-primary/20"
+                          : "border-line-strong hover:border-line-strong"
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate pr-2">
                         <Calculator
                           className={`w-4 h-4 shrink-0 ${
-                            selectedFormula ? "text-blue-600" : "text-slate-400"
+                            selectedFormula ? "text-primary" : "text-ink-subtle"
                           }`}
                         />
                         {selectedFormula ? (
                           <div className="flex items-center gap-2 truncate">
-                            <span className="font-semibold text-slate-900 truncate">
+                            <span className="font-semibold text-ink truncate">
                               {selectedFormula.name}
                             </span>
-                            <span className="font-mono text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 shrink-0 font-medium">
+                            <span className="font-mono text-[10px] bg-status-info-tint text-primary px-1.5 py-0.5 rounded border border-primary/20 shrink-0 font-medium">
                               {selectedFormula.code}
                             </span>
                             {selectedFormula.return_unit && (
-                              <span className="text-slate-400 text-[11px] shrink-0">
+                              <span className="text-ink-subtle text-[11px] shrink-0">
                                 ({selectedFormula.return_unit})
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400">
+                          <span className="text-ink-subtle">
                             Select formula from sandbox to link...
                           </span>
                         )}
@@ -1023,15 +1031,15 @@ export default function MasterTestsPage() {
                               e.stopPropagation();
                               setFormData({ ...formData, formula_id: "" });
                             }}
-                            className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
+                            className="p-1 hover:bg-surface-muted/80 rounded text-ink-subtle hover:text-ink-muted cursor-pointer"
                             title="Clear linked formula"
                           >
                             <X className="w-3.5 h-3.5" />
                           </span>
                         )}
                         <ChevronDown
-                          className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
-                            isFormulaDropdownOpen ? "rotate-180 text-blue-600" : ""
+                          className={`w-4 h-4 text-ink-subtle transition-transform duration-150 ${
+                            isFormulaDropdownOpen ? "rotate-180 text-primary" : ""
                           }`}
                         />
                       </div>
@@ -1039,24 +1047,24 @@ export default function MasterTestsPage() {
 
                     {/* Popover Dropdown with Search Bar */}
                     {isFormulaDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
                         {/* Search Bar Input */}
-                        <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+                        <div className="p-2 border-b border-line bg-canvas">
                           <div className="relative">
-                            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
                             <input
                               type="text"
                               autoFocus
                               placeholder="Search formula by name or formula code..."
                               value={formulaSearchQuery}
                               onChange={(e) => setFormulaSearchQuery(e.target.value)}
-                              className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 placeholder:text-slate-400"
+                              className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-line rounded-md focus:outline-none focus:ring-1 focus:ring-primary/15 text-ink placeholder:text-ink-subtle"
                             />
                             {formulaSearchQuery && (
                               <button
                                 type="button"
                                 onClick={() => setFormulaSearchQuery("")}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -1065,7 +1073,7 @@ export default function MasterTestsPage() {
                         </div>
 
                         {/* Dropdown Options List */}
-                        <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                        <div className="max-h-52 overflow-y-auto divide-y divide-line">
                           {/* Option to unlink / None */}
                           <button
                             type="button"
@@ -1074,24 +1082,22 @@ export default function MasterTestsPage() {
                               setIsFormulaDropdownOpen(false);
                               setFormulaSearchQuery("");
                             }}
-                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50 transition ${
+                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-surface-subtle transition ${
                               !formData.formula_id
-                                ? "bg-blue-50/50 text-blue-700 font-semibold"
-                                : "text-slate-500 italic"
+                                ? "bg-status-info-tint/60 text-primary font-semibold"
+                                : "text-ink-muted italic"
                             }`}
                           >
                             <span>-- None (No formula linked) --</span>
-                            {!formData.formula_id && (
-                              <Check className="w-3.5 h-3.5 text-blue-600" />
-                            )}
+                            {!formData.formula_id && <Check className="w-3.5 h-3.5 text-primary" />}
                           </button>
 
                           {isLoadingFormulas ? (
-                            <div className="p-4 text-center text-xs text-slate-400">
+                            <div className="p-4 text-center text-xs text-ink-subtle">
                               Loading formulas from sandbox...
                             </div>
                           ) : filteredFormulas.length === 0 ? (
-                            <div className="p-4 text-center text-xs text-slate-400">
+                            <div className="p-4 text-center text-xs text-ink-subtle">
                               No formulas found matching &quot;{formulaSearchQuery}&quot;
                             </div>
                           ) : (
@@ -1106,34 +1112,34 @@ export default function MasterTestsPage() {
                                     setIsFormulaDropdownOpen(false);
                                     setFormulaSearchQuery("");
                                   }}
-                                  className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-blue-50/60 transition group ${
-                                    isSelected ? "bg-blue-50 text-blue-900" : "text-slate-800"
+                                  className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-status-info-tint/60 transition group ${
+                                    isSelected ? "bg-status-info-tint text-ink" : "text-ink"
                                   }`}
                                 >
                                   <div className="space-y-0.5 truncate pr-2">
                                     <div className="flex items-center gap-1.5 truncate">
-                                      <span className="font-semibold group-hover:text-blue-700 transition truncate">
+                                      <span className="font-semibold group-hover:text-primary-700 transition truncate">
                                         {formula.name}
                                       </span>
                                       {formula.return_unit && (
-                                        <span className="text-[10px] text-slate-400 font-medium shrink-0">
+                                        <span className="text-[10px] text-ink-subtle font-medium shrink-0">
                                           ({formula.return_unit})
                                         </span>
                                       )}
                                     </div>
-                                    <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-                                      <span className="bg-slate-100 text-slate-600 px-1 py-0.5 rounded border border-slate-200">
+                                    <div className="flex items-center gap-2 text-[11px] text-ink-subtle font-mono">
+                                      <span className="bg-surface-muted text-ink-muted px-1 py-0.5 rounded border border-line">
                                         {formula.code}
                                       </span>
                                       {formula.current_expression && (
-                                        <span className="truncate max-w-[200px] text-slate-500 font-mono">
+                                        <span className="truncate max-w-[200px] text-ink-muted font-mono">
                                           {formula.current_expression}
                                         </span>
                                       )}
                                     </div>
                                   </div>
                                   {isSelected && (
-                                    <Check className="w-4 h-4 text-blue-600 shrink-0 ml-2" />
+                                    <Check className="w-4 h-4 text-primary shrink-0 ml-2" />
                                   )}
                                 </button>
                               );
@@ -1145,7 +1151,7 @@ export default function MasterTestsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Description & Scope
                     </label>
                     <textarea
@@ -1153,7 +1159,7 @@ export default function MasterTestsPage() {
                       placeholder="Summary of the testing procedure and technical parameters..."
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
@@ -1165,9 +1171,9 @@ export default function MasterTestsPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, nabl_accredited: e.target.checked })
                       }
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                     />
-                    <label htmlFor="nabl_accredited" className="text-xs text-slate-700 select-none">
+                    <label htmlFor="nabl_accredited" className="text-xs text-ink-muted select-none">
                       Eligible for NABL ISO/IEC 17025 Accredited Scope
                     </label>
                   </div>
@@ -1180,11 +1186,11 @@ export default function MasterTestsPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, assign_to_all_labs: e.target.checked })
                       }
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                     />
                     <label
                       htmlFor="assign_to_all_labs"
-                      className="text-xs text-slate-700 select-none"
+                      className="text-xs text-ink-muted select-none"
                     >
                       Assign & enable automatically in all active labs
                     </label>
@@ -1192,18 +1198,18 @@ export default function MasterTestsPage() {
                 </div>
 
                 {/* Fixed Footer: Always visible and never cut off */}
-                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 rounded-b-2xl">
+                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-canvas border-t border-line shrink-0 rounded-b-2xl">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Creating..." : "Save Master Test"}
                   </button>
@@ -1215,12 +1221,12 @@ export default function MasterTestsPage() {
 
         {/* Edit Master Test Modal */}
         {isEditModalOpen && selectedTest && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-line animate-in fade-in zoom-in duration-150 flex flex-col max-h-[92vh]">
               {/* Modal Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Edit className="w-5 h-5 text-blue-600" />
+              <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <Edit className="w-5 h-5 text-primary" />
                   Edit Master Test Blueprint: {selectedTest.code}
                 </h3>
                 <button
@@ -1229,7 +1235,7 @@ export default function MasterTestsPage() {
                     setIsEditModalOpen(false);
                     setSelectedTest(null);
                   }}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 rounded-md hover:bg-slate-100 transition"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1 rounded-md hover:bg-surface-muted/80 transition"
                 >
                   ✕
                 </button>
@@ -1240,7 +1246,7 @@ export default function MasterTestsPage() {
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Test Code *
                       </label>
                       <input
@@ -1249,11 +1255,11 @@ export default function MasterTestsPage() {
                         placeholder="e.g. MT-CUB-001"
                         value={editFormData.code}
                         onChange={(e) => setEditFormData({ ...editFormData, code: e.target.value })}
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 uppercase font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Discipline *
                       </label>
                       <select
@@ -1261,7 +1267,7 @@ export default function MasterTestsPage() {
                         onChange={(e) =>
                           setEditFormData({ ...editFormData, discipline: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                       >
                         {disciplinesList.map((d) => (
                           <option key={d.code} value={d.code}>
@@ -1276,7 +1282,7 @@ export default function MasterTestsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Test Full Name *
                     </label>
                     <input
@@ -1285,13 +1291,13 @@ export default function MasterTestsPage() {
                       placeholder="e.g. Compressive Strength of Concrete Specimens"
                       value={editFormData.name}
                       onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Operating Department / Section
                       </label>
                       <select
@@ -1299,7 +1305,7 @@ export default function MasterTestsPage() {
                         onChange={(e) =>
                           setEditFormData({ ...editFormData, department: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                       >
                         <option value="">-- No Department Assigned --</option>
                         {departmentsList.map((dept) => (
@@ -1315,7 +1321,7 @@ export default function MasterTestsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Sub-Discipline / Material Category
                       </label>
                       <input
@@ -1325,7 +1331,7 @@ export default function MasterTestsPage() {
                         onChange={(e) =>
                           setEditFormData({ ...editFormData, sub_discipline: e.target.value })
                         }
-                        className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                       />
                     </div>
                   </div>
@@ -1334,36 +1340,36 @@ export default function MasterTestsPage() {
                     {/* Searchable Default Standard Code Dropdown (Edit) */}
                     <div className="relative" ref={editStandardDropdownRef}>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label className="block text-xs font-semibold text-ink-muted">
                           Default Standard Code
                         </label>
-                        <span className="text-[11px] text-slate-400">Optional</span>
+                        <span className="text-[11px] text-ink-subtle">Optional</span>
                       </div>
 
                       {/* Dropdown Toggle Trigger Button */}
                       <button
                         type="button"
                         onClick={() => setIsEditStandardDropdownOpen((prev) => !prev)}
-                        className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-all bg-white text-left ${
+                        className={`w-full px-3 py-2 text-xs border rounded-lg flex items-center justify-between transition-colors bg-white text-left ${
                           isEditStandardDropdownOpen
-                            ? "border-blue-500 ring-2 ring-blue-500/20"
-                            : "border-slate-300 hover:border-slate-400"
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-line-strong hover:border-line-strong"
                         }`}
                       >
                         <div className="flex items-center gap-2 truncate pr-2">
                           <BookOpen
                             className={`w-4 h-4 shrink-0 ${
                               editFormData.default_standard_code
-                                ? "text-emerald-600"
-                                : "text-slate-400"
+                                ? "text-status-success"
+                                : "text-ink-subtle"
                             }`}
                           />
                           {editFormData.default_standard_code ? (
-                            <span className="font-semibold text-slate-900 truncate font-mono">
+                            <span className="font-semibold text-ink truncate font-mono">
                               {editFormData.default_standard_code}
                             </span>
                           ) : (
-                            <span className="text-slate-400">
+                            <span className="text-ink-subtle">
                               Select or type code (e.g. IS 3025, ASTM C39)...
                             </span>
                           )}
@@ -1380,15 +1386,15 @@ export default function MasterTestsPage() {
                                   default_standard_code: "",
                                 });
                               }}
-                              className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
+                              className="p-1 hover:bg-surface-muted/80 rounded text-ink-subtle hover:text-ink-muted cursor-pointer"
                               title="Clear standard code"
                             >
                               <X className="w-3.5 h-3.5" />
                             </span>
                           )}
                           <ChevronDown
-                            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
-                              isEditStandardDropdownOpen ? "rotate-180 text-blue-600" : ""
+                            className={`w-4 h-4 text-ink-subtle transition-transform duration-150 ${
+                              isEditStandardDropdownOpen ? "rotate-180 text-primary" : ""
                             }`}
                           />
                         </div>
@@ -1396,24 +1402,24 @@ export default function MasterTestsPage() {
 
                       {/* Popover Dropdown with Search Field */}
                       {isEditStandardDropdownOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
                           {/* Search Input Field */}
-                          <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+                          <div className="p-2 border-b border-line bg-canvas">
                             <div className="relative">
-                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
                               <input
                                 type="text"
                                 autoFocus
                                 placeholder="Search standard code or description..."
                                 value={editStandardSearchQuery}
                                 onChange={(e) => setEditStandardSearchQuery(e.target.value)}
-                                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-900 placeholder:text-slate-400"
+                                className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-line rounded-md focus:outline-none focus:ring-1 focus:ring-primary/15 text-ink placeholder:text-ink-subtle"
                               />
                               {editStandardSearchQuery && (
                                 <button
                                   type="button"
                                   onClick={() => setEditStandardSearchQuery("")}
-                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -1421,13 +1427,13 @@ export default function MasterTestsPage() {
                             </div>
                           </div>
 
-                          <div className="p-1.5 px-3 flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-50">
+                          <div className="p-1.5 px-3 flex items-center justify-between text-[11px] text-ink-subtle border-b border-canvas">
                             <span>{filteredEditStandards.length} standards available</span>
                             <span>Standards & Methods</span>
                           </div>
 
                           {/* Standards List */}
-                          <div className="max-h-56 overflow-y-auto divide-y divide-slate-50 p-1">
+                          <div className="max-h-56 overflow-y-auto divide-y divide-canvas p-1">
                             {/* Allow typing custom standard code if typed */}
                             {editStandardSearchQuery.trim() &&
                               !standardsList.some(
@@ -1447,7 +1453,7 @@ export default function MasterTestsPage() {
                                     setIsEditStandardDropdownOpen(false);
                                     setEditStandardSearchQuery("");
                                   }}
-                                  className="w-full text-left p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2 mb-1"
+                                  className="w-full text-left p-2 rounded-lg bg-status-success-tint hover:bg-status-success-tint text-status-success-ink text-xs font-semibold flex items-center justify-between gap-2 mb-1"
                                 >
                                   <span>
                                     Use custom code: &quot;
@@ -1459,11 +1465,11 @@ export default function MasterTestsPage() {
 
                             {filteredEditStandards.length === 0 &&
                             !editStandardSearchQuery.trim() ? (
-                              <div className="p-4 text-center text-xs text-slate-400">
+                              <div className="p-4 text-center text-xs text-ink-subtle">
                                 No standards found in registry.
                               </div>
                             ) : filteredEditStandards.length === 0 ? (
-                              <div className="p-3 text-center text-xs text-slate-400">
+                              <div className="p-3 text-center text-xs text-ink-subtle">
                                 No standards match &quot;{editStandardSearchQuery}&quot;
                               </div>
                             ) : (
@@ -1482,26 +1488,28 @@ export default function MasterTestsPage() {
                                       setEditStandardSearchQuery("");
                                     }}
                                     className={`w-full text-left p-2 rounded-lg transition-colors flex items-start justify-between gap-2 group ${
-                                      isSelected ? "bg-blue-50/80" : "hover:bg-slate-50"
+                                      isSelected
+                                        ? "bg-status-info-tint/80"
+                                        : "hover:bg-surface-subtle"
                                     }`}
                                   >
                                     <div className="space-y-0.5 min-w-0">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-blue-600">
+                                        <span className="font-mono text-xs font-bold text-ink group-hover:text-primary">
                                           {std.code}
                                         </span>
                                         {std.organization && (
-                                          <span className="text-[10px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0.2 rounded border border-slate-200">
+                                          <span className="text-[10px] bg-surface-muted text-ink-muted font-semibold px-1.5 py-0.2 rounded border border-line">
                                             {std.organization}
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-500 line-clamp-1">
+                                      <div className="text-[11px] text-ink-muted line-clamp-1">
                                         {std.name}
                                       </div>
                                     </div>
                                     {isSelected && (
-                                      <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                                     )}
                                   </button>
                                 );
@@ -1514,10 +1522,10 @@ export default function MasterTestsPage() {
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label className="block text-xs font-semibold text-ink-muted">
                           Committed Turnaround
                         </label>
-                        <span className="text-[11px] text-slate-400">Days</span>
+                        <span className="text-[11px] text-ink-subtle">Days</span>
                       </div>
                       <div className="relative">
                         <input
@@ -1532,9 +1540,9 @@ export default function MasterTestsPage() {
                               default_turnaround_days: parseInt(e.target.value) || 1,
                             })
                           }
-                          className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-subtle pointer-events-none">
                           Days
                         </span>
                       </div>
@@ -1544,10 +1552,10 @@ export default function MasterTestsPage() {
                   {/* Calculation Formula Selector */}
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">
+                      <label className="block text-xs font-semibold text-ink-muted">
                         Calculation Formula (Formulas Sandbox)
                       </label>
-                      <span className="text-[11px] text-slate-400">Optional</span>
+                      <span className="text-[11px] text-ink-subtle">Optional</span>
                     </div>
 
                     <div className="relative" ref={editFormulaDropdownRef}>
@@ -1555,24 +1563,24 @@ export default function MasterTestsPage() {
                         onClick={() => setIsEditFormulaDropdownOpen(!isEditFormulaDropdownOpen)}
                         className={`w-full px-3 py-2 text-xs border rounded-lg cursor-pointer flex items-center justify-between transition bg-white ${
                           isEditFormulaDropdownOpen
-                            ? "border-blue-500 ring-2 ring-blue-500"
-                            : "border-slate-300 hover:border-slate-400"
+                            ? "border-primary ring-2 ring-primary"
+                            : "border-line-strong hover:border-line-strong"
                         }`}
                       >
                         {selectedEditFormula ? (
                           <div className="flex items-center gap-2 overflow-hidden">
-                            <Calculator className="w-4 h-4 text-blue-600 shrink-0" />
+                            <Calculator className="w-4 h-4 text-primary shrink-0" />
                             <div className="truncate">
-                              <span className="font-semibold text-slate-800">
+                              <span className="font-semibold text-ink">
                                 {selectedEditFormula.name}
                               </span>
-                              <span className="font-mono text-slate-500 ml-1.5 text-[11px]">
+                              <span className="font-mono text-ink-muted ml-1.5 text-[11px]">
                                 ({selectedEditFormula.code})
                               </span>
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400">
+                          <span className="text-ink-subtle">
                             -- No Formula Linked (Click to select) --
                           </span>
                         )}
@@ -1584,14 +1592,14 @@ export default function MasterTestsPage() {
                                 e.stopPropagation();
                                 setEditFormData({ ...editFormData, formula_id: "" });
                               }}
-                              className="p-0.5 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 mr-1"
+                              className="p-0.5 hover:bg-surface-muted/80 rounded text-ink-subtle hover:text-ink-muted mr-1"
                               title="Unlink Formula"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <ChevronDown
-                            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
+                            className={`w-4 h-4 text-ink-subtle transition-transform duration-150 ${
                               isEditFormulaDropdownOpen ? "rotate-180" : ""
                             }`}
                           />
@@ -1599,42 +1607,42 @@ export default function MasterTestsPage() {
                       </div>
 
                       {isEditFormulaDropdownOpen && (
-                        <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-60 flex flex-col animate-in fade-in zoom-in-95 duration-100">
-                          <div className="p-2 border-b border-slate-100 bg-slate-50">
+                        <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-line rounded-xl shadow-xl overflow-hidden max-h-60 flex flex-col animate-in fade-in zoom-in-95 duration-100">
+                          <div className="p-2 border-b border-line bg-canvas">
                             <div className="relative">
-                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
                               <input
                                 type="text"
                                 placeholder="Search formulas by name, code or unit..."
                                 value={editFormulaSearchQuery}
                                 onChange={(e) => setEditFormulaSearchQuery(e.target.value)}
-                                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-line rounded-lg focus:outline-none focus:ring-1 focus:ring-primary/15"
                                 onClick={(e) => e.stopPropagation()}
                                 autoFocus
                               />
                             </div>
                           </div>
 
-                          <div className="overflow-y-auto flex-1 divide-y divide-slate-50">
+                          <div className="overflow-y-auto flex-1 divide-y divide-canvas">
                             <div
                               onClick={() => {
                                 setEditFormData({ ...editFormData, formula_id: "" });
                                 setIsEditFormulaDropdownOpen(false);
                               }}
-                              className={`p-2.5 text-xs cursor-pointer hover:bg-slate-50 flex items-center justify-between text-slate-500 italic ${
+                              className={`p-2.5 text-xs cursor-pointer hover:bg-surface-subtle flex items-center justify-between text-ink-muted italic ${
                                 !editFormData.formula_id
-                                  ? "bg-blue-50/50 font-semibold text-blue-700"
+                                  ? "bg-status-info-tint/60 font-semibold text-primary"
                                   : ""
                               }`}
                             >
                               <span>-- No Formula Linked (Unlinked) --</span>
                               {!editFormData.formula_id && (
-                                <Check className="w-3.5 h-3.5 text-blue-600" />
+                                <Check className="w-3.5 h-3.5 text-primary" />
                               )}
                             </div>
 
                             {filteredEditFormulas.length === 0 ? (
-                              <div className="p-4 text-center text-xs text-slate-400">
+                              <div className="p-4 text-center text-xs text-ink-subtle">
                                 No formulas found matching &ldquo;{editFormulaSearchQuery}&rdquo;
                               </div>
                             ) : (
@@ -1647,26 +1655,26 @@ export default function MasterTestsPage() {
                                       setEditFormData({ ...editFormData, formula_id: f.id });
                                       setIsEditFormulaDropdownOpen(false);
                                     }}
-                                    className={`p-2.5 text-xs cursor-pointer hover:bg-blue-50/40 flex items-center justify-between transition ${
+                                    className={`p-2.5 text-xs cursor-pointer hover:bg-status-info-tint/40 flex items-center justify-between transition ${
                                       isSelected
-                                        ? "bg-blue-50 font-semibold text-blue-900"
-                                        : "text-slate-800"
+                                        ? "bg-status-info-tint font-semibold text-ink"
+                                        : "text-ink"
                                     }`}
                                   >
                                     <div>
                                       <div className="flex items-center gap-1.5">
                                         <span className="font-medium">{f.name}</span>
-                                        <span className="font-mono text-[10px] text-blue-600 bg-blue-100/60 px-1.5 py-0.2 rounded border border-blue-200">
+                                        <span className="font-mono text-[10px] text-primary bg-status-info-tint/60 px-1.5 py-0.2 rounded border border-primary/20">
                                           {f.code}
                                         </span>
                                       </div>
-                                      <div className="text-[11px] text-slate-400 mt-0.5">
+                                      <div className="text-[11px] text-ink-subtle mt-0.5">
                                         Return unit: {f.return_unit || "—"} | Expression:{" "}
                                         {f.current_expression || "—"}
                                       </div>
                                     </div>
                                     {isSelected && (
-                                      <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                                      <Check className="w-4 h-4 text-primary shrink-0" />
                                     )}
                                   </div>
                                 );
@@ -1679,7 +1687,7 @@ export default function MasterTestsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Description & Scope
                     </label>
                     <textarea
@@ -1689,7 +1697,7 @@ export default function MasterTestsPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, description: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
 
@@ -1705,11 +1713,11 @@ export default function MasterTestsPage() {
                             nabl_accredited: e.target.checked,
                           })
                         }
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                       />
                       <label
                         htmlFor="edit_nabl_accredited"
-                        className="text-xs text-slate-700 select-none"
+                        className="text-xs text-ink-muted select-none"
                       >
                         NABL ISO/IEC 17025 Scope
                       </label>
@@ -1726,11 +1734,11 @@ export default function MasterTestsPage() {
                             is_active: e.target.checked,
                           })
                         }
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                       />
                       <label
                         htmlFor="edit_is_active"
-                        className="text-xs text-slate-700 select-none"
+                        className="text-xs text-ink-muted select-none"
                       >
                         Active Operational Status
                       </label>
@@ -1747,11 +1755,11 @@ export default function MasterTestsPage() {
                             assign_to_all_labs: e.target.checked,
                           })
                         }
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                       />
                       <label
                         htmlFor="edit_assign_to_all_labs"
-                        className="text-xs text-slate-700 select-none"
+                        className="text-xs text-ink-muted select-none"
                       >
                         Assign & enable automatically in all active labs
                       </label>
@@ -1760,21 +1768,21 @@ export default function MasterTestsPage() {
                 </div>
 
                 {/* Fixed Footer */}
-                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 rounded-b-2xl">
+                <div className="flex items-center justify-end gap-3 px-6 py-3.5 bg-canvas border-t border-line shrink-0 rounded-b-2xl">
                   <button
                     type="button"
                     onClick={() => {
                       setIsEditModalOpen(false);
                       setSelectedTest(null);
                     }}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-700 rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Saving..." : "Save Changes"}
                   </button>

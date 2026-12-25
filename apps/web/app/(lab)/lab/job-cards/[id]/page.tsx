@@ -78,7 +78,7 @@ export default function JobCardPrintPage() {
           onLogout={logout}
         >
           <div className="flex items-center justify-center min-h-[400px]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
           </div>
         </DashboardShell>
       </LabGuard>
@@ -101,7 +101,7 @@ export default function JobCardPrintPage() {
           <div className="flex items-center justify-between print:hidden">
             <Link
               href="/lab/job-cards"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Job Cards</span>
@@ -109,7 +109,7 @@ export default function JobCardPrintPage() {
 
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>Print Official Job Card</span>
@@ -117,24 +117,24 @@ export default function JobCardPrintPage() {
           </div>
 
           {/* Printable Job Card Sheet */}
-          <div className="bg-white text-slate-900 p-8 rounded-xl border border-slate-200 shadow-sm print:border-none print:shadow-none print:p-0 print:m-0 space-y-6 max-w-5xl mx-auto">
+          <div className="bg-white text-ink p-8 rounded-xl border border-line print:border-none print:shadow-none print:p-0 print:m-0 space-y-6 max-w-5xl mx-auto">
             {/* Sheet Header */}
-            <div className="border-b-2 border-slate-900 pb-4 flex items-start justify-between">
+            <div className="border-b-2 border-ink pb-4 flex items-start justify-between">
               <div>
                 <h1 className="text-xl font-bold tracking-tight uppercase">
                   Imperium LIMS • Laboratory Job Card
                 </h1>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Controlled Quality System Document • ISO/IEC 17025 Compliant Work Instruction
                 </p>
               </div>
 
               <div className="text-right space-y-1">
-                <div className="font-mono text-base font-bold text-slate-900">
+                <div className="font-mono text-base font-bold text-ink">
                   {printData.job_card_number}
                 </div>
                 {printData.is_reprint && (
-                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/50">
                     REPRINT #{printData.reprint_count}
                   </span>
                 )}
@@ -142,75 +142,75 @@ export default function JobCardPrintPage() {
             </div>
 
             {/* Metadata Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-canvas border border-line text-xs">
               <div>
-                <span className="text-slate-500 block uppercase font-medium">Scheduled Date:</span>
-                <span className="font-semibold text-slate-900">{printData.date}</span>
+                <span className="text-ink-muted block uppercase font-medium">Scheduled Date:</span>
+                <span className="font-semibold text-ink">{printData.date}</span>
               </div>
               <div>
-                <span className="text-slate-500 block uppercase font-medium">Testing Section:</span>
-                <span className="font-semibold text-slate-900">{printData.section_name}</span>
+                <span className="text-ink-muted block uppercase font-medium">Testing Section:</span>
+                <span className="font-semibold text-ink">{printData.section_name}</span>
               </div>
               <div>
-                <span className="text-slate-500 block uppercase font-medium">
+                <span className="text-ink-muted block uppercase font-medium">
                   Assigned Analyst:
                 </span>
-                <span className="font-semibold text-slate-900">{printData.technician_name}</span>
+                <span className="font-semibold text-ink">{printData.technician_name}</span>
               </div>
               <div>
-                <span className="text-slate-500 block uppercase font-medium">Card Status:</span>
-                <span className="font-bold text-slate-900">{printData.status}</span>
+                <span className="text-ink-muted block uppercase font-medium">Card Status:</span>
+                <span className="font-bold text-ink">{printData.status}</span>
               </div>
             </div>
 
             {/* Work Instruction Lines Table */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 Authorized Testing Tasks & Traceable Line Items
               </h3>
-              <div className="overflow-x-auto border border-slate-300 rounded">
+              <div className="overflow-x-auto border border-line-strong rounded">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-100 border-b border-slate-300 text-slate-700 font-semibold uppercase">
+                  <thead className="bg-surface-muted border-b border-line-strong text-ink-muted font-semibold uppercase">
                     <tr>
-                      <th className="py-2 px-2 border-r border-slate-300 text-center w-8">#</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Test ID Number</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Sample Reference</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Client / Inward</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Test & Method Code</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Standard Spec</th>
-                      <th className="py-2 px-2 border-r border-slate-300">Assigned Equipment</th>
+                      <th className="py-2 px-2 border-r border-line-strong text-center w-8">#</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Test ID Number</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Sample Reference</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Client / Inward</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Test & Method Code</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Standard Spec</th>
+                      <th className="py-2 px-2 border-r border-line-strong">Assigned Equipment</th>
                       <th className="py-2 px-2 text-center w-20">Priority</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-300">
+                  <tbody className="divide-y divide-line-strong">
                     {printData.lines.map((l) => (
                       <tr key={l.line_number} className="align-top">
-                        <td className="py-2 px-2 border-r border-slate-300 text-center font-mono">
+                        <td className="py-2 px-2 border-r border-line-strong text-center font-mono">
                           {l.line_number}
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300 font-mono font-bold">
+                        <td className="py-2 px-2 border-r border-line-strong font-mono font-bold">
                           {l.test_id_number}
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300">
-                          <div className="font-medium text-slate-900">{l.sample_number}</div>
-                          <div className="text-[10px] text-slate-500">{l.material_name}</div>
+                        <td className="py-2 px-2 border-r border-line-strong">
+                          <div className="font-medium text-ink">{l.sample_number}</div>
+                          <div className="text-[10px] text-ink-muted">{l.material_name}</div>
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300">
+                        <td className="py-2 px-2 border-r border-line-strong">
                           <div>{l.customer_name}</div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-ink-muted">
                             {l.inward_number}
                           </div>
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300">
+                        <td className="py-2 px-2 border-r border-line-strong">
                           <div className="font-medium">{l.test_name}</div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-ink-muted">
                             {l.test_method}
                           </div>
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300 font-mono">
+                        <td className="py-2 px-2 border-r border-line-strong font-mono">
                           {l.test_standard}
                         </td>
-                        <td className="py-2 px-2 border-r border-slate-300">{l.equipment}</td>
+                        <td className="py-2 px-2 border-r border-line-strong">{l.equipment}</td>
                         <td className="py-2 px-2 text-center font-bold font-mono text-[10px]">
                           {l.priority}
                         </td>
@@ -223,36 +223,36 @@ export default function JobCardPrintPage() {
 
             {/* Special Instructions */}
             {printData.special_instructions && (
-              <div className="p-3 bg-amber-50/50 border border-amber-200 rounded text-xs text-amber-900">
+              <div className="p-3 bg-status-warning-tint/50 border border-signal-yellow/40 rounded text-xs text-status-warning-ink">
                 <span className="font-bold">Special Quality Directives: </span>
                 <span>{printData.special_instructions}</span>
               </div>
             )}
 
             {/* Sign-off & Chain of Custody Acceptance Block */}
-            <div className="pt-6 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs">
+            <div className="pt-6 border-t border-line-strong grid grid-cols-2 gap-8 text-xs">
               <div className="space-y-4">
-                <div className="font-semibold text-slate-700">
+                <div className="font-semibold text-ink-muted">
                   Analyst Work Acceptance Declaration:
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-ink-muted leading-relaxed">
                   I hereby acknowledge receipt of this Job Card instruction and confirm custody of
                   the traceable samples listed above. Testing will proceed strictly per the
                   designated standard test methods.
                 </p>
-                <div className="pt-6 border-b border-dashed border-slate-400 flex justify-between text-slate-400 text-[10px]">
+                <div className="pt-6 border-b border-dashed border-line-strong flex justify-between text-ink-subtle text-[10px]">
                   <span>Technician Signature: {printData.technician_name}</span>
                   <span>Date & Time: ____________</span>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="font-semibold text-slate-700">Section Manager Authorization:</div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <div className="font-semibold text-ink-muted">Section Manager Authorization:</div>
+                <p className="text-[11px] text-ink-muted leading-relaxed">
                   Competency verification verified. All instruments are in calibrated status and
                   valid for scope testing.
                 </p>
-                <div className="pt-6 border-b border-dashed border-slate-400 flex justify-between text-slate-400 text-[10px]">
+                <div className="pt-6 border-b border-dashed border-line-strong flex justify-between text-ink-subtle text-[10px]">
                   <span>Supervisor Signature</span>
                   <span>Approval Stamp</span>
                 </div>

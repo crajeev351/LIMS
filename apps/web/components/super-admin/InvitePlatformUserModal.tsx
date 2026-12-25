@@ -88,79 +88,75 @@ export function InvitePlatformUserModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E0E0F]/40 backdrop-blur-sm animate-in fade-in">
-      <div className="glass-modal max-w-md w-full p-6 space-y-5 rounded-2xl shadow-xl border border-[#EDF0F3] bg-white">
-        <div className="flex items-start justify-between gap-3 border-b border-[#EDF0F3] pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40  animate-in fade-in">
+      <div className="glass-modal max-w-md w-full p-6 space-y-5 rounded-2xl shadow-xl border border-line bg-white">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#003EED]/10 text-[#003EED] border border-[#003EED]/20 flex items-center justify-center shrink-0">
-              <UserPlus className="w-5 h-5 text-[#003EED]" />
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <UserPlus className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#0E0E0F]">Invite Super Admin User</h3>
-              <p className="text-xs text-[#8794A2] mt-0.5">
+              <h3 className="text-base font-bold text-ink">Invite Super Admin User</h3>
+              <p className="text-xs text-ink-subtle mt-0.5">
                 Grant elevated governance credentials with mandatory MFA enrollment.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3] transition"
+            className="p-1 rounded-lg text-ink-subtle hover:text-ink hover:bg-surface-muted transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {formError && (
-          <div className="p-3 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-xs text-[#B91C1C] flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-status-error/10 border border-status-error/30 text-xs text-status-error-ink flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-status-error shrink-0 mt-0.5" />
             <span>{formError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-[#0E0E0F] mb-1">Full Name *</label>
+            <label className="block font-semibold text-ink mb-1">Full Name *</label>
             <input
               type="text"
               placeholder="e.g. Dr. Rajesh Sharma"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 focus:border-[#003EED]"
+              className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0E0E0F] mb-1">
-              Official Email Address *
-            </label>
+            <label className="block font-semibold text-ink mb-1">Official Email Address *</label>
             <input
               type="email"
               placeholder="admin@imperiumlims.internal"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 focus:border-[#003EED]"
+              className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0E0E0F] mb-1">
-              Phone Number (Optional)
-            </label>
+            <label className="block font-semibold text-ink mb-1">Phone Number (Optional)</label>
             <input
               type="tel"
               placeholder="+91 98765 43210"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 focus:border-[#003EED]"
+              className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block font-semibold text-[#0E0E0F]">
-                Initial Password (Optional)
-              </label>
-              <span className="text-[10px] text-[#8794A2]">Min 8 chars, 1 uppercase, 1 symbol</span>
+              <label className="block font-semibold text-ink">Initial Password (Optional)</label>
+              <span className="text-[10px] text-ink-subtle">
+                Min 8 chars, 1 uppercase, 1 symbol
+              </span>
             </div>
             <div className="relative">
               <input
@@ -168,29 +164,27 @@ export function InvitePlatformUserModal({
                 placeholder="Leave blank to auto-generate"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-3 pr-10 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] placeholder:text-[#8794A2] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 focus:border-[#003EED]"
+                className="w-full pl-3 pr-10 py-2 rounded-xl border border-line bg-white text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8794A2] hover:text-[#0E0E0F] transition"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink transition"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p className="text-[11px] text-[#8794A2] mt-1">
+            <p className="text-[11px] text-ink-subtle mt-1">
               If left blank, a secure temporary password will be generated automatically.
             </p>
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0E0E0F] mb-1">
-              Platform Role Assignment *
-            </label>
+            <label className="block font-semibold text-ink mb-1">Platform Role Assignment *</label>
             <select
               value={roleId}
               onChange={(e) => setRoleId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F] focus:outline-none focus:ring-2 focus:ring-[#003EED]/10 focus:border-[#003EED]"
+              className="w-full px-3 py-2 rounded-xl border border-line bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary"
             >
               <option value="">Select a role...</option>
               {availableRoles.map((r) => (
@@ -201,27 +195,27 @@ export function InvitePlatformUserModal({
             </select>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] flex items-center gap-2 text-[#0E0E0F]">
-            <ShieldCheck className="w-4 h-4 text-[#003EED] shrink-0" />
+          <div className="p-3 rounded-xl bg-surface-muted/40 border border-line flex items-center gap-2 text-ink">
+            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
             <span className="text-[11px] leading-relaxed">
               Upon account creation, the user will be forced to complete 2FA TOTP setup on their
               initial sign-in.
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#EDF0F3]">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3] transition"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-ink hover:bg-surface-muted transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#003EED] hover:bg-[#0033C7] shadow-xs transition disabled:opacity-50"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-primary hover:bg-primary-700  transition disabled:opacity-50"
             >
               {isSubmitting ? "Inviting..." : "Send Invitation"}
             </button>

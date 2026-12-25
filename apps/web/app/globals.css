@@ -31,13 +31,28 @@
 
   /* Supporting Elements */
   --color-metal-grey: #8794a2;
+  --color-text-secondary: #525e6b;
+  --color-border-strong: #d5dbe3;
 
-  /* Functional Status Colours */
-  --color-success: #10b981;
-  --color-error: #ef4444;
+  /* Functional Status Colours (Stitch KAVRON accessible tokens) */
+  --color-success: #0c875e;
+  --color-success-tint: #ecfdf5;
+  --color-on-success-tint: #065f46;
+  --color-error: #d83d3d;
+  --color-error-tint: #fef2f2;
+  --color-on-error-tint: #991b1b;
+  --color-warning-tint: #fef9e7;
+  --color-on-warning-tint: #854d0e;
+  --color-info-tint: #eff4ff;
+  --color-on-info-tint: #003eed;
+
+  /* Smooth Motion Tokens (GPU-composited curves) */
+  --ease-butter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
 
   /* Theme Tokens */
-  --background: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
+  --background: 210 20% 98%; /* #F7F9FB (Subtle workspace canvas) */
   --foreground: 240 3% 6%; /* #0E0E0F (Near Black) */
 
   --card: 0 0% 100%; /* #FFFFFF (White) */
@@ -47,64 +62,302 @@
   --primary-foreground: 0 0% 100%;
 
   --muted: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
-  --muted-foreground: 212 13% 58%; /* #8794A2 (Metal Grey) */
+  --muted-foreground: 212 13% 37%; /* #525E6B (Accessible secondary text) */
 
   --border: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
   --input: 216 18% 94%; /* #EDF0F3 (Cool Grey) */
-  --radius: 0.625rem; /* 10px rounded */
+  --radius: 0.5rem; /* 8px disciplined enterprise radius */
 }
 
-body {
-  color: var(--color-near-black);
-  background-color: var(--color-white);
-  font-feature-settings:
-    "rlig" 1,
-    "calt" 1;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    color: var(--color-near-black);
+    background-color: #f7f9fb;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
+    overflow-x: hidden;
+  }
+
+  /* Crisp, instant tactile press micro-feedback on every clickable control */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  .btn-kavron-primary:not(:disabled),
+  .btn-kavron-secondary:not(:disabled) {
+    transition:
+      color 140ms var(--ease-butter),
+      background-color 140ms var(--ease-butter),
+      border-color 140ms var(--ease-butter),
+      opacity 140ms var(--ease-butter),
+      transform 120ms var(--ease-snappy);
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.982);
+  }
+
+  a {
+    transition:
+      color 130ms var(--ease-butter),
+      background-color 130ms var(--ease-butter),
+      border-color 130ms var(--ease-butter),
+      opacity 130ms var(--ease-butter),
+      transform 120ms var(--ease-snappy);
+  }
+
+  /* Subtle, non-janky thin scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d5dbe3 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #d5dbe3;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #8794a2;
+  }
 }
 
-/* KAVRON Surface & Container Classes */
+/* ==============================================================================
+ * GPU-COMPOSITED FLOW ANIMATIONS (transform + opacity only — zero layout shift)
+ * ============================================================================== */
+
+@keyframes pageFlow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fadeInSoft {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, -6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes drawerSlide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* KAVRON Surface & Container Classes (Flat, crisp 1px borders — anti-AI aesthetic) */
 @layer components {
-  /* Primary Card (White background, Cool Grey borders) */
+  .animate-page-flow {
+    animation: pageFlow 260ms var(--ease-butter) both;
+    will-change: transform, opacity;
+  }
+
+  .animate-fade-in-soft {
+    animation: fadeInSoft 180ms var(--ease-butter) both;
+  }
+
+  .animate-modal-pop {
+    animation: modalPop 220ms var(--ease-spring) both;
+    will-change: transform, opacity;
+  }
+
+  .animate-toast-slide {
+    animation: toastSlide 240ms var(--ease-spring) both;
+    will-change: transform, opacity;
+  }
+
+  .animate-drawer-slide {
+    animation: drawerSlide 260ms var(--ease-butter) both;
+    will-change: transform;
+  }
+
+  /* Smooth CSS Grid Accordion (no JS measurement, 120fps) */
+  .accordion-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 240ms var(--ease-butter),
+      opacity 180ms var(--ease-butter);
+  }
+
+  .accordion-content[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .accordion-inner {
+    overflow: hidden;
+  }
+
+  /* Smooth shimmer skeleton */
+  .skeleton-bar {
+    position: relative;
+    overflow: hidden;
+    background-color: #edf0f3;
+  }
+
+  .skeleton-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.72) 50%,
+      transparent 100%
+    );
+    animation: skeletonShimmer 1.35s ease-in-out infinite;
+  }
+
+  /* Make existing `animate-in ...` classes used across modals/tabs genuinely smooth */
+  .animate-in {
+    animation: pageFlow 220ms var(--ease-butter) both;
+    will-change: transform, opacity;
+  }
+
+  .animate-in.fade-in {
+    animation: fadeInSoft 180ms var(--ease-butter) both;
+  }
+
+  .animate-in.zoom-in-95 {
+    animation: modalPop 210ms var(--ease-spring) both;
+  }
+
+  .animate-in.slide-in-from-top-2 {
+    animation: toastSlide 220ms var(--ease-spring) both;
+  }
+
+  .animate-in.slide-in-from-bottom-2 {
+    animation: pageFlow 240ms var(--ease-butter) both;
+  }
+
+  /* Primary Card (Flat White surface, crisp Cool Grey hairline border) */
   .glass-card {
-    @apply bg-white border border-[#EDF0F3] shadow-xs hover:border-[#8794A2]/30 hover:shadow-sm transition-[border-color,box-shadow] duration-150 rounded-xl;
+    @apply bg-surface border border-line hover:border-line-strong transition-colors duration-150 rounded-xl;
   }
 
   /* Secondary Card / Grouped Panel */
   .glass-card-solid {
-    @apply bg-white border border-[#EDF0F3] shadow-xs rounded-xl;
+    @apply bg-surface border border-line rounded-xl;
   }
 
   /* Navigation / Topbar */
   .glass-topbar {
-    @apply bg-white border-b border-[#EDF0F3] sticky top-0 z-30 shadow-xs;
+    @apply bg-surface border-b border-line sticky top-0 z-30;
   }
 
   /* Sidebar */
   .glass-sidebar {
-    @apply bg-white border-r border-[#EDF0F3];
+    @apply bg-surface border-r border-line;
   }
 
   /* Panel */
   .glass-panel {
-    @apply bg-[#EDF0F3]/40 border border-[#EDF0F3] rounded-xl p-6;
+    @apply bg-surface-subtle border border-line rounded-xl p-5;
   }
 
   /* Modal */
   .glass-modal {
-    @apply bg-white border border-[#EDF0F3] shadow-xl rounded-2xl;
+    @apply bg-surface border border-line-strong shadow-lg rounded-2xl;
   }
 
-  /* Pill */
+  /* Pill / Tag */
   .glass-pill {
-    @apply bg-[#EDF0F3] border border-[#EDF0F3] px-3 py-1 rounded-full text-xs font-medium text-[#0E0E0F] shadow-2xs;
+    @apply bg-surface-muted border border-line px-2.5 py-0.5 rounded-md text-xs font-medium text-ink;
   }
 
   /* KAVRON Component Button Classes */
   .btn-kavron-primary {
-    @apply bg-[#003EED] hover:bg-[#0033C7] text-white font-semibold transition-colors duration-150 rounded-xl shadow-xs disabled:bg-[#EDF0F3] disabled:text-[#8794A2] disabled:cursor-not-allowed;
+    @apply bg-primary hover:bg-primary-700 text-white font-medium rounded-lg disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed;
   }
 
   .btn-kavron-secondary {
-    @apply bg-white hover:bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3] font-semibold transition-colors duration-150 rounded-xl shadow-2xs disabled:bg-[#EDF0F3] disabled:text-[#8794A2] disabled:cursor-not-allowed;
+    @apply bg-surface hover:bg-surface-muted/70 text-ink border border-line-strong font-medium rounded-lg disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed;
+  }
+}
+
+/* Honor OS reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-page-flow,
+  .animate-fade-in-soft,
+  .animate-modal-pop,
+  .animate-toast-slide,
+  .animate-drawer-slide,
+  .animate-in,
+  .skeleton-bar::after {
+    animation: none !important;
+  }
+
+  .accordion-content,
+  button,
+  [role="button"],
+  a {
+    transition-duration: 0.01ms !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: none !important;
   }
 }

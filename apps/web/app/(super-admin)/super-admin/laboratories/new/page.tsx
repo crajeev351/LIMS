@@ -312,30 +312,35 @@ export default function AddLaboratoryPage() {
         userRole={admin?.role}
         onLogout={logout}
       >
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="max-w-4xl mx-auto space-y-5">
           {/* Page Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#0E0E0F]">
-                Onboard New Laboratory
-              </h2>
-              <p className="text-xs text-[#8794A2] mt-0.5">
-                Register a new diagnostic facility, configure subscription terms, and issue an
-                activation key.
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-[22px] font-bold tracking-tight text-ink">
+                  Provision Laboratory Tenant
+                </h1>
+                <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-status-info-tint text-primary border border-primary/15">
+                  NEW
+                </span>
+              </div>
+              <p className="text-[13px] text-ink-muted mt-0.5">
+                Configure ISO/IEC 17025 tenant workspace, primary administrator, subscription
+                quotas, and GST billing profile.
               </p>
             </div>
             <button
               type="button"
               onClick={() => router.push("/super-admin/laboratories")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#EDF0F3] bg-white text-xs font-semibold text-[#0E0E0F] hover:bg-[#EDF0F3]/40 shadow-2xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-line-strong bg-surface text-[13px] font-medium text-ink hover:bg-surface-muted/60 transition-colors shrink-0"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 text-ink-muted" />
               <span>Back to Listing</span>
             </button>
           </div>
 
-          {/* Stepper Progress Bar */}
-          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+          {/* Flat Stepper Progress Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
               { num: 1, label: "Laboratory Info", icon: <Building2 className="w-3.5 h-3.5" /> },
               { num: 2, label: "Primary Admin", icon: <User className="w-3.5 h-3.5" /> },
@@ -346,37 +351,37 @@ export default function AddLaboratoryPage() {
                 key={s.num}
                 type="button"
                 onClick={() => setStep(s.num as any)}
-                className={`p-3 rounded-xl border text-left transition flex items-center gap-2.5 ${
+                className={`p-3 rounded-xl border text-left transition-colors flex items-center gap-2.5 ${
                   step === s.num
-                    ? "bg-white border-[#003EED] shadow-sm ring-1 ring-[#003EED]"
+                    ? "bg-status-info-tint border-primary/30 text-primary"
                     : step > s.num
-                      ? "bg-[#10B981]/10/50 border-[#10B981]/30 text-[#047857]"
-                      : "bg-white/60 border-[#EDF0F3] text-[#8794A2]"
+                      ? "bg-status-success-tint border-status-success/25 text-status-success-ink"
+                      : "bg-surface border-line text-ink-muted hover:border-line-strong"
                 }`}
               >
                 <div
-                  className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold ${
+                  className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shrink-0 tabular-nums ${
                     step === s.num
-                      ? "bg-primary-600 text-white"
+                      ? "bg-primary text-white"
                       : step > s.num
-                        ? "bg-emerald-600 text-white"
-                        : "bg-[#EDF0F3] text-[#8794A2]"
+                        ? "bg-status-success text-white"
+                        : "bg-surface-muted text-ink-muted"
                   }`}
                 >
                   {step > s.num ? <CheckCircle2 className="w-3.5 h-3.5" /> : s.num}
                 </div>
-                <div className="hidden sm:block">
-                  <span className="text-2xs font-bold uppercase tracking-wider block">
-                    Step 0{s.num}
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider block">
+                    SECTION 0{s.num}
                   </span>
-                  <span className="text-xs font-semibold text-[#0E0E0F]">{s.label}</span>
+                  <span className="text-xs font-semibold text-ink block truncate">{s.label}</span>
                 </div>
               </button>
             ))}
           </div>
 
-          {/* Wizard Form Container */}
-          <div className="glass-card p-6 sm:p-8 space-y-6">
+          {/* Flat Form Container */}
+          <div className="bg-surface border border-line rounded-xl p-6 space-y-6">
             <form
               onSubmit={handleSubmit(onSubmit, (err) =>
                 console.log("FORM INVALID:", JSON.stringify(err))
@@ -385,15 +390,20 @@ export default function AddLaboratoryPage() {
             >
               {/* STEP 1: Laboratory Information */}
               {step === 1 && (
-                <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-[#EDF0F3] pb-3">
-                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[#003EED]" />
-                      Section 1: Operating Laboratory Details
-                    </h3>
-                    <p className="text-xs text-[#8794A2] mt-0.5">
-                      Enter the commercial and registered legal identity of the facility.
-                    </p>
+                <div className="space-y-5">
+                  <div className="border-b border-line pb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-ink-subtle" />
+                        Operating Laboratory Details
+                      </h3>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        Enter the commercial and registered legal identity of the facility.
+                      </p>
+                    </div>
+                    <span className="text-[10.5px] font-mono font-semibold text-ink-subtle uppercase tracking-wider shrink-0">
+                      SECTION 01
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -459,9 +469,9 @@ export default function AddLaboratoryPage() {
                     />
                   </div>
 
-                  <div className="border-t border-[#EDF0F3] pt-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#8794A2] flex items-center gap-1.5 mb-3">
-                      <MapPin className="w-3.5 h-3.5" />
+                  <div className="border-t border-line pt-4">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 mb-3">
+                      <MapPin className="w-3.5 h-3.5 text-ink-subtle" />
                       Physical Registered Premises
                     </h4>
                     <div className="space-y-4">
@@ -504,16 +514,21 @@ export default function AddLaboratoryPage() {
 
               {/* STEP 2: Primary Administrator Details */}
               {step === 2 && (
-                <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-[#EDF0F3] pb-3">
-                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
-                      <User className="w-4 h-4 text-[#003EED]" />
-                      Section 2: Primary Laboratory Administrator
-                    </h3>
-                    <p className="text-xs text-[#8794A2] mt-0.5">
-                      This user receives the single-use 16-digit license activation key and performs
-                      initial laboratory onboarding.
-                    </p>
+                <div className="space-y-5">
+                  <div className="border-b border-line pb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+                        <User className="w-4 h-4 text-ink-subtle" />
+                        Primary Laboratory Administrator
+                      </h3>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        This user receives the single-use 16-digit license activation key and
+                        performs initial laboratory onboarding.
+                      </p>
+                    </div>
+                    <span className="text-[10.5px] font-mono font-semibold text-ink-subtle uppercase tracking-wider shrink-0">
+                      SECTION 02
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -556,16 +571,21 @@ export default function AddLaboratoryPage() {
 
               {/* STEP 3: Subscription & License Configuration */}
               {step === 3 && (
-                <div className="space-y-5 animate-in fade-in">
-                  <div className="border-b border-[#EDF0F3] pb-3">
-                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-[#003EED]" />
-                      Section 3: Subscription Terms & Billing Setup
-                    </h3>
-                    <p className="text-xs text-[#8794A2] mt-0.5">
-                      Select subscription tier, commitment period, and initialize financial
-                      settlement.
-                    </p>
+                <div className="space-y-5">
+                  <div className="border-b border-line pb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+                        <CreditCard className="w-4 h-4 text-ink-subtle" />
+                        Subscription Terms &amp; Billing Setup
+                      </h3>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        Select subscription tier, commitment period, and initialize financial
+                        settlement.
+                      </p>
+                    </div>
+                    <span className="text-[10.5px] font-mono font-semibold text-ink-subtle uppercase tracking-wider shrink-0">
+                      SECTION 03
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -654,67 +674,73 @@ export default function AddLaboratoryPage() {
 
               {/* STEP 4: Review Summary & Pricing Calculation */}
               {step === 4 && (
-                <div className="space-y-6 animate-in fade-in">
-                  <div className="border-b border-[#EDF0F3] pb-3">
-                    <h3 className="text-sm font-bold text-[#0E0E0F] flex items-center gap-2">
-                      <FileCheck className="w-4 h-4 text-[#003EED]" />
-                      Section 4: Onboarding Review & Financial Breakdown
-                    </h3>
-                    <p className="text-xs text-[#8794A2] mt-0.5">
-                      Verify all entries prior to issuing the single-use cryptographic license key.
-                    </p>
+                <div className="space-y-5">
+                  <div className="border-b border-line pb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+                        <FileCheck className="w-4 h-4 text-ink-subtle" />
+                        Onboarding Review &amp; Financial Breakdown
+                      </h3>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        Verify all entries prior to issuing the single-use cryptographic license
+                        key.
+                      </p>
+                    </div>
+                    <span className="text-[10.5px] font-mono font-semibold text-ink-subtle uppercase tracking-wider shrink-0">
+                      SECTION 04
+                    </span>
                   </div>
 
                   {/* Summary Cards Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 space-y-2">
-                      <span className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block">
+                    <div className="p-4 rounded-xl border border-line bg-surface-subtle space-y-1.5">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-subtle block">
                         Facility Master
                       </span>
-                      <p className="text-sm font-bold text-[#0E0E0F]">
-                        {watchedValues.name || "—"}
+                      <p className="text-sm font-bold text-ink">{watchedValues.name || "—"}</p>
+                      <p className="text-xs text-ink-muted">{watchedValues.legal_name || "—"}</p>
+                      <p className="text-xs text-ink-muted mt-1">
+                        {watchedValues.city}, {watchedValues.state} — {watchedValues.pincode}
                       </p>
-                      <p className="text-xs text-[#8794A2]">{watchedValues.legal_name || "—"}</p>
-                      <p className="text-xs text-[#8794A2] mt-1">
-                        {watchedValues.city}, {watchedValues.state} - {watchedValues.pincode}
-                      </p>
-                      <p className="text-xs text-[#8794A2]">
+                      <p className="text-xs text-ink-muted">
                         Official: {watchedValues.official_email}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 space-y-2">
-                      <span className="text-2xs font-bold uppercase tracking-wider text-[#8794A2] block">
+                    <div className="p-4 rounded-xl border border-line bg-surface-subtle space-y-1.5">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-subtle block">
                         Designated Administrator
                       </span>
-                      <p className="text-sm font-bold text-[#0E0E0F]">
+                      <p className="text-sm font-bold text-ink">
                         {watchedValues.admin_name || "—"}
                       </p>
-                      <p className="text-xs text-[#8794A2]">
+                      <p className="text-xs text-ink-muted">
                         {watchedValues.admin_designation || "Lab Admin"}
                       </p>
-                      <p className="text-xs text-[#0033C7] font-semibold mt-1">
+                      <p className="text-xs text-primary font-medium mt-1">
                         Key Recipient: {watchedValues.admin_email}
                       </p>
-                      <p className="text-xs text-[#8794A2]">Phone: {watchedValues.admin_phone}</p>
+                      <p className="text-xs text-ink-muted tabular-nums">
+                        Phone: {watchedValues.admin_phone}
+                      </p>
                     </div>
                   </div>
 
                   {/* Pricing Breakdown Card */}
-                  <div className="p-5 rounded-2xl border border-[#EDF0F3] bg-gradient-to-br from-white to-slate-50/80 shadow-2xs space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#8794A2]">
+                  <div className="p-5 rounded-xl border border-line bg-surface space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                       Calculated Commercial Settlement (INR)
                     </h4>
-                    <div className="divide-y divide-slate-100 text-xs">
+                    <div className="divide-y divide-line text-xs tabular-nums">
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-[#8794A2]">
+                        <span className="text-ink-muted">
                           {selectedPlan?.name || "Selected Plan"} ({months} Months Base)
                         </span>
-                        <span className="font-semibold text-[#0E0E0F]">
+                        <span className="font-semibold text-ink">
                           ₹{(baseTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <div className="py-2 flex items-center justify-between text-[#047857]">
+                      <div className="py-2 flex items-center justify-between text-status-success-ink">
                         <span>Commercial Discount Applied</span>
                         <span className="font-semibold">
                           -₹
@@ -724,50 +750,54 @@ export default function AddLaboratoryPage() {
                         </span>
                       </div>
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-[#8794A2]">Taxable Net Subtotal</span>
-                        <span className="font-semibold text-[#0E0E0F]">
+                        <span className="text-ink-muted">Taxable Net Subtotal</span>
+                        <span className="font-semibold text-ink">
                           ₹{(subtotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="py-2 flex items-center justify-between">
-                        <span className="text-[#8794A2]">Goods and Services Tax (18% GST)</span>
-                        <span className="font-semibold text-[#0E0E0F]">
+                        <span className="text-ink-muted">
+                          Goods and Services Tax ({taxRatePct}% GST)
+                        </span>
+                        <span className="font-semibold text-ink">
                           ₹{(gstTax || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="pt-3 pb-1 flex items-center justify-between text-sm">
-                        <span className="font-bold text-[#0E0E0F]">Total Invoice Amount</span>
-                        <span className="text-base font-extrabold text-[#0033C7]">
+                        <span className="font-bold text-ink">Total Invoice Amount</span>
+                        <span className="text-base font-bold text-primary">
                           ₹{(grandTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/60 flex items-start gap-3 text-xs text-blue-900">
-                    <ShieldCheck className="w-5 h-5 text-[#003EED] shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-lg border border-primary/20 bg-status-info-tint flex items-start gap-2.5 text-xs text-ink">
+                    <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold block text-blue-950">
+                      <span className="font-semibold block text-ink">
                         Security Invariant Notice
                       </span>
-                      Submitting this form atomically creates the isolated PostgreSQL RLS tenant
-                      context, records the initial transaction, and dispatches an unguessable
-                      16-digit license key to the administrator.
+                      <span className="text-ink-muted">
+                        Submitting this form atomically creates the isolated PostgreSQL RLS tenant
+                        context, records the initial transaction, and dispatches an unguessable
+                        16-digit license key to the administrator.
+                      </span>
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Form Navigation Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#EDF0F3]">
+              <div className="flex items-center justify-between pt-4 border-t border-line">
                 {step > 1 ? (
                   <button
                     type="button"
                     onClick={() => setStep((prev) => (prev - 1) as any)}
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-semibold text-xs text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-[13px] text-ink bg-surface border border-line-strong hover:bg-surface-muted/60 transition-colors"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className="w-4 h-4 text-ink-muted" />
                     <span>Previous Step</span>
                   </button>
                 ) : (
@@ -778,7 +808,7 @@ export default function AddLaboratoryPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#003EED] hover:bg-[#0033C7] shadow-sm transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-[13px] text-white bg-primary hover:bg-primary-700 transition-colors"
                   >
                     <span>Proceed to Next Step</span>
                     <ChevronRight className="w-4 h-4" />
@@ -787,7 +817,7 @@ export default function AddLaboratoryPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-[#003EED] hover:bg-[#0033C7] shadow-md shadow-emerald-600/20 transition disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg font-semibold text-[13px] text-white bg-primary hover:bg-primary-700 transition-colors disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>

@@ -99,7 +99,7 @@ export default function CustomerPricingPage() {
               t.master_test_name || t.test_name || t.name || "Lab Test"
             }`
           : r.laboratory_enabled_test_id.slice(0, 8);
-        return <span className="text-xs font-medium text-slate-800">{label}</span>;
+        return <span className="text-xs font-medium text-ink">{label}</span>;
       },
     },
     {
@@ -130,10 +130,10 @@ export default function CustomerPricingPage() {
       backHref="/lab/billing/pricing"
       backLabel="Pricing Management"
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
           <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
               Customer
             </label>
             <CustomerSelector
@@ -146,13 +146,13 @@ export default function CustomerPricingPage() {
           {hasPermission("Billing:configure:all") && (
             <>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Test
                 </label>
                 <select
                   value={labTestId}
                   onChange={(e) => setLabTestId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
                 >
                   <option value="">Select test...</option>
                   {(testsQ.data || []).map((t) => (
@@ -164,7 +164,7 @@ export default function CustomerPricingPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Rate / Discount %
                 </label>
                 <div className="flex gap-1.5">
@@ -174,7 +174,7 @@ export default function CustomerPricingPage() {
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
                     placeholder="Rate"
-                    className="w-1/2 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                    className="w-1/2 rounded-xl border border-line-strong px-2.5 py-2 text-xs"
                   />
                   <input
                     type="number"
@@ -182,7 +182,7 @@ export default function CustomerPricingPage() {
                     value={discountPct}
                     onChange={(e) => setDiscountPct(e.target.value)}
                     placeholder="%"
-                    className="w-1/2 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+                    className="w-1/2 rounded-xl border border-line-strong px-2.5 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -191,7 +191,7 @@ export default function CustomerPricingPage() {
                   type="button"
                   disabled={!customerId || !labTestId || createMut.isPending}
                   onClick={() => createMut.mutate()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Assign Rate</span>
@@ -202,7 +202,7 @@ export default function CustomerPricingPage() {
                   type="date"
                   value={effectiveFrom}
                   onChange={(e) => setEffectiveFrom(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-line-strong px-3 py-2 text-xs"
                 />
               </div>
             </>
@@ -210,7 +210,7 @@ export default function CustomerPricingPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={rows} isLoading={rulesQ.isLoading} />
       </div>
     </BillingShell>

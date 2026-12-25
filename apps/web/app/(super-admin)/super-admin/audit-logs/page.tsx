@@ -48,7 +48,7 @@ export default function AuditLogsPage() {
 
   const getActionBadgeColor = (action: string) => {
     if (action.includes("DELETE") || action.includes("SUSPEND") || action.includes("REVOKE")) {
-      return "bg-[#EF4444]/10 text-[#EF4444] border-[#EF4444]/30";
+      return "bg-status-error/10 text-status-error border-status-error/30";
     }
     if (
       action.includes("CREATE") ||
@@ -56,12 +56,12 @@ export default function AuditLogsPage() {
       action.includes("RENEW") ||
       action.includes("VERIFY")
     ) {
-      return "bg-[#10B981]/10 text-[#047857] border-[#10B981]/30";
+      return "bg-status-success/10 text-status-success-ink border-status-success/30";
     }
     if (action.includes("UPDATE") || action.includes("ADJUST")) {
-      return "bg-[#FDC603]/15 text-[#92400E] border-[#FDC603]/40";
+      return "bg-signal-yellow/15 text-status-warning-ink border-signal-yellow/40";
     }
-    return "bg-[#EDF0F3] text-[#0E0E0F] border-[#EDF0F3]";
+    return "bg-surface-muted text-ink border-line";
   };
 
   const columns: Column<AuditLogItem>[] = [
@@ -70,8 +70,8 @@ export default function AuditLogsPage() {
       header: "Timestamp",
       sortable: true,
       render: (log) => (
-        <div className="text-xs text-[#8794A2] flex items-center gap-1.5 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-[#8794A2]" />
+        <div className="text-xs text-ink-subtle flex items-center gap-1.5 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-ink-subtle" />
           {new Date(log.created_at).toLocaleDateString("en-IN", {
             day: "2-digit",
             month: "short",
@@ -102,11 +102,11 @@ export default function AuditLogsPage() {
       header: "Actor (Initiator)",
       render: (log) => (
         <div>
-          <div className="font-semibold text-[#0E0E0F] text-xs flex items-center gap-1.5">
-            <User className="w-3 h-3 text-[#8794A2]" />
+          <div className="font-semibold text-ink text-xs flex items-center gap-1.5">
+            <User className="w-3 h-3 text-ink-subtle" />
             <span>{log.actor_email || "System Service"}</span>
           </div>
-          <div className="text-[11px] text-[#8794A2] mt-0.5">
+          <div className="text-[11px] text-ink-subtle mt-0.5">
             Type: {log.actor_type || "SYSTEM"}
           </div>
         </div>
@@ -117,8 +117,8 @@ export default function AuditLogsPage() {
       header: "Target Entity",
       render: (log) => (
         <div>
-          <div className="font-semibold text-[#0E0E0F] text-xs">{log.entity_type}</div>
-          <div className="font-mono text-[11px] text-[#8794A2] mt-0.5">
+          <div className="font-semibold text-ink text-xs">{log.entity_type}</div>
+          <div className="font-mono text-[11px] text-ink-subtle mt-0.5">
             ID: {log.entity_id?.slice(0, 10)}...
           </div>
         </div>
@@ -128,15 +128,15 @@ export default function AuditLogsPage() {
       key: "laboratory_name",
       header: "Laboratory",
       render: (log) => (
-        <span className="text-xs text-[#0E0E0F]">{log.laboratory_name || "Platform-level"}</span>
+        <span className="text-xs text-ink">{log.laboratory_name || "Platform-level"}</span>
       ),
     },
     {
       key: "ip_address",
       header: "Network IP",
       render: (log) => (
-        <div className="text-xs font-mono text-[#8794A2] flex items-center gap-1">
-          <Globe className="w-3 h-3 text-[#8794A2]" />
+        <div className="text-xs font-mono text-ink-subtle flex items-center gap-1">
+          <Globe className="w-3 h-3 text-ink-subtle" />
           <span>{log.ip_address || "127.0.0.1"}</span>
         </div>
       ),
@@ -147,9 +147,9 @@ export default function AuditLogsPage() {
       render: (log) => (
         <button
           onClick={() => setInspectTarget(log)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3] transition border border-[#EDF0F3]"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-ink-subtle hover:text-ink hover:bg-surface-muted transition border border-line"
         >
-          <Code2 className="w-3.5 h-3.5 text-[#8794A2]" />
+          <Code2 className="w-3.5 h-3.5 text-ink-subtle" />
           <span>Inspect</span>
         </button>
       ),
@@ -172,14 +172,14 @@ export default function AuditLogsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#10B981]/15 text-[#047857] border border-[#10B981]/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-success/15 text-status-success-ink border border-status-success/30">
                   Compliance & Tamper-Evident Trail
                 </span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0E0E0F] mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-ink mt-1">
                 Security & Audit Logs
               </h1>
-              <p className="text-sm text-[#8794A2] mt-0.5">
+              <p className="text-sm text-ink-subtle mt-0.5">
                 Append-only forensic event trail recording all administrative mutations across
                 organizations.
               </p>
@@ -188,19 +188,19 @@ export default function AuditLogsPage() {
             <button
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:bg-[#EDF0F3]/40 shadow-sm transition self-start sm:self-auto disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-line hover:bg-surface-muted/40 transition self-start sm:self-auto disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#10B981]" : ""}`}
+                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-status-success" : ""}`}
               />
               Refresh Events
             </button>
           </div>
 
           {/* Filter Bar */}
-          <div className="glass-panel p-4 rounded-2xl border border-[#EDF0F3] bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <div className="bg-surface-subtle border border-line rounded-xl p-4 rounded-2xl border border-line bg-white flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#8794A2] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-subtle absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search actor email, action name, or entity ID..."
@@ -209,7 +209,7 @@ export default function AuditLogsPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#EDF0F3] bg-[#EDF0F3]/40 text-[#0E0E0F] placeholder-[#8794A2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003EED]/20 focus:border-[#003EED] transition"
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-line bg-surface-muted/40 text-ink placeholder-ink-subtle focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
               />
             </div>
 
@@ -223,8 +223,8 @@ export default function AuditLogsPage() {
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition shrink-0 ${
                     entityFilter === entity
-                      ? "bg-[#003EED] text-white shadow-xs"
-                      : "text-[#8794A2] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                      ? "bg-primary text-white "
+                      : "text-ink-subtle hover:bg-surface-muted hover:text-ink"
                   }`}
                 >
                   {entity === "ALL" ? "All Entities" : entity}
@@ -240,7 +240,7 @@ export default function AuditLogsPage() {
                   setFromDate(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F]"
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-line bg-white text-ink"
                 placeholder="From"
               />
               <input
@@ -250,14 +250,14 @@ export default function AuditLogsPage() {
                   setToDate(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs rounded-xl border border-[#EDF0F3] bg-white text-[#0E0E0F]"
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-line bg-white text-ink"
                 placeholder="To"
               />
             </div>
           </div>
 
           {/* Table */}
-          <div className="glass-card rounded-2xl border border-[#EDF0F3] bg-white overflow-hidden shadow-sm">
+          <div className="bg-surface border border-line rounded-xl rounded-2xl border border-line bg-white overflow-hidden">
             <DataTable
               columns={columns}
               data={auditData?.items || []}
@@ -278,83 +278,81 @@ export default function AuditLogsPage() {
 
         {/* Inspector Modal */}
         {inspectTarget && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
-            <div className="glass-modal max-w-2xl w-full p-6 space-y-4 rounded-2xl shadow-2xl border border-[#EDF0F3] bg-white max-h-[85vh] flex flex-col">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EDF0F3] pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40  animate-in fade-in">
+            <div className="glass-modal max-w-2xl w-full p-6 space-y-4 rounded-2xl shadow-2xl border border-line bg-white max-h-[85vh] flex flex-col">
+              <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3] flex items-center justify-center shrink-0">
-                    <Fingerprint className="w-5 h-5 text-[#10B981]" />
+                  <div className="w-10 h-10 rounded-xl bg-surface-muted text-ink border border-line flex items-center justify-center shrink-0">
+                    <Fingerprint className="w-5 h-5 text-status-success" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#0E0E0F]">Audit Event Details</h3>
-                    <p className="text-xs text-[#8794A2] font-mono mt-0.5">
+                    <h3 className="text-base font-bold text-ink">Audit Event Details</h3>
+                    <p className="text-xs text-ink-subtle font-mono mt-0.5">
                       Log ID: {inspectTarget.id}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setInspectTarget(null)}
-                  className="p-1 rounded-lg text-[#8794A2] hover:text-[#8794A2] hover:bg-[#EDF0F3] transition"
+                  className="p-1 rounded-lg text-ink-subtle hover:text-ink-subtle hover:bg-surface-muted transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-3 overflow-y-auto pr-1 text-xs">
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3]">
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-surface-muted/40 border border-line">
                   <div>
-                    <span className="text-[#8794A2]">Action:</span>
-                    <p className="font-mono font-bold text-[#0E0E0F] mt-0.5">
-                      {inspectTarget.action}
-                    </p>
+                    <span className="text-ink-subtle">Action:</span>
+                    <p className="font-mono font-bold text-ink mt-0.5">{inspectTarget.action}</p>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Timestamp:</span>
-                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
+                    <span className="text-ink-subtle">Timestamp:</span>
+                    <p className="font-semibold text-ink mt-0.5">
                       {new Date(inspectTarget.created_at).toLocaleString("en-IN")}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Actor:</span>
-                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
+                    <span className="text-ink-subtle">Actor:</span>
+                    <p className="font-semibold text-ink mt-0.5">
                       {inspectTarget.actor_email || "System"} ({inspectTarget.actor_type})
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Origin IP:</span>
-                    <p className="font-mono text-[#0E0E0F] mt-0.5">
+                    <span className="text-ink-subtle">Origin IP:</span>
+                    <p className="font-mono text-ink mt-0.5">
                       {inspectTarget.ip_address || "127.0.0.1"}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Target Entity:</span>
-                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
+                    <span className="text-ink-subtle">Target Entity:</span>
+                    <p className="font-semibold text-ink mt-0.5">
                       {inspectTarget.entity_type} ({inspectTarget.entity_id})
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#8794A2]">Laboratory:</span>
-                    <p className="font-semibold text-[#0E0E0F] mt-0.5">
+                    <span className="text-ink-subtle">Laboratory:</span>
+                    <p className="font-semibold text-ink mt-0.5">
                       {inspectTarget.laboratory_name || "Platform-level"}
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <span className="block font-semibold text-[#0E0E0F] mb-1.5">
+                  <span className="block font-semibold text-ink mb-1.5">
                     Mutation Payload & Structured Context
                   </span>
-                  <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] leading-relaxed overflow-x-auto border border-slate-800">
+                  <pre className="p-3.5 rounded-xl bg-ink text-status-success font-mono text-[11px] leading-relaxed overflow-x-auto border border-ink">
                     {JSON.stringify(inspectTarget.details || {}, null, 2)}
                   </pre>
                 </div>
               </div>
 
-              <div className="flex justify-end pt-3 border-t border-[#EDF0F3]">
+              <div className="flex justify-end pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setInspectTarget(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E0E0F] bg-[#EDF0F3] hover:bg-slate-200 transition"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-ink bg-surface-muted hover:bg-surface-muted transition"
                 >
                   Close
                 </button>

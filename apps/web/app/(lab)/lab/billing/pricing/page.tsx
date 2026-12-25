@@ -263,7 +263,9 @@ export default function PricingManagementPage() {
       render: (r) => (
         <span
           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-            r.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+            r.is_active
+              ? "bg-status-success-tint text-status-success-ink"
+              : "bg-surface-muted text-ink-muted"
           }`}
         >
           {r.is_active ? "Active" : "Inactive"}
@@ -285,7 +287,7 @@ export default function PricingManagementPage() {
                   discount_percent: String(r.discount_percent || "0.00"),
                 })
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-semibold text-ink-muted"
             >
               <Pencil className="h-3 w-3" />
               <span>Edit</span>
@@ -301,7 +303,7 @@ export default function PricingManagementPage() {
                   },
                 })
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-semibold text-ink-muted"
             >
               <Power className="h-3 w-3" />
               <span>{r.is_active ? "Disable" : "Enable"}</span>
@@ -327,15 +329,15 @@ export default function PricingManagementPage() {
               e.preventDefault();
               createRuleMut.mutate();
             }}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="space-y-3 rounded-2xl border border-line bg-white p-4"
           >
-            <h2 className="text-sm font-bold text-slate-900">Add Test Pricing Rule</h2>
+            <h2 className="text-sm font-bold text-ink">Add Test Pricing Rule</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <select
                 value={labTestId}
                 onChange={(e) => setLabTestId(e.target.value)}
                 required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
               >
                 <option value="">Select lab test...</option>
                 {(testsQ.data || []).map((t) => (
@@ -349,7 +351,7 @@ export default function PricingManagementPage() {
                 value={effDimension}
                 onChange={(e) => setDimension(e.target.value)}
                 required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
               >
                 {dimensions.map((d) => (
                   <option key={d.code} value={d.code}>
@@ -363,7 +365,7 @@ export default function PricingManagementPage() {
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
                 placeholder="Fixed Unit Rate"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
               <input
                 type="number"
@@ -371,7 +373,7 @@ export default function PricingManagementPage() {
                 value={discountPct}
                 onChange={(e) => setDiscountPct(e.target.value)}
                 placeholder="Discount %"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
               <input
                 type="number"
@@ -379,19 +381,19 @@ export default function PricingManagementPage() {
                 value={minQty}
                 onChange={(e) => setMinQty(e.target.value)}
                 placeholder="Min Quantity"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
               <input
                 type="date"
                 value={effectiveFrom}
                 onChange={(e) => setEffectiveFrom(e.target.value)}
                 required
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong px-3 py-2 text-xs"
               />
               <button
                 type="submit"
                 disabled={createRuleMut.isPending}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white sm:col-span-2"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white sm:col-span-2"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Save Pricing Rule</span>
@@ -401,16 +403,14 @@ export default function PricingManagementPage() {
         )}
 
         {/* Billing Trigger Policy & Calculator */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">
-            Billing Trigger Policy &amp; Automation
-          </h2>
+        <div className="space-y-4 rounded-2xl border border-line bg-white p-4">
+          <h2 className="text-sm font-bold text-ink">Billing Trigger Policy &amp; Automation</h2>
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={triggerMode || triggerQ.data?.trigger_mode || triggerModes[0]?.code || ""}
                 onChange={(e) => setTriggerMode(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
               >
                 {triggerModes.map((m) => (
                   <option key={m.code} value={m.code}>
@@ -418,7 +418,7 @@ export default function PricingManagementPage() {
                   </option>
                 ))}
               </select>
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+              <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
                 <input
                   type="checkbox"
                   checked={excludeRetests}
@@ -431,13 +431,13 @@ export default function PricingManagementPage() {
                   type="button"
                   onClick={() => triggerMut.mutate()}
                   disabled={triggerMut.isPending}
-                  className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
+                  className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white"
                 >
                   Save Trigger Policy
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap gap-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+            <div className="flex flex-wrap gap-4 rounded-xl bg-canvas px-3 py-2 text-xs text-ink-muted">
               <label className="inline-flex items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -465,11 +465,11 @@ export default function PricingManagementPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <select
               value={previewTestId}
               onChange={(e) => setPreviewTestId(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="flex-1 rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
             >
               <option value="">Select test to simulate price...</option>
               {(testsQ.data || []).map((t) => (
@@ -484,9 +484,9 @@ export default function PricingManagementPage() {
               min="1"
               value={previewQty}
               onChange={(e) => setPreviewQty(e.target.value)}
-              className="w-20 rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
+              className="w-20 rounded-xl border border-line-strong px-2.5 py-2 text-xs"
             />
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+            <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={previewGst}
@@ -498,7 +498,7 @@ export default function PricingManagementPage() {
               type="button"
               disabled={!previewTestId}
               onClick={() => previewMut.mutate()}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink"
             >
               <Calculator className="h-3.5 w-3.5" />
               <span>Preview</span>
@@ -506,7 +506,7 @@ export default function PricingManagementPage() {
           </div>
 
           {previewResult && (
-            <div className="rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-800">
+            <div className="rounded-xl bg-canvas p-3 font-mono text-xs text-ink">
               Taxable: {formatCurrency(String(previewResult.taxable_amount || 0), settings)} | Tax:{" "}
               {formatCurrency(String(previewResult.tax_amount || 0), settings)} | Grand Total:{" "}
               <strong>{formatCurrency(String(previewResult.grand_total || 0), settings)}</strong>
@@ -522,13 +522,13 @@ export default function PricingManagementPage() {
             e.preventDefault();
             createChargeMut.mutate();
           }}
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-6"
+          className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-6"
         >
           <select
             value={effChargeType}
             onChange={(e) => setChargeType(e.target.value)}
             required
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             {chargeTypes.map((ct) => (
               <option key={ct.code} value={ct.code}>
@@ -542,7 +542,7 @@ export default function PricingManagementPage() {
             onChange={(e) => setChargeCode(e.target.value)}
             required
             placeholder="Code"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <input
             type="text"
@@ -550,13 +550,13 @@ export default function PricingManagementPage() {
             onChange={(e) => setChargeName(e.target.value)}
             required
             placeholder="Display Name"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <select
             value={effCalcMode}
             onChange={(e) => setCalcMode(e.target.value)}
             required
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
           >
             {calcModes.map((cm) => (
               <option key={cm.code} value={cm.code}>
@@ -571,11 +571,11 @@ export default function PricingManagementPage() {
             onChange={(e) => setChargeVal(e.target.value)}
             required
             placeholder="Amount / %"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-line-strong px-3 py-2 text-xs"
           />
           <button
             type="submit"
-            className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+            className="rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white"
           >
             Add Surcharge Rule
           </button>
@@ -595,9 +595,9 @@ export default function PricingManagementPage() {
               },
             });
           }}
-          className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-canvas p-4"
         >
-          <span className="text-xs font-bold text-slate-800">Edit Rule Rate / Discount:</span>
+          <span className="text-xs font-bold text-ink">Edit Rule Rate / Discount:</span>
           <input
             type="number"
             step="0.01"
@@ -606,7 +606,7 @@ export default function PricingManagementPage() {
               setEditingRule((prev) => (prev ? { ...prev, rate: e.target.value } : null))
             }
             placeholder="Rate"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs"
           />
           <input
             type="number"
@@ -618,42 +618,42 @@ export default function PricingManagementPage() {
               )
             }
             placeholder="Discount %"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs"
           />
           <button
             type="submit"
             disabled={updateRuleMut.isPending}
-            className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+            className="rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-white"
           >
             Save Changes
           </button>
           <button
             type="button"
             onClick={() => setEditingRule(null)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+            className="rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink-muted"
           >
             Cancel
           </button>
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={ruleCols} data={rulesQ.data || []} isLoading={rulesQ.isLoading} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="mb-2 text-xs font-bold uppercase text-slate-500">Additional Charge Rules</h3>
+      <div className="rounded-2xl border border-line bg-white p-4">
+        <h3 className="mb-2 text-xs font-bold uppercase text-ink-muted">Additional Charge Rules</h3>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {(chargesQ.data || []).map((c) => (
             <div
               key={c.id}
-              className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+              className="flex items-start justify-between gap-2 rounded-xl border border-line bg-canvas p-3 text-xs"
             >
               <div>
-                <div className="font-bold text-slate-900">
+                <div className="font-bold text-ink">
                   {c.code} — {c.display_name}
                 </div>
-                <div className="text-[11px] text-slate-600">
+                <div className="text-[11px] text-ink-muted">
                   {c.charge_type} • {c.calculation_mode} ({c.amount_or_percent})
                 </div>
               </div>
@@ -663,8 +663,8 @@ export default function PricingManagementPage() {
                   onClick={() => toggleChargeMut.mutate({ id: c.id, is_active: !c.is_active })}
                   className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${
                     c.is_active
-                      ? "border border-slate-200 bg-white text-slate-700"
-                      : "bg-emerald-600 text-white"
+                      ? "border border-line bg-white text-ink-muted"
+                      : "bg-status-success text-white"
                   }`}
                 >
                   {c.is_active ? "Disable" : "Enable"}

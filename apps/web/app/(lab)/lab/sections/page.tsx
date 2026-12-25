@@ -98,13 +98,13 @@ export default function LabSectionsPage() {
           {/* Action Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
               <input
                 type="text"
                 placeholder="Search sections by name, code or manager..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full pl-9 pr-4 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
               />
             </div>
 
@@ -112,7 +112,7 @@ export default function LabSectionsPage() {
               <button
                 onClick={loadData}
                 disabled={isLoading}
-                className="p-2 text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                className="p-2 text-ink-muted hover:text-ink border border-line-strong rounded-lg hover:bg-surface-subtle transition-colors"
                 title="Refresh"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -122,16 +122,14 @@ export default function LabSectionsPage() {
 
           {/* Sections Grid */}
           {isLoading ? (
-            <div className="py-20 text-center text-sm text-slate-500">
+            <div className="py-20 text-center text-sm text-ink-muted">
               Loading testing sections...
             </div>
           ) : filteredSections.length === 0 ? (
-            <div className="bg-white rounded-xl border border-dashed border-slate-300 p-12 text-center">
-              <FolderTree className="w-10 h-10 text-slate-400 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-slate-900">
-                No Testing Sections Configured
-              </h3>
-              <p className="text-sm text-slate-500 max-w-md mx-auto mt-1">
+            <div className="bg-white rounded-xl border border-dashed border-line-strong p-12 text-center">
+              <FolderTree className="w-10 h-10 text-ink-subtle mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-ink">No Testing Sections Configured</h3>
+              <p className="text-sm text-ink-muted max-w-md mx-auto mt-1">
                 Testing departments and sections are provisioned and configured centrally by Super
                 Admin in Master Settings.
               </p>
@@ -141,47 +139,47 @@ export default function LabSectionsPage() {
               {filteredSections.map((section) => (
                 <div
                   key={section.id}
-                  className="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between"
+                  className="bg-white rounded-xl border border-line  transition-shadow p-5 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-base font-bold text-slate-900">{section.name}</h3>
-                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                          <h3 className="text-base font-bold text-ink">{section.name}</h3>
+                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-status-info-tint text-primary">
                             {section.code}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        <p className="text-xs text-ink-muted mt-1 line-clamp-2">
                           {section.description || "No description specified."}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-5 space-y-3 pt-4 border-t border-slate-100">
+                    <div className="mt-5 space-y-3 pt-4 border-t border-line">
                       <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle block mb-1">
                           Section Manager
                         </span>
                         {section.manager_name || section.section_manager_name ? (
                           <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium text-slate-800 flex items-center gap-1.5">
-                              <UserCheck className="w-4 h-4 text-emerald-600" />
+                            <span className="text-sm font-medium text-ink flex items-center gap-1.5">
+                              <UserCheck className="w-4 h-4 text-status-success" />
                               {section.manager_name || section.section_manager_name}
                             </span>
                             <button
                               onClick={() => openAssignManager(section)}
-                              className="text-xs text-indigo-600 hover:underline"
+                              className="text-xs text-primary hover:underline"
                             >
                               Change
                             </button>
                           </div>
                         ) : (
                           <div className="flex items-center justify-between">
-                            <span className="text-xs text-slate-400 italic">Unassigned</span>
+                            <span className="text-xs text-ink-subtle italic">Unassigned</span>
                             <button
                               onClick={() => openAssignManager(section)}
-                              className="text-xs text-indigo-600 hover:underline font-medium"
+                              className="text-xs text-primary hover:underline font-medium"
                             >
                               + Assign Manager
                             </button>
@@ -190,11 +188,11 @@ export default function LabSectionsPage() {
                       </div>
 
                       <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle block mb-1">
                           Active Assigned Staff
                         </span>
-                        <div className="flex items-center gap-2 text-sm text-slate-700">
-                          <Users className="w-4 h-4 text-slate-400" />
+                        <div className="flex items-center gap-2 text-sm text-ink-muted">
+                          <Users className="w-4 h-4 text-ink-subtle" />
                           <span>
                             {(section.member_count ?? section.assigned_user_count) || 0} members
                             assigned
@@ -204,12 +202,14 @@ export default function LabSectionsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-5 pt-3 border-t border-line flex items-center justify-between text-xs text-ink-subtle">
                     <span>
                       {section.is_active ? (
-                        <span className="text-emerald-600 font-medium">● Active Operational</span>
+                        <span className="text-status-success font-medium">
+                          ● Active Operational
+                        </span>
                       ) : (
-                        <span className="text-slate-400 font-medium">● Inactive</span>
+                        <span className="text-ink-subtle font-medium">● Inactive</span>
                       )}
                     </span>
                     <span>Created {new Date(section.created_at).toLocaleDateString()}</span>
@@ -222,15 +222,15 @@ export default function LabSectionsPage() {
 
         {/* Modal: Quick Assign Manager */}
         {isAssignManagerModalOpen && selectedSectionForManager && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-base font-semibold text-slate-900">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 ">
+            <div className="bg-white rounded-xl shadow-xl border border-line max-w-md w-full p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-base font-semibold text-ink">
                   Assign Manager for {selectedSectionForManager.name}
                 </h3>
                 <button
                   onClick={() => setIsAssignManagerModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -238,13 +238,13 @@ export default function LabSectionsPage() {
 
               <form onSubmit={handleAssignManager} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-ink-muted mb-1">
                     Select Section Manager
                   </label>
                   <select
                     value={newManagerMembershipId}
                     onChange={(e) => setNewManagerMembershipId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    className="w-full px-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 bg-white"
                   >
                     <option value="">No Manager (Unassigned)</option>
                     {users.map((u) => {
@@ -256,7 +256,7 @@ export default function LabSectionsPage() {
                       );
                     })}
                   </select>
-                  <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                  <p className="text-[11px] text-ink-muted mt-1.5 leading-relaxed">
                     Under ISO/IEC 17025 Clause 6.2, designated Section Managers must hold a
                     supervisory or technical sign-off role (e.g. Section Head, Technical Manager,
                     Quality Manager, Senior Testing Technician, or Lab Administrator).
@@ -267,14 +267,14 @@ export default function LabSectionsPage() {
                   <button
                     type="button"
                     onClick={() => setIsAssignManagerModalOpen(false)}
-                    className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
+                    className="px-4 py-2 text-sm text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 disabled:opacity-50"
                   >
                     {isSaving ? "Saving..." : "Save Assignment"}
                   </button>

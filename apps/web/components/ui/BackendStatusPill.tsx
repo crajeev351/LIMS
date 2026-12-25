@@ -32,8 +32,8 @@ export function BackendStatusPill() {
 
   if (status === "checking") {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-medium bg-[#EDF0F3] text-[#8794A2] border border-[#EDF0F3]">
-        <RefreshCw className="w-3 h-3 animate-spin text-[#8794A2]" />
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-medium bg-surface-muted text-ink-subtle border border-line">
+        <RefreshCw className="w-3 h-3 animate-spin text-ink-subtle" />
         <span>Checking backend service...</span>
       </div>
     );
@@ -41,31 +41,31 @@ export function BackendStatusPill() {
 
   if (status === "online") {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[#10B981]/10 text-[#047857] border border-[#10B981]/30 shadow-2xs">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-semibold bg-status-success/10 text-status-success-ink border border-status-success/30 ">
+        <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
         <span>Backend API: Online (Port 8001)</span>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-xs text-[#EF4444] space-y-1.5">
+    <div className="rounded-xl border border-status-error/30 bg-status-error/10 p-3 text-xs text-status-error space-y-1.5">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 font-bold text-[#EF4444]">
-          <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
+        <div className="flex items-center gap-1.5 font-bold text-status-error">
+          <AlertCircle className="w-4 h-4 text-status-error shrink-0" />
           <span>Backend API Offline (Port 8001)</span>
         </div>
         <button
           type="button"
           onClick={checkHealth}
-          className="px-2 py-0.5 rounded text-2xs font-semibold bg-white border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/10 transition"
+          className="px-2 py-0.5 rounded text-2xs font-semibold bg-white border border-status-error/30 text-status-error hover:bg-status-error/10 transition"
         >
           Retry
         </button>
       </div>
-      <p className="text-2xs text-[#EF4444] leading-relaxed">
+      <p className="text-2xs text-status-error leading-relaxed">
         The FastAPI server is not responding. Please make sure Docker Desktop is running and run{" "}
-        <code className="bg-white/80 px-1 py-0.5 rounded font-mono font-bold text-[#EF4444]">
+        <code className="bg-white/80 px-1 py-0.5 rounded font-mono font-bold text-status-error">
           start-dev.bat
         </code>{" "}
         in the project root.

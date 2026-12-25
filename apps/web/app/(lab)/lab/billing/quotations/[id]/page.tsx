@@ -129,16 +129,16 @@ export default function QuotationPreviewPage() {
     >
       {q ? (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
+            <div className="text-xs text-ink-muted">
               Date: <strong>{formatDate(q.quotation_date, settings)}</strong> • Valid Until:{" "}
               <strong>{formatDate(q.validity_date, settings)}</strong> • Discount:{" "}
-              <strong className="text-emerald-700">
+              <strong className="text-status-success-ink">
                 {formatCurrency(q.discount_amount, settings, q.currency_code)}
               </strong>{" "}
               • Tax: <strong>{formatCurrency(q.tax_amount, settings, q.currency_code)}</strong> •
               Total:{" "}
-              <strong className="text-slate-900">
+              <strong className="text-ink">
                 {formatCurrency(q.total_payable_amount, settings, q.currency_code)}
               </strong>
             </div>
@@ -150,14 +150,14 @@ export default function QuotationPreviewPage() {
                   value={transitionReason}
                   onChange={(e) => setTransitionReason(e.target.value)}
                   placeholder="Optional transition note"
-                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                  className="rounded-xl border border-line-strong px-3 py-1.5 text-xs"
                 />
                 {nextTransitions.map((t) => (
                   <button
                     key={t.to_state_code}
                     type="button"
                     onClick={() => transitionMut.mutate(t.to_state_code)}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    className="rounded-xl border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-subtle"
                   >
                     {t.transition_name}
                   </button>
@@ -167,7 +167,7 @@ export default function QuotationPreviewPage() {
                     <button
                       type="button"
                       onClick={() => convertMut.mutate("PROFORMA")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5" />
                       <span>Convert to Proforma</span>
@@ -175,7 +175,7 @@ export default function QuotationPreviewPage() {
                     <button
                       type="button"
                       onClick={() => convertMut.mutate("INVOICE_DRAFT")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5" />
                       <span>Convert to Invoice Draft</span>
@@ -187,7 +187,7 @@ export default function QuotationPreviewPage() {
                     type="button"
                     onClick={() => deleteDraftMut.mutate()}
                     disabled={deleteDraftMut.isPending}
-                    className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700"
+                    className="inline-flex items-center gap-1 rounded-xl border border-status-error/25 bg-status-error-tint px-3 py-1.5 text-xs font-semibold text-status-error-ink"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Delete Draft</span>
@@ -203,7 +203,7 @@ export default function QuotationPreviewPage() {
               e.preventDefault();
               sendMut.mutate();
             }}
-            className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-4"
           >
             <input
               type="email"
@@ -211,12 +211,12 @@ export default function QuotationPreviewPage() {
               onChange={(e) => setSendEmail(e.target.value)}
               required
               placeholder="Customer email for quotation dispatch"
-              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="flex-1 rounded-xl border border-line-strong px-3 py-2 text-xs"
             />
             <button
               type="submit"
               disabled={sendMut.isPending}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-white"
             >
               <Mail className="h-3.5 w-3.5" />
               <span>Send Quotation Email</span>
@@ -224,9 +224,9 @@ export default function QuotationPreviewPage() {
           </form>
 
           {/* Items Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+              <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
                 <tr>
                   <th className="px-4 py-2.5">Description</th>
                   <th className="px-4 py-2.5 text-right">Qty</th>
@@ -237,7 +237,7 @@ export default function QuotationPreviewPage() {
                   <th className="px-4 py-2.5 text-right">Line Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {q.items.map((it) => (
                   <tr key={it.id}>
                     <td className="px-4 py-2.5">{it.description}</td>
@@ -245,7 +245,7 @@ export default function QuotationPreviewPage() {
                     <td className="px-4 py-2.5 text-right font-mono">
                       {formatCurrency(it.unit_rate, settings, q.currency_code)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-emerald-700">
+                    <td className="px-4 py-2.5 text-right font-mono text-status-success-ink">
                       {formatCurrency(it.discount_amount, settings, q.currency_code)}
                       {it.discount_percent && Number(it.discount_percent) > 0
                         ? ` (${it.discount_percent}%)`

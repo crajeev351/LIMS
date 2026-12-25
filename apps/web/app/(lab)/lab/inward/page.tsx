@@ -164,7 +164,7 @@ export default function InwardRegisterPage() {
       render: (row: InwardRow) => (
         <Link
           href={`/lab/inward/${row.inward_id}`}
-          className="font-mono text-sm font-bold text-blue-600 hover:underline"
+          className="font-mono text-sm font-bold text-primary hover:underline"
         >
           {row.inward_number}
         </Link>
@@ -174,9 +174,9 @@ export default function InwardRegisterPage() {
       header: "Received Date",
       key: "received_date",
       render: (row: InwardRow) => (
-        <span className="text-xs text-slate-700">
+        <span className="text-xs text-ink-muted">
           {new Date(row.received_date).toLocaleDateString()}{" "}
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[10px] text-ink-subtle">
             {new Date(row.received_date).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
@@ -190,8 +190,8 @@ export default function InwardRegisterPage() {
       key: "customer_name",
       render: (row: InwardRow) => (
         <div>
-          <div className="text-xs font-semibold text-slate-900">{row.customer_name}</div>
-          <div className="text-[10px] font-mono text-slate-400">{row.customer_code}</div>
+          <div className="text-xs font-semibold text-ink">{row.customer_name}</div>
+          <div className="text-[10px] font-mono text-ink-subtle">{row.customer_code}</div>
         </div>
       ),
     },
@@ -200,8 +200,8 @@ export default function InwardRegisterPage() {
       key: "materials_summary",
       render: (row: InwardRow) => (
         <div className="max-w-xs">
-          <div className="text-xs text-slate-800 font-medium truncate">{row.materials_summary}</div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-xs text-ink font-medium truncate">{row.materials_summary}</div>
+          <div className="text-[10px] text-ink-subtle">
             {row.total_items_count} items • {row.total_samples_count} specimens
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function InwardRegisterPage() {
       header: "Tests Count",
       key: "requested_tests_count",
       render: (row: InwardRow) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-ink">
           {row.requested_tests_count} tests
         </span>
       ),
@@ -231,7 +231,7 @@ export default function InwardRegisterPage() {
           <div className="flex items-center space-x-1">
             <Link
               href={`/lab/inward/${row.inward_id}`}
-              className="p-1.5 text-slate-600 hover:text-blue-600 rounded-lg hover:bg-slate-100 min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="p-1.5 text-ink-muted hover:text-primary rounded-lg hover:bg-surface-muted/80 min-h-[36px] min-w-[36px] flex items-center justify-center"
               title="View 10-D Detail"
             >
               <FileText className="w-4 h-4" />
@@ -240,7 +240,7 @@ export default function InwardRegisterPage() {
               <>
                 <Link
                   href={`/lab/inward/${row.inward_id}?edit=1`}
-                  className="p-1.5 text-slate-600 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  className="p-1.5 text-ink-muted hover:text-status-success rounded-lg hover:bg-status-success-tint min-h-[36px] min-w-[36px] flex items-center justify-center"
                   title="Edit Material / Assign Tests"
                 >
                   <Pencil className="w-4 h-4" />
@@ -248,7 +248,7 @@ export default function InwardRegisterPage() {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(row)}
-                  className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  className="p-1.5 text-ink-muted hover:text-status-error rounded-lg hover:bg-status-error-tint min-h-[36px] min-w-[36px] flex items-center justify-center"
                   title="Delete Inward Entry"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -256,7 +256,7 @@ export default function InwardRegisterPage() {
               </>
             ) : row.is_downstream_locked ? (
               <span
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-surface-muted text-ink-muted border border-line"
                 title="Strictly locked after testing or billing has started"
               >
                 <Lock className="w-3 h-3" />
@@ -284,11 +284,11 @@ export default function InwardRegisterPage() {
           {/* Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <Package className="w-7 h-7 text-blue-600" />
+              <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                <Package className="w-7 h-7 text-primary" />
                 Material Inward Register
               </h1>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 Centralized consignment log for physical receipt, sample integrity, requested tests,
                 and custody.
               </p>
@@ -299,7 +299,7 @@ export default function InwardRegisterPage() {
                 type="button"
                 onClick={handleExportCSV}
                 disabled={isExporting}
-                className="flex items-center space-x-1.5 px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 min-h-[44px]"
+                className="flex items-center space-x-1.5 px-4 py-2.5 bg-white border border-line-strong text-ink-muted text-xs font-bold rounded-xl hover:bg-surface-subtle min-h-[44px]"
               >
                 <Download className="w-4 h-4" />
                 <span>{isExporting ? "Exporting..." : "Export CSV"}</span>
@@ -307,7 +307,7 @@ export default function InwardRegisterPage() {
 
               <Link
                 href="/lab/inward/new"
-                className="flex items-center space-x-1.5 px-4 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 shadow-sm min-h-[44px]"
+                className="flex items-center space-x-1.5 px-4 py-2.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-700 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>New Inward Intake</span>
@@ -316,35 +316,35 @@ export default function InwardRegisterPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-4">
+          <div className="bg-white border border-line rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-4">
             <form onSubmit={handleSearch} className="flex-1 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3 top-3 text-ink-subtle" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search inward #, sample barcode, customer, or mobile blind index..."
-                  className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-xl text-sm min-h-[44px]"
+                  className="w-full pl-9 pr-4 py-2 border border-line-strong rounded-xl text-sm min-h-[44px]"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 min-h-[44px]"
+                className="px-4 py-2 bg-ink text-white text-xs font-bold rounded-xl hover:bg-ink min-h-[44px]"
               >
                 Search
               </button>
             </form>
 
             <div className="flex items-center space-x-2">
-              <Filter className="w-4 h-4 text-slate-400" />
+              <Filter className="w-4 h-4 text-ink-subtle" />
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white min-h-[44px]"
+                className="px-3 py-2 border border-line-strong rounded-xl text-xs font-semibold text-ink-muted bg-white min-h-[44px]"
               >
                 <option value="">All Statuses</option>
                 {statusOptions.map((st) => (
@@ -358,7 +358,7 @@ export default function InwardRegisterPage() {
           </div>
 
           {/* Data Table */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-line rounded-2xl p-4">
             <DataTable
               columns={columns}
               data={registerRows}
@@ -374,15 +374,15 @@ export default function InwardRegisterPage() {
         </div>
 
         {deleteTarget && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50  z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Trash2 className="w-5 h-5 text-rose-600" />
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-status-error" />
                 Delete Material Inward Entry
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 Are you sure you want to delete{" "}
-                <strong className="font-mono text-slate-900">{deleteTarget.inward_number}</strong> (
+                <strong className="font-mono text-ink">{deleteTarget.inward_number}</strong> (
                 {deleteTarget.materials_summary} • {deleteTarget.requested_tests_count} tests)? This
                 is only permitted before testing or invoicing begins.
               </p>
@@ -391,7 +391,7 @@ export default function InwardRegisterPage() {
                   type="button"
                   onClick={() => setDeleteTarget(null)}
                   disabled={isDeleting}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50"
+                  className="px-4 py-2 border border-line-strong text-ink-muted rounded-xl text-xs font-semibold hover:bg-surface-subtle"
                 >
                   Cancel
                 </button>
@@ -399,7 +399,7 @@ export default function InwardRegisterPage() {
                   type="button"
                   onClick={() => void handleConfirmDelete()}
                   disabled={isDeleting}
-                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
+                  className="px-4 py-2 bg-status-error text-white rounded-xl text-xs font-bold hover:bg-status-error-ink disabled:opacity-50"
                 >
                   {isDeleting ? "Deleting..." : "Delete Entry"}
                 </button>

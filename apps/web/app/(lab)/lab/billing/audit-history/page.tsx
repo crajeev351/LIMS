@@ -42,7 +42,7 @@ export default function FinancialAuditHistoryPage() {
     {
       key: "action",
       header: "Action",
-      render: (r) => <span className="font-semibold text-blue-700">{r.action}</span>,
+      render: (r) => <span className="font-semibold text-primary">{r.action}</span>,
     },
     {
       key: "entity_id",
@@ -66,11 +66,11 @@ export default function FinancialAuditHistoryPage() {
           value={entityType}
           onChange={(e) => setEntityType(e.target.value)}
           placeholder="Filter entity type (e.g. INVOICE)"
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+          className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs"
         />
       }
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-white p-4">
         <DataTable columns={columns} data={auditQ.data || []} isLoading={auditQ.isLoading} />
       </div>
     </BillingShell>

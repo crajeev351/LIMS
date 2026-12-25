@@ -134,11 +134,11 @@ function AcceptInvitationContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-base font-semibold text-slate-900">Validating Invitation...</h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <h2 className="text-base font-semibold text-ink">Validating Invitation...</h2>
+          <p className="text-xs text-ink-muted mt-1">
             Checking your membership credentials with the facility.
           </p>
         </div>
@@ -148,15 +148,15 @@ function AcceptInvitationContent() {
 
   if (error && !invitation) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl text-center space-y-4">
-            <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+          <div className="bg-white py-8 px-6 border border-line rounded-xl text-center space-y-4">
+            <div className="w-12 h-12 bg-status-error-tint text-status-error rounded-full flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900">Invalid or Expired Link</h2>
-            <p className="text-sm text-slate-600">{error}</p>
-            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 text-left">
+            <h2 className="text-lg font-bold text-ink">Invalid or Expired Link</h2>
+            <p className="text-sm text-ink-muted">{error}</p>
+            <p className="text-xs text-ink-muted bg-canvas border border-line rounded-lg p-3 text-left">
               <strong>Tip:</strong> If multiple invitations were sent, only the latest link remains
               valid. You can ask your Laboratory Administrator to click <strong>Resend</strong>{" "}
               under <strong>Employees</strong> in the Lab Portal to receive a fresh single-use
@@ -165,7 +165,7 @@ function AcceptInvitationContent() {
             <div className="pt-2 flex flex-col gap-2">
               <Link
                 href="/login"
-                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition"
+                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition"
               >
                 Go to Sign In
               </Link>
@@ -178,14 +178,14 @@ function AcceptInvitationContent() {
 
   if (isAccepted) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl text-center space-y-4">
-            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+          <div className="bg-white py-8 px-6 border border-line rounded-xl text-center space-y-4">
+            <div className="w-12 h-12 bg-status-success-tint text-status-success rounded-full flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Account Activated!</h2>
-            <p className="text-sm text-slate-600">
+            <h2 className="text-xl font-bold text-ink">Account Activated!</h2>
+            <p className="text-sm text-ink-muted">
               Welcome to <span className="font-semibold">{invitation?.laboratory_name}</span>. Your
               laboratory account and login password have been successfully configured. Redirecting
               you to sign in...
@@ -193,7 +193,7 @@ function AcceptInvitationContent() {
             <div className="pt-4">
               <Link
                 href="/login"
-                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+                className="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-700"
               >
                 Sign In Now
               </Link>
@@ -205,50 +205,48 @@ function AcceptInvitationContent() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="text-center">
-          <div className="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center mx-auto mb-3 shadow-md">
+          <div className="w-12 h-12 bg-primary text-white rounded-xl flex items-center justify-center mx-auto mb-3 ">
             <Building2 className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Join Laboratory Facility</h2>
-          <p className="text-sm text-slate-600 mt-1">
+          <h2 className="text-2xl font-bold text-ink">Join Laboratory Facility</h2>
+          <p className="text-sm text-ink-muted mt-1">
             You have been invited to join{" "}
-            <span className="font-semibold text-slate-900">{invitation?.laboratory_name}</span>
+            <span className="font-semibold text-ink">{invitation?.laboratory_name}</span>
           </p>
         </div>
 
-        <div className="mt-8 bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl sm:px-8">
+        <div className="mt-8 bg-white py-8 px-6 border border-line rounded-xl sm:px-8">
           {/* Invitation Details Banner */}
-          <div className="bg-slate-50 rounded-lg p-4 border border-slate-200 mb-6 space-y-2 text-xs">
+          <div className="bg-canvas rounded-lg p-4 border border-line mb-6 space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-slate-500">Official Email:</span>
-              <span className="font-mono font-medium text-slate-900">{invitation?.email}</span>
+              <span className="text-ink-muted">Official Email:</span>
+              <span className="font-mono font-medium text-ink">{invitation?.email}</span>
             </div>
             {invitation?.designation && (
               <div className="flex justify-between">
-                <span className="text-slate-500">Designation:</span>
-                <span className="font-medium text-slate-900">{invitation.designation}</span>
+                <span className="text-ink-muted">Designation:</span>
+                <span className="font-medium text-ink">{invitation.designation}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-500">Assigned Roles:</span>
-              <span className="font-medium text-indigo-600">
+              <span className="text-ink-muted">Assigned Roles:</span>
+              <span className="font-medium text-primary">
                 {invitation?.role_names.join(", ") || "Staff Member"}
               </span>
             </div>
             {invitation?.section_names && invitation.section_names.length > 0 && (
               <div className="flex justify-between">
-                <span className="text-slate-500">Testing Sections:</span>
-                <span className="font-medium text-slate-900">
-                  {invitation.section_names.join(", ")}
-                </span>
+                <span className="text-ink-muted">Testing Sections:</span>
+                <span className="font-medium text-ink">{invitation.section_names.join(", ")}</span>
               </div>
             )}
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-center gap-2">
+            <div className="mb-4 p-3 bg-status-error-tint border border-status-error/25 rounded-lg text-xs text-status-error-ink flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -257,39 +255,39 @@ function AcceptInvitationContent() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Full Legal Name */}
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Your Full Legal Name <span className="text-rose-500">*</span>
+              <label className="block text-xs font-medium text-ink-muted mb-1">
+                Your Full Legal Name <span className="text-status-error">*</span>
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <User className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
                 <input
                   type="text"
                   required
                   placeholder="e.g. Dr. Alex Johnson"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
               </div>
             </div>
 
             {/* Existing User Hint & Option */}
             {invitation?.is_existing_user && (
-              <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg text-xs text-indigo-900 space-y-2">
+              <div className="p-3 bg-status-info-tint/70 border border-primary/15 rounded-lg text-xs text-ink space-y-2">
                 <div className="flex items-start gap-2">
-                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold">Registered User Identity:</span> This email
                     already exists in the platform. You can set a password below to configure your
                     login credentials, or keep your existing password.
                   </div>
                 </div>
-                <label className="flex items-center gap-2 pt-1 font-medium text-indigo-800 cursor-pointer select-none">
+                <label className="flex items-center gap-2 pt-1 font-medium text-primary-800 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={keepExistingPassword}
                     onChange={(e) => setKeepExistingPassword(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 border-indigo-300 focus:ring-indigo-500"
+                    className="w-4 h-4 rounded text-primary border-primary/30 focus:ring-primary/15"
                   />
                   <span>I know my existing password and want to keep it</span>
                 </label>
@@ -301,25 +299,25 @@ function AcceptInvitationContent() {
               <>
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-medium text-slate-700">
-                      Create Login Password <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-medium text-ink-muted">
+                      Create Login Password <span className="text-status-error">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-400">Min. 12 characters</span>
+                    <span className="text-[11px] text-ink-subtle">Min. 12 characters</span>
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
                     <input
                       type={showPassword ? "text" : "password"}
                       required
                       placeholder="Enter a secure password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-9 pr-10 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full pl-9 pr-10 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                      className="absolute right-3 top-2.5 text-ink-subtle hover:text-ink-muted focus:outline-none"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -332,23 +330,23 @@ function AcceptInvitationContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Confirm Password <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-medium text-ink-muted mb-1">
+                    Confirm Password <span className="text-status-error">*</span>
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
                     <input
                       type={showConfirmPassword ? "text" : "password"}
                       required
                       placeholder="Re-enter your password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-9 pr-10 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full pl-9 pr-10 py-2 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                      className="absolute right-3 top-2.5 text-ink-subtle hover:text-ink-muted focus:outline-none"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -358,7 +356,7 @@ function AcceptInvitationContent() {
                     </button>
                   </div>
                   {confirmPassword && password !== confirmPassword && (
-                    <p className="text-[11px] text-rose-500 mt-1">Passwords do not match</p>
+                    <p className="text-[11px] text-status-error mt-1">Passwords do not match</p>
                   )}
                 </div>
               </>
@@ -366,21 +364,21 @@ function AcceptInvitationContent() {
 
             {invitation?.mfa_required && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-ink-muted mb-1">
                   TOTP Authenticator Code (MFA Enforced)
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <KeyRound className="w-4 h-4 text-ink-subtle absolute left-3 top-3" />
                   <input
                     type="text"
                     maxLength={6}
                     placeholder="6-digit authenticator code"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 text-sm font-mono border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-ink-muted mt-1">
                   This facility enforces multi-factor authentication.
                 </p>
               </div>
@@ -389,7 +387,7 @@ function AcceptInvitationContent() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 transition-colors"
+              className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg text-sm font-medium text-white bg-primary hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary/15 disabled:opacity-50 transition-colors"
             >
               {isSubmitting ? (
                 <>
@@ -416,8 +414,8 @@ export default function AcceptInvitationPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-canvas flex items-center justify-center">
+          <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

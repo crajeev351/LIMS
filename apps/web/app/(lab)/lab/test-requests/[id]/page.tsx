@@ -138,59 +138,61 @@ function SearchableTestPicker({
         onClick={() => setIsOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between text-left text-xs px-2.5 py-1.5 rounded-lg border transition-colors ${
           disabled
-            ? "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 cursor-not-allowed"
-            : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 hover:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            ? "bg-surface-muted text-ink-subtle border-line cursor-not-allowed"
+            : "bg-white border-line-strong hover:border-primary focus:outline-none focus:ring-1 focus:ring-primary/15"
         }`}
       >
         <div className="truncate pr-1">
           {selectedTest ? (
-            <span className="font-medium text-slate-900 dark:text-white">
+            <span className="font-medium text-ink">
               {selectedTest.master_test_code && (
-                <span className="font-mono text-[10px] bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-1 py-0.5 rounded mr-1">
+                <span className="font-mono text-[10px] bg-status-info-tint text-primary px-1 py-0.5 rounded mr-1">
                   {selectedTest.master_test_code}
                 </span>
               )}
               {selectedTest.master_test_name}
             </span>
           ) : (
-            <span className="text-slate-400">-- Select Catalogue Test --</span>
+            <span className="text-ink-subtle">-- Select Catalogue Test --</span>
           )}
         </div>
-        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <ChevronDown className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute z-50 left-0 right-0 mt-1 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+        <div className="absolute z-50 left-0 right-0 mt-1 w-80 bg-white border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="p-2 border-b border-line bg-canvas">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-ink-subtle" />
               <input
                 type="text"
                 autoFocus
                 placeholder="Search test name, code, section..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-line bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2 top-2 text-ink-subtle hover:text-ink-muted"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-400">
+            <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-ink-subtle">
               <span>{filteredTests.length} tests available</span>
-              <span className="text-emerald-600 font-medium">Lab Catalogue</span>
+              <span className="text-status-success font-medium">Lab Catalogue</span>
             </div>
           </div>
 
-          <div className="max-h-56 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="max-h-56 overflow-y-auto p-1 divide-y divide-line">
             {filteredTests.length === 0 ? (
-              <div className="p-3 text-center text-xs text-slate-400">No matching tests found.</div>
+              <div className="p-3 text-center text-xs text-ink-subtle">
+                No matching tests found.
+              </div>
             ) : (
               filteredTests.map((t) => {
                 const isCurrent = t.id === selectedTestId;
@@ -205,26 +207,26 @@ function SearchableTestPicker({
                     }}
                     className={`w-full text-left p-2 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors ${
                       isCurrent
-                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 font-medium"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        ? "bg-status-info-tint text-ink font-medium"
+                        : "hover:bg-surface-subtle text-ink"
                     }`}
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {t.master_test_code && (
-                          <span className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                          <span className="font-mono text-[10px] bg-surface-muted text-ink-muted px-1 py-0.5 rounded border border-line">
                             {t.master_test_code}
                           </span>
                         )}
                         {t.discipline && (
-                          <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded">
+                          <span className="text-[10px] bg-status-success-tint text-status-success-ink px-1.5 py-0.5 rounded">
                             {t.discipline}
                           </span>
                         )}
                       </div>
                       <div className="truncate font-medium">{t.master_test_name}</div>
                     </div>
-                    {isCurrent && <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />}
+                    {isCurrent && <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />}
                   </button>
                 );
               })
@@ -440,7 +442,7 @@ export default function TestRequestDetailPage() {
           onLogout={logout}
         >
           <div className="flex items-center justify-center min-h-[400px]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
           </div>
         </DashboardShell>
       </LabGuard>
@@ -469,19 +471,19 @@ export default function TestRequestDetailPage() {
           {/* Back Navigation */}
           <Link
             href="/lab/test-requests"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Test Requests</span>
           </Link>
 
           {/* Header Card */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+          <div className="bg-white rounded-xl border border-line p-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-3">
-                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <ClipboardList className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                    <ClipboardList className="w-6 h-6 text-primary" />
                     <span>{request.request_number}</span>
                   </h1>
                   <span
@@ -495,9 +497,9 @@ export default function TestRequestDetailPage() {
                     {statusMeta?.display_name || request.status}
                   </span>
                 </div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-ink-muted">
                   Inward Consignment:{" "}
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                  <span className="font-medium text-ink-muted">
                     {request.inward_number || request.inward_entry_id}
                   </span>
                   {request.customer_name && ` • Customer: ${request.customer_name}`}
@@ -510,7 +512,7 @@ export default function TestRequestDetailPage() {
                   <>
                     <button
                       onClick={() => setIsRejectModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg border border-red-200 dark:border-red-900 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-status-error hover:bg-status-error-tint rounded-lg border border-status-error/25 transition-colors"
                     >
                       <XCircle className="w-4 h-4" />
                       <span>Reject Request</span>
@@ -518,7 +520,7 @@ export default function TestRequestDetailPage() {
                     <button
                       onClick={handleVerify}
                       disabled={isSubmitting}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
                     >
                       <ClipboardCheck className="w-4 h-4" />
                       <span>{isSubmitting ? "Saving..." : "Verify & Allocate Section"}</span>
@@ -533,12 +535,12 @@ export default function TestRequestDetailPage() {
                       placeholder="Optional confirmation note"
                       value={confirmRemarks}
                       onChange={(e) => setConfirmRemarks(e.target.value)}
-                      className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="text-xs px-3 py-2 rounded-lg border border-line-strong bg-white text-ink"
                     />
                     <button
                       onClick={handleConfirm}
                       disabled={isSubmitting}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-status-success hover:bg-status-success-ink rounded-lg transition-colors"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       <span>
@@ -558,8 +560,8 @@ export default function TestRequestDetailPage() {
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border ${
                           request.is_completed || request.execution_stage === "COMPLETED"
-                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                            : "text-indigo-700 bg-indigo-50 border-indigo-200"
+                            ? "text-status-success-ink bg-status-success-tint border-status-success/25"
+                            : "text-primary bg-status-info-tint border-primary/20"
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -574,7 +576,7 @@ export default function TestRequestDetailPage() {
                       </span>
                       <Link
                         href="/lab/job-cards"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-ink-muted bg-surface-muted hover:bg-surface-muted rounded-lg transition-colors"
                       >
                         <span>View Job Cards</span>
                       </Link>
@@ -597,7 +599,7 @@ export default function TestRequestDetailPage() {
                           }
                         }}
                         disabled={isSubmitting}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shadow-sm transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink-muted bg-surface-muted hover:bg-surface-muted rounded-lg transition-colors"
                         title="Sync or generate test records for scheduling"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -605,7 +607,7 @@ export default function TestRequestDetailPage() {
                       </button>
                       <Link
                         href="/lab/scheduling"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition-colors"
                       >
                         <span>Proceed to Scheduling</span>
                       </Link>
@@ -616,20 +618,20 @@ export default function TestRequestDetailPage() {
           </div>
 
           {/* Test Line Items Verification Grid */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-xl border border-line p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-500" />
+              <h2 className="text-lg font-semibold text-ink flex items-center gap-2">
+                <FileText className="w-5 h-5 text-primary" />
                 <span>Requested Test Items Feasibility & Section Assignment</span>
               </h2>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-ink-muted">
                 Tests selected at Inward are pre-assigned. Review or re-assign if necessary.
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold uppercase tracking-wider">
+                <thead className="bg-canvas text-ink-muted text-xs font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-3 w-12 text-center">Line #</th>
                     <th className="py-3 px-4 min-w-[180px]">Sample / Specimen</th>
@@ -641,7 +643,7 @@ export default function TestRequestDetailPage() {
                     <th className="py-3 px-4 min-w-[240px]">Notes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {request.items.map((it, idx) => {
                     const itemState: ItemFormState = itemForms[it.id] || {
                       section_id: it.confirmed_section_id || "",
@@ -654,17 +656,17 @@ export default function TestRequestDetailPage() {
                     };
 
                     return (
-                      <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
+                      <tr key={it.id} className="hover:bg-canvas/50">
                         <td className="py-3 px-3 w-12 text-center font-mono text-xs">{idx + 1}</td>
                         <td className="py-3 px-4 min-w-[180px]">
-                          <div className="font-semibold text-slate-900 dark:text-white">
+                          <div className="font-semibold text-ink">
                             {it.sample_number || `Sample #${idx + 1}`}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-ink-muted">
                             {it.sample_name || "Physical Specimen"}
                           </div>
                           {(it.test_method_name || it.test_standard_code) && (
-                            <div className="text-[11px] text-slate-400 mt-0.5">
+                            <div className="text-[11px] text-ink-subtle mt-0.5">
                               {it.test_standard_code && (
                                 <span className="mr-1.5 font-mono">{it.test_standard_code}</span>
                               )}
@@ -679,7 +681,7 @@ export default function TestRequestDetailPage() {
                             disabled={!isEditable}
                             value={itemState.section_id}
                             onChange={(e) => handleItemChange(it.id, "section_id", e.target.value)}
-                            className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-line-strong bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary/15"
                           >
                             <option value="">-- Select Section --</option>
                             {sections.map((sec) => (
@@ -709,7 +711,7 @@ export default function TestRequestDetailPage() {
                             onChange={(e) =>
                               handleItemChange(it.id, "is_sample_suitable", e.target.checked)
                             }
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                            className="rounded border-line-strong text-status-success focus:ring-status-success h-4 w-4"
                             title="Sample is suitable for testing"
                           />
                         </td>
@@ -723,7 +725,7 @@ export default function TestRequestDetailPage() {
                             onChange={(e) =>
                               handleItemChange(it.id, "requires_witness", e.target.checked)
                             }
-                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                            className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                           />
                         </td>
 
@@ -736,7 +738,7 @@ export default function TestRequestDetailPage() {
                             onChange={(e) =>
                               handleItemChange(it.id, "is_subcontracted", e.target.checked)
                             }
-                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                            className="rounded border-line-strong text-primary focus:ring-primary/15 h-4 w-4"
                           />
                         </td>
 
@@ -748,7 +750,7 @@ export default function TestRequestDetailPage() {
                             placeholder="Technical notes or observations..."
                             value={itemState.notes}
                             onChange={(e) => handleItemChange(it.id, "notes", e.target.value)}
-                            className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs px-3 py-2 rounded-lg border border-line-strong bg-white text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-primary/15"
                           />
                         </td>
                       </tr>
@@ -759,8 +761,8 @@ export default function TestRequestDetailPage() {
             </div>
 
             {/* General Verification Remarks */}
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-              <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
+            <div className="pt-4 border-t border-line">
+              <label className="block text-xs font-semibold uppercase text-ink-muted mb-1">
                 Section Manager Technical Review Remarks
               </label>
               <textarea
@@ -769,7 +771,7 @@ export default function TestRequestDetailPage() {
                 placeholder="Enter technical observations, sample conditioning prerequisites, or specific instructions..."
                 value={verifierRemarks}
                 onChange={(e) => setVerifierRemarks(e.target.value)}
-                className="w-full text-sm p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full text-sm p-3 rounded-lg border border-line-strong bg-white text-ink focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
           </div>
@@ -777,25 +779,25 @@ export default function TestRequestDetailPage() {
           {/* Rejection Modal */}
           {isRejectModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
-                <div className="flex items-center gap-2 text-red-600">
+              <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-line space-y-4">
+                <div className="flex items-center gap-2 text-status-error">
                   <ShieldAlert className="w-5 h-5" />
                   <h3 className="text-lg font-bold">Reject Test Request</h3>
                 </div>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-ink-muted">
                   Select a standardized rejection reason from the catalogue and document technical
                   remarks.
                 </p>
 
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-ink-muted mb-1">
                       Reason Code *
                     </label>
                     <select
                       value={rejectReasonId}
                       onChange={(e) => setRejectReasonId(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-line-strong bg-white text-ink focus:outline-none focus:ring-2 focus:ring-status-error"
                     >
                       <option value="">-- Select Rejection Reason --</option>
                       {rejectionReasons.map((r) => (
@@ -807,7 +809,7 @@ export default function TestRequestDetailPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-ink-muted mb-1">
                       Technical Remarks
                     </label>
                     <textarea
@@ -815,7 +817,7 @@ export default function TestRequestDetailPage() {
                       placeholder="Explain reasons for rejection..."
                       value={rejectRemarks}
                       onChange={(e) => setRejectRemarks(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-line-strong bg-white text-ink focus:outline-none focus:ring-2 focus:ring-status-error"
                     />
                   </div>
                 </div>
@@ -824,7 +826,7 @@ export default function TestRequestDetailPage() {
                   <button
                     type="button"
                     onClick={() => setIsRejectModalOpen(false)}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="px-4 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg"
                   >
                     Cancel
                   </button>
@@ -832,7 +834,7 @@ export default function TestRequestDetailPage() {
                     type="button"
                     onClick={handleReject}
                     disabled={isSubmitting}
-                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-sm"
+                    className="px-4 py-2 text-sm font-medium text-white bg-status-error hover:bg-status-error-ink rounded-lg"
                   >
                     {isSubmitting ? "Rejecting..." : "Confirm Rejection"}
                   </button>

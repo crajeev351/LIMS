@@ -29,7 +29,7 @@ export default function LabReportPreviewSigningPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-xs text-slate-500">
+        <div className="min-h-screen flex items-center justify-center text-xs text-ink-muted">
           Loading Report Preview &amp; Signing Workbench...
         </div>
       }
@@ -324,29 +324,31 @@ function LabReportPreviewSigningContent() {
         userRole={roleLabel}
         onLogout={logout}
       >
-        <div className="space-y-6">
-          {/* Header */}
+        <div className="max-w-[1400px] mx-auto space-y-5">
+          {/* Header (Matches Stitch Report Preview & Signing) */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <FileSignature className="w-6 h-6 text-[#003EED]" />
-                Report Preview &amp; Signatory Approval
+              <h1 className="text-[22px] font-bold text-ink tracking-[-0.02em]">
+                Report Preview &amp; Signing
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                Generate official test reports from verified job cards, preview the final layout,
-                and authorize with a digital signature.
+              <p className="text-[13px] text-ink-muted mt-0.5">
+                Inspect ISO/IEC 17025 test certificates, verify ULR numbers, apply watermark, and
+                sign digitally.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold bg-status-warning-tint text-status-warning-ink border border-signal-yellow/40 tabular-nums">
+                {reports.length} REPORTS
+              </span>
               <Link
                 href={
                   selectedReportId
                     ? `/lab/reports/release-queue?reportId=${selectedReportId}`
                     : "/lab/reports/release-queue"
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#003EED] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100"
+                className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-primary bg-status-info-tint border border-primary/20 rounded-lg hover:bg-primary/10 transition-colors"
               >
-                Go to Release Queue
+                Release Queue
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <button
@@ -355,9 +357,9 @@ function LabReportPreviewSigningContent() {
                   void refetchReports();
                   void refetchReadyJobs();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-ink bg-surface border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5 text-ink-muted" />
                 Refresh
               </button>
             </div>
@@ -367,14 +369,14 @@ function LabReportPreviewSigningContent() {
             {/* Left Control Column */}
             <div className="lg:col-span-4 space-y-5">
               {/* Generated Reports Selector */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="bg-white border border-line rounded-xl p-4 space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Generated Test Reports ({reports.length})
                 </h2>
                 {isReportsLoading ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">Loading reports...</p>
+                  <p className="text-xs text-ink-subtle py-4 text-center">Loading reports...</p>
                 ) : reports.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">
+                  <p className="text-xs text-ink-subtle py-4 text-center">
                     No generated reports found yet. Use Live Job Card Preview below.
                   </p>
                 ) : (
@@ -386,19 +388,17 @@ function LabReportPreviewSigningContent() {
                         onClick={() => setSelectedReportId(rpt.id)}
                         className={`w-full text-left p-2.5 rounded-lg border text-xs transition ${
                           selectedReportId === rpt.id
-                            ? "border-[#003EED] bg-blue-50/40"
-                            : "border-slate-200 hover:bg-slate-50"
+                            ? "border-primary bg-status-info-tint/60"
+                            : "border-line hover:bg-surface-subtle"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-900 truncate">
-                            {rpt.ulr_number}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">
+                          <span className="font-semibold text-ink truncate">{rpt.ulr_number}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-surface-muted text-[10px] font-semibold">
                             {rpt.status}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-[11px] text-ink-muted mt-0.5">
                           {rpt.report_number} · v{rpt.current_version_number ?? 1}
                         </p>
                       </button>
@@ -406,14 +406,14 @@ function LabReportPreviewSigningContent() {
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                <div className="pt-2 border-t border-line">
+                  <label className="block text-xs font-medium text-ink-muted mb-1">
                     Preview Watermark Overlay
                   </label>
                   <select
                     value={watermarkCode}
                     onChange={(e) => setWatermarkCode(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs"
                   >
                     {(sigConfig?.preview_watermarks || []).map((w) => (
                       <option key={w.code} value={w.code}>
@@ -425,13 +425,13 @@ function LabReportPreviewSigningContent() {
               </div>
 
               {/* Generate / Preview from Verified Job Card */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#003EED]" />
+              <div className="bg-white border border-line rounded-xl p-4 space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-primary" />
                   Generate / Preview from Verified Job Card
                 </h2>
                 {readyJobs.length === 0 ? (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-ink-subtle">
                     No verified job cards waiting. Verify datasheets in Review Queue first.
                   </p>
                 ) : (
@@ -439,7 +439,7 @@ function LabReportPreviewSigningContent() {
                     <select
                       value={liveJobCardId}
                       onChange={(e) => setLiveJobCardId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs"
                     >
                       {readyJobs.map((jc) => (
                         <option key={jc.job_card_id} value={jc.job_card_id}>
@@ -452,7 +452,7 @@ function LabReportPreviewSigningContent() {
                     <select
                       value={liveTemplateId}
                       onChange={(e) => setLiveTemplateId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs"
                     >
                       {templates.map((tpl) => (
                         <option key={tpl.id} value={tpl.id}>
@@ -465,7 +465,7 @@ function LabReportPreviewSigningContent() {
                         type="button"
                         onClick={handleLiveJobCardPreview}
                         disabled={isLoadingPreview || !liveJobCardId}
-                        className="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 text-slate-800 rounded-lg hover:bg-slate-200 disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs font-semibold bg-surface-muted text-ink rounded-lg hover:bg-surface-muted disabled:opacity-50"
                       >
                         Draft Preview
                       </button>
@@ -473,7 +473,7 @@ function LabReportPreviewSigningContent() {
                         type="button"
                         onClick={handleGenerateOfficialReport}
                         disabled={isGenerating || !liveJobCardId}
-                        className="px-2.5 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs font-semibold bg-status-success text-white rounded-lg hover:bg-status-success-ink disabled:opacity-50"
                       >
                         {isGenerating ? "Generating..." : "Generate Report"}
                       </button>
@@ -483,24 +483,24 @@ function LabReportPreviewSigningContent() {
               </div>
 
               {/* Digital Signature Capture & Verification */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#003EED]" />
+              <div className="bg-white border border-line rounded-xl p-4 space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                   Digital Signature Capture
                 </h2>
                 {isCfgLoading ? (
-                  <p className="text-xs text-slate-400">Loading signature policies...</p>
+                  <p className="text-xs text-ink-subtle">Loading signature policies...</p>
                 ) : (
                   <>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-medium text-slate-700">
+                        <label className="block text-xs font-medium text-ink-muted">
                           Authorized Signatory
                         </label>
                         <button
                           type="button"
                           onClick={() => void refetchSigConfig()}
-                          className="text-[11px] font-medium text-[#003EED] hover:underline"
+                          className="text-[11px] font-medium text-primary hover:underline"
                         >
                           Refresh
                         </button>
@@ -508,7 +508,7 @@ function LabReportPreviewSigningContent() {
                       <select
                         value={effSignatoryId}
                         onChange={(e) => setSelectedSignatoryId(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                        className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink"
                       >
                         {eligibleSignatories.length === 0 ? (
                           <option value="">
@@ -525,13 +525,13 @@ function LabReportPreviewSigningContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Capture Mode
                       </label>
                       <select
                         value={captureMode}
                         onChange={(e) => setCaptureMode(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs"
                       >
                         {(sigConfig?.capture_modes || []).map((m) => (
                           <option key={m.code} value={m.code}>
@@ -544,13 +544,13 @@ function LabReportPreviewSigningContent() {
                     {captureMode === "DRAWN_PAD" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-medium text-slate-600">
+                          <span className="text-[11px] font-medium text-ink-muted">
                             Sign inside pad:
                           </span>
                           <button
                             type="button"
                             onClick={clearCanvas}
-                            className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800"
+                            className="inline-flex items-center gap-1 text-[11px] text-ink-muted hover:text-ink"
                           >
                             <Eraser className="w-3 h-3" /> Clear
                           </button>
@@ -569,14 +569,14 @@ function LabReportPreviewSigningContent() {
                           }}
                           onMouseUp={endDraw}
                           onMouseLeave={endDraw}
-                          className="w-full h-24 rounded-lg border border-slate-300 bg-slate-50 cursor-crosshair"
+                          className="w-full h-24 rounded-lg border border-line-strong bg-canvas cursor-crosshair"
                         />
                       </div>
                     )}
 
                     {captureMode === "UPLOADED_IMAGE" && (
                       <div>
-                        <label className="cursor-pointer w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#003EED] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100">
+                        <label className="cursor-pointer w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-primary bg-status-info-tint border border-primary/20 rounded-lg hover:bg-status-info-tint">
                           <Upload className="w-3.5 h-3.5" />
                           Choose PNG/JPEG Signature
                           <input
@@ -590,7 +590,7 @@ function LabReportPreviewSigningContent() {
                     )}
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-ink-muted mb-1">
                         Authorization Remarks
                       </label>
                       <input
@@ -598,7 +598,7 @@ function LabReportPreviewSigningContent() {
                         placeholder="Optional verification / sign-off note..."
                         value={signingRemarks}
                         onChange={(e) => setSigningRemarks(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-line px-2.5 py-1.5 text-xs"
                       />
                     </div>
 
@@ -607,7 +607,7 @@ function LabReportPreviewSigningContent() {
                         type="button"
                         onClick={handleSignVersion}
                         disabled={isSigning || !preview?.version_id || !preview?.can_sign}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#003EED] rounded-lg hover:bg-[#0031C4] disabled:opacity-50"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-primary rounded-lg hover:bg-primary-700 disabled:opacity-50"
                       >
                         <FileSignature className="w-3.5 h-3.5" />
                         {preview?.is_locked ? "Version Locked (Released)" : "Sign Report Version"}
@@ -616,7 +616,7 @@ function LabReportPreviewSigningContent() {
                         type="button"
                         onClick={handleVerifySignature}
                         disabled={isVerifying || !preview?.version_id}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 disabled:opacity-50"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-ink-muted bg-surface-muted rounded-lg hover:bg-surface-muted disabled:opacity-50"
                       >
                         <FileCheck2 className="w-3.5 h-3.5" />
                         Verify Cryptographic Digest
@@ -632,22 +632,20 @@ function LabReportPreviewSigningContent() {
               {preview ? (
                 <>
                   {/* Status Banner */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="bg-white border border-line rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
-                          {preview.ulr_number}
-                        </span>
-                        <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-700">
+                        <span className="text-sm font-bold text-ink">{preview.ulr_number}</span>
+                        <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-surface-muted text-ink-muted">
                           {preview.status}
                         </span>
                         {preview.is_locked && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-status-warning-ink">
                             <Lock className="w-3 h-3" /> Locked
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         {preview.report_number} · Mode: {preview.mode}
                         {preview.version_number ? ` · Version ${preview.version_number}` : ""}
                       </p>
@@ -656,11 +654,11 @@ function LabReportPreviewSigningContent() {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                           preview.verification_status === "VERIFIED"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            ? "bg-status-success-tint text-status-success-ink border-status-success/25"
                             : preview.verification_status === "HASH_MISMATCH" ||
                                 preview.verification_status === "SIGNATORY_REVOKED"
-                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                              : "bg-slate-50 text-slate-600 border-slate-200"
+                              ? "bg-status-error-tint text-status-error-ink border-status-error/25"
+                              : "bg-canvas text-ink-muted border-line"
                         }`}
                       >
                         {preview.verification_status === "VERIFIED" ? (
@@ -678,8 +676,8 @@ function LabReportPreviewSigningContent() {
                     <div
                       className={`border rounded-xl p-4 space-y-2 text-xs ${
                         verification.is_valid
-                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                          : "bg-rose-50/70 border-rose-200 text-rose-900"
+                          ? "bg-status-success-tint/70 border-status-success/25 text-status-success-ink"
+                          : "bg-status-error-tint/70 border-status-error/25 text-status-error-ink"
                       }`}
                     >
                       <div className="flex items-center justify-between font-semibold">
@@ -692,9 +690,9 @@ function LabReportPreviewSigningContent() {
                         {verification.checks.map((chk) => (
                           <div key={chk.name} className="flex items-start gap-1.5">
                             {chk.passed ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-status-success shrink-0 mt-0.5" />
                             ) : (
-                              <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                              <ShieldAlert className="w-3.5 h-3.5 text-status-error shrink-0 mt-0.5" />
                             )}
                             <span>{chk.detail}</span>
                           </div>
@@ -704,7 +702,7 @@ function LabReportPreviewSigningContent() {
                   )}
 
                   {/* Isolated Report HTML Preview Frame */}
-                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                  <div className="bg-white border border-line rounded-xl overflow-hidden">
                     <iframe
                       title="Test Report HTML Preview"
                       srcDoc={preview.html_content}
@@ -714,7 +712,7 @@ function LabReportPreviewSigningContent() {
                   </div>
                 </>
               ) : (
-                <div className="bg-white border border-slate-200 rounded-xl p-14 text-center text-sm text-slate-500">
+                <div className="bg-white border border-line rounded-xl p-14 text-center text-sm text-ink-muted">
                   {isLoadingPreview
                     ? "Rendering report HTML preview..."
                     : "Select a generated report or render a live Job Card preview to inspect and sign."}

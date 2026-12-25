@@ -143,7 +143,7 @@ export default function EquipmentDetailPage() {
       key: "certificate_number",
       header: "Certificate Ref",
       render: (c) => (
-        <span className="font-mono font-bold text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+        <span className="font-mono font-bold text-xs text-primary bg-status-info-tint border border-primary/20 px-2 py-0.5 rounded">
           {c.certificate_number}
         </span>
       ),
@@ -153,9 +153,9 @@ export default function EquipmentDetailPage() {
       header: "Calibrating Metrology Agency",
       render: (c) => (
         <div>
-          <div className="font-medium text-slate-900 text-xs">{c.calibrated_by_agency}</div>
+          <div className="font-medium text-ink text-xs">{c.calibrated_by_agency}</div>
           {c.traceability_details && (
-            <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+            <div className="text-[11px] text-ink-muted line-clamp-1 mt-0.5">
               Traceability: {c.traceability_details}
             </div>
           )}
@@ -165,7 +165,7 @@ export default function EquipmentDetailPage() {
     {
       key: "calibration_date",
       header: "Date Executed",
-      render: (c) => <span className="font-mono text-xs text-slate-700">{c.calibration_date}</span>,
+      render: (c) => <span className="font-mono text-xs text-ink-muted">{c.calibration_date}</span>,
     },
     {
       key: "due_date",
@@ -175,7 +175,7 @@ export default function EquipmentDetailPage() {
         return (
           <span
             className={`font-mono text-xs font-semibold ${
-              isExp ? "text-red-700" : "text-emerald-700"
+              isExp ? "text-status-error-ink" : "text-status-success-ink"
             }`}
           >
             {c.due_date ? `${c.due_date} (${c.days_until_expiry ?? 0}d)` : "N/A"}
@@ -187,7 +187,7 @@ export default function EquipmentDetailPage() {
       key: "uncertainty_measurement",
       header: "Uncertainty (k=2)",
       render: (c) => (
-        <span className="font-mono text-xs text-slate-600">
+        <span className="font-mono text-xs text-ink-muted">
           {c.uncertainty_measurement || "Unspecified"}
         </span>
       ),
@@ -212,16 +212,16 @@ export default function EquipmentDetailPage() {
       >
         <div className="max-w-7xl mx-auto space-y-6 p-6">
           {/* Breadcrumb Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
             <div>
               <Link
                 href="/lab/equipment"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition mb-2"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Equipment Register
               </Link>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-3">
-                <span className="font-mono text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl text-lg">
+              <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-3">
+                <span className="font-mono text-primary bg-status-info-tint border border-primary/20 px-3 py-1 rounded-xl text-lg">
                   {instrument?.instrument_id || "Loading..."}
                 </span>
                 <span>{instrument?.name || "Equipment Specifications"}</span>
@@ -236,14 +236,14 @@ export default function EquipmentDetailPage() {
                   refetchReadiness();
                   refetchCalibs();
                 }}
-                className="p-2 bg-white text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 transition"
+                className="p-2 bg-white text-ink-muted hover:text-ink border border-line-strong rounded-lg  hover:bg-surface-subtle transition"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsCalibModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition"
               >
                 <Plus className="w-4 h-4" />
                 Record Calibration
@@ -254,7 +254,7 @@ export default function EquipmentDetailPage() {
           {isInstLoading ? (
             <div className="p-12 text-center flex flex-col items-center justify-center">
               <LoadingSpinner size="lg" />
-              <p className="mt-3 text-xs text-slate-500">Loading equipment asset details...</p>
+              <p className="mt-3 text-xs text-ink-muted">Loading equipment asset details...</p>
             </div>
           ) : instError || !instrument ? (
             <ErrorState
@@ -267,16 +267,16 @@ export default function EquipmentDetailPage() {
               {/* ISO 17025 Testing Readiness Card */}
               {readiness && (
                 <div
-                  className={`p-5 rounded-2xl border transition shadow-sm flex flex-col md:flex-row items-center justify-between gap-4 ${
+                  className={`p-5 rounded-2xl border transition flex flex-col md:flex-row items-center justify-between gap-4 ${
                     isReadyForTesting
-                      ? "bg-emerald-50/70 border-emerald-200"
-                      : "bg-red-50/70 border-red-200"
+                      ? "bg-status-success-tint/70 border-status-success/25"
+                      : "bg-status-error-tint/70 border-status-error/25"
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
                       className={`p-3 rounded-xl text-white ${
-                        isReadyForTesting ? "bg-emerald-600" : "bg-red-600"
+                        isReadyForTesting ? "bg-status-success" : "bg-status-error"
                       }`}
                     >
                       {isReadyForTesting ? (
@@ -287,20 +287,20 @@ export default function EquipmentDetailPage() {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">
+                        <h3 className="text-sm font-bold text-ink">
                           ISO/IEC 17025 Clause 6.4 Testing Readiness Status:
                         </h3>
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded ${
                             isReadyForTesting
-                              ? "bg-emerald-200 text-emerald-900"
-                              : "bg-red-200 text-red-900"
+                              ? "bg-status-success/30 text-status-success-ink"
+                              : "bg-status-error/30 text-status-error-ink"
                           }`}
                         >
                           {isReadyForTesting ? "READY FOR TESTING" : "TESTING BLOCKED"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         {isReadyForTesting
                           ? "Metrological calibration is valid and verified. Instrument is authorized for specimen testing."
                           : `Calibration status: ${readiness.calibration_status}. ${
@@ -315,9 +315,9 @@ export default function EquipmentDetailPage() {
                     <button
                       type="button"
                       onClick={() => setIsOverrideModalOpen(true)}
-                      className="px-4 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition shadow-2xs flex items-center gap-1.5 shrink-0"
+                      className="px-4 py-2 text-xs font-bold text-status-warning-ink bg-status-warning-tint hover:bg-signal-yellow/30 border border-signal-yellow/50 rounded-lg transition  flex items-center gap-1.5 shrink-0"
                     >
-                      <ShieldAlert className="w-4 h-4 text-amber-700" />
+                      <ShieldAlert className="w-4 h-4 text-status-warning-ink" />
                       Quality Head Override
                     </button>
                   )}
@@ -325,43 +325,43 @@ export default function EquipmentDetailPage() {
               )}
 
               {/* Technical Specifications Grid */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                  <Cpu className="w-5 h-5 text-blue-600" />
+              <div className="bg-white p-6 rounded-2xl border border-line space-y-4">
+                <h3 className="text-base font-bold text-ink border-b border-line pb-3 flex items-center gap-2">
+                  <Cpu className="w-5 h-5 text-primary" />
                   Technical & Metrological Specifications
                 </h3>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Manufacturer</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Manufacturer</span>
+                    <span className="font-semibold text-ink text-sm mt-0.5 block">
                       {instrument.manufacturer || "—"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Model Number</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Model Number</span>
+                    <span className="font-semibold text-ink text-sm mt-0.5 block">
                       {instrument.model_number || "—"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Serial Number</span>
-                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Serial Number</span>
+                    <span className="font-semibold font-mono text-ink text-sm mt-0.5 block">
                       {instrument.serial_number || "—"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Operating Section</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Operating Section</span>
+                    <span className="font-semibold text-ink text-sm mt-0.5 block">
                       {instrument.section_name || "General Lab"}
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Operational Range</span>
-                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Operational Range</span>
+                    <span className="font-semibold font-mono text-ink text-sm mt-0.5 block">
                       {instrument.range_minimum != null && instrument.range_maximum != null
                         ? `${instrument.range_minimum} – ${instrument.range_maximum} ${
                             instrument.unit_symbol || ""
@@ -369,21 +369,21 @@ export default function EquipmentDetailPage() {
                         : "Unbounded"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Least Count / Resolution</span>
-                    <span className="font-semibold font-mono text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Least Count / Resolution</span>
+                    <span className="font-semibold font-mono text-ink text-sm mt-0.5 block">
                       {instrument.least_count != null ? instrument.least_count : "—"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Commissioning Date</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Commissioning Date</span>
+                    <span className="font-semibold text-ink text-sm mt-0.5 block">
                       {instrument.installation_date || "—"}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                    <span className="text-slate-500 block">Calibration Frequency</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">
+                  <div className="p-3 bg-canvas rounded-xl border border-line">
+                    <span className="text-ink-muted block">Calibration Frequency</span>
+                    <span className="font-semibold text-ink text-sm mt-0.5 block">
                       Every {instrument.calibration_frequency_days} Days
                     </span>
                   </div>
@@ -391,14 +391,14 @@ export default function EquipmentDetailPage() {
               </div>
 
               {/* Calibration History Table */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+              <div className="bg-white rounded-2xl border border-line overflow-hidden">
+                <div className="p-5 border-b border-line flex items-center justify-between">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                      <FileCheck2 className="w-5 h-5 text-blue-600" />
+                    <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                      <FileCheck2 className="w-5 h-5 text-primary" />
                       Metrological Calibration History
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-ink-muted mt-0.5">
                       Records of external certifications, calibration certificates, and
                       traceabilities.
                     </p>
@@ -419,17 +419,17 @@ export default function EquipmentDetailPage() {
 
         {/* Record Calibration Modal */}
         {isCalibModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in duration-150">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Award className="w-5 h-5 text-blue-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-line animate-in fade-in zoom-in duration-150">
+              <div className="flex items-center justify-between pb-4 border-b border-line">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <Award className="w-5 h-5 text-primary" />
                   Record Calibration Event
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsCalibModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1"
                 >
                   ✕
                 </button>
@@ -438,7 +438,7 @@ export default function EquipmentDetailPage() {
               <form onSubmit={handleRecordCalibration} className="space-y-4 pt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Certificate Reference Number *
                     </label>
                     <input
@@ -449,11 +449,11 @@ export default function EquipmentDetailPage() {
                       onChange={(e) =>
                         setCalibForm({ ...calibForm, certificate_number: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Calibrating Metrology Agency *
                     </label>
                     <input
@@ -464,14 +464,14 @@ export default function EquipmentDetailPage() {
                       onChange={(e) =>
                         setCalibForm({ ...calibForm, calibrated_by_agency: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Calibration Execution Date *
                     </label>
                     <input
@@ -481,11 +481,11 @@ export default function EquipmentDetailPage() {
                       onChange={(e) =>
                         setCalibForm({ ...calibForm, calibration_date: e.target.value })
                       }
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Next Expiry Due Date *
                     </label>
                     <input
@@ -493,13 +493,13 @@ export default function EquipmentDetailPage() {
                       required
                       value={calibForm.due_date}
                       onChange={(e) => setCalibForm({ ...calibForm, due_date: e.target.value })}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Measurement Uncertainty (e.g. at k=2, 95% confidence)
                   </label>
                   <input
@@ -509,12 +509,12 @@ export default function EquipmentDetailPage() {
                     onChange={(e) =>
                       setCalibForm({ ...calibForm, uncertainty_measurement: e.target.value })
                     }
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Metrological Traceability Details
                   </label>
                   <textarea
@@ -524,22 +524,22 @@ export default function EquipmentDetailPage() {
                     onChange={(e) =>
                       setCalibForm({ ...calibForm, traceability_details: e.target.value })
                     }
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsCalibModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-medium text-white bg-primary hover:bg-primary-700 rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Saving..." : "Record Certificate"}
                   </button>
@@ -551,24 +551,24 @@ export default function EquipmentDetailPage() {
 
         {/* Quality Head Override Modal */}
         {isOverrideModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-red-200 animate-in fade-in zoom-in duration-150">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-amber-600" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-status-error/25 animate-in fade-in zoom-in duration-150">
+              <div className="flex items-center justify-between pb-4 border-b border-line">
+                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-status-warning-ink" />
                   Quality Head Emergency Calibration Override
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsOverrideModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1"
+                  className="text-ink-subtle hover:text-ink-muted text-sm font-semibold p-1"
                 >
                   ✕
                 </button>
               </div>
 
               <form onSubmit={handleOverrideCalibration} className="space-y-4 pt-4">
-                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+                <div className="p-3.5 bg-status-warning-tint border border-signal-yellow/40 rounded-xl text-xs text-status-warning-ink">
                   <span className="font-bold">ISO/IEC 17025 Compliance Notice:</span> Overriding an
                   expired instrument requires technical justification from the Quality Head. This
                   action is permanently recorded in the tenant audit log and referenced on
@@ -576,7 +576,7 @@ export default function EquipmentDetailPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Formal Technical Justification * (Min. 10 chars)
                   </label>
                   <textarea
@@ -585,22 +585,22 @@ export default function EquipmentDetailPage() {
                     placeholder="Provide specific technical justification for provisional testing (e.g. In-house daily verification check passed against master standard; agency recalibration scheduled for 18-Nov-2026)..."
                     value={overrideReason}
                     onChange={(e) => setOverrideReason(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-900"
+                    className="w-full px-3 py-2 text-xs border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-signal-yellow text-ink"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setIsOverrideModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                    className="px-4 py-2 text-xs font-medium text-ink-muted hover:bg-surface-muted/80 rounded-lg transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition shadow-sm disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-bold text-white bg-status-warning-ink hover:bg-status-warning-ink rounded-lg transition disabled:opacity-50"
                   >
                     {isSubmitting ? "Authorizing..." : "Authorize Override"}
                   </button>

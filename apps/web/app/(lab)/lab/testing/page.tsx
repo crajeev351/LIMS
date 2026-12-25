@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
-  AlertCircle,
-  CheckCircle2,
   Clock,
   ExternalLink,
   FileSpreadsheet,
@@ -19,6 +16,7 @@ import {
 import { useLabAuth } from "@/modules/auth/LabAuthProvider";
 import { LabGuard } from "@/modules/auth/LabGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getLabRoleCategory, labNavItems } from "@/modules/lab/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTestingMetadata } from "@/hooks/useTestingMetadata";
@@ -122,40 +120,37 @@ export default function TestingWorkbenchPage() {
         userRole={user?.role || "Technician"}
         onLogout={logout}
       >
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="p-2 bg-blue-50 text-blue-700 rounded-lg">
-                  <FlaskConical className="w-6 h-6" />
-                </span>
-                <div>
-                  <h1 className="text-xl font-bold text-slate-900">Testing Execution Workbench</h1>
-                  <p className="text-xs text-slate-500">
-                    {isTechnician
-                      ? "Your assigned job cards, formula-driven datasheets & manager rework alerts."
-                      : "Daily test workload, real-time draft execution & sample tracking."}
-                  </p>
-                </div>
-              </div>
+        <div className="max-w-[1400px] mx-auto space-y-5">
+          {/* Compact Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-[22px] font-bold tracking-[-0.02em] text-ink">
+                Testing Execution Workbench
+              </h1>
+              <p className="text-[13px] text-ink-muted">
+                {isTechnician
+                  ? "Your assigned job cards, formula-driven datasheets & manager rework alerts."
+                  : "Daily test workload, real-time draft execution & sample tracking."}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={loadDashboard}
                 disabled={isLoading}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-ink bg-white border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors duration-100"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-blue-600" : ""}`}
+                  className={`w-3.5 h-3.5 text-ink-muted ${
+                    isLoading ? "animate-spin text-primary" : ""
+                  }`}
                 />
                 Refresh
               </button>
               {!isTechnician && (
                 <Link
                   href="/lab/testing/review-queue"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-medium text-white bg-primary rounded-lg hover:bg-primary-700 transition-colors duration-100"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   Review Queue
@@ -165,10 +160,10 @@ export default function TestingWorkbenchPage() {
           </div>
 
           {returnedCount > 0 && (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
-              <RotateCcw className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-900">
-                <span className="font-bold">
+            <div className="px-4 py-3 rounded-xl bg-status-warning-tint border border-signal-yellow/50 flex items-start gap-2.5">
+              <RotateCcw className="w-4 h-4 text-status-warning-ink shrink-0 mt-0.5" />
+              <div className="text-xs text-status-warning-ink">
+                <span className="font-semibold">
                   {returnedCount} test datasheet(s) returned by Technical Manager for re-testing.
                 </span>{" "}
                 Open the highlighted datasheet(s) below to inspect feedback, re-enter measurements,
@@ -177,255 +172,231 @@ export default function TestingWorkbenchPage() {
             </div>
           )}
 
-          {/* Metric KPI Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <span className="text-xs font-medium text-slate-500">Assigned Job Cards</span>
-              <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-bold text-slate-900">
-                  {summary?.assigned_count ?? 0}
-                </span>
-                <span className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
-                  <FileSpreadsheet className="w-4 h-4" />
-                </span>
-              </div>
+          {/* Unified 5-Column Hairline KPI Strip (Matches Stitch) */}
+          <div className="grid grid-cols-2 md:grid-cols-5 bg-white border border-line rounded-xl divide-y md:divide-y-0 md:divide-x divide-line overflow-hidden">
+            <div className="p-4">
+              <span className="text-xs font-medium text-ink-muted block">Assigned Jobs</span>
+              <span className="mt-1 block text-[22px] font-bold tracking-[-0.02em] text-ink tabular-nums">
+                {summary?.assigned_count ?? 0}
+              </span>
             </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <span className="text-xs font-medium text-slate-500">In-Progress Tests</span>
-              <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-bold text-blue-600">
-                  {summary?.in_progress_count ?? 0}
-                </span>
-                <span className="p-1.5 bg-blue-50 text-blue-600 rounded-md">
-                  <PlayCircle className="w-4 h-4" />
-                </span>
-              </div>
+            <div className="p-4">
+              <span className="text-xs font-medium text-ink-muted block">In Progress</span>
+              <span className="mt-1 block text-[22px] font-bold tracking-[-0.02em] text-primary tabular-nums">
+                {summary?.in_progress_count ?? 0}
+              </span>
             </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <span className="text-xs font-medium text-slate-500">Draft Datasheets</span>
-              <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-bold text-amber-600">
-                  {summary?.draft_datasheets_count ?? 0}
-                </span>
-                <span className="p-1.5 bg-amber-50 text-amber-600 rounded-md">
-                  <FileText className="w-4 h-4" />
-                </span>
-              </div>
+            <div className="p-4">
+              <span className="text-xs font-medium text-ink-muted block">Draft Datasheets</span>
+              <span className="mt-1 block text-[22px] font-bold tracking-[-0.02em] text-ink tabular-nums">
+                {summary?.draft_datasheets_count ?? 0}
+              </span>
             </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <span className="text-xs font-medium text-slate-500">Submitted for Review</span>
-              <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-bold text-emerald-600">
-                  {summary?.submitted_count ?? 0}
-                </span>
-                <span className="p-1.5 bg-emerald-50 text-emerald-600 rounded-md">
-                  <CheckCircle2 className="w-4 h-4" />
-                </span>
-              </div>
+            <div className="p-4">
+              <span className="text-xs font-medium text-ink-muted block">Submitted for Review</span>
+              <span className="mt-1 block text-[22px] font-bold tracking-[-0.02em] text-status-success tabular-nums">
+                {summary?.submitted_count ?? 0}
+              </span>
             </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <span className="text-xs font-medium text-slate-500">Overdue Alerts</span>
-              <div className="flex items-baseline justify-between mt-2">
-                <span className="text-2xl font-bold text-red-600">
-                  {summary?.overdue_count ?? 0}
-                </span>
-                <span className="p-1.5 bg-red-50 text-red-600 rounded-md">
-                  <AlertCircle className="w-4 h-4" />
-                </span>
-              </div>
+            <div className="p-4 col-span-2 md:col-span-1">
+              <span className="text-xs font-medium text-ink-muted block">Overdue Alerts</span>
+              <span className="mt-1 block text-[22px] font-bold tracking-[-0.02em] text-status-error tabular-nums">
+                {summary?.overdue_count ?? 0}
+              </span>
             </div>
           </div>
 
-          {/* Assigned Job Cards Section */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-                Your Assigned Job Cards ({summary?.assigned_job_cards.length ?? 0})
+          {/* Assigned Job Cards Horizontal Grid (Matches Stitch) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-ink">
+                Assigned Job Cards ({summary?.assigned_job_cards.length ?? 0})
               </h2>
               {!isTechnician && (
                 <Link
                   href="/lab/job-cards"
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                  className="text-xs font-medium text-primary hover:text-primary-700 flex items-center gap-1"
                 >
                   View Full Registry <ExternalLink className="w-3 h-3" />
                 </Link>
               )}
             </div>
-            <div className="divide-y divide-slate-100">
-              {(summary?.assigned_job_cards ?? []).length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  No active job cards currently assigned to your queue.
-                </div>
-              ) : (
-                summary?.assigned_job_cards.map((card) => {
+
+            {(summary?.assigned_job_cards ?? []).length === 0 ? (
+              <div className="bg-white border border-line rounded-xl p-8 text-center text-[13px] text-ink-subtle">
+                No active job cards currently assigned to your queue.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {summary?.assigned_job_cards.map((card, idx) => {
                   const meta = getStateMeta(card.status, "JOB_CARD");
+                  const isFirst = idx === 0;
                   return (
-                    <div
+                    <Link
                       key={card.id}
-                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50 transition-colors"
+                      href={`/lab/testing/job-cards/${card.id}`}
+                      className={`group bg-white rounded-xl p-4 border transition-colors duration-100 flex flex-col justify-between gap-3 ${
+                        isFirst
+                          ? "border-primary hover:border-primary-700"
+                          : "border-line hover:border-line-strong"
+                      }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-blue-700">
-                            {card.job_card_number}
-                          </span>
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider"
-                            style={{
-                              backgroundColor: `${meta.colorCode}15`,
-                              color: meta.colorCode,
-                            }}
-                          >
-                            {meta.displayName}
-                          </span>
-                        </div>
-                        {card.test_names && card.test_names.length > 0 && (
-                          <div className="text-xs font-semibold text-slate-800">
-                            {card.test_names.join(", ")}
-                          </div>
-                        )}
-                        <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
-                          <span>Scheduled: {card.scheduled_date}</span>
-                          {card.sample_references && card.sample_references.length > 0 && (
-                            <span className="font-mono text-slate-600">
-                              • Sample(s): {card.sample_references.join(", ")}
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`font-mono text-xs font-semibold ${
+                            isFirst ? "text-primary" : "text-ink"
+                          }`}
+                        >
+                          {card.job_card_number}
+                        </span>
+                        <StatusBadge status={card.status} label={meta.displayName} size="sm" />
                       </div>
-                      <Link
-                        href={`/lab/testing/job-cards/${card.id}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-xs self-start sm:self-auto"
-                      >
-                        <PlayCircle className="w-3.5 h-3.5" />
-                        Open Test & Enter Readings
-                      </Link>
-                    </div>
+                      <div className="text-[13px] font-semibold text-ink line-clamp-1">
+                        {card.test_names && card.test_names.length > 0
+                          ? card.test_names.join(", ")
+                          : "Assigned Test Job Card"}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                        <span className="font-mono text-[11px] truncate">
+                          {card.sample_references && card.sample_references.length > 0
+                            ? `Sample: ${card.sample_references.join(", ")}`
+                            : `Due: ${card.scheduled_date}`}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary shrink-0">
+                          <PlayCircle className="w-3 h-3" />
+                          Open
+                        </span>
+                      </div>
+                    </Link>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Active Test Executions List */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" />
-                Active Executions & Live Datasheets
-              </h2>
+          {/* Active Executions Dense Table (Matches Stitch) */}
+          <div className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Active Executions</h2>
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
                 <input
                   type="text"
                   placeholder="Filter test, sample, status..."
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-9 pr-3 py-1.5 text-[13px] border border-line-strong rounded-lg text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
               </div>
             </div>
-            <div className="divide-y divide-slate-100">
-              {filteredExecutions.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  No active test executions match the current filter.
-                </div>
-              ) : (
-                filteredExecutions.map((ex) => {
-                  const meta = getStateMeta(ex.status, "TEST_EXECUTION");
-                  const isReturned = ex.datasheet_status === "RETURNED_FOR_CORRECTION";
-                  return (
-                    <div
-                      key={ex.id}
-                      className={`px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors ${
-                        isReturned
-                          ? "bg-amber-50/70 hover:bg-amber-50 border-l-4 border-amber-500"
-                          : "hover:bg-slate-50"
-                      }`}
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-slate-900">
-                            {ex.test_id_number || `Execution ${ex.id.slice(0, 8)}`}
-                          </span>
-                          {ex.test_name && (
-                            <span className="text-xs font-semibold text-slate-800">
-                              • {ex.test_name}
-                            </span>
-                          )}
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider"
-                            style={{
-                              backgroundColor: `${meta.colorCode}15`,
-                              color: meta.colorCode,
-                            }}
-                          >
-                            {meta.displayName}
-                          </span>
-                          {isReturned && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900">
-                              <RotateCcw className="w-3 h-3" />
-                              Returned for Re-Testing
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-3">
-                          {ex.sample_reference && (
-                            <span className="font-mono text-slate-700">
-                              Specimen: {ex.sample_reference}
-                            </span>
-                          )}
-                          {ex.formula_name && (
-                            <span className="text-purple-700 font-medium">
-                              Formula: {ex.formula_name}
-                            </span>
-                          )}
-                          {ex.started_at && (
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-slate-400" />
-                              Started:{" "}
-                              {new Date(ex.started_at).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          )}
-                        </div>
-                        {isReturned && ex.return_remarks && (
-                          <div className="text-xs text-amber-900 bg-white/80 border border-amber-200 rounded-md px-2.5 py-1.5 mt-1">
-                            <span className="font-bold">Manager Feedback:</span> {ex.return_remarks}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Link
-                          href={`/lab/testing/executions/${ex.id}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm"
-                        >
-                          <FileText className="w-3.5 h-3.5 text-blue-600" />
-                          Console
-                        </Link>
-                        <Link
-                          href={`/lab/testing/executions/${ex.id}/datasheet`}
-                          className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg transition-colors shadow-sm ${
+
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left border-collapse tabular-nums">
+                <thead>
+                  <tr className="bg-surface-muted text-ink-muted text-[11px] font-semibold uppercase tracking-[0.03em]">
+                    <th className="py-2.5 px-4">Test ID</th>
+                    <th className="py-2.5 px-4">Sample ID</th>
+                    <th className="py-2.5 px-4">Test Name</th>
+                    <th className="py-2.5 px-4">Formula</th>
+                    <th className="py-2.5 px-4">Started</th>
+                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-[13px]">
+                  {filteredExecutions.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 px-4 text-center text-ink-subtle">
+                        No active test executions match the current filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredExecutions.map((ex) => {
+                      const meta = getStateMeta(ex.status, "TEST_EXECUTION");
+                      const isReturned = ex.datasheet_status === "RETURNED_FOR_CORRECTION";
+                      return (
+                        <tr
+                          key={ex.id}
+                          className={`transition-colors duration-100 ${
                             isReturned
-                              ? "bg-amber-600 hover:bg-amber-700"
-                              : "bg-blue-600 hover:bg-blue-700"
+                              ? "bg-status-warning-tint/60 hover:bg-status-warning-tint"
+                              : "hover:bg-canvas"
                           }`}
                         >
-                          <FlaskConical className="w-3.5 h-3.5" />
-                          {isReturned ? "Re-enter & Resubmit" : "Open Datasheet"}
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+                          <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">
+                            {ex.test_id_number || `EX-${ex.id.slice(0, 8)}`}
+                          </td>
+                          <td className="py-3 px-4 font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {ex.sample_reference || "—"}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-ink">
+                              {ex.test_name || "Test Execution"}
+                            </div>
+                            {isReturned && ex.return_remarks && (
+                              <div className="text-[11px] text-status-warning-ink mt-0.5">
+                                Returned: {ex.return_remarks}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            {ex.formula_name ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] bg-surface-muted text-ink">
+                                {ex.formula_name}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-ink-subtle">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-ink-muted whitespace-nowrap">
+                            {ex.started_at ? (
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-ink-subtle" />
+                                {new Date(ex.started_at).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <StatusBadge status={ex.status} label={meta.displayName} size="sm" />
+                              {isReturned && (
+                                <StatusBadge status="PENDING" label="Re-test" size="sm" />
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <Link
+                                href={`/lab/testing/executions/${ex.id}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-ink bg-white border border-line-strong rounded-lg hover:bg-surface-muted/60 transition-colors duration-100"
+                              >
+                                <FileText className="w-3 h-3 text-ink-muted" />
+                                Console
+                              </Link>
+                              <Link
+                                href={`/lab/testing/executions/${ex.id}/datasheet`}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors duration-100 ${
+                                  isReturned
+                                    ? "bg-signal-yellow text-ink hover:bg-signal-yellow"
+                                    : "bg-primary text-white hover:bg-primary-700"
+                                }`}
+                              >
+                                <FlaskConical className="w-3 h-3" />
+                                {isReturned ? "Re-enter" : "Open Datasheet"}
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

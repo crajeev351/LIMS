@@ -46,21 +46,21 @@ export function BillingShell({
               {backHref && (
                 <Link
                   href={backHref}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>{backLabel || "Back"}</span>
                 </Link>
               )}
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
                 {settings?.currency_code && (
-                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                  <span className="rounded-lg border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
                     {settings.currency_code} • {settings.timezone || "UTC"}
                   </span>
                 )}
               </div>
-              {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-ink-muted">{subtitle}</p>}
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>

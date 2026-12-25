@@ -173,11 +173,11 @@ export default function LabNotificationsEscalationsPage() {
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                <Bell className="w-6 h-6 text-[#003EED]" />
+              <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+                <Bell className="w-6 h-6 text-primary" />
                 Notifications &amp; SLA Escalation Center
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-ink-muted mt-1">
                 Real-time review/report alerts, overdue SLA monitoring (24h / 48h / 72h), and
                 escalation audit history.
               </p>
@@ -187,7 +187,7 @@ export default function LabNotificationsEscalationsPage() {
                 type="button"
                 onClick={handleRunSweep}
                 disabled={isBusy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-status-warning-ink text-white rounded-lg hover:bg-status-warning-ink disabled:opacity-50"
               >
                 <Clock className="w-3.5 h-3.5" /> Run Overdue SLA Check
               </button>
@@ -195,7 +195,7 @@ export default function LabNotificationsEscalationsPage() {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={isBusy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-line text-ink-muted rounded-lg hover:bg-surface-subtle"
               >
                 <CheckCheck className="w-3.5 h-3.5" /> Mark All Read ({inbox?.unread_count || 0})
               </button>
@@ -204,16 +204,16 @@ export default function LabNotificationsEscalationsPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left 7 cols: In-App Inbox */}
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <h2 className="font-bold text-slate-900 text-sm">
+            <div className="lg:col-span-7 bg-white border border-line rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <h2 className="font-bold text-ink text-sm">
                   Workflow Inbox ({inbox?.unread_count || 0} unread)
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <select
                     value={severityFilter}
                     onChange={(e) => setSeverityFilter(e.target.value)}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 bg-white"
+                    className="rounded-lg border border-line px-2.5 py-1 bg-white"
                   >
                     <option value="">All Severities</option>
                     {(meta?.severity_levels || []).map((sv) => (
@@ -222,7 +222,7 @@ export default function LabNotificationsEscalationsPage() {
                       </option>
                     ))}
                   </select>
-                  <label className="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-ink-muted cursor-pointer">
                     <input
                       type="checkbox"
                       checked={unreadOnly}
@@ -230,7 +230,7 @@ export default function LabNotificationsEscalationsPage() {
                     />
                     Unread only
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-ink-muted cursor-pointer">
                     <input
                       type="checkbox"
                       checked={includeAllTenant}
@@ -241,7 +241,7 @@ export default function LabNotificationsEscalationsPage() {
                   <button
                     type="button"
                     onClick={() => void refetchInbox()}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                    className="p-1.5 rounded-lg border border-line hover:bg-surface-subtle"
                     aria-label="Refresh notifications"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -250,9 +250,9 @@ export default function LabNotificationsEscalationsPage() {
               </div>
 
               {isInboxLoading ? (
-                <p className="text-sm text-slate-500 py-6 text-center">Loading alerts...</p>
+                <p className="text-sm text-ink-muted py-6 text-center">Loading alerts...</p>
               ) : (inbox?.items.length || 0) === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">
+                <p className="text-sm text-ink-muted py-8 text-center">
                   No matching notifications found.
                 </p>
               ) : (
@@ -262,8 +262,8 @@ export default function LabNotificationsEscalationsPage() {
                       key={item.id}
                       className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
                         item.is_read
-                          ? "bg-white border-slate-200 text-slate-600"
-                          : "bg-blue-50/50 border-blue-200 text-slate-900"
+                          ? "bg-white border-line text-ink-muted"
+                          : "bg-status-info-tint/60 border-primary/20 text-ink"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -271,32 +271,32 @@ export default function LabNotificationsEscalationsPage() {
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               item.severity === "CRITICAL"
-                                ? "bg-red-100 text-red-800"
+                                ? "bg-status-error-tint text-status-error-ink"
                                 : item.severity === "HIGH"
-                                  ? "bg-orange-100 text-orange-800"
+                                  ? "bg-status-warning-tint text-status-warning-ink"
                                   : item.severity === "WARNING"
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-slate-100 text-slate-700"
+                                    ? "bg-status-warning-tint text-status-warning-ink"
+                                    : "bg-surface-muted text-ink-muted"
                             }`}
                           >
                             {item.severity}
                           </span>
                           <span className="font-semibold text-sm">{item.title}</span>
                         </div>
-                        <span className="text-[11px] text-slate-400 shrink-0">
+                        <span className="text-[11px] text-ink-subtle shrink-0">
                           {new Date(item.created_at).toLocaleString()}
                         </span>
                       </div>
-                      <p className="text-slate-600 leading-relaxed">{item.message}</p>
+                      <p className="text-ink-muted leading-relaxed">{item.message}</p>
                       <div className="flex items-center justify-between pt-1">
-                        <span className="font-mono text-[10px] text-slate-400">
+                        <span className="font-mono text-[10px] text-ink-subtle">
                           {item.event_code} · Channels: {item.channels_dispatched.join(", ")}
                         </span>
                         <div className="flex items-center gap-2">
                           {item.action_url && (
                             <Link
                               href={item.action_url}
-                              className="text-blue-700 font-semibold hover:underline"
+                              className="text-primary font-semibold hover:underline"
                             >
                               Open Item
                             </Link>
@@ -305,7 +305,7 @@ export default function LabNotificationsEscalationsPage() {
                             <button
                               type="button"
                               onClick={() => void handleMarkRead(item.id)}
-                              className="px-2 py-0.5 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                              className="px-2 py-0.5 rounded border border-line-strong bg-white text-ink-muted hover:bg-surface-muted/80"
                             >
                               Mark Read
                             </button>
@@ -322,55 +322,55 @@ export default function LabNotificationsEscalationsPage() {
             <div className="lg:col-span-5 space-y-6">
               <form
                 onSubmit={handleSaveRules}
-                className="bg-white border border-slate-200 rounded-xl p-5 space-y-3"
+                className="bg-white border border-line rounded-xl p-5 space-y-3"
               >
-                <h2 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                  <Settings2 className="w-4 h-4 text-[#003EED]" />
+                <h2 className="font-bold text-ink text-sm flex items-center gap-1.5">
+                  <Settings2 className="w-4 h-4 text-primary" />
                   Configured SLA Escalation Rules
                 </h2>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <label className="space-y-1">
-                    <span className="text-slate-600 block">Tech Review Overdue (hrs)</span>
+                    <span className="text-ink-muted block">Tech Review Overdue (hrs)</span>
                     <input
                       type="number"
                       min={1}
                       max={720}
                       value={techHours}
                       onChange={(e) => setTechHours(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-slate-600 block">Quality Verification (hrs)</span>
+                    <span className="text-ink-muted block">Quality Verification (hrs)</span>
                     <input
                       type="number"
                       min={1}
                       max={720}
                       value={qmHours}
                       onChange={(e) => setQmHours(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-slate-600 block">Report Release (hrs)</span>
+                    <span className="text-ink-muted block">Report Release (hrs)</span>
                     <input
                       type="number"
                       min={1}
                       max={720}
                       value={relHours}
                       onChange={(e) => setRelHours(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-slate-600 block">Alert Cooldown (hrs)</span>
+                    <span className="text-ink-muted block">Alert Cooldown (hrs)</span>
                     <input
                       type="number"
                       min={1}
                       max={168}
                       value={cooldownHours}
                       onChange={(e) => setCooldownHours(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5"
+                      className="w-full rounded-lg border border-line px-2.5 py-1.5"
                     />
                   </label>
                 </div>
@@ -395,21 +395,21 @@ export default function LabNotificationsEscalationsPage() {
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="w-full py-2 rounded-lg bg-[#003EED] text-white text-xs font-semibold hover:bg-[#0031C4] disabled:opacity-50"
+                  className="w-full py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-700 disabled:opacity-50"
                 >
                   Save SLA Thresholds
                 </button>
               </form>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <div className="bg-white border border-line rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                    <ShieldAlert className="w-4 h-4 text-amber-600" />
+                  <h2 className="font-bold text-ink text-sm flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-status-warning-ink" />
                     Escalation History ({escalations?.open_count || 0} open)
                   </h2>
                 </div>
                 {(escalations?.items.length || 0) === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center">
+                  <p className="text-xs text-ink-muted py-4 text-center">
                     No SLA escalation breaches logged.
                   </p>
                 ) : (
@@ -417,24 +417,24 @@ export default function LabNotificationsEscalationsPage() {
                     {escalations!.items.map((esc) => (
                       <div
                         key={esc.id}
-                        className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 text-xs space-y-1"
+                        className="p-3 rounded-lg border border-line bg-canvas text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-900 flex items-center gap-1">
-                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                          <span className="font-semibold text-ink flex items-center gap-1">
+                            <AlertTriangle className="w-3.5 h-3.5 text-status-warning-ink" />
                             {esc.escalation_level} · {esc.entity_reference || esc.entity_id}
                           </span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                               esc.is_resolved
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-rose-100 text-rose-800"
+                                ? "bg-status-success-tint text-status-success-ink"
+                                : "bg-status-error-tint text-status-error-ink"
                             }`}
                           >
                             {esc.is_resolved ? "RESOLVED" : "OPEN"}
                           </span>
                         </div>
-                        <p className="text-slate-600">
+                        <p className="text-ink-muted">
                           To {esc.escalated_to_role} · Elapsed {esc.elapsed_hours.toFixed(1)}h (SLA{" "}
                           {esc.threshold_hours}h)
                         </p>

@@ -155,29 +155,29 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
     <div className="space-y-4">
       {summary && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Outstanding</div>
-            <div className="mt-1 text-base font-bold text-slate-900">
+          <div className="rounded-xl border border-line bg-canvas p-3">
+            <div className="text-[11px] font-semibold uppercase text-ink-muted">Outstanding</div>
+            <div className="mt-1 text-base font-bold text-ink">
               {formatCurrency(summary.outstanding_balance, settings, summary.currency_code)}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Overdue</div>
-            <div className="mt-1 text-base font-bold text-rose-700">
+          <div className="rounded-xl border border-line bg-canvas p-3">
+            <div className="text-[11px] font-semibold uppercase text-ink-muted">Overdue</div>
+            <div className="mt-1 text-base font-bold text-status-error-ink">
               {formatCurrency(summary.overdue_balance, settings, summary.currency_code)}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Advance Credit</div>
-            <div className="mt-1 text-base font-bold text-emerald-700">
+          <div className="rounded-xl border border-line bg-canvas p-3">
+            <div className="text-[11px] font-semibold uppercase text-ink-muted">Advance Credit</div>
+            <div className="mt-1 text-base font-bold text-status-success-ink">
               {formatCurrency(summary.advance_balance, settings, summary.currency_code)}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">
+          <div className="rounded-xl border border-line bg-canvas p-3">
+            <div className="text-[11px] font-semibold uppercase text-ink-muted">
               Available Credit
             </div>
-            <div className="mt-1 text-base font-bold text-blue-700">
+            <div className="mt-1 text-base font-bold text-primary">
               {summary.available_credit != null
                 ? formatCurrency(summary.available_credit, settings, summary.currency_code)
                 : "Unlimited"}
@@ -187,8 +187,8 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
       )}
 
       {summary?.is_credit_limit_exceeded && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-          <ShieldAlert className="h-4 w-4 text-amber-700" />
+        <div className="flex items-center gap-2 rounded-xl border border-signal-yellow/50 bg-status-warning-tint px-3 py-2 text-xs font-medium text-status-warning-ink">
+          <ShieldAlert className="h-4 w-4 text-status-warning-ink" />
           <span>
             Credit limit threshold exceeded ({summary.policy_action}). Hold status:{" "}
             {summary.credit_hold_status}
@@ -196,7 +196,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex flex-wrap gap-1.5">
           {(
             [
@@ -212,8 +212,8 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
               onClick={() => setTab(key)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 tab === key
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  ? "bg-ink text-white"
+                  : "bg-surface-muted text-ink-muted hover:bg-surface-muted"
               }`}
             >
               {label}
@@ -224,7 +224,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
           <button
             type="button"
             onClick={() => void handleDownloadStatement("pdf")}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-subtle"
           >
             <Download className="h-3.5 w-3.5" />
             <span>PDF Statement</span>
@@ -232,7 +232,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
           <button
             type="button"
             onClick={() => void handleDownloadStatement("xlsx")}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-subtle"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Excel Statement</span>
@@ -241,9 +241,9 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
       </div>
 
       {tab === "invoices" && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+            <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
               <tr>
                 <th className="px-3 py-2">Invoice #</th>
                 <th className="px-3 py-2">Date</th>
@@ -254,10 +254,10 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                 <th className="px-3 py-2">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {(invoicesQ.data || []).map((row) => (
                 <tr key={row.id}>
-                  <td className="px-3 py-2 font-mono font-semibold text-slate-900">
+                  <td className="px-3 py-2 font-mono font-semibold text-ink">
                     {row.invoice_number || row.draft_reference}
                   </td>
                   <td className="px-3 py-2">{formatDate(row.invoice_date, settings)}</td>
@@ -274,7 +274,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                   <td className="px-3 py-2">
                     <Link
                       href={`/lab/billing/invoices/${row.id}`}
-                      className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                     >
                       <span>Open</span>
                       <ExternalLink className="h-3 w-3" />
@@ -284,7 +284,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
               ))}
               {!invoicesQ.isLoading && (invoicesQ.data || []).length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-3 py-6 text-center text-ink-subtle">
                     No invoices recorded for this customer.
                   </td>
                 </tr>
@@ -295,9 +295,9 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
       )}
 
       {tab === "payments" && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+            <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
               <tr>
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Method</th>
@@ -306,7 +306,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                 <th className="px-3 py-2">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {(paymentsQ.data || []).map((row) => (
                 <tr key={row.id}>
                   <td className="px-3 py-2">{formatDate(row.payment_date, settings)}</td>
@@ -322,7 +322,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
               ))}
               {!paymentsQ.isLoading && (paymentsQ.data || []).length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
+                  <td colSpan={5} className="px-3 py-6 text-center text-ink-subtle">
                     No payments recorded for this customer.
                   </td>
                 </tr>
@@ -333,9 +333,9 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
       )}
 
       {tab === "ledger" && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+            <thead className="bg-canvas text-[11px] font-bold uppercase text-ink-muted">
               <tr>
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Type</th>
@@ -346,7 +346,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                 <th className="px-3 py-2 text-right">Balance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {(ledgerQ.data || []).map((row) => (
                 <tr key={row.id}>
                   <td className="px-3 py-2">{formatDate(row.transaction_date, settings)}</td>
@@ -366,7 +366,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
               ))}
               {!ledgerQ.isLoading && (ledgerQ.data || []).length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-3 py-6 text-center text-ink-subtle">
                     No ledger postings yet.
                   </td>
                 </tr>
@@ -377,15 +377,15 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
       )}
 
       {tab === "credit" && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="space-y-4 rounded-xl border border-line bg-canvas p-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-              <Wallet className="h-4 w-4 text-blue-700" />
+            <div className="flex items-center gap-2 text-xs font-bold text-ink">
+              <Wallet className="h-4 w-4 text-primary" />
               <span>Credit Limit &amp; Hold Controls</span>
             </div>
             <Link
               href={`/lab/billing/ledger?customerId=${customerId}`}
-              className="text-xs font-semibold text-blue-700 hover:underline"
+              className="text-xs font-semibold text-primary hover:underline"
             >
               Open Full Customer Ledger
             </Link>
@@ -393,7 +393,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
           {summary && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Credit Limit ({summary.currency_code})
                 </label>
                 <input
@@ -401,11 +401,11 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                   step="0.01"
                   value={creditLimitInput || summary.credit_limit || ""}
                   onChange={(e) => setCreditLimitInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Credit Period Days Override
                 </label>
                 <input
@@ -413,17 +413,17 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
                   value={creditDaysInput || String(summary.credit_period_days_override ?? "")}
                   onChange={(e) => setCreditDaysInput(e.target.value)}
                   placeholder={String(summary.effective_credit_days)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold uppercase text-ink-muted">
                   Hold Status
                 </label>
                 <select
                   value={holdStatusInput || summary.credit_hold_status}
                   onChange={(e) => setHoldStatusInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs"
                 >
                   <option value="NONE">NONE</option>
                   <option value="SOFT_HOLD">SOFT_HOLD</option>
@@ -436,7 +436,7 @@ export function CustomerBillingTabs({ customerId }: CustomerBillingTabsProps) {
             <button
               type="button"
               onClick={() => setConfirmSaveCredit(true)}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-ink"
             >
               Update Credit Settings
             </button>

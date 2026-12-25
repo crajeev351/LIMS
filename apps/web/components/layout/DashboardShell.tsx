@@ -1,13 +1,25 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Bell, ChevronDown, ChevronRight, LogOut, Menu, Shield, X } from "lucide-react";
+import { Activity, Bell, ChevronDown, ChevronRight, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { useOptionalLabAuth } from "@/modules/auth/LabAuthProvider";
 import { getLabNavItemsForRole, getLabRoleDisplayName } from "@/modules/lab/navigation";
+
+// Preserve sidebar scroll position across route mounts so clicking items never jumps to top
+const savedSidebarScroll: Record<string, number> = {};
 
 export interface NavItem {
   label: string;
@@ -50,22 +62,32 @@ function itemHasActiveChild(item: NavItem, activeHref: string | null): boolean {
   );
 }
 
+// Only prefetch sidebar links in production builds; in `next dev`, prefetching 15-40+
+// routes simultaneously saturates the single-threaded compiler and stalls clicks.
+const PREFETCH_IN_PROD = process.env.NODE_ENV === "production";
+
 interface SidebarNavProps {
   navItems: NavItem[];
   activeHref: string | null;
+  pendingHref: string | null;
   openCategories: Record<string, boolean>;
   onToggleCategory: (label: string) => void;
+  onSelectHref: (href: string) => void;
   onNavigate?: () => void;
   depth?: number;
+  isHidden?: boolean;
 }
 
 const SidebarNav = memo(function SidebarNav({
   navItems,
   activeHref,
+  pendingHref,
   openCategories,
   onToggleCategory,
+  onSelectHref,
   onNavigate,
   depth = 0,
+  isHidden = false,
 }: SidebarNavProps) {
   const isNested = depth > 0;
   return (
@@ -75,7 +97,7 @@ const SidebarNav = memo(function SidebarNav({
           return (
             <div
               key={`section-${item.label}`}
-              className="px-3.5 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#8794A2] select-none"
+              className="px-2.5 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-subtle select-none"
             >
               {item.label}
             </div>
@@ -92,111 +114,117 @@ const SidebarNav = memo(function SidebarNav({
                 onClick={() => onToggleCategory(item.label)}
                 aria-expanded={isOpen}
                 className={cn(
-                  "w-full group flex items-center justify-between transition-colors duration-100 tracking-wide",
+                  "w-full group flex items-center justify-between transition-colors duration-100 rounded-lg",
                   isNested
-                    ? "px-2.5 py-2 rounded-lg text-xs font-medium"
-                    : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
+                    ? "px-2.5 py-1.5 text-[12.5px] font-medium"
+                    : "px-2.5 py-1.5 text-[12.5px] font-medium",
                   hasActiveChild
-                    ? "bg-[#003EED]/10 text-[#003EED]"
-                    : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                    ? "bg-status-info-tint/70 text-primary"
+                    : "text-ink-muted hover:bg-surface-muted/70 hover:text-ink"
                 )}
               >
-                <div className={cn("flex items-center min-w-0", isNested ? "gap-2.5" : "gap-3")}>
+                <div className="flex items-center gap-2 min-w-0">
                   {item.icon && (
                     <span
                       className={cn(
-                        "shrink-0 transition-colors",
-                        hasActiveChild
-                          ? "text-[#003EED]"
-                          : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                        "shrink-0 transition-colors [&>svg]:w-4 [&>svg]:h-4",
+                        hasActiveChild ? "text-primary" : "text-ink-subtle group-hover:text-ink"
                       )}
                     >
                       {item.icon}
                     </span>
                   )}
-                  <span className="text-left leading-snug">{item.label}</span>
+                  <span className="text-left truncate whitespace-nowrap">{item.label}</span>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   {item.badge !== undefined && (
-                    <span
-                      className={cn(
-                        "px-2 py-0.5 rounded-full text-2xs font-bold",
-                        hasActiveChild
-                          ? "bg-[#003EED]/15 text-[#003EED]"
-                          : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
-                      )}
-                    >
+                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-surface-muted text-ink tabular-nums">
                       {item.badge}
                     </span>
                   )}
                   <ChevronDown
                     className={cn(
-                      "w-3.5 h-3.5 transition-transform duration-150",
-                      hasActiveChild ? "text-[#003EED]" : "text-[#8794A2]",
+                      "w-3.5 h-3.5 transition-transform duration-200 ease-out",
+                      hasActiveChild ? "text-primary" : "text-ink-subtle",
                       isOpen ? "rotate-0" : "-rotate-90"
                     )}
                   />
                 </div>
               </button>
 
-              {isOpen && (
-                <div className="mt-1 ml-3 pl-2 border-l border-[#EDF0F3] space-y-0.5">
-                  <SidebarNav
-                    navItems={item.children}
-                    activeHref={activeHref}
-                    openCategories={openCategories}
-                    onToggleCategory={onToggleCategory}
-                    onNavigate={onNavigate}
-                    depth={depth + 1}
-                  />
+              <div
+                className="accordion-content"
+                data-open={isOpen ? "true" : "false"}
+                aria-hidden={!isOpen}
+              >
+                <div className="accordion-inner">
+                  <div className="mt-0.5 ml-3 pl-2 border-l border-line space-y-0.5 pb-0.5">
+                    <SidebarNav
+                      navItems={item.children}
+                      activeHref={activeHref}
+                      pendingHref={pendingHref}
+                      openCategories={openCategories}
+                      onToggleCategory={onToggleCategory}
+                      onSelectHref={onSelectHref}
+                      onNavigate={onNavigate}
+                      depth={depth + 1}
+                      isHidden={isHidden || !isOpen}
+                    />
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         }
 
-        const isActive = Boolean(item.href && item.href === activeHref);
+        const effectiveActiveHref = pendingHref || activeHref;
+        const isActive = Boolean(item.href && item.href === effectiveActiveHref);
+        const isPending = Boolean(
+          item.href && item.href === pendingHref && item.href !== activeHref
+        );
         return (
           <Link
             key={item.href || item.label}
             href={item.href || "#"}
-            prefetch={true}
-            onClick={onNavigate}
+            prefetch={PREFETCH_IN_PROD && !isHidden}
+            tabIndex={isHidden ? -1 : undefined}
+            onClick={() => {
+              if (item.href) onSelectHref(item.href);
+              onNavigate?.();
+            }}
             className={cn(
-              "group flex items-center justify-between transition-colors duration-100 leading-snug tracking-wide",
-              isNested
-                ? "px-2.5 py-2 rounded-lg text-xs font-medium"
-                : "px-3.5 py-2.5 rounded-xl text-xs font-semibold",
+              "group flex items-center justify-between transition-colors duration-100 rounded-lg",
+              isNested ? "px-2.5 py-1.5 text-[12.5px]" : "px-2.5 py-1.5 text-[12.5px]",
               isActive
-                ? "bg-[#003EED] text-white font-semibold shadow-xs"
-                : "text-[#0E0E0F] hover:bg-[#EDF0F3] hover:text-[#0E0E0F]"
+                ? "bg-status-info-tint text-primary font-medium"
+                : "text-ink-muted hover:bg-surface-muted/70 hover:text-ink font-normal"
             )}
           >
-            <div className={cn("flex items-center min-w-0", isNested ? "gap-2.5" : "gap-3")}>
+            <div className="flex items-center gap-2 min-w-0">
               {item.icon && (
                 <span
                   className={cn(
-                    "shrink-0 transition-colors",
-                    isActive ? "text-white" : "text-[#8794A2] group-hover:text-[#0E0E0F]"
+                    "shrink-0 transition-colors [&>svg]:w-4 [&>svg]:h-4",
+                    isActive ? "text-primary" : "text-ink-subtle group-hover:text-ink"
                   )}
                 >
                   {item.icon}
                 </span>
               )}
-              <span>{item.label}</span>
+              <span className="truncate whitespace-nowrap">{item.label}</span>
             </div>
-            {item.badge !== undefined && (
+            {isPending ? (
+              <span className="w-2 h-2 rounded-full bg-primary/70 animate-pulse shrink-0" />
+            ) : item.badge !== undefined ? (
               <span
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-2xs font-bold shrink-0",
-                  isActive
-                    ? "bg-white/20 text-white"
-                    : "bg-[#EDF0F3] text-[#0E0E0F] border border-[#EDF0F3]"
+                  "px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 tabular-nums",
+                  isActive ? "bg-primary/10 text-primary" : "bg-surface-muted text-ink"
                 )}
               >
                 {item.badge}
               </span>
-            )}
+            ) : null}
           </Link>
         );
       })}
@@ -228,6 +256,35 @@ export function DashboardShell({
   const rawPathname = usePathname();
   const pathname = rawPathname || "";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const sidebarNavRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const handleSelectHref = useCallback(
+    (href: string) => {
+      if (href.replace(/\/+$/, "") !== pathname.replace(/\/+$/, "")) {
+        setPendingHref(href);
+      }
+    },
+    [pathname]
+  );
+
+  // Restore sidebar scroll position before paint so navigation never snaps back to top
+  useLayoutEffect(() => {
+    const el = sidebarNavRef.current;
+    if (el && savedSidebarScroll[portalType] !== undefined) {
+      el.scrollTop = savedSidebarScroll[portalType];
+    }
+  }, [portalType, pathname]);
+
+  const handleSidebarScroll = useCallback(() => {
+    if (sidebarNavRef.current) {
+      savedSidebarScroll[portalType] = sidebarNavRef.current.scrollTop;
+    }
+  }, [portalType]);
 
   const labAuth = useOptionalLabAuth();
   const effectiveNavItems = useMemo(
@@ -316,47 +373,54 @@ export function DashboardShell({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen md:h-screen md:overflow-hidden print:h-auto print:overflow-visible flex bg-[#EDF0F3]/40 text-[#0E0E0F] font-sans">
+    <div className="min-h-screen md:h-screen md:overflow-hidden print:h-auto print:overflow-visible flex bg-canvas text-ink font-sans">
       {/* 1. Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 h-full min-h-0 bg-white border-r border-[#EDF0F3] shrink-0 z-30">
-        {/* Brand Header */}
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-[#EDF0F3] bg-white shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-[#003EED] text-white flex items-center justify-center shadow-xs">
-            <Activity className="w-5 h-5" />
+      <aside className="hidden md:flex flex-col w-64 h-full min-h-0 bg-white border-r border-line shrink-0 z-30">
+        {/* Brand Header (Matches Stitch) */}
+        <div className="h-[52px] px-4 flex items-center gap-2.5 border-b border-line bg-surface shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+            <Activity className="w-4 h-4" />
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-[#0E0E0F]">
+          <div className="leading-tight min-w-0 flex-1">
+            <h1 className="text-[13px] font-semibold tracking-tight text-ink truncate">
               {env.NEXT_PUBLIC_APP_NAME}
             </h1>
-            <span className="text-2xs font-bold uppercase tracking-wider text-[#003EED]">
-              {portalTitle}
+            <span className="block text-[10px] font-medium text-ink-muted truncate">
+              {portalType === "lab" ? "Laboratory Portal" : portalTitle}
             </span>
           </div>
+          <span className="w-1.5 h-1.5 rounded-full bg-signal-yellow shrink-0" title="Active" />
         </div>
 
         {/* Navigation Menu */}
-        <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav
+          ref={sidebarNavRef}
+          onScroll={handleSidebarScroll}
+          className="flex-1 min-h-0 px-2.5 py-3 space-y-0.5 overflow-y-auto overscroll-contain"
+        >
           <SidebarNav
             navItems={effectiveNavItems}
             activeHref={activeHref}
+            pendingHref={pendingHref}
             openCategories={openCategories}
             onToggleCategory={toggleCategory}
+            onSelectHref={handleSelectHref}
           />
         </nav>
 
-        {/* User Profile & Logout Bottom Bar */}
-        <div className="p-3 border-t border-[#EDF0F3] bg-white shrink-0">
-          <div className="p-2 rounded-xl bg-[#EDF0F3]/40 border border-[#EDF0F3] flex items-center justify-between">
+        {/* User Profile & Logout Bottom Bar (Flat Stitch Footer) */}
+        <div className="px-3 py-2.5 border-t border-line bg-surface shrink-0">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#EDF0F3] text-[#0E0E0F] font-bold text-xs flex items-center justify-center border border-[#EDF0F3] shrink-0">
+              <div className="w-8 h-8 rounded-full bg-surface-muted text-ink font-semibold text-xs flex items-center justify-center shrink-0">
                 {userInitials}
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#0E0E0F] truncate">
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="text-[12.5px] font-semibold text-ink truncate">
                   {effectiveUserFullName}
                 </p>
-                <p className="text-2xs text-[#8794A2] truncate" title={effectiveUserEmail}>
-                  {effectiveUserRole} • {effectiveUserEmail}
+                <p className="text-[11px] text-ink-muted truncate" title={effectiveUserEmail}>
+                  {effectiveUserRole}
                 </p>
               </div>
             </div>
@@ -364,7 +428,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={effectiveOnLogout}
-                className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
+                className="p-1.5 rounded-md text-ink-subtle hover:text-status-error hover:bg-status-error-tint transition-colors"
                 title="Log out"
                 aria-label="Log out"
               >
@@ -379,19 +443,19 @@ export function DashboardShell({
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-[#0E0E0F]/45"
+            className="fixed inset-0 bg-ink/45 animate-fade-in-soft"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="relative w-72 max-w-[80vw] bg-white h-full flex flex-col p-4 shadow-2xl z-10">
-            <div className="flex items-center justify-between pb-4 border-b border-[#EDF0F3]">
-              <div className="flex items-center gap-2 font-bold text-sm text-[#0E0E0F]">
-                <Activity className="w-5 h-5 text-[#003EED]" />
+          <div className="relative w-72 max-w-[80vw] bg-white h-full flex flex-col p-4 shadow-2xl z-10 animate-drawer-slide">
+            <div className="flex items-center justify-between pb-4 border-b border-line">
+              <div className="flex items-center gap-2 font-bold text-sm text-ink">
+                <Activity className="w-5 h-5 text-primary" />
                 <span>{portalTitle}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-[#8794A2] hover:text-[#0E0E0F] hover:bg-[#EDF0F3]"
+                className="p-1.5 rounded-lg text-ink-subtle hover:text-ink hover:bg-surface-muted"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -400,8 +464,10 @@ export function DashboardShell({
               <SidebarNav
                 navItems={effectiveNavItems}
                 activeHref={activeHref}
+                pendingHref={pendingHref}
                 openCategories={openCategories}
                 onToggleCategory={toggleCategory}
+                onSelectHref={handleSelectHref}
                 onNavigate={() => setIsMobileMenuOpen(false)}
               />
             </nav>
@@ -409,7 +475,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={effectiveOnLogout}
-                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20"
+                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-status-error bg-status-error/10 hover:bg-status-error/20"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Log Out</span>
@@ -421,28 +487,28 @@ export function DashboardShell({
 
       {/* 3. Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Topbar (Glassmorphic) */}
-        <header className="h-16 shrink-0 glass-topbar px-4 sm:px-8 flex items-center justify-between gap-4">
+        {/* Topbar (Flat, crisp 1px border) */}
+        <header className="h-[52px] shrink-0 bg-surface border-b border-line sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* Mobile menu trigger */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-lg text-[#8794A2] hover:bg-[#EDF0F3]"
+              className="md:hidden p-2 rounded-lg text-ink-subtle hover:bg-surface-muted"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Breadcrumb Trail */}
-            <nav className="flex items-center gap-1.5 text-xs text-[#8794A2] font-medium">
-              <span className="text-[#8794A2] font-semibold">{portalTitle}</span>
+            <nav className="flex items-center gap-1.5 text-xs text-ink-subtle font-medium">
+              <span className="text-ink-subtle font-semibold">{portalTitle}</span>
               {breadcrumbs.map((bc, idx) => (
                 <div key={bc.href} className="flex items-center gap-1.5">
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8794A2]/50" />
+                  <ChevronRight className="w-3.5 h-3.5 text-ink-subtle/50" />
                   <span
                     className={cn(
-                      idx === breadcrumbs.length - 1 ? "text-[#0E0E0F] font-bold" : "text-[#8794A2]"
+                      idx === breadcrumbs.length - 1 ? "text-ink font-bold" : "text-ink-subtle"
                     )}
                   >
                     {bc.label}
@@ -452,32 +518,36 @@ export function DashboardShell({
             </nav>
           </div>
 
-          {/* Topbar Right Badges */}
-          <div className="flex items-center gap-3">
-            {portalType === "lab" && (
-              <Link
-                href="/lab/notifications"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E0E0F] bg-white border border-[#EDF0F3] hover:border-[#003EED]/40 hover:text-[#003EED] px-2.5 py-1.5 rounded-full shadow-2xs transition-colors"
-                title="Notifications & SLA Escalations"
-              >
-                <Bell className="w-3.5 h-3.5 text-[#003EED]" />
-                <span className="hidden sm:inline">Alerts</span>
-              </Link>
-            )}
-
-            <span className="hidden sm:inline-flex text-2xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#EDF0F3] bg-[#EDF0F3] text-[#0E0E0F] shadow-2xs">
+          {/* Topbar Right Badges (Matches Stitch) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline-flex text-[10.5px] font-semibold uppercase tracking-[0.04em] px-2 py-1 rounded-md bg-surface-muted text-ink-muted">
               {env.NEXT_PUBLIC_APP_ENV}
             </span>
 
-            <div className="hidden sm:flex items-center gap-1.5 text-2xs font-medium text-[#0E0E0F] bg-white border border-[#EDF0F3] px-2.5 py-1 rounded-full shadow-2xs">
-              <Shield className="w-3.5 h-3.5 text-[#10B981]" />
-              <span>TLS / HIPAA Compliant</span>
+            <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.02em] text-ink bg-surface border border-line-strong px-2 py-1 rounded-md">
+              <span>ISO/IEC 17025</span>
             </div>
+
+            {portalType === "lab" && (
+              <Link
+                href="/lab/notifications"
+                className="relative inline-flex items-center justify-center w-8 h-8 text-ink-muted bg-surface border border-line-strong hover:border-primary hover:text-primary rounded-lg transition-colors duration-100"
+                title="Notifications & SLA Escalations"
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                <span className="w-1.5 h-1.5 rounded-full bg-signal-yellow absolute top-1.5 right-1.5" />
+              </Link>
+            )}
           </div>
         </header>
 
-        {/* Content Body */}
-        <main className="flex-1 min-h-0 p-4 sm:p-8 overflow-y-auto">{children}</main>
+        {/* Content Body (GPU-composited flow transition per route; shell stays rock-solid) */}
+        <main className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto overscroll-contain">
+          <div key={pathname} className="animate-page-flow">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );
